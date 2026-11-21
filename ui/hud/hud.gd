@@ -29,6 +29,8 @@ var tilt_slider: TiltSlider
 ## Dónde se pinta la mira del cañón. Con un objetivo fijado sigue a su punto con un pelo de
 ## amortiguación, para que no tiemble con cada corrección de la torreta.
 var _reticle_at: Vector2
+## Donde se pinta la mira: por encima del resto de la interfaz.
+var _sight: Control
 var _reticle_set: bool = false
 ## Tras ganar, el jugador ha elegido seguir en el campo: el menú de fin de misión está cerrado y
 ## vuelve con el botón de pausa (o solo, si le destruyen el tanque).
@@ -55,6 +57,13 @@ var toggles: Dictionary = {}
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sight = Control.new()
+	_sight.name = "Mira"
+	_sight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sight.z_index = 20
+	_sight.draw.connect(_draw_sight)
+	add_child(_sight)
 	_version = str(ProjectSettings.get_setting("application/config/version", "dev"))
 	_info = _make_label(22, Vector2(24.0, 16.0))
 	_message = _make_label(26, Vector2.ZERO)
@@ -719,6 +728,9 @@ func _warn_border(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_message_time = maxf(_message_time - delta, 0.0)
+	# La mira va por encima de todo, así que se quita cuando hay un menú delante.
+	_sight.visible = not get_tree().paused and not _end_panel.visible and not _pause_panel.visible
+	_sight.queue_redraw()
 	_warn_border(delta)
 	if _roaming and (not is_instance_valid(tank) or tank.is_destroyed):
 		# Le han destruido el tanque paseando por el campo ya ganado: vuelve el menú.
@@ -732,6 +744,12 @@ func _process(delta: float) -> void:
 	if _overlay.visible:
 		(_overlay.material as ShaderMaterial).set_shader_parameter("hurt", _flash)
 		(_overlay.material as ShaderMaterial).set_shader_parameter("vignette", 0.3 if vignette else 0.0)
+	if is_instance_valid(tank) and GameSettings.camera_view != 0 and AaBattery.active == null and tank.camera != null:
+		var followed: Vector2 = follow_range(_aim_range, _aim_hold, _aim_distance(), delta)
+		_aim_range = followed.x
+		_aim_hold = followed.y
+	else:
+		_aim_range = -1.0
 	var reticle_goal: Vector2 = _aim_screen_point(size * 0.5)
 	if _reticle_set and tank.aim_lock != null and _reticle_at.distance_to(reticle_goal) < 220.0:
 		_reticle_at = _reticle_at.lerp(reticle_goal, 1.0 - exp(-delta * 14.0))
@@ -798,7 +816,6 @@ func _draw() -> void:
 		if AaBattery.active.ready():
 			_draw_aa_sight(_aim_screen_point(center))
 		return
-	_draw_reticle(_reticle_at if _reticle_set else _aim_screen_point(center), locked)
 	if tank == null:
 		return
 	if tank.aim_lock != null and is_instance_valid(tank.aim_lock):
@@ -851,11 +868,21 @@ func _draw_aa_sight(aim: Vector2) -> void:
 ## claro, el atardecer o el campo. Con un objetivo fijado se vuelve naranja y se rodea de un
 ## marco (la forma distingue el estado aunque el color se confunda). Si apunta fuera de la
 ## pantalla (cañón muy alzado en una vista exterior) se queda en el borde con una flecha.
+## La mira se pinta en `_sight`, un control aparte que va por encima de los mensajes y del panel
+## del tutorial: con la cámara alta lo que se apunta cae en la parte de arriba de la pantalla,
+## donde están esos textos, y la mira quedaba debajo de ellos.
+func _draw_sight() -> void:
+	if AaBattery.active != null:
+		return
+	_draw_reticle(_reticle_at if _reticle_set else _aim_screen_point(size * 0.5), tank != null and tank.aim_lock != null)
+
+
 func _draw_reticle(aim: Vector2, locked: bool) -> void:
 	var color: Color = VectorMaterials.ORANGE if locked else RETICLE_COLOR
 	# Arriba deja libre el icono del tanque (y su N), que ocupa hasta unos 100 px (y la flecha sale por encima de la mira).
+	# Y, mientras hay un mensaje en pantalla (va en esa franja), también su renglón.
 	var margin: float = 46.0
-	var top: float = 150.0
+	var top: float = 192.0 if _message_time > 0.0 and _message.text != "" else 150.0
 	var inside := Rect2(Vector2(margin, top), Vector2(size.x - margin * 2.0, size.y - top - margin))
 	var pointer := Vector2.ZERO
 	if not inside.has_point(aim):
@@ -881,20 +908,20 @@ func _draw_reticle(aim: Vector2, locked: bool) -> void:
 			var from: Vector2 = arm[0]
 			var to: Vector2 = arm[1]
 			var along: Vector2 = (to - from).normalized()
-			draw_line(aim + from - along * grow, aim + to + along * grow, line_color, width, true)
+			_sight.draw_line(aim + from - along * grow, aim + to + along * grow, line_color, width, true)
 		if locked:
 			var half: float = RETICLE_FRAME
 			var corner: float = RETICLE_FRAME * 0.35
 			for sx in [-1.0, 1.0]:
 				for sy in [-1.0, 1.0]:
 					var c := aim + Vector2(sx * (half + grow), sy * (half + grow))
-					draw_line(c, c - Vector2(sx * (corner + grow * 2.0), 0.0), line_color, width, true)
-					draw_line(c, c - Vector2(0.0, sy * (corner + grow * 2.0)), line_color, width, true)
+					_sight.draw_line(c, c - Vector2(sx * (corner + grow * 2.0), 0.0), line_color, width, true)
+					_sight.draw_line(c, c - Vector2(0.0, sy * (corner + grow * 2.0)), line_color, width, true)
 		if pointer != Vector2.ZERO:
 			var tip: Vector2 = aim + pointer * (RETICLE_OUTER + 14.0 + grow)
 			var side := Vector2(-pointer.y, pointer.x)
 			var base: Vector2 = tip - pointer * (18.0 + grow)
-			draw_colored_polygon(PackedVector2Array([tip, base + side * (11.0 + grow), base - side * (11.0 + grow)]), line_color)
+			_sight.draw_colored_polygon(PackedVector2Array([tip, base + side * (11.0 + grow), base - side * (11.0 + grow)]), line_color)
 
 
 func _draw_tank_icon(origin: Vector2, green: Color) -> void:
@@ -929,22 +956,56 @@ func _aim_screen_point(center: Vector2) -> Vector2:
 		return center
 	var from: Vector3 = tank.muzzle.global_position
 	var aim: Vector3 = -tank.muzzle.global_transform.basis.z
-	var point: Vector3
+	# A la distancia ya suavizada (`_aim_range`): ver `_follow_aim_range`.
+	var point: Vector3 = from + aim * (_aim_range if _aim_range > 0.0 else _aim_distance())
+	if tank.camera.is_position_behind(point):
+		return center
+	return tank.camera.unproject_position(point)
+
+
+## Distancia (m), sobre la línea del cañón, a la que está lo que se apunta ahora mismo.
+func _aim_distance() -> float:
+	var from: Vector3 = tank.muzzle.global_position
 	if tank.aim_lock != null and is_instance_valid(tank.aim_lock):
 		# Con un objetivo fijado la mira se pinta donde la línea del cañón pasa a la distancia
 		# de ese objetivo: sobre él cuando el cañón ya lo tiene, y sin saltar a lo que haya
 		# detrás (el suelo lejano, un seto, el cielo).
-		point = from + aim * clampf(from.distance_to(tank.aim_lock.global_position), 6.0, 400.0)
-	else:
-		var to: Vector3 = from + aim * 250.0
-		# Lo primero que encuentra el disparo: el terreno, un obstáculo u otro tanque.
-		var query := PhysicsRayQueryParameters3D.create(from, to, 1 | Tank.LAYER_TANK | Terrain.LAYER)
-		query.exclude = [tank.get_rid()]
-		var hit: Dictionary = tank.get_world_3d().direct_space_state.intersect_ray(query)
-		point = hit["position"] if not hit.is_empty() else to
-	if tank.camera.is_position_behind(point):
-		return center
-	return tank.camera.unproject_position(point)
+		return clampf(from.distance_to(tank.aim_lock.global_position), 6.0, 400.0)
+	var to: Vector3 = from - tank.muzzle.global_transform.basis.z * AIM_FAR
+	# Lo primero que encuentra el disparo: el terreno, un obstáculo u otro tanque.
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | Tank.LAYER_TANK | Terrain.LAYER)
+	query.exclude = [tank.get_rid()]
+	var hit: Dictionary = tank.get_world_3d().direct_space_state.intersect_ray(query)
+	return from.distance_to(hit["position"]) if not hit.is_empty() else AIM_FAR
+
+
+## Lo más lejos que se pinta la mira cuando el disparo no encuentra nada (m).
+const AIM_FAR: float = 250.0
+## La distancia de la mira no sigue al instante a lo que encuentra el disparo, porque esa
+## distancia da saltos (el borde de un edificio: ahora la pared a 60 m, ahora el campo de detrás
+## a 250; o el suelo, con el cañón casi a ras, según cabecea el tanque). Visto desde detrás del
+## cañón apenas se nota, pero con la cámara alta cada salto mueve la mira media pantalla. Así que:
+## a algo más cercano se va deprisa, y a algo más lejano solo cuando lleva un momento siéndolo
+## (AIM_HOLD) y despacio.
+const AIM_NEAR_RATE: float = 14.0
+const AIM_FAR_RATE: float = 4.0
+const AIM_HOLD: float = 0.3
+var _aim_range: float = -1.0
+var _aim_hold: float = 0.0
+
+
+## Un paso del suavizado: de la distancia `current` (con `hold` s de espera pendientes) hacia la
+## que se mide ahora, `raw`. Devuelve (distancia, espera). Se interpola en 1/distancia, que es
+## como se mueve en la pantalla.
+static func follow_range(current: float, hold: float, raw: float, delta: float) -> Vector2:
+	if current <= 0.0:
+		return Vector2(raw, 0.0)
+	if raw <= current:
+		return Vector2(1.0 / lerpf(1.0 / current, 1.0 / raw, 1.0 - exp(-delta * AIM_NEAR_RATE)), AIM_HOLD)
+	hold -= delta
+	if hold > 0.0:
+		return Vector2(current, hold)
+	return Vector2(1.0 / lerpf(1.0 / current, 1.0 / raw, 1.0 - exp(-delta * AIM_FAR_RATE)), 0.0)
 
 
 ## Barra de vida grande, con número y aviso cuando queda poco.

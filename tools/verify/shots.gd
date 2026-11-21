@@ -1397,6 +1397,39 @@ class Runner extends Node:
 		if not good:
 			bad += 1
 		print("CAMARA flecha a la vista en la exterior %s | al deslizar arriba, marcador y ajuste arriba %s, cámara a %.0fº y %.0f m de alto %s, sin mover la torreta ni disparar %s | abajo vuelve a rasante %s | CÁM: cabina sin flecha %s, exterior con ella %s | con el zoom se esconde %s | %s" % ["sí" if shown else "NO", "sí" if raised else "NO", pitch, height, "sí" if looks_down else "NO", "sí" if turret_still else "NO", "sí" if back_down else "NO", "sí" if cabin else "NO", "sí" if outside else "NO", "sí" if zoom_hides else "NO", "bien" if good else "MAL"])
+		# La mira no da saltos: la distancia a la que se pinta sigue con calma a lo que encuentra
+		# el disparo. Rozando el borde de un edificio (60 m, 250 m, 60 m… en cuadros alternos) se
+		# queda en el edificio; si de verdad deja de haber nada, espera un momento y se aleja
+		# poco a poco; y a algo más cercano llega enseguida.
+		var range: float = 60.0
+		var hold: float = 0.0
+		var flicker_max: float = 0.0
+		for frame in 120:
+			var step: Vector2 = Hud.follow_range(range, hold, 60.0 if frame % 2 == 0 else 250.0, 1.0 / 60.0)
+			range = step.x
+			hold = step.y
+			flicker_max = maxf(flicker_max, range)
+		var held_at: float = 0.0
+		var biggest_step: float = 0.0
+		for frame in 120:
+			var step: Vector2 = Hud.follow_range(range, hold, 250.0, 1.0 / 60.0)
+			biggest_step = maxf(biggest_step, absf(1.0 / range - 1.0 / step.x))
+			range = step.x
+			hold = step.y
+			if frame == 12:
+				held_at = range
+		var far_after: float = range
+		for frame in 21:
+			var step: Vector2 = Hud.follow_range(range, hold, 60.0, 1.0 / 60.0)
+			range = step.x
+			hold = step.y
+		# (Un salto entero de 60 a 250 m son 0,0127 en 1/distancia; se pide que ningún cuadro
+		# pase de la décima parte.)
+		var calm: bool = flicker_max < 70.0 and held_at < 70.0 and far_after > 200.0 and biggest_step < 0.0013 and range < 75.0
+		var on_top: bool = hud._sight != null and hud._sight.z_index > 0 and hud._sight.get_parent() == hud
+		if not (calm and on_top):
+			bad += 1
+		print("CAMARA mira: rozando un borde se queda en %.0f m, al quedarse sin nada espera (%.0f m a los 0,2 s) y luego se aleja hasta %.0f m sin saltos, vuelve a lo cercano en 0,35 s (%.0f m) | por encima de los textos %s | %s" % [flicker_max, held_at, far_after, range, "sí" if on_top else "NO", "bien" if calm and on_top else "MAL"])
 		# Se deja todo como estaba.
 		if kept != "":
 			var file := FileAccess.open(GameSettings.PATH, FileAccess.WRITE)

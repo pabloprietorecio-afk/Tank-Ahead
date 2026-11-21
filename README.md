@@ -229,6 +229,15 @@ marcador indica el picado; al deslizarlo hacia arriba la cámara sube y mira má
   convierten: la «trasera lejana» pasa a exterior con picado 0,35.
 - El tutorial (lección de CÁM) pide pulsar CÁM dos veces y mover la flecha.
 
+- **La mira con la cámara alta.** La mira marca lo primero que encuentra el disparo sobre la línea
+  del cañón, y esa distancia da saltos (el borde de un edificio: la pared a 60 m o el campo de
+  detrás a 250; el suelo, con el cañón casi a ras, según cabecea el tanque). Desde detrás del cañón
+  apenas se notaba; con la cámara alta cada salto movía la mira media pantalla. Ahora la distancia
+  se suaviza (`Hud.follow_range`): a algo más cercano va deprisa; a algo más lejano, solo cuando
+  lleva 0,3 s siéndolo y poco a poco. Además la mira se pinta en un control aparte (`Hud._sight`)
+  por encima de los mensajes y del panel del tutorial, que con la cámara alta le caían encima, y
+  mientras hay un mensaje no sube hasta su renglón.
+
 Prueba: `SHOTS_ONLY=camara` (capturas `camara_rasante`, `camara_media`, `camara_picado`).
 
 ## Mira con objetivo fijado
