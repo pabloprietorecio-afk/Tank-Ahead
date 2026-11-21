@@ -26,15 +26,9 @@ var _gull_wait: float = 6.0
 
 
 func _ready() -> void:
+	add_to_group(&"ambience")
 	var dry: bool = weather != Weather.Kind.RAIN and weather != Weather.Kind.SNOW
-	if (dry or front == Fronts.Id.AFRICA) and ResourceLoader.exists(BEDS[front]):
-		var bed := AudioStreamPlayer.new()
-		bed.name = "Bed"
-		bed.stream = load(BEDS[front])
-		bed.bus = AudioSetup.SFX
-		bed.volume_db = BED_DB[front]
-		add_child(bed)
-		bed.play(randf() * bed.stream.get_length())
+	_make_bed(dry)
 	if sea_side == Vector2.ZERO:
 		return
 	if ResourceLoader.exists(SEA):
@@ -50,6 +44,31 @@ func _ready() -> void:
 		_sea.play(randf() * _sea.stream.get_length())
 	if dry and GULLS[front] != "" and ResourceLoader.exists(GULLS[front]):
 		_gull = load(GULLS[front])
+
+
+## El fondo sonoro del frente (pájaros, viento, grillos): con lluvia o nieve no suena, salvo en
+## el desierto.
+func _make_bed(dry: bool) -> void:
+	if (dry or front == Fronts.Id.AFRICA) and ResourceLoader.exists(BEDS[front]):
+		var bed := AudioStreamPlayer.new()
+		bed.name = "Bed"
+		bed.stream = load(BEDS[front])
+		bed.bus = AudioSetup.SFX
+		bed.volume_db = BED_DB[front]
+		add_child(bed)
+		bed.play(randf() * bed.stream.get_length())
+
+
+## El clima cambia en plena partida: el fondo sonoro y las gaviotas se ajustan al nuevo.
+func set_weather(kind: int) -> void:
+	weather = kind
+	var dry: bool = weather != Weather.Kind.RAIN and weather != Weather.Kind.SNOW
+	var old: Node = get_node_or_null("Bed")
+	if old != null:
+		remove_child(old)
+		old.queue_free()
+	_make_bed(dry)
+	_gull = load(GULLS[front]) if dry and GULLS[front] != "" and ResourceLoader.exists(GULLS[front]) and sea_side != Vector2.ZERO else null
 
 
 func _process(delta: float) -> void:

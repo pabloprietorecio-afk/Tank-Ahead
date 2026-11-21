@@ -40,6 +40,11 @@ var trigger: bool = false
 var camera: Camera3D
 var shots: int = 0
 
+## Mitad del arco de giro (rad). PI = vuelta completa; en supervivencia, un semicírculo (90º a
+## cada lado del centro, `arc_center`) por donde vendrán los aviones.
+var arc_half: float = PI
+var arc_center: float = 0.0
+
 var _yaw_node: Node3D
 var _pitch_node: Node3D
 var _barrel: Node3D
@@ -215,6 +220,7 @@ func man(player: Tank, from: Camera3D, toward: Vector3) -> void:
 	if flat.length() > 1.0:
 		_aim_yaw = atan2(-flat.x, -flat.y)
 	_yaw = _aim_yaw
+	arc_center = _aim_yaw
 	_aim_pitch = 0.42
 	_pitch = _aim_pitch
 	_apply_aim()
@@ -262,7 +268,21 @@ func _set_ghost(on: bool) -> void:
 ## Mueve la mira (radianes): la llaman los mandos del jugador.
 func aim(delta_yaw: float, delta_pitch: float) -> void:
 	_aim_yaw = wrapf(_aim_yaw + delta_yaw, -PI, PI)
+	if arc_half < PI:
+		_aim_yaw = arc_center + clampf(angle_difference(arc_center, _aim_yaw), -arc_half, arc_half)
 	_aim_pitch = clampf(_aim_pitch + delta_pitch, MIN_PITCH, MAX_PITCH)
+
+
+## -1 o 1 si la mira está en el tope izquierdo o derecho del arco, 0 si no (o sin arco).
+func at_limit() -> int:
+	if arc_half >= PI:
+		return 0
+	var off: float = angle_difference(arc_center, _aim_yaw)
+	if off >= arc_half - 0.02:
+		return -1
+	if off <= -arc_half + 0.02:
+		return 1
+	return 0
 
 
 ## Punto al que apunta el cañón a `reach` metros (para la retícula del HUD).

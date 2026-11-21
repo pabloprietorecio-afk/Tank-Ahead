@@ -244,6 +244,8 @@ const TABLE: Dictionary = {
 	"NUEVO ENEMIGO: %s — %s": "新たな敵：%s — %s",
 	"OLEADA %d — %d ENEMIGOS": "ウェーブ %d — 敵 %d 両",
 	"OLEADA %d SUPERADA  +%d  BLINDAJE REPARADO": "ウェーブ %d 突破  +%d  装甲修理",
+	"OLEADA %d SUPERADA  +%d": "ウェーブ %d 突破  +%d",
+	"CAMBIA EL TIEMPO: %s": "天気が変わる: %s",
 	"ARSENAL REPUESTO: 2 MISILES Y 1 BOMBARDEO": "武器補充：ミサイル2発と爆撃1回",
 	"¡ATAQUE AÉREO! DERRIBA CAZAS, AVIONES DE ATAQUE Y BOMBARDEROS": "空襲！戦闘機、攻撃機、爆撃機を撃墜せよ",
 	"CIELO DESPEJADO — PREPÁRATE": "空は晴れた — 準備せよ",

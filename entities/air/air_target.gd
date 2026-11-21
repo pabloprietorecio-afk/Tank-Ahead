@@ -26,11 +26,15 @@ var _sound: FlybySound
 
 
 ## `pace` multiplica la velocidad (los blancos de la batería antiaérea van más deprisa).
-static func spawn(host: Node, aircraft_kind: Kind, center: Vector3, pace: float = 1.0) -> AirTarget:
+## Con `from_yaw` (rumbo desde `center` hacia el sitio por el que entran), entran desde ese lado,
+## con hasta `spread` rad de desviación; sin él, desde cualquier rumbo.
+static func spawn(host: Node, aircraft_kind: Kind, center: Vector3, pace: float = 1.0, from_yaw: float = NAN, spread: float = 0.0) -> AirTarget:
 	var target := AirTarget.new()
 	target.kind = aircraft_kind
 	host.add_child(target)
 	var dir := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+	if not is_nan(from_yaw):
+		dir = Vector3.FORWARD.rotated(Vector3.UP, from_yaw + PI + randf_range(-spread, spread))
 	var speed: float = SPEEDS[aircraft_kind] * pace
 	var height: float = [randf_range(28.0, 42.0), randf_range(22.0, 32.0), randf_range(40.0, 55.0)][aircraft_kind]
 	var start_dist: float = [160.0, 110.0, 90.0][aircraft_kind]

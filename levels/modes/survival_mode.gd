@@ -2,11 +2,25 @@ class_name SurvivalMode
 extends GameMode
 ## Supervivencia: oleadas sin fin que crecen poco a poco. Termina cuando destruyen al jugador.
 
-const MAX_ALIVE_LIMIT: int = 5
+const MAX_ALIVE_LIMIT: int = 7
 const WAVE_PAUSE: float = 4.0
 const SPAWN_MIN: float = 80.0
 const SPAWN_MAX: float = 150.0
-const REPAIR_PER_WAVE: float = 40.0
+## El blindaje solo se repara tras cada tercera oleada (la de la fase de la batería): entre
+## medias hay que aguantar con lo que quede.
+const REPAIR_EVERY: int = 3
+const REPAIR_AMOUNT: float = 70.0
+## Desde esta oleada la amenaza crece más deprisa (un punto por oleada en vez de medio) y los
+## tanques pesados salen en grupo.
+const HARD_FROM_WAVE: int = 9
+## Cada WEATHER_EVERY oleadas cambia el tiempo.
+const WEATHER_EVERY: int = 3
+## Cada tantas oleadas las tripulaciones enemigas apuntan mejor y recargan antes.
+const SKILL_EVERY: int = 5
+const SKILL_AIM: float = 0.92
+const SKILL_RELOAD: float = 0.93
+const SKILL_AIM_FLOOR: float = 0.55
+const SKILL_RELOAD_FLOOR: float = 0.7
 const WAVE_BONUS: int = 250
 
 var wave: int = 0
@@ -30,6 +44,9 @@ const AIR_GOAL: int = 3
 ## Los aviones de esta fase van más deprisa que los de paso (no hay cámara lenta).
 const AIR_PACE: float = 1.6
 const AIR_SPAWN_GAP: float = 2.6
+## El cañón gira 90º a cada lado del centro del arco, y los aviones entran dentro de ±65º.
+const AIR_ARC_HALF: float = PI * 0.5
+const AIR_ENTRY_SPREAD: float = deg_to_rad(65.0)
 var _air_warning: float = -1.0
 var _battery: AaBattery
 var _air_kills: int = 0
@@ -91,14 +108,23 @@ func _process(delta: float) -> void:
 		_end_wave()
 
 
-## Enemigos simultáneos: 2 al principio, sube de uno en uno cada 3 oleadas.
+## Enemigos simultáneos: 2 al principio, sube de uno en uno cada 3 oleadas (7 desde la 16).
 func max_alive() -> int:
 	return mini(2 + (wave - 1) / 3, MAX_ALIVE_LIMIT)
 
 
-## Presupuesto de amenaza que crece despacio: 2, 3, 3, 4, 4, 5...
+## Presupuesto de amenaza que crece despacio al principio (2, 3, 3, 4, 4, 5...) y más deprisa
+## desde la oleada HARD_FROM_WAVE.
 func wave_budget(n: int) -> int:
-	return 2 + n / 2
+	var budget: int = 2 + n / 2
+	if n > HARD_FROM_WAVE:
+		budget += (n - HARD_FROM_WAVE + 1) / 2
+	return budget
+
+
+## Factor de pericia de las tripulaciones enemigas en la oleada `n` (1 = las de siempre).
+static func skill_tier(n: int) -> int:
+	return n / SKILL_EVERY
 
 
 func wave_composition(n: int) -> Array[TankStats]:
@@ -155,17 +181,43 @@ func _begin_wave() -> void:
 			_intro_queue.append(stats)
 	_intro_timer = 3.0
 	_wave_active = true
+	_change_weather()
 	message.emit(Loc.t("OLEADA %d — %d ENEMIGOS") % [wave, _pending.size()], true)
 	get_tree().call_group(&"voice", &"say", "wave_start", VoiceManager.Priority.HIGH)
+
+
+## Cada WEATHER_EVERY oleadas (la 4, la 7, la 10…) cambia el tiempo, a otro de los del frente.
+## Si el jugador eligió un clima concreto en el menú, se respeta.
+func _change_weather() -> void:
+	if wave < 2 or (wave - 1) % WEATHER_EVERY != 0 or GameSession.chosen_weather(GameSession.front) >= 0:
+		return
+	var weather: Weather = get_tree().get_first_node_in_group(&"weather") as Weather
+	if weather == null:
+		return
+	var options: Array[int] = []
+	for kind in Fronts.weathers(GameSession.front):
+		if kind != weather.kind and kind not in options:
+			options.append(kind)
+	if options.is_empty():
+		return
+	var next: int = options[randi() % options.size()]
+	weather.transition_to(next)
+	# El aviso sale cuando ya ha pasado el aviso de la oleada.
+	get_tree().create_timer(3.2).timeout.connect(func() -> void:
+		if not is_over and not air_phase:
+			message.emit(Loc.t("CAMBIA EL TIEMPO: %s") % Weather.name_of(next, GameSession.front), false))
 
 
 func _end_wave() -> void:
 	_wave_active = false
 	_pause = WAVE_PAUSE
 	score += WAVE_BONUS
-	player.health.heal(REPAIR_PER_WAVE)
 	GameSession.record_wave(wave)
-	message.emit(Loc.t("OLEADA %d SUPERADA  +%d  BLINDAJE REPARADO") % [wave, WAVE_BONUS], false)
+	if wave % REPAIR_EVERY == 0:
+		player.health.heal(REPAIR_AMOUNT)
+		message.emit(Loc.t("OLEADA %d SUPERADA  +%d  BLINDAJE REPARADO") % [wave, WAVE_BONUS], false)
+	else:
+		message.emit(Loc.t("OLEADA %d SUPERADA  +%d") % [wave, WAVE_BONUS], false)
 	get_tree().call_group(&"voice", &"say", "wave_clear", VoiceManager.Priority.HIGH)
 	if wave % AIR_EVERY == 0:
 		_air_warning = AIR_WARNING
@@ -188,6 +240,8 @@ func _start_air_phase() -> void:
 		_battery = _emplace_battery()
 	player.aim_lock = null
 	player.set_binoculars(false)
+	# Un semicírculo mirando al centro del mapa; los aviones entran por ahí.
+	_battery.arc_half = AIR_ARC_HALF
 	_battery.man(player, player.camera, Vector3.ZERO)
 	message.emit(Loc.t("¡ATAQUE AÉREO! A LA BATERÍA: DERRIBA %d AVIONES Y REPÓN EL BOMBARDEO") % AIR_GOAL, true)
 	get_tree().call_group(&"voice", &"say", "air_phase", VoiceManager.Priority.CRITICAL)
@@ -250,7 +304,7 @@ func _update_air_phase(delta: float) -> void:
 			kind = AirTarget.Kind.ATTACK
 		elif _air_spawned == 2:
 			kind = AirTarget.Kind.BOMBER
-		AirTarget.spawn(world, kind, _battery.global_position, AIR_PACE)
+		AirTarget.spawn(world, kind, _battery.global_position, AIR_PACE, _battery.arc_center, AIR_ENTRY_SPREAD)
 	elif _air_spawned >= _air_total and _air_spawn_timer < -1.5 and get_tree().get_nodes_in_group(&"air_targets").is_empty():
 		# Ya han pasado (o caído) todos: no hace falta esperar al reloj.
 		_end_air_phase()
@@ -303,6 +357,12 @@ func _spawn(stats: TankStats) -> void:
 	# Entran por los límites del mapa, de cara al jugador.
 	var origin := Vector2(player.global_position.x, player.global_position.z)
 	var point: Vector2 = edge_point()
+	var tier: int = skill_tier(wave)
+	if tier > 0:
+		# Con las oleadas las tripulaciones se curten: apuntan mejor y recargan antes.
+		stats = stats.duplicate()
+		stats.aim_error_deg *= maxf(pow(SKILL_AIM, tier), SKILL_AIM_FLOOR)
+		stats.reload_time *= maxf(pow(SKILL_RELOAD, tier), SKILL_RELOAD_FLOOR)
 	spawn_tank(stats, ENEMY_TEAM, point, yaw_towards(point, origin))
 	alive += 1
 

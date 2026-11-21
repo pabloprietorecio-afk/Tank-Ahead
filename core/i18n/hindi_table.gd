@@ -244,6 +244,8 @@ const TABLE: Dictionary = {
 	"NUEVO ENEMIGO: %s — %s": "नया दुश्मन: %s — %s",
 	"OLEADA %d — %d ENEMIGOS": "दौर %d — %d दुश्मन",
 	"OLEADA %d SUPERADA  +%d  BLINDAJE REPARADO": "दौर %d पार  +%d  कवच की मरम्मत हुई",
+	"OLEADA %d SUPERADA  +%d": "दौर %d पार  +%d",
+	"CAMBIA EL TIEMPO: %s": "मौसम बदलता है: %s",
 	"ARSENAL REPUESTO: 2 MISILES Y 1 BOMBARDEO": "हथियार फिर भरे गए: 2 मिसाइल और 1 हवाई हमला",
 	"¡ATAQUE AÉREO! DERRIBA CAZAS, AVIONES DE ATAQUE Y BOMBARDEROS": "हवाई हमला! लड़ाकू, हमलावर और बमवर्षक विमान मार गिराओ",
 	"CIELO DESPEJADO — PREPÁRATE": "आसमान साफ़ — तैयार हो जाओ",

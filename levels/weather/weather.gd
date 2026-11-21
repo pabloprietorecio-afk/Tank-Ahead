@@ -13,6 +13,9 @@ const NAMES: Array[String] = ["ATARDECER", "NIEBLA", "LLUVIA", "NIEVE", "SOLEADO
 ## Orden en que se ofrecen en el selector de clima: primero los días claros.
 const MENU_ORDER: Array[int] = [Kind.SUNNY, Kind.CLOUDS, Kind.CLEAR, Kind.FOG, Kind.RAIN, Kind.SNOW]
 ## Parte de las gotas o copos que se pintan con efectos bajos, medios y altos.
+## Segundos del fundido a negro y de vuelta al cambiar de clima en partida.
+const FADE_OUT: float = 0.7
+const FADE_IN: float = 1.0
 const AMOUNT_SCALE: Array[float] = [0.4, 0.7, 1.0]
 
 var kind: Kind = Kind.CLEAR
@@ -40,6 +43,15 @@ var _front: int = 0
 var _fx_sun: Color
 var _fx_ambient: Color
 var _fx_fog: float = 0.0
+## Cómo estaban el entorno y el sol antes de aplicar ningún clima, para poder cambiar de clima
+## en plena partida (supervivencia) sin que se arrastre nada del anterior.
+var _base_taken: bool = false
+var _base_glow: float = 0.0
+var _base_bloom: float = 0.0
+var _base_contrast: float = 1.0
+var _base_saturation: float = 1.0
+var _base_sun: Transform3D
+var _fade: CanvasLayer
 
 
 func setup(env: Environment, sky_mat: ProceduralSkyMaterial, sun_light: DirectionalLight3D, target: Node3D, ground: ShaderMaterial, forced: int = -1, front: int = 0) -> void:
@@ -49,6 +61,14 @@ func setup(env: Environment, sky_mat: ProceduralSkyMaterial, sun_light: Directio
 	sun = sun_light
 	follow = target
 	ground_material = ground
+	if not _base_taken:
+		_base_taken = true
+		_base_glow = env.glow_intensity
+		_base_bloom = env.glow_bloom
+		_base_contrast = env.adjustment_contrast
+		_base_saturation = env.adjustment_saturation
+		_base_sun = sun_light.transform
+	add_to_group(&"weather")
 	kind = (randi() % Kind.size()) as Kind if forced < 0 else forced as Kind
 	ground_material.set_shader_parameter("tint", 0.0)
 	ground_material.set_shader_parameter("wet", 0.0)
@@ -185,6 +205,57 @@ func _setup_effects(top: Color, horizon: Color, light: Color, energy: float, fog
 		Kind.SNOW:
 			clouds.setup(Color(0.62, 0.66, 0.72), Color(0.3, 0.33, 0.38), haze, 0.92, 0.85, fx.wind)
 	fx.sky = clouds
+
+
+## Cambia de clima en plena partida: la pantalla se funde a negro, se rehace el cielo (nubes,
+## lluvia, nieve, niebla, luz) y vuelve la imagen. Con el fundido no se nota el tirón.
+func transition_to(new_kind: int) -> void:
+	if _fade != null or new_kind == kind:
+		return
+	_fade = CanvasLayer.new()
+	_fade.name = "Fade"
+	# Por debajo de la interfaz (que va en la capa 1), por encima del mundo.
+	_fade.layer = 0
+	var cover := ColorRect.new()
+	cover.color = Color(0.0, 0.0, 0.0, 1.0)
+	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.modulate.a = 0.0
+	_fade.add_child(cover)
+	add_child(_fade)
+	var tween: Tween = create_tween()
+	tween.tween_property(cover, "modulate:a", 1.0, FADE_OUT)
+	tween.tween_callback(change_to.bind(new_kind))
+	tween.tween_property(cover, "modulate:a", 0.0, FADE_IN)
+	tween.tween_callback(func() -> void:
+		_fade.queue_free()
+		_fade = null)
+
+
+## El cambio en sí, de golpe (ver `transition_to`).
+func change_to(new_kind: int) -> void:
+	for child in get_children():
+		if child != _fade:
+			remove_child(child)
+			child.queue_free()
+	clouds = null
+	sky = null
+	_particles = null
+	_splashes = null
+	_rain_loop = null
+	Fx.on(self).sky = null
+	_dress_strips(0.0, 0.0)
+	environment.glow_intensity = _base_glow
+	environment.glow_bloom = _base_bloom
+	environment.adjustment_contrast = _base_contrast
+	environment.adjustment_saturation = _base_saturation
+	sun.transform = _base_sun
+	_flash = 0.0
+	_lightning_timer = 10.0
+	setup(environment, sky_material, sun, follow, ground_material, new_kind, _front)
+	var ambience: Node = get_tree().get_first_node_in_group(&"ambience")
+	if ambience != null and ambience.has_method("set_weather"):
+		ambience.set_weather(kind)
 
 
 func display_name() -> String:

@@ -244,6 +244,8 @@ const TABLE: Dictionary = {
 	"NUEVO ENEMIGO: %s — %s": "НОВЫЙ ВРАГ: %s — %s",
 	"OLEADA %d — %d ENEMIGOS": "ВОЛНА %d — ВРАГОВ: %d",
 	"OLEADA %d SUPERADA  +%d  BLINDAJE REPARADO": "ВОЛНА %d ПРОЙДЕНА  +%d  БРОНЯ ВОССТАНОВЛЕНА",
+	"OLEADA %d SUPERADA  +%d": "ВОЛНА %d ПРОЙДЕНА  +%d",
+	"CAMBIA EL TIEMPO: %s": "ПОГОДА МЕНЯЕТСЯ: %s",
 	"ARSENAL REPUESTO: 2 MISILES Y 1 BOMBARDEO": "АРСЕНАЛ ПОПОЛНЕН: 2 РАКЕТЫ И 1 НАЛЁТ",
 	"¡ATAQUE AÉREO! DERRIBA CAZAS, AVIONES DE ATAQUE Y BOMBARDEROS": "ВОЗДУШНАЯ АТАКА! СБИВАЙ ИСТРЕБИТЕЛИ, ШТУРМОВИКИ И БОМБАРДИРОВЩИКИ",
 	"CIELO DESPEJADO — PREPÁRATE": "НЕБО ЧИСТО — ПРИГОТОВЬСЯ",

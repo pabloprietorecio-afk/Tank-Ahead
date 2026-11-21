@@ -203,7 +203,24 @@ cámara lenta: los aviones de la fase van 1,6 veces más deprisa. Hay 28 s para 
 Al acabar, la vista vuelve al tanque. El cañón se lleva con la palanca izquierda (la de mover el
 tanque): se apunta con un pulgar y se dispara con el otro; arrastrar por la derecha sirve para el ajuste
 fino. Desde el puesto del apuntador el cañón se ve translúcido, para que no tape el cielo.
+El cañón solo gira 180° (`AaBattery.arc_half`, 90° a cada lado del centro, que mira al centro del mapa);
+en el tope el HUD pinta una barra naranja en ese borde de la pantalla, y los aviones entran por ese
+semicírculo (`AirTarget.spawn(…, from_yaw, spread)`, ±65°).
 Prueba: `SHOTS_ONLY=aereo` (`AEREO_FOTOS=1` guarda capturas).
+
+## Dificultad de la supervivencia
+Tras 15 oleadas era demasiado fácil, así que (`levels/modes/survival_mode.gd`):
+- El blindaje solo se repara tras la 3, la 6, la 9… (`REPAIR_EVERY`, +70, no el 40 de cada oleada).
+- El presupuesto de amenaza crece como antes (2 + n/2) hasta la oleada 9 y, desde ahí, un punto por
+  oleada (`HARD_FROM_WAVE`): 12 en la 15, 18 en la 20, así que los pesados salen en grupo. Hasta 7
+  enemigos a la vez (`MAX_ALIVE_LIMIT`).
+- Cada 5 oleadas las tripulaciones apuntan mejor (×0,92 el error, mínimo ×0,55) y recargan antes
+  (×0,93, mínimo ×0,7), encima de la dificultad del menú.
+- Cada 3 oleadas (la 4, la 7, la 10…) cambia el tiempo a otro de los del frente
+  (`Weather.transition_to`: fundido a negro, se rehacen cielo, nubes y lluvia o nieve, y se
+  restauran el entorno y el sol; `Ambience.set_weather` ajusta el fondo sonoro). Si el jugador eligió un
+  clima concreto en el menú, no cambia.
+Prueba: `SHOTS_ONLY=dura`.
 
 ## Costa en supervivencia y captura la bandera
 Cuatro de cada diez partidas de supervivencia y de captura la bandera en Normandía y en el norte de

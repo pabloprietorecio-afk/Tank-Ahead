@@ -837,6 +837,11 @@ func _draw() -> void:
 		# En la batería antiaérea: su mira de anillos; nada del tanque.
 		if AaBattery.active.ready():
 			_draw_aa_sight(_aim_screen_point(center))
+			# En el tope del arco de giro se pinta una barra en ese borde de la pantalla.
+			var stop: int = AaBattery.active.at_limit()
+			if stop != 0:
+				var edge: float = 0.0 if stop < 0 else size.x - 8.0
+				draw_rect(Rect2(edge, 0.0, 8.0, size.y), Color(1.0, 0.45, 0.1, 0.55))
 		return
 	if tank == null:
 		return

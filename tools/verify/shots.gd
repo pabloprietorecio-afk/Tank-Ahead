@@ -229,6 +229,8 @@ class Runner extends Node:
 			await _boot()
 		if only.contains("trigo"):
 			await _crops()
+		if only.contains("dura"):
+			await _survival_hard()
 		if only.contains("camara"):
 			await _camera_tilt()
 		if only.contains("ametralla"):
@@ -1306,6 +1308,122 @@ class Runner extends Node:
 		print("AMETRALLA supervivencia: en la oleada 2 %s, en la 3 %s: %s" % ["sí" if wave2 else "no", "sí" if wave3 else "no", "bien" if not wave2 and wave3 else "MAL"])
 		print("AMETRALLA RESULT fallos: ", bad)
 		GameSession.debug_weather = -1
+
+	## Supervivencia más dura: el blindaje se repara cada 3 oleadas, la amenaza crece más deprisa
+	## desde la 9, las tripulaciones se curten, el cañón antiaéreo gira solo 180º y el tiempo cambia
+	## cada 3 oleadas.
+	func _survival_hard() -> void:
+		var bad: int = 0
+		GameSettings.ensure_loaded()
+		GameSettings.weather = -1
+		await _start_game(GameSession.Mode.SURVIVAL, Fronts.Id.NORMANDY, Fronts.Faction.ALLIES, Weather.Kind.SUNNY, 1)
+		var mode: SurvivalMode = get_tree().current_scene.get_node("GameMode") as SurvivalMode
+		mode.set_process(false)
+		var player: Tank = _player_tank()
+		# La amenaza: igual que antes hasta la 9, y desde ahí un punto más cada dos oleadas.
+		var budgets: Array = []
+		for n in [1, 8, 9, 10, 12, 15, 20]:
+			budgets.append(mode.wave_budget(n))
+		var rising: bool = budgets == [2, 6, 6, 8, 10, 12, 18] and mode.max_alive() <= SurvivalMode.MAX_ALIVE_LIMIT
+		mode.wave = 16
+		var alive_cap: bool = mode.max_alive() == 7
+		if not (rising and alive_cap):
+			bad += 1
+		print("DURA amenaza por oleada %s, a la 16 hasta %d a la vez: %s" % [str(budgets), mode.max_alive(), "bien" if rising and alive_cap else "MAL"])
+		# El blindaje: solo se repara tras la 3, la 6…
+		player.health.current = 10.0
+		mode.wave = 1
+		mode._end_wave()
+		var kept: bool = is_equal_approx(player.health.current, 10.0)
+		mode.wave = 2
+		mode._end_wave()
+		kept = kept and is_equal_approx(player.health.current, 10.0)
+		mode.wave = 3
+		mode._end_wave()
+		var repaired: bool = player.health.current > 75.0
+		if not (kept and repaired):
+			bad += 1
+		print("DURA blindaje: tras la 1 y la 2 sigue en 10 %s, tras la 3 sube a %.0f %s: %s" % ["sí" if kept else "NO", player.health.current, "sí" if repaired else "NO", "bien" if kept and repaired else "MAL"])
+		mode._air_warning = -1.0
+		# Las tripulaciones se curten con las oleadas.
+		var base: TankStats = null
+		for stats in mode.roster(SurvivalMode.ENEMY_TEAM):
+			base = stats
+			break
+		mode.wave = 1
+		mode._spawn(base)
+		var early: Tank = _last_enemy()
+		mode.wave = 15
+		mode._spawn(base)
+		var late: Tank = _last_enemy()
+		var tougher: bool = late.stats.reload_time < early.stats.reload_time and late.stats.aim_error_deg < early.stats.aim_error_deg
+		if not tougher:
+			bad += 1
+		print("DURA tripulaciones: recarga %.2f s -> %.2f s, error de puntería %.2f -> %.2f: %s" % [early.stats.reload_time, late.stats.reload_time, early.stats.aim_error_deg, late.stats.aim_error_deg, "bien" if tougher else "MAL"])
+		# La batería: un semicírculo, y los aviones entran por él.
+		mode.wave = 3
+		mode._start_air_phase()
+		await _frames(3)
+		var battery: AaBattery = mode._battery
+		for i in 12:
+			battery.aim(0.4, 0.0)
+		var off_left: float = absf(angle_difference(battery.arc_center, battery._aim_yaw))
+		var stop_left: int = battery.at_limit()
+		for i in 24:
+			battery.aim(-0.4, 0.0)
+		var off_right: float = absf(angle_difference(battery.arc_center, battery._aim_yaw))
+		var stop_right: int = battery.at_limit()
+		for i in 12:
+			battery.aim(0.4, 0.0)
+		await _frames(30)
+		await _snap("dura_bateria_tope")
+		var turn_ok: bool = absf(off_left - PI * 0.5) < 0.01 and absf(off_right - PI * 0.5) < 0.01 and stop_left == -1 and stop_right == 1
+		var entering: bool = true
+		var worst: float = 0.0
+		for i in 30:
+			var plane: AirTarget = AirTarget.spawn(get_tree().current_scene, AirTarget.Kind.FIGHTER, battery.global_position, 1.6, battery.arc_center, SurvivalMode.AIR_ENTRY_SPREAD)
+			var from: Vector3 = plane.global_position - battery.global_position
+			var off: float = absf(angle_difference(battery.arc_center, atan2(-from.x, -from.z)))
+			worst = maxf(worst, off)
+			entering = entering and off < PI * 0.5
+			plane.queue_free()
+		if not (turn_ok and entering):
+			bad += 1
+		print("DURA batería: gira como mucho %.0fº a cada lado, con tope a la izquierda %d y a la derecha %d %s | los aviones entran como mucho a %.0fº del centro %s | %s" % [rad_to_deg(off_left), stop_left, stop_right, "sí" if turn_ok else "NO", rad_to_deg(worst), "sí" if entering else "NO", "bien" if turn_ok and entering else "MAL"])
+		mode._end_air_phase()
+		# El tiempo: cambia al empezar la 4, el aviso sale, no queda nada del anterior.
+		var weather: Weather = get_tree().get_first_node_in_group(&"weather") as Weather
+		var before: int = weather.kind
+		mode.wave = 3
+		mode._begin_wave()
+		await get_tree().create_timer(2.4).timeout
+		var changed: bool = weather.kind != before and mode.wave == 4 and weather._fade == null
+		var after: int = weather.kind
+		# Y por todos los climas seguidos, sin acumular nodos y con la luz de cada uno.
+		var sun_home: Transform3D = weather._base_sun
+		var counts: Array = []
+		for kind in Weather.Kind.size():
+			weather.change_to(kind)
+			await _frames(2)
+			if kind == Weather.Kind.RAIN or kind == Weather.Kind.FOG or kind == Weather.Kind.CLEAR:
+				await _snap("dura_clima_%d" % kind)
+			counts.append(weather.get_child_count())
+		var steady: bool = counts.max() - counts.min() <= 3
+		weather.change_to(Weather.Kind.CLEAR)
+		await _frames(2)
+		var clean: bool = is_equal_approx(weather.environment.glow_intensity, weather._base_glow) and weather.sun.transform.is_equal_approx(sun_home) and weather.sky != null and weather.sky.visible
+		if not (changed and steady and clean):
+			bad += 1
+		print("DURA tiempo: de %s a %s al empezar la oleada 4 %s | por los %d climas seguidos nodos %s %s | atardecer con su luz y su cielo %s | %s" % [Weather.NAMES[before], Weather.NAMES[after], "sí" if changed else "NO", Weather.Kind.size(), str(counts), "estables" if steady else "CRECEN", "sí" if clean else "NO", "bien" if changed and steady and clean else "MAL"])
+		print("DURA RESULT fallos: %d" % bad)
+		GameSession.debug_weather = -1
+
+	func _last_enemy() -> Tank:
+		var found: Tank = null
+		for tank in get_tree().get_nodes_in_group(&"tanks"):
+			if not tank.is_player and tank.team == SurvivalMode.ENEMY_TEAM:
+				found = tank
+		return found
 
 	## Cámara exterior con picado regulable: la flecha de encima de FIRE la sube y la inclina
 	## (de unos 5º a unos 35º), CÁM alterna cabina y exterior, y la flecha solo sale en la exterior.
