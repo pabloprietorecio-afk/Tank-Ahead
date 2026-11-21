@@ -1353,16 +1353,23 @@ class Runner extends Node:
 		var yaw_before: float = player.turret_controller.world_yaw
 		var rect: Rect2 = slider.get_global_rect()
 		var from: Vector2 = Vector2(rect.get_center().x, rect.end.y - TiltSlider.PAD - 2.0)
-		var to: Vector2 = Vector2(rect.get_center().x + 30.0, rect.position.y + TiltSlider.PAD + 2.0)
+		var to: Vector2 = Vector2(rect.get_center().x + 30.0, 14.0)
 		_touch(hud, 5, from, true)
 		await _frames(2)
+		# Agarrada se agranda a todo el alto, el juego se pausa y el marcador no salta.
+		var big: Rect2 = slider.get_global_rect()
+		var grabbed_ok: bool = slider.is_held() and big.size.y > 650.0 and get_tree().paused and slider.value == 0.0
 		for step in 10:
 			var at: Vector2 = from.lerp(to, (step + 1) / 10.0)
 			_drag(hud, 5, at, (to - from) / 10.0)
 			await _frames(1)
+		var mid_cam: float = player.camera.global_position.y
+		await _snap("camara_flecha_grande")
+		var moved_paused: bool = mid_cam > 12.0 + player.global_position.y
 		_touch(hud, 5, to, false)
 		for tick in 50:
 			await get_tree().process_frame
+		var small_again: bool = moved_paused and not get_tree().paused and absf(slider.get_global_rect().size.y - rect.size.y) < 1.0 and not slider.is_held()
 		var raised: bool = slider.value > 0.97 and GameSettings.camera_tilt > 0.97 and player.camera_tilt > 0.97
 		var pitch: float = rad_to_deg(-player.camera.global_rotation.x)
 		var height: float = player.camera.global_position.y - player.global_position.y
@@ -1393,9 +1400,10 @@ class Runner extends Node:
 		var zoom_hides: bool = not slider.visible
 		player.set_binoculars(false)
 		await _frames(3)
-		var good: bool = shown and raised and looks_down and turret_still and back_down and cabin and outside and zoom_hides and slider.visible
+		var good: bool = shown and grabbed_ok and small_again and raised and looks_down and turret_still and back_down and cabin and outside and zoom_hides and slider.visible
 		if not good:
 			bad += 1
+		print("CAMARA flecha agranda a todo el alto, pausa y no salta %s, al soltar vuelve a su tamaño y reanuda %s" % ["sí" if grabbed_ok else "NO", "sí" if small_again else "NO"])
 		print("CAMARA flecha a la vista en la exterior %s | al deslizar arriba, marcador y ajuste arriba %s, cámara a %.0fº y %.0f m de alto %s, sin mover la torreta ni disparar %s | abajo vuelve a rasante %s | CÁM: cabina sin flecha %s, exterior con ella %s | con el zoom se esconde %s | %s" % ["sí" if shown else "NO", "sí" if raised else "NO", pitch, height, "sí" if looks_down else "NO", "sí" if turret_still else "NO", "sí" if back_down else "NO", "sí" if cabin else "NO", "sí" if outside else "NO", "sí" if zoom_hides else "NO", "bien" if good else "MAL"])
 		# La mira no da saltos: la distancia a la que se pinta sigue con calma a lo que encuentra
 		# el disparo. Rozando el borde de un edificio (60 m, 250 m, 60 m… en cuadros alternos) se

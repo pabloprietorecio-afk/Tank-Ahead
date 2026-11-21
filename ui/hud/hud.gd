@@ -26,6 +26,8 @@ var _ad_busy: bool = false
 var _view_button: Button
 ## La flecha con la que se inclina la cámara exterior.
 var tilt_slider: TiltSlider
+## El juego está en pausa solo porque se tiene agarrada la flecha del picado.
+var _tilt_paused: bool = false
 ## Dónde se pinta la mira del cañón. Con un objetivo fijado sigue a su punto con un pelo de
 ## amortiguación, para que no tiemble con cada corrección de la torreta.
 var _reticle_at: Vector2
@@ -129,6 +131,15 @@ func _build_settings() -> void:
 		GameSettings.camera_tilt = value
 		tank.camera_tilt = value)
 	tilt_slider.released.connect(GameSettings.save)
+	# Agarrada la flecha se agranda y el juego se pausa, para regular la cámara con precisión.
+	tilt_slider.grabbed.connect(func() -> void:
+		if not get_tree().paused:
+			get_tree().paused = true
+			_tilt_paused = true)
+	tilt_slider.released.connect(func() -> void:
+		if _tilt_paused:
+			_tilt_paused = false
+			get_tree().paused = false)
 	add_child(tilt_slider)
 
 	_release = Button.new()
@@ -729,7 +740,12 @@ func _warn_border(delta: float) -> void:
 func _process(delta: float) -> void:
 	_message_time = maxf(_message_time - delta, 0.0)
 	# La mira va por encima de todo, así que se quita cuando hay un menú delante.
-	_sight.visible = not get_tree().paused and not _end_panel.visible and not _pause_panel.visible
+	_sight.visible = (not get_tree().paused or _tilt_paused) and not _end_panel.visible and not _pause_panel.visible
+	if _tilt_paused and is_instance_valid(tank) and tank.camera != null and GameSettings.camera_view == 1:
+		# Con el juego en pausa el tanque no se procesa: la cámara sigue al ajuste desde aquí.
+		var chase: Transform3D = tank._chase_transform()
+		var follow: float = 1.0 - exp(-8.0 * delta)
+		tank.camera.global_transform = Transform3D(tank.camera.global_basis.slerp(chase.basis, follow).orthonormalized(), tank.camera.global_position.lerp(chase.origin, follow))
 	_sight.queue_redraw()
 	_warn_border(delta)
 	if _roaming and (not is_instance_valid(tank) or tank.is_destroyed):

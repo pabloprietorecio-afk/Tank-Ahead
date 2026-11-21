@@ -223,6 +223,7 @@ marcador indica el picado; al deslizarlo hacia arriba la cámara sube y mira má
   tope es 35º porque ahí aún se ven unos 200 m de campo por delante; con más picado, los
   enemigos lejanos y la mira (que marca el punto de impacto) subían a la zona de los mensajes y
   del panel del tutorial.
+- Agarrada, la flecha se agranda a todo el alto de la pantalla y el juego se pausa (`Hud._tilt_paused`; la cámara sigue al ajuste desde `Hud._process`): el marcador se queda bajo el dedo y desde ahí recorre lo que le falta hasta cada tope, con unas 5 veces más precisión. Al soltar vuelve a su tamaño y reanuda.
 - La flecha solo responde a un dedo que empiece sobre ella y lo sigue por su índice, así que no
   interfiere con apuntar (`TouchControls` la tiene entre sus exclusiones). Se esconde en cabina,
   con el zoom y en la batería antiaérea.
