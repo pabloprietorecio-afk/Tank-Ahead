@@ -1407,6 +1407,24 @@ class Runner extends Node:
 		print("CAMARA RESULT fallos: %d" % bad)
 
 
+	## Un toque de verdad en la pantalla, por el mismo camino que los del móvil: el toque y el
+	## clic de ratón que Godot emula a partir de él, apretar y soltar.
+	func _tap_screen(at: Vector2) -> void:
+		for pressed: bool in [true, false]:
+			var touch := InputEventScreenTouch.new()
+			touch.index = 0
+			touch.position = at
+			touch.pressed = pressed
+			Input.parse_input_event(touch)
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.position = at
+			click.global_position = at
+			click.pressed = pressed
+			Input.parse_input_event(click)
+		Input.flush_buffered_events()
+
+
 	## Un dedo en la pantalla (en coordenadas de la interfaz), tal como les llega a la flecha del
 	## picado y a los controles táctiles.
 	func _touch(hud: Hud, index: int, at: Vector2, pressed: bool) -> void:
@@ -1526,7 +1544,17 @@ class Runner extends Node:
 		if DisplayServer.get_name() != "headless":
 			await get_tree().create_timer(11.0).timeout
 		else:
-			intro.skip()
+			# Se salta con un toque de verdad, justo donde van a salir las banderas: el vídeo se
+			# corta y ese mismo toque no elige idioma ni pulsa el botón.
+			var language_before: String = GameSettings.language
+			await get_tree().create_timer(0.5).timeout
+			_tap_screen(Vector2(get_tree().root.size) * Vector2(0.7, 0.45))
+			await _frames(3)
+			var cut: bool = intro.stage == Intro.Stage.LANGUAGE and GameSettings.language == language_before and intro.shots == 0
+			if not cut:
+				bad += 1
+				intro.skip()
+			print("ARRANQUE primera vez: un toque salta el vídeo sin elegir idioma con ese mismo toque: %s" % ("bien" if cut else "MAL"))
 		await get_tree().create_timer(1.2).timeout
 		var listed: bool = intro.stage == Intro.Stage.LANGUAGE and intro.flags.size() == Loc.LANGUAGES.size() and intro.start_button != null
 		var dressed: bool = intro.title.flag == GameSettings.language and intro.title.tint() > 0.9 and intro.title.center.x < intro.size.x * 0.3
@@ -1552,10 +1580,21 @@ class Runner extends Node:
 		if not (in_menu and kept):
 			bad += 1
 		print("ARRANQUE «empezar la batalla»: en el menú %s, idioma guardado %s: %s" % ["sí" if in_menu else "NO", "sí" if kept else "NO", "bien" if in_menu and kept else "MAL"])
-		# Segunda vez: del vídeo, derecho al menú.
+		# Segunda vez: del vídeo, derecho al menú. Se salta con un toque de verdad en la pantalla
+		# (el suceso entero, tal como llega del móvil: toque y su ratón emulado), no llamando a skip().
 		get_tree().change_scene_to_file("res://ui/intro/intro.tscn")
 		await _frames(6)
-		(get_tree().current_scene as Intro).skip()
+		await get_tree().create_timer(0.6).timeout
+		var tapped := get_tree().current_scene as Intro
+		var before_tap: bool = tapped != null and tapped.stage == Intro.Stage.VIDEO
+		_tap_screen(Vector2(get_tree().root.size) * 0.5)
+		await _frames(3)
+		var skipped: bool = before_tap and tapped.stage != Intro.Stage.VIDEO
+		if not skipped:
+			bad += 1
+			if tapped != null:
+				tapped.skip()
+		print("ARRANQUE un toque en la pantalla salta el vídeo: %s" % ("bien" if skipped else "MAL"))
 		await get_tree().create_timer(0.9).timeout
 		await _frames(4)
 		var straight: bool = get_tree().current_scene != null and get_tree().current_scene.scene_file_path == "res://levels/main_menu.tscn"

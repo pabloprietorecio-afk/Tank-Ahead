@@ -37,6 +37,9 @@ var _hint: Label
 var _panel: VBoxContainer
 var _names: Dictionary = {}
 var _clock: float = 0.0
+## Hasta cuándo (ms) se descartan los toques tras saltar el vídeo.
+var _swallow_until: int = 0
+const SWALLOW_MS: int = 350
 
 
 func _ready() -> void:
@@ -124,11 +127,21 @@ func _process(delta: float) -> void:
 		_hint.modulate.a = move_toward(_hint.modulate.a, 1.0, delta * 2.0)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+## El toque que salta el vídeo se atiende aquí, en `_input`, antes de que lo vea la interfaz: esta
+## pantalla es un control que ocupa todo y, por serlo, se queda los toques, así que a
+## `_unhandled_input` no llegaba ninguno (el «toca para saltar» no hacía nada).
+func _input(event: InputEvent) -> void:
+	var pointer: bool = event is InputEventScreenTouch or event is InputEventMouseButton
 	if stage != Stage.VIDEO:
+		# El mismo toque que ha saltado el vídeo (y su clic de ratón emulado) no debe pulsar la
+		# bandera o el botón que acaban de aparecer debajo del dedo.
+		if pointer and Time.get_ticks_msec() < _swallow_until:
+			get_viewport().set_input_as_handled()
 		return
-	var tap: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed) or event.is_action_pressed(&"ui_accept")
+	var tap: bool = (pointer and event.pressed) or event.is_action_pressed(&"ui_accept")
 	if tap and _clock > 0.4:
+		get_viewport().set_input_as_handled()
+		_swallow_until = Time.get_ticks_msec() + SWALLOW_MS
 		skip()
 
 
