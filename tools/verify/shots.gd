@@ -1308,17 +1308,17 @@ class Runner extends Node:
 		GameSession.debug_weather = -1
 
 	## Cámara exterior con picado regulable: la flecha de encima de FIRE la sube y la inclina
-	## (de unos 5º a unos 45º), CÁM alterna cabina y exterior, y la flecha solo sale en la exterior.
+	## (de unos 5º a unos 35º), CÁM alterna cabina y exterior, y la flecha solo sale en la exterior.
 	func _camera_tilt() -> void:
 		var bad: int = 0
-		# El recorrido de la cámara: cada vez más picada y más alta, de rasante a 45º.
+		# El recorrido de la cámara: cada vez más picada y más alta, de rasante a 35º.
 		var low: float = rad_to_deg(Tank.chase_pitch(0.0))
 		var far: float = rad_to_deg(Tank.chase_pitch(GameSettings.FAR_VIEW_TILT))
 		var high: float = rad_to_deg(Tank.chase_pitch(1.0))
 		var rising: bool = true
 		for step in 20:
 			rising = rising and Tank.chase_pitch((step + 1) / 20.0) > Tank.chase_pitch(step / 20.0) and Tank.chase_frame((step + 1) / 20.0).y > Tank.chase_frame(step / 20.0).y
-		var path_ok: bool = low > 4.0 and low < 6.0 and far > 9.0 and far < 10.5 and high > 44.0 and high < 46.0 and rising and is_equal_approx(Tank.chase_frame(GameSettings.FAR_VIEW_TILT).x, 20.0)
+		var path_ok: bool = low > 4.0 and low < 6.0 and far > 9.0 and far < 10.5 and high > 34.0 and high < 37.0 and rising and is_equal_approx(Tank.chase_frame(GameSettings.FAR_VIEW_TILT).x, 20.0)
 		if not path_ok:
 			bad += 1
 		print("CAMARA recorrido: %.1fº abajo, %.1fº en la antigua «lejana», %.1fº arriba, siempre a más: %s" % [low, far, high, "bien" if path_ok else "MAL"])
@@ -1366,7 +1366,7 @@ class Runner extends Node:
 		var raised: bool = slider.value > 0.97 and GameSettings.camera_tilt > 0.97 and player.camera_tilt > 0.97
 		var pitch: float = rad_to_deg(-player.camera.global_rotation.x)
 		var height: float = player.camera.global_position.y - player.global_position.y
-		var looks_down: bool = pitch > 40.0 and pitch < 47.0 and height > 27.0
+		var looks_down: bool = pitch > 28.0 and pitch < 37.0 and height > 19.0
 		var turret_still: bool = absf(angle_difference(player.turret_controller.world_yaw, yaw_before)) < 0.02 and not hud.touch.fire_held
 		await _snap("camara_picado")
 		# A media altura, y de vuelta abajo.

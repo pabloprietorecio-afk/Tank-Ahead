@@ -219,9 +219,10 @@ pegada al borde derecho, entre el radar y el botón (`TiltSlider`, `ui/hud/tilt_
 marcador indica el picado; al deslizarlo hacia arriba la cámara sube y mira más desde lo alto.
 
 - El recorrido (`Tank.CHASE_PATH`, `Tank.chase_frame`) va de rasante y cerca (unos 5º, la antigua
-  «trasera») a unos 45º desde 30 m de altura, pasando por la antigua «trasera lejana» (0,35). El
-  tope es 45º porque ahí aún se ven unos 200 m de campo por delante; más picado, los enemigos
-  lejanos y la mira (que marca el punto de impacto) se saldrían de la pantalla.
+  «trasera») a unos 35º desde 22 m de altura, pasando por la antigua «trasera lejana» (0,35). El
+  tope es 35º porque ahí aún se ven unos 200 m de campo por delante; con más picado, los
+  enemigos lejanos y la mira (que marca el punto de impacto) subían a la zona de los mensajes y
+  del panel del tutorial.
 - La flecha solo responde a un dedo que empiece sobre ella y lo sigue por su índice, así que no
   interfiere con apuntar (`TouchControls` la tiene entre sus exclusiones). Se esconde en cabina,
   con el zoom y en la batería antiaérea.
