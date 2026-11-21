@@ -745,11 +745,17 @@ func _process(delta: float) -> void:
 		(_overlay.material as ShaderMaterial).set_shader_parameter("hurt", _flash)
 		(_overlay.material as ShaderMaterial).set_shader_parameter("vignette", 0.3 if vignette else 0.0)
 	if is_instance_valid(tank) and GameSettings.camera_view != 0 and AaBattery.active == null and tank.camera != null:
-		var followed: Vector2 = follow_range(_aim_range, _aim_hold, _aim_distance(), delta)
+		var raw_range: float = _aim_distance()
+		# ¿Lo que se apunta cambia de forma continua (el cañón sube o baja y el disparo recorre
+		# el suelo) o da un salto (el borde de un edificio)? Solo se sigue deprisa lo primero.
+		var sliding: bool = Hud.is_sliding(_aim_raw, raw_range)
+		_aim_raw = raw_range
+		var followed: Vector2 = follow_range(_aim_range, _aim_hold, raw_range, delta, sliding)
 		_aim_range = followed.x
 		_aim_hold = followed.y
 	else:
 		_aim_range = -1.0
+		_aim_raw = -1.0
 	var reticle_goal: Vector2 = _aim_screen_point(size * 0.5)
 	if _reticle_set and tank.aim_lock != null and _reticle_at.distance_to(reticle_goal) < 220.0:
 		_reticle_at = _reticle_at.lerp(reticle_goal, 1.0 - exp(-delta * 14.0))
@@ -990,17 +996,31 @@ const AIM_FAR: float = 250.0
 const AIM_NEAR_RATE: float = 14.0
 const AIM_FAR_RATE: float = 4.0
 const AIM_HOLD: float = 0.3
+## Cuánto puede cambiar la distancia de un cuadro al siguiente (x1,5) para contar como continua.
+const AIM_JUMP: float = 1.5
 var _aim_range: float = -1.0
 var _aim_hold: float = 0.0
+var _aim_raw: float = -1.0
+
+
+## ¿La distancia pasó de `before` a `now` recorriendo el suelo (cambia, pero sin saltar)? Un
+## borde de edificio da un salto, y después se queda quieta: ninguna de las dos cosas cuenta.
+static func is_sliding(before: float, now: float) -> bool:
+	if before <= 0.0 or now <= 0.0:
+		return false
+	var ratio: float = now / before
+	return absf(ratio - 1.0) > 0.001 and ratio < AIM_JUMP and ratio > 1.0 / AIM_JUMP
 
 
 ## Un paso del suavizado: de la distancia `current` (con `hold` s de espera pendientes) hacia la
 ## que se mide ahora, `raw`. Devuelve (distancia, espera). Se interpola en 1/distancia, que es
-## como se mueve en la pantalla.
-static func follow_range(current: float, hold: float, raw: float, delta: float) -> Vector2:
+## como se mueve en la pantalla. Con `steady` (la distancia lleva un rato cambiando sin saltos,
+## porque el jugador sube o baja el cañón; ver `is_sliding`) también se sigue deprisa lo que se aleja: si no, la
+## mira seguiría subiendo sola un buen rato después de dejar de mover el cañón.
+static func follow_range(current: float, hold: float, raw: float, delta: float, steady: bool = false) -> Vector2:
 	if current <= 0.0:
 		return Vector2(raw, 0.0)
-	if raw <= current:
+	if raw <= current or steady:
 		return Vector2(1.0 / lerpf(1.0 / current, 1.0 / raw, 1.0 - exp(-delta * AIM_NEAR_RATE)), AIM_HOLD)
 	hold -= delta
 	if hold > 0.0:

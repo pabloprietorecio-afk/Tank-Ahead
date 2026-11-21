@@ -1426,6 +1426,30 @@ class Runner extends Node:
 		# (Un salto entero de 60 a 250 m son 0,0127 en 1/distancia; se pide que ningún cuadro
 		# pase de la décima parte.)
 		var calm: bool = flicker_max < 70.0 and held_at < 70.0 and far_after > 200.0 and biggest_step < 0.0013 and range < 75.0
+		# Subiendo el cañón el disparo recorre el suelo de 40 m a 250 m en medio segundo: la mira
+		# tiene que ir con él, no quedarse atrás y seguir subiendo sola después.
+		var slide_range: float = 40.0
+		var slide_hold: float = 0.0
+		var slide_raw: float = 40.0
+		var lag_max: float = 0.0
+		var after_stop: float = 0.0
+		var early: float = 0.0
+		for frame in 90:
+			var slide_goal: float = minf(40.0 * pow(250.0 / 40.0, minf(frame / 30.0, 1.0)), 250.0)
+			var step: Vector2 = Hud.follow_range(slide_range, slide_hold, slide_goal, 1.0 / 60.0, Hud.is_sliding(slide_raw, slide_goal))
+			slide_raw = slide_goal
+			slide_range = step.x
+			slide_hold = step.y
+			if frame >= 40:
+				lag_max = maxf(lag_max, absf(1.0 / slide_range - 1.0 / slide_goal))
+			if frame == 36:
+				after_stop = slide_range
+			if frame == 10:
+				early = slide_range
+		var follows: bool = lag_max < 0.002 and after_stop > 150.0 and early > 55.0
+		if not follows:
+			bad += 1
+		print("CAMARA mira al subir el cañón: sigue al suelo sin quedarse atrás (retraso %.4f, a los 0,6 s %.0f m) | %s" % [lag_max, after_stop, "bien" if follows else "MAL"])
 		var on_top: bool = hud._sight != null and hud._sight.z_index > 0 and hud._sight.get_parent() == hud
 		if not (calm and on_top):
 			bad += 1
