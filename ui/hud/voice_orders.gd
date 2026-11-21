@@ -28,6 +28,9 @@ signal state_changed
 signal notice(text: String, urgent: bool)
 
 const PERMISSION := "android.permission.RECORD_AUDIO"
+## Registro de lo oído (ver `remember`).
+const LOG_PATH := "user://voice_log.txt"
+const LOG_SIZE: int = 10
 ## Siempre abierto: silencio de la radio antes de volver a escuchar (s).
 const RADIO_GAP: float = 0.6
 ## Pausa tras una orden reconocida (la misma frase no se cuenta dos veces).
@@ -148,6 +151,9 @@ var always_open: bool = false
 var allowed: bool = false
 ## Hay una sesión de reconocimiento en marcha.
 var listening: bool = false
+## El reconocedor ya está oyendo (entre que se le pide y que empieza pasa un momento, y lo que se
+## diga en ese rato se pierde: por eso el botón no se pone en rojo hasta ahora).
+var hearing: bool = false
 
 var _plugin: Object = null
 var _available: bool = false
@@ -169,6 +175,29 @@ var _duck: float = 0.0
 var _duck_target: float = 0.0
 ## Pitidos de Google silenciados (canales de sistema y notificaciones del móvil).
 var _beeps_muted: bool = false
+
+
+## Apunta en el registro lo que ha oído el micrófono y qué se ha hecho con ello. El registro
+## (las últimas LOG_SIZE veces) se guarda en el móvil y se lee en el diagnóstico oculto del menú
+## (cinco toques en el título): es la forma de saber qué entiende de verdad el reconocedor.
+static func remember(heard: String, outcome: String) -> void:
+	var lines: PackedStringArray = recent()
+	var alternatives: PackedStringArray = heard.split("\n", false)
+	if alternatives.size() > 3:
+		alternatives.resize(3)
+	lines.append("«%s» → %s" % [" | ".join(alternatives), outcome])
+	while lines.size() > LOG_SIZE:
+		lines.remove_at(0)
+	var file := FileAccess.open(LOG_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string("\n".join(lines))
+
+
+## Las últimas líneas del registro, de la más antigua a la más reciente.
+static func recent() -> PackedStringArray:
+	if not FileAccess.file_exists(LOG_PATH):
+		return PackedStringArray()
+	return FileAccess.get_file_as_string(LOG_PATH).split("\n", false)
 
 
 func _ready() -> void:
@@ -282,6 +311,8 @@ func _process(delta: float) -> void:
 	_fade_duck(delta)
 	if not _available:
 		return
+	if not listening:
+		hearing = false
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	var usable: bool = allowed and not get_tree().paused
 	if _talk_left > 0.0:
@@ -293,6 +324,7 @@ func _process(delta: float) -> void:
 			_close_window()
 		elif _talk_left <= 0.0 or (not listening and _talk_left < TALK_RETRY):
 			_close_window()
+			remember("", "no te he oído")
 			notice.emit(Loc.t("NO TE HE OÍDO"), true)
 		elif not listening and _cooldown <= 0.0:
 			_start_session()
@@ -336,6 +368,7 @@ func _radio_talking() -> bool:
 func _start_session() -> void:
 	_handled = false
 	listening = true
+	hearing = false
 	var hints := PackedStringArray()
 	for order in ORDERS:
 		hints.append(Loc.t(PHRASES[order]).to_lower())
@@ -353,6 +386,7 @@ func _cancel_session() -> void:
 
 ## El reconocedor ya escucha: en la ventana de «pulsar para hablar» se avisa al jugador.
 func _on_ready_to_listen() -> void:
+	hearing = listening
 	if listening and _talk_left > 0.0 and not _talk_announced:
 		_talk_announced = true
 		notice.emit(Loc.t("TE ESCUCHO: DA TU ORDEN"), false)
@@ -382,6 +416,7 @@ func _on_final(text: String) -> void:
 	# se cierra (sin texto, en cambio, se sigue escuchando hasta que se agote).
 	var heard: String = text.get_slice("\n", 0).strip_edges()
 	if heard != "":
+		remember(text, "no es una orden")
 		notice.emit(Loc.t("HE OÍDO «%s»: NO ES UNA ORDEN") % heard, true)
 		if _talk_left > 0.0:
 			_close_window()
@@ -402,6 +437,8 @@ func _on_error(code: int) -> void:
 	if not listening:
 		return
 	listening = false
+	if code != ERROR_NO_MATCH and code != ERROR_SPEECH_TIMEOUT:
+		remember("", "error %d del reconocedor" % code)
 	match code:
 		ERROR_NO_MATCH, ERROR_SPEECH_TIMEOUT:
 			# Silencio o ruido: se vuelve a escuchar enseguida (en la ventana, hasta que se agote).
@@ -437,10 +474,11 @@ func _on_ended() -> void:
 ## `finished` = frase terminada: solo entonces se compara también por parecido (a media frase, un
 ## trozo aún incompleto podría parecerse a otra orden).
 func _dispatch(text: String, finished: bool = false) -> bool:
-	var order: String = recognize(text, Loc.language, finished)
+	var order: String = recognize(text, Loc.language, finished, _talk_left > 0.0)
 	if order == "":
 		return false
 	_handled = true
+	remember(text, order + ("" if finished else " (a media frase)"))
 	order_heard.emit(order)
 	return true
 
@@ -448,15 +486,192 @@ func _dispatch(text: String, finished: bool = false) -> bool:
 ## Orden que contiene el texto (alternativas separadas por saltos de línea), o "" si ninguna.
 ## Primero por palabras clave exactas; si no hay y `fuzzy`, por parecido con la frase de cada
 ## orden (para errores del reconocedor como «lanzarme sí» por «lanzar misil»).
-static func recognize(text: String, language: String, fuzzy: bool = false) -> String:
+##
+## En español hay además un emparejador propio, por sonido (`spanish_order`), que aguanta lo que
+## el reconocedor suele estropear: letras que suenan igual, palabras partidas o pegadas, una
+## sílaba de menos. `lenient` = se ha pulsado el micrófono para dar una orden, así que se es más
+## tolerante; con el micrófono siempre abierto (charla, ruido) se exige más.
+static func recognize(text: String, language: String, fuzzy: bool = false, lenient: bool = true) -> String:
 	var tables: Dictionary = {"locate": LOCATE_WORDS, "strike": STRIKE_WORDS, "missile": MISSILE_WORDS,
 			"follow": FOLLOW_WORDS, "attack": ATTACK_WORDS}
+	if language == "es":
+		for alternative in text.split("\n", false):
+			var order: String = spanish_order(alternative, lenient)
+			if order != "":
+				return order
+			# Las mismas órdenes dichas en inglés. («Bomb», con el micrófono siempre abierto, no:
+			# «bombero», «bombilla» y «bombones» empiezan igual.)
+			var clean: String = normalize(alternative)
+			for name in ORDERS:
+				if matches(clean, "en", tables[name]) and (lenient or name != "strike" or not clean.contains(" bomb") or clean.contains(" bombard")):
+					return name
+		return fuzzy_order(text) if fuzzy else ""
 	for alternative in text.split("\n", false):
 		var clean: String = normalize(alternative)
 		for order in ORDERS:
 			if matches(clean, language, tables[order]) or matches(clean, "en", tables[order]):
 				return order
 	return fuzzy_order(text) if fuzzy else ""
+
+
+## Raíces de cada orden en español, en el orden en que se comprueban. Cada una es [texto, modo]:
+## "w" = tiene que empezar una palabra y coincidir tal cual (raíces cortas, que dentro de otra
+## palabra darían falsas alarmas: «lanza» en «balanza»); "x" = tal cual, aunque el reconocedor la
+## haya partido o pegado a otra («con migo»); "s" = como "x" y además se le perdona alguna letra
+## (ver `_allowance`). Se comparan ya pasadas por `fold_es`.
+const ES_STEMS: Dictionary = {
+	"locate": [["localiza", "s"], ["mas cercano", "s"], ["mas proximo", "s"], ["busca", "w"]],
+	"strike": [["bombarde", "s"], ["solicito", "s"], ["apoyo aereo", "s"], ["ataque aereo", "s"], ["artilleria", "s"]],
+	"missile": [["misil", "m"], ["lanza", "w"]],
+	"follow": [["conmigo", "x"], ["seguidme", "f"], ["sigueme", "x"], ["siganme", "x"], ["venid", "w"], ["en formacion", "x"]],
+	"attack": [["ataca", "w"], ["ataque", "w"], ["fuego", "w"]],
+}
+## «Objetivo» sale en dos órdenes («localizar objetivo» y «atacar a mi objetivo»): por sí solo no
+## decide; se mira lo que lleva delante (ver `_objective_order`).
+const ES_OBJECTIVE: String = "objetivo"
+const ES_LOCATE_LEADS: Array[String] = ["localizar", "localiza el", "localizar el", "localiza"]
+const ES_ATTACK_LEADS: Array[String] = ["atacar a mi", "atacad a mi", "ataque al", "ataca mi", "atacar mi", "a mi"]
+
+
+## Orden que hay en una frase en español ("" si ninguna), comparando por sonido.
+static func spanish_order(text: String, lenient: bool = true) -> String:
+	var folded: String = fold_es(normalize(text))
+	# Sin espacios (y otra vez sin letras dobles: «mis silo» → «misilo»).
+	var squashed: String = _undouble(folded.replace(" ", ""))
+	if squashed == "":
+		return ""
+	for order in ORDERS:
+		for stem: Array in ES_STEMS[order]:
+			if _has_stem(folded, squashed, fold_es(stem[0]), stem[1], lenient):
+				return order
+	return _objective_order(squashed, lenient)
+
+
+static func _has_stem(folded: String, squashed: String, stem: String, mode: String, lenient: bool) -> bool:
+	var joined: String = stem.replace(" ", "")
+	# Con el micrófono siempre abierto solo vale la raíz tal cual y al principio de una palabra
+	# (por sonido, eso sí): ahí llega charla y «con mi go-kart» no es «conmigo».
+	if not lenient:
+		return folded.contains(" " + stem)
+	match mode:
+		"w":
+			return folded.contains(" " + stem)
+		"x":
+			return squashed.contains(joined)
+		"m":
+			# «Misil»: al principio de una palabra o, si se ha pulsado para hablar, también partido
+			# o pegado («lanzar mi sil», «mis hilo»).
+			return folded.contains(" " + stem) or squashed.contains(joined)
+		"f":
+			# «Seguidme»: tal cual o, si se ha pulsado para hablar, con una letra cambiada
+			# («seguirme», «seguitme»); con el micrófono siempre abierto no, que «en seguida me…»
+			# es charla.
+			return squashed.contains(joined) or substring_distance(joined, squashed) <= 1
+	return substring_distance(joined, squashed) <= _allowance(joined.length(), lenient)
+
+
+## Letras que se le perdonan a una raíz de ese largo. Con el micrófono siempre abierto, ninguna:
+## ahí llega charla, y «es muy subjetivo» o «la solicitud» no son órdenes.
+static func _allowance(length: int, lenient: bool) -> int:
+	if not lenient:
+		return 0
+	return 2 if length >= 8 else (1 if length >= 6 else 0)
+
+
+## «…objetivo» sin un verbo claro delante (se perdió o se estropeó): ¿localizar o atacar? Se
+## compara lo que hay delante con el final de cada frase («…alizar» se parece a «localizar»;
+## «…a mi» es de «atacar a mi objetivo»). Con «objetivo» a secas, atacar, como siempre.
+static func _objective_order(squashed: String, lenient: bool) -> String:
+	var target: String = fold_es(ES_OBJECTIVE)
+	var at: int = _find_near(target, squashed, _allowance(target.length(), lenient))
+	if at < 0:
+		return ""
+	var lead: String = squashed.substr(0, at)
+	if lead.length() > 14:
+		lead = lead.substr(lead.length() - 14)
+	if lead == "":
+		return "attack"
+	var locate: float = _lead_distance(lead, ES_LOCATE_LEADS)
+	var attack: float = _lead_distance(lead, ES_ATTACK_LEADS)
+	return "locate" if locate < attack else "attack"
+
+
+## Dónde empieza en `heard` el trozo que más se parece a `target` (‑1 si ninguno se le parece con
+## `allowed` cambios o menos).
+static func _find_near(target: String, heard: String, allowed: int) -> int:
+	var exact: int = heard.find(target)
+	if exact >= 0:
+		return exact
+	if allowed <= 0:
+		return -1
+	var best: int = -1
+	var best_distance: int = allowed + 1
+	for start in range(0, maxi(heard.length() - target.length() + allowed, 0) + 1):
+		for size in range(target.length() - allowed, target.length() + allowed + 1):
+			if size <= 0 or start + size > heard.length():
+				continue
+			var distance: int = edit_distance(target, heard.substr(start, size))
+			if distance < best_distance:
+				best_distance = distance
+				best = start
+	return best
+
+
+## Menor parecido (0 = igual, 1 = nada que ver) entre lo que precede a «objetivo» y el final de
+## alguna de las frases de `leads`.
+static func _lead_distance(lead: String, leads: Array[String]) -> float:
+	var best: float = 1.0
+	for phrase in leads:
+		var whole: String = fold_es(phrase).replace(" ", "")
+		var size: int = mini(lead.length(), whole.length())
+		var tail: String = whole.substr(whole.length() - size)
+		var heard_tail: String = lead.substr(lead.length() - size)
+		best = minf(best, float(edit_distance(tail, heard_tail)) / float(size))
+	return best
+
+
+## Cambios de letra (poner, quitar o cambiar) para pasar de `a` a `b`.
+static func edit_distance(a: String, b: String) -> int:
+	var previous := PackedInt32Array()
+	previous.resize(b.length() + 1)
+	for j in b.length() + 1:
+		previous[j] = j
+	var current := PackedInt32Array()
+	current.resize(b.length() + 1)
+	for i in range(1, a.length() + 1):
+		current[0] = i
+		for j in range(1, b.length() + 1):
+			var cost: int = 0 if a.unicode_at(i - 1) == b.unicode_at(j - 1) else 1
+			current[j] = mini(mini(previous[j] + 1, current[j - 1] + 1), previous[j - 1] + cost)
+		var swap := previous
+		previous = current
+		current = swap
+	return previous[b.length()]
+
+
+## El texto (ya normalizado) tal como suena en español, para que dos grafías de un mismo sonido
+## sean iguales: sin h, v = b, z y c suave = s, c fuerte y qu = k, ll = y, g suave = j, sin letras
+## dobles… («micil», «mizil» y «misil» quedan en «misil»; «bonbardeo», en «bombardeo»).
+static func fold_es(text: String) -> String:
+	var out: String = text
+	out = out.replace("ch", "#")
+	out = out.replace("h", "")
+	out = out.replace("#", "ch")
+	out = out.replace("qu", "k").replace("ce", "se").replace("ci", "si").replace("z", "s").replace("x", "s")
+	out = out.replace("ch", "#").replace("c", "k").replace("#", "ch")
+	out = out.replace("gue", "#e").replace("gui", "#i").replace("ge", "je").replace("gi", "ji").replace("#", "g")
+	out = out.replace("v", "b").replace("w", "u").replace("ll", "y")
+	out = out.replace("nb", "mb").replace("np", "mp")
+	return _undouble(out)
+
+
+## Sin letras repetidas seguidas («rr» → «r»).
+static func _undouble(text: String) -> String:
+	var out: String = ""
+	for i in text.length():
+		if i == 0 or text[i] != text[i - 1] or text[i] == " ":
+			out += text[i]
+	return out
 
 
 ## Comparación por parecido: la frase de cada orden (en el idioma del juego y en inglés) contra el

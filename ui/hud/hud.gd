@@ -760,7 +760,10 @@ func _process(delta: float) -> void:
 	_follow_button.active = director.follow_me
 	_mic_button.visible = commands and voice_orders.available() and not get_tree().paused
 	# Rojo y latiendo mientras espera una orden; en verde si está siempre abierto.
-	_mic_button.active = voice_orders.talking()
+	# Rojo solo cuando el reconocedor ya oye; mientras se prepara, ámbar (hablar antes de tiempo
+	# era la causa de que se perdiera el principio de la orden).
+	_mic_button.active = voice_orders.talking() and voice_orders.hearing
+	_mic_button.waiting = voice_orders.talking() and not voice_orders.hearing
 	_mic_button.standby = voice_orders.always_open
 	_focus_button.active = director.focus_target != null
 	if focus_active:

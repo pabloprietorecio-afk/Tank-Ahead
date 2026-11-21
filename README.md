@@ -49,6 +49,26 @@ sobre el objetivo fijado o donde apunta el cañón); misil y bombardeo por voz n
 prismáticos. Se reconocen por palabras clave (`LOCATE_WORDS`, `STRIKE_WORDS`, `MISSILE_WORDS`,
 `FOLLOW_WORDS`, `ATTACK_WORDS`), de la más concreta a la más general.
 
+**En español se empareja por sonido** (`VoiceOrders.spanish_order`), que es lo que aguanta los
+fallos del reconocedor: el texto se pasa a como suena (`fold_es`: sin h, v = b, z y c suave = s,
+ll = y, sin letras dobles…), las raíces de cada orden se buscan también partidas o pegadas («lo
+calizar», «con migo», «mis silo») y, tras pulsar el micrófono, se les perdona alguna letra
+(`_allowance`). «Objetivo» sale en dos órdenes, así que por sí solo no decide: se mira lo que lleva
+delante («…alizar objetivo» es localizar; «a mi objetivo», atacar). Con el micrófono siempre
+abierto se exige la raíz tal cual y al principio de una palabra, porque ahí llega charla.
+
+- **Banco de pruebas** (`tools/voice_gen/order_corpus.py` → `tools/voice_gen/data/ordenes_es.jsonl`):
+  cada orden dicha con tres voces y dos velocidades, con el ruido del juego a tres niveles y con el
+  principio cortado, transcrita con Whisper tiny y base (720 casos más 96 de charla). No es el
+  reconocedor de Google, pero se equivoca parecido. Prueba `SHOTS_ONLY=vozbanco` (`VOZ_FALLOS=1`
+  lista lo que no acierta): el emparejador por sonido acierta el 84 % (el de palabras clave, el
+  70 %), confunde 5 órdenes con otra (antes 51) y no toma charla por orden.
+- **Registro en el móvil**: lo que oye el micrófono y qué se hace con ello se apunta
+  (`VoiceOrders.remember`, las diez últimas veces) y se lee en el diagnóstico oculto del menú
+  (cinco toques en el título). Es la forma de saber qué entiende de verdad el reconocedor de Google.
+- **El botón del micrófono** se pone ámbar al pulsarlo y rojo latiendo cuando el reconocedor ya oye
+  (`VoiceOrders.hearing`): hablar antes de tiempo hacía que se perdiera el principio de la orden.
+
 - **Pulsar para hablar** (siempre): una pulsación abre una ventana de 6 s para dar una orden.
   Mientras dura, el sonido del juego baja 18 dB con un fundido y la radio calla
   (`AudioSetup.mic_duck`): el micrófono tiene al lado el altavoz, y el motor y los cañonazos

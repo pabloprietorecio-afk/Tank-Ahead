@@ -47,6 +47,7 @@ const TITLE_TAP_GAP_MS: int = 1200
 var _title_taps: int = 0
 var _title_tap_ms: int = 0
 var _ads_overlay: Label
+var _diag_layer: CanvasLayer
 var _radio: AudioStreamPlayer
 var _radio_timer: Timer
 ## Partes de radio por bando: [aliados, alemanes].
@@ -671,6 +672,9 @@ func _diagnostics() -> String:
 	var text: String = Ads.debug_status()
 	if Loading.last_report != "":
 		text += "\nÚltima carga: " + Loading.last_report
+	var heard: PackedStringArray = VoiceOrders.recent()
+	if not heard.is_empty():
+		text += "\nÓrdenes por voz, lo último que oyó el micrófono:\n  " + "\n  ".join(heard)
 	return text
 
 
@@ -692,7 +696,12 @@ func _toggle_ads_overlay() -> void:
 	diag.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 	diag.add_theme_constant_override("outline_size", 5)
 	diag.text = _diagnostics()
-	add_child(diag)
+	# Por encima de la película antigua del menú, para que se lea limpio.
+	if _diag_layer == null:
+		_diag_layer = CanvasLayer.new()
+		_diag_layer.layer = 41
+		add_child(_diag_layer)
+	_diag_layer.add_child(diag)
 	var timer := Timer.new()
 	timer.wait_time = 1.0
 	timer.autostart = true

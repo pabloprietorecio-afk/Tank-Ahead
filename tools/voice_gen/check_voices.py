@@ -37,10 +37,12 @@ class Whisper:
         options = ort.SessionOptions()
         options.inter_op_num_threads = 1
         options.intra_op_num_threads = 2
+        # El prefijo de los ficheros dice el tamaño del modelo (turbo, tiny, base…).
+        name = next(item[:-len("-encoder.int8.onnx")] for item in sorted(os.listdir(folder)) if item.endswith("-encoder.int8.onnx"))
         self.encoder = ort.InferenceSession(
-            os.path.join(folder, "turbo-encoder.int8.onnx"), sess_options=options, providers=["CPUExecutionProvider"])
+            os.path.join(folder, name + "-encoder.int8.onnx"), sess_options=options, providers=["CPUExecutionProvider"])
         self.decoder = ort.InferenceSession(
-            os.path.join(folder, "turbo-decoder.int8.onnx"), sess_options=options, providers=["CPUExecutionProvider"])
+            os.path.join(folder, name + "-decoder.int8.onnx"), sess_options=options, providers=["CPUExecutionProvider"])
         meta = self.encoder.get_modelmeta().custom_metadata_map
         self.layers = int(meta["n_text_layer"])
         self.context = int(meta["n_text_ctx"])
@@ -53,7 +55,7 @@ class Whisper:
         self.start = list(map(int, meta["sot_sequence"].split(","))) + [int(meta["no_timestamps"])]
         self.languages = dict(zip(meta["all_language_codes"].split(","), map(int, meta["all_language_tokens"].split(","))))
         self.table = {}
-        with open(os.path.join(folder, "turbo-tokens.txt"), encoding="utf-8") as handle:
+        with open(os.path.join(folder, name + "-tokens.txt"), encoding="utf-8") as handle:
             for line in handle:
                 token, index = line.split()
                 self.table[int(index)] = token

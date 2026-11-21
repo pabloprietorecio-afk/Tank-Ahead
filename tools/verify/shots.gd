@@ -28,6 +28,12 @@ class Runner extends Node:
 			["de", "rakete abfeuer", "missile"], ["de", "ich gehe nach hause", ""],
 			["fr", "lancer le missile", "missile"], ["pt", "lançar missel", "missile"],
 			["ru", "пуск ракета", "missile"], ["ru", "пойдём домой", ""],
+			# Español por sonido: palabras partidas o pegadas, letras que suenan igual, el principio
+			# perdido, y «objetivo» según lo que lleve delante.
+			["es", "lo calizar objetivo", "locate"], ["es", "Ocalizar objetivo", "locate"], ["es", "elizar objetivo", "locate"],
+			["es", "el objetivo", "locate"], ["es", "a mi ofretivo", "attack"], ["es", "objetivo", "attack"],
+			["es", "todos con migo", "follow"], ["es", "seguirme", "follow"], ["es", "dar mis silo", "missile"],
+			["es", "lanzar micil", "missile"], ["es", "solisito vonbardeo", "strike"], ["es", "bonbardeo", "strike"],
 		]
 		var failures: int = 0
 		for item in cases:
@@ -37,7 +43,107 @@ class Runner extends Node:
 				failures += 1
 				print("VOZ FALLO [%s] «%s» → «%s» (esperado «%s»)" % [item[0], item[1], got, item[2]])
 		Loc.apply(saved)
-		print("VOZ RESULT fallos: %d de %d" % [failures, cases.size()])
+		# Con el micrófono siempre abierto se exige más: la charla parecida no da orden.
+		Loc.apply("es")
+		for item in [["en seguida me voy", ""], ["con mi go kart", ""], ["el bombero llegó tarde", ""], ["es muy subjetivo", ""],
+				["todos conmigo", "follow"], ["lanzar micil", "missile"], ["localizar objetivo", "locate"], ["solicito bombardeo", "strike"]]:
+			var strict: String = VoiceOrders.recognize(item[0], "es", true, false)
+			if strict != item[1]:
+				failures += 1
+				print("VOZ FALLO [es, micro siempre abierto] «%s» → «%s» (esperado «%s»)" % [item[0], strict, item[1]])
+		Loc.apply(saved)
+		print("VOZ RESULT fallos: %d de %d" % [failures, cases.size() + 8])
+
+	## Banco de pruebas de las órdenes por voz (tools/voice_gen/order_corpus.py): cada orden dicha
+	## con varias voces, con el ruido del juego y a veces con el principio cortado, tal como la
+	## entendieron varios reconocedores. Mide cuántas acierta el emparejador, cuántas confunde
+	## con otra orden y cuánta charla toma por orden. `VOZ_BANCO` = otro fichero; `VOZ_FALLOS=1`
+	## lista lo que no acertó.
+	func _voice_bank() -> void:
+		var path: String = OS.get_environment("VOZ_BANCO") if OS.get_environment("VOZ_BANCO") != "" else "res://tools/voice_gen/data/ordenes_es.jsonl"
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			print("VOZBANCO no se puede leer %s" % path)
+			print("VOZBANCO RESULT fallos: 1")
+			return
+		var saved: String = Loc.language
+		Loc.apply("es")
+		var total: Dictionary = {}
+		var right: Dictionary = {}
+		var wrong: int = 0
+		var orders: int = 0
+		var hits: int = 0
+		var chatter: int = 0
+		var false_alarms: int = 0
+		var missed: Dictionary = {}
+		while not file.eof_reached():
+			var line: String = file.get_line().strip_edges()
+			if line == "":
+				continue
+			var item: Dictionary = JSON.parse_string(line)
+			var got: String = VoiceOrders.recognize(item["heard"], "es", true)
+			if item["order"] == "":
+				chatter += 1
+				if got != "":
+					false_alarms += 1
+					missed["(charla) «%s» → %s" % [item["heard"], got]] = true
+				continue
+			orders += 1
+			var key: String = item["condition"]
+			total[key] = int(total.get(key, 0)) + 1
+			if got == item["order"]:
+				hits += 1
+				right[key] = int(right.get(key, 0)) + 1
+			else:
+				if got != "":
+					wrong += 1
+				missed["%s: «%s» → %s" % [item["order"], item["heard"], got if got != "" else "nada"]] = true
+		# Charla con palabras que se parecen a las de las órdenes. Con el micrófono siempre
+		# abierto (exigente) ninguna puede dar una orden; tras pulsarlo (tolerante) se cuenta
+		# cuántas la darían, que ahí el jugador ha pulsado para mandar algo.
+		var near_misses: Array[String] = [
+			"en seguida me voy", "voy contigo", "se lo llevó consigo", "el juego está bien", "luego hablamos",
+			"pon la balanza en la mesa", "una localidad pequeña", "los objetos perdidos", "es un adjetivo",
+			"eso es muy subjetivo", "el bombero llegó tarde", "una bombilla fundida", "bombones de chocolate",
+			"he mandado la solicitud", "hay que solicitar plaza", "me he comprado una misa", "mis hijos están fuera",
+			"qué buena idea", "me voy a la cama", "esto no carga", "se ha quedado sin batería", "no tengo cobertura",
+			"mira qué gol", "el árbitro está ciego", "pásame la sal", "dónde está el mando", "sube la persiana",
+			"cierra la puerta", "tengo que estudiar", "mañana hay examen", "qué frío hace", "ponme otra cerveza",
+			"la formación del equipo", "ven aquí un momento", "sigue recto y gira", "me sigue doliendo",
+			"consigo mismo", "con mi hermano", "con mi go kart", "a mi me gusta", "al final del todo",
+			"el próximo fin de semana", "más cerca de casa", "el más alto", "lánguido y triste", "alcanza la sal",
+			"la danza del vientre", "la panza llena", "atasco en la autopista", "ataúd", "el taco de billar",
+		]
+		var strict_alarms: int = 0
+		var lenient_alarms: int = 0
+		for phrase in near_misses:
+			var strict: String = VoiceOrders.recognize(phrase, "es", true, false)
+			var lenient: String = VoiceOrders.recognize(phrase, "es", true, true)
+			strict_alarms += int(strict != "")
+			lenient_alarms += int(lenient != "")
+			if strict != "":
+				missed["(casi) «%s» → %s con el micro siempre abierto" % [phrase, strict]] = true
+			elif lenient != "":
+				missed["(casi) «%s» → %s tras pulsar el micro" % [phrase, lenient]] = true
+		print("VOZBANCO charla parecida a una orden (%d frases): da orden con el micro siempre abierto %d, tras pulsarlo %d" % [near_misses.size(), strict_alarms, lenient_alarms])
+		false_alarms += strict_alarms
+		Loc.apply(saved)
+		var parts: Array[String] = []
+		for key: String in total:
+			parts.append("%s %d %%" % [key, roundi(100.0 * int(right.get(key, 0)) / int(total[key]))])
+		print("VOZBANCO órdenes acertadas: %d de %d (%.1f %%) | %s | confundidas con otra orden: %d | charla tomada por orden: %d de %d" % [hits, orders, 100.0 * hits / maxi(orders, 1), ", ".join(parts), wrong, false_alarms, chatter])
+		if OS.get_environment("VOZ_FALLOS") != "":
+			for text: String in missed:
+				print("VOZBANCO   ", text)
+		# Mínimos: los que da el emparejador actual con este banco, con algo de margen.
+		var good: bool = orders > 0 and float(hits) / orders >= BANK_MIN_HITS and wrong <= BANK_MAX_WRONG and false_alarms <= BANK_MAX_FALSE
+		print("VOZBANCO RESULT fallos: %d" % (0 if good else 1))
+
+	## Con el emparejador por sonido el banco da 84 % de aciertos, 5 confusiones y ninguna falsa
+	## alarma (el anterior, por palabras clave: 70 %, 51 y 0).
+	const BANK_MIN_HITS: float = 0.8
+	const BANK_MAX_WRONG: int = 10
+	const BANK_MAX_FALSE: int = 0
 
 	var _dir: String
 	var _unreachable: int = 0
@@ -60,6 +166,8 @@ class Runner extends Node:
 	func _run() -> void:
 		await _frames(2)
 		_voice_orders()
+		if OS.get_environment("SHOTS_ONLY").contains("vozbanco"):
+			_voice_bank()
 		var only: String = OS.get_environment("SHOTS_ONLY")
 		if only == "" or only.contains("tanks"):
 			await _tanks()

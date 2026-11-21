@@ -1,0 +1,816 @@
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "todo es conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "todo es conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "todo es conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "las conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Es un amigo."}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Todas conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "¡Dodas conmigo!"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "¿Dado a Scornmigo?"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "¡Dodas conmigo!"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "¿todas conmigo?"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "¡Dodas conmigo!"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "conmigo."}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Todos conmigo."}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Do those conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "¡Dodos conmigo!"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "conmigo."}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Todos conmigo."}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "todo es conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "conmigo."}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Todos conmigo."}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "conmigo."}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "todos conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "todo es conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "conmigo"}
+{"order": "follow", "said": "Todos conmigo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "conmigo."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo se guidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo seguidame"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Todos conmigo seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Todos conmigo o seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "conmigo, seguidame."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "conmigo seguid"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo o seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo ha seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Todos conmigo seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Todos conmigo, seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "todos conmigo seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "conmigo, seguidame."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "conmigo seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo o seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo o seguirme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "todos conmigo seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Todos conmigo o seguirme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "conmigo, seguirme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo seguirme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo seguirme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Todos conmigo seguinten"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "conmigo se quidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "conmigo seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo se guidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo seguirme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Todos conmigo o seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "conmigo, seguitme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Todos conmigo seguidme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Todos conmigo o seguirme."}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Todos conmigo seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Todos conmigo es seguitme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Todos conmigo seguidme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "conmigo, seguítme"}
+{"order": "follow", "said": "Todos conmigo, seguidme.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "conmigo seguidme."}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me he. Seguida, me. Seguida, me he. Seguida, me. Seguida, me. Seguida, me. Seguida, me. Seguida, me. Seguida, me. Seguida, me. Seguida, me. Seguida, me."}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit, me ha. Seguit,"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Seguida, man"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "mi"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "y"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "¿Seguit? ¿Me?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Saguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "¿seguit, ma'am?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Seguirme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "¿seguitme?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "¿Se quiten?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¿y qué es?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "¿Qué es eso?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "seguidim"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "seguidme."}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Seguida mea"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "seguida, man"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Seguida me ya"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "seguida me"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Y ¡dumé!"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "¡Gidme!"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "¿Seguit? ¿Me?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "¿seguitme?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "¿seguitme?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Mas!"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "¿Qué es eso?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "¿Seguidme?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "¿Segitme?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "¿Cegítame?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Seguidme"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "¿Qué es eso?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "¿Que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que es el que"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "¿Se quita? ¿Me?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "¿Seguirme?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es? ¿Qué es?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "¿Se quiten?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "¿Te quittas?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "¿Se quiten?"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Mas!"}
+{"order": "follow", "said": "¡Seguidme!", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "me"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "atacar a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Atacar a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Atacar a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Car a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "sacar a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Tacar a mi ofje tibos."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "atacar a mío objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Acá era mi ofjetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Taca a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Takar a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Tacares a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "a mío objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "un carameo objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "atacar a mío objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "atacar a mío objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "atacar a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Caramillo Pjecivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "car a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Tacar a mi ofjetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "atacar a mí o objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Tacar a mi ofjecibo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Tacar a mi ofje tivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Tacar a mí objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "a mi ofretivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "a mí objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "atacara a mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "atacara mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "atacar a mío objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Caramio de Gettivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "cara mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "atacar a mi ofje tibos"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "atacara mi objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Tacara mi ofjeitivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "¡Tacara mi objetivo!"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Takara mi objetivo."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Takaara me lo objetivo"}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "cada amigo de GETIBO."}
+{"order": "attack", "said": "Atacar a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "cara mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "atacad a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "atacad a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Atacad a mi objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "atacad a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Atacad a mi objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "atacad a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Cádame el objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Cárdame Objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Tacad a mi objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Tacaad a mío objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Tacas a mi objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Tacad a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Tacas a mi objetivo que llevo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Tocad a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Caz a mí opquetebo!"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "a mi objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "atacad a mi objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "atacad a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "atacad a mío objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "atacad a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Atacad a mí objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "atacar a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Cada año objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "cada a mi objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Taka de Amirov Gettibol."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Tacada a mí o objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Taka de Amirof Gettivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Taka da mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Taka da mi objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Taka da mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "cada mi of肺etivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "cada mí objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "atacas a mi ofjetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "atacas a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Atacaz a mi ofjetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "¿A tu casa a mi objetivo?"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "atacas a mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "¿Ataquás amiovjetivo?"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Caz a mío objetivo."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "¿Qué es el caso de mi avión?"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Atacaza mi ofje tibos."}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "atacada mi objetivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "atacada a mi ofjeitivo"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "¿Pata cada mi objetivo?"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Acá de amigo de Jetino"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "¡Tacada mi objetivo!"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "Caza mi of retibe"}
+{"order": "attack", "said": "Atacad a mi objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "casa mi objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Ataque al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Ataki al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Atake al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "¿Qué es lo objetivo?"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "que al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "¡Ataque al objetivo!"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Atáquen al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ataca el objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Atáquen al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Qué alobretivo!"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "y al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "attack el objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Ataque al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "ataque al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "¿Qué al objetivo?"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "que al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "¡Ataque al ofretivo!"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "¡Ataque al objetivo!"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "¡Ataque al objetivo!"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Qué alovgetivo!"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "y al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "attack el objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Ataca a lo objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "attack el objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "attack al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "ataque al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "¿Qué alo objetivo?"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "que al objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "attacké al ofretivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Atacé al objetivo"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "¡Atáquia al ofgetivo!"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "¿Ataque al ovretivo?"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "attack el objetivo."}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "¿Ataque al objetivo?"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Qué alo ofretivo!"}
+{"order": "attack", "said": "Ataque al objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "que al objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Localizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Elizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "lo calizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "lo calizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "lo que elizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ocalizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "lo calizar a objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "salo pje dibo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "alisado objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Localizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "elizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "localizar el objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Localizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "localizar el objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "lo calizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "elizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "de visar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "localizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "localizado objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "elizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "localizar objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Localizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "el usar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Ocalizar objetivo"}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "Y sal objetivo."}
+{"order": "locate", "said": "Localizar objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "alisaro objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "localiza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "lo caliza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "lo caliza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Alisa el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Alisa el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "lo caliza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "lo caliza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "lo caliza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ocaliza el Objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Y el calista es el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Bacalisa el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "Lisa el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "localiza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Localiza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Alisa el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Alisa el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Ocalicia el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Ocaliza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Y calíselo objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ocaliza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Ocalisa el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Ocaliza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Visaylo objetivo!"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "Lisa es el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "No caliza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "localiza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "No caliza el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Alisa el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Alisa el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "lo calista el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ocaliza el Objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "localiza el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "lo calisa el objetivo"}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "Lisa el objetivo."}
+{"order": "locate", "said": "Localiza el objetivo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "Lisa el objetivo"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "realizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "realizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ocalizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "usar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "utilizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "localizar el objetivo más cercal"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "realizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "realizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ocalizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Ocalizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "usar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "utilizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "localizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "localizar el objetivo más cercano"}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "realizar el objetivo más cercalo."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "utilizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "o calizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Ocalizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "o calizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ocalizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "o realizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Ocalizar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "usar el objetivo más cercano."}
+{"order": "locate", "said": "Localizar el objetivo más cercano.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "Y esar el objetivo más cercano."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Blancar misiles"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Lanzar mis sil."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Lanzar mi sido"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "lanzar mis sido"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi silo. Lancer, mi"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "lanzar mis sido"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "¡Sar mis hilo!"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "de estar misiles."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Lanzar mis hilo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "lanzar mi silo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "En Sarmisil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ancerme si lo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Anzar mi sido"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Anzar mis silencio"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Aparmicilo!"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "armicil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Lanzar Missile"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "lanzarme sil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Lanzar misildo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "lanzar mis silo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Lanzar mis hilo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "plantar mis silencio"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "¡Sos dar mis hilo!"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "dar mis silo."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Anzarmisil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Ancerme silo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Anzarmisil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Anzar mis silencio"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Enzar mi silo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Anzar mi silo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Alarme siel!"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "armicil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "lanzar mis hilo."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "lanzarme estilo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "lanzar mi silde"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "lanzar mis chiles"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "lanzar mi sildo."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "lanzarme silo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Esarmicil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "un dar mis silo"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Anzar mi shield."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Ancerme silo."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Enzar mi shield."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Ancerme shield"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Enzar mi siel."}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Antharmichil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "un parmisil"}
+{"order": "missile", "said": "Lanzar misil.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "armicil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Lanzal mis silo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Lance el misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Lanza el mis silo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Lanz el misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Lancel mis silo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Lanza el misido"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "al misido"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Salmicilo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Lanzal mi siel"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Lancelmiceel"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Lanza el Missile"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Lancel, Michel"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Lanzal Missil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "L'anfal misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "al misil."}
+{"order": "missile", "said": "Lanza el misil.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "Salmicilo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Lanzal misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Lanza el misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Lanzai El Missile"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "lanza el misivo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "L'anfale me si"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Lanzo el misivo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "al misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "el misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Lanzel mis hilo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Lance el misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Lanzel Missile"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Lanza el misil"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Lancel Missile"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Lanza el misíre"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "al misivo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "el misivo."}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Lanzal mishilo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Lanza el mishil."}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Lanza el mishilo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Lanfer Michilo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "L'anthal Michel"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Lanfer Michel"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "el Michelo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "un fenmixilo"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Lanzal Michelle"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Lanza el Michelle"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Blanca el Michel"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Lanzel Michel"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Lanzal Mishir"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Lanza el Mishí"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "al Michel"}
+{"order": "missile", "said": "Lanza el misil.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "al misil."}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "mis hila"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Me silla"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "mis cilla"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "miscila"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "mis cilla"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Missilla"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "y el el"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "sila"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "mi sela"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "mis helo"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "mi sela"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "mi celo"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "mi sela"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Me sale"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "el"}
+{"order": "missile", "said": "¡Misil!", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "de"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "me sale"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "mi célula"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "mis hilo"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "mesila"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "mis hila"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Micila"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Sila!"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "sila"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "mi sela"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Mecela"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "mis hielas"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Me enseila"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "mis hila"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Me sila"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Viva!"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "de"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Me silla..."}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "mis silencio"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "me es el..."}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Mishila"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "mi silla"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Michelle"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "Sheila."}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "silencio"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "mis hielas"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "miséla"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "mis hielas"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Me silla"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Me sede."}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Me silla"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "Vila!"}
+{"order": "missile", "said": "¡Misil!", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "Rila"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Solicito bonbardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Solicito Bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Solicito Bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Solicito, bonbar deo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Solicito Bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "y si to bombar deo."}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Bon Bardéo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Solisito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "si te bombar deo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "He sido bombardeo."}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Solicito un bar deo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Solicito Bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Solicito con par deo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Solicito Bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "y si to bombardeo."}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Bon Bardéo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Tolicito Bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Tolecito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Tolicitobombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "tolisito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Tolicitobombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "en el sitio bombardeo."}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "Tienes un sitio bombardeo."}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Solicitó Bombardeo."}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Solicitobombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Solicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Solicitó bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "el sitio bombardeo."}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "un besito bombardeo."}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Tolicito bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Tolicitobombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Felicito Bonbardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Felicito Bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "felicito, bombar deo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Tolicitobombardeo"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "¡Sito bombardeo!"}
+{"order": "strike", "said": "Solicito bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "un sitio bombardeo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Solicito, bonbar de oaérgio."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Solicito bombardeo a hario"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Solicito, bonbar de oáverio"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Solicito Bombardeo Aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Solicito, bonbar de oáreo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Solicito Bombardeo Aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "y si te va a ir."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "bombardeo a Ereo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "¿Tolicito bombardeo a herio?"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Policito bombardeo a Eriot."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "To el hícito bombardeo a heario."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Tolicitos bombardeos a Eriot"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Policito con parte de oéreos"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Policito bombardeo a Eriot."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "si to bombardeo a heario"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "bombardeo aéreo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "solicito bombardeo a heario."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Solicito Bombardeo Agerio"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "solicito bombardeo a herió."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Solicito Bombardeo Agerio"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Solicito Bombardeo a Herio"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Solicito Bombardeo Agerio"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "y si to bombardeo a herió."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "Bonbar de Oaxério"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Policito bombardeo aéreo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Policito bombardeo aéreo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Policito Bombardeo Aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Policito bombardeo a Eriot."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Policito bombardeo aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Policito bombardeo aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "un par de o aerosos."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "Ponsito Bombardeo Aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "solicito bombardeo a heario"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Solicitó Bombardeo a Ereo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Solicito bombardeo a él"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Solicitos bombardeos aéreos"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "\"Cholicito bombardeo a él\""}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Solicitó bombardeo aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "¿Pero si te ha sido un par deo aéreo?"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "un besito bombardéo aéreo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Policito bombardeo aéreo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Policito bombardeo aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Policito Bombardeo Aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Policito bombardeo aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "lo licito con par deo aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Policito bombardé o aéreo"}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "si to bombardeo aéreo."}
+{"order": "strike", "said": "Solicito bombardeo aéreo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "bombardeo aéreo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Pido bombar, Zeus"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Pido Bombardéo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Pido a bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Pido por Parceo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "bombarseo."}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Pido bombardeo."}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "tido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Pido por parteo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "un par deo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "ef_dora", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "comparte"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "Pido Bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "un poco bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "el bombardéo."}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Pido con par deo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "pido con Bardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "pido con bordeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "con par de yo."}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_alex", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "comparteo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "PIZO BOMBARZEO"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Piso bombarzaio"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Piso bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "¡Pero, quédate!"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "tiny", "heard": "Piso bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "mucho_ruido", "asr": "base", "heard": "¡Pero, un poco de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la parte de la"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "tiny", "heard": "de un bombardeo."}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.0, "condition": "cortado", "asr": "base", "heard": "bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "limpio", "asr": "base", "heard": "piso bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "tiny", "heard": "Pido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "ruido", "asr": "base", "heard": "Vido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "tiny", "heard": "video bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "mucho_ruido", "asr": "base", "heard": "Vido bombardeo"}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "tiny", "heard": "Un par deo."}
+{"order": "strike", "said": "Pido bombardeo.", "voice": "em_santa", "speed": 1.25, "condition": "cortado", "asr": "base", "heard": "bombardeo"}
+{"order": "", "said": "Espera un momento, que ahora voy.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Espera un momento que ahora voy."}
+{"order": "", "said": "Espera un momento, que ahora voy.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "espera un momento que ahora voy"}
+{"order": "", "said": "Espera un momento, que ahora voy.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Espero un momento que ahora voy."}
+{"order": "", "said": "Espera un momento, que ahora voy.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "espera un momento que ahora voy"}
+{"order": "", "said": "¿Qué hay para cenar esta noche?", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "que hay para cenar esta noche"}
+{"order": "", "said": "¿Qué hay para cenar esta noche?", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "que hay para cenar esta noche"}
+{"order": "", "said": "¿Qué hay para cenar esta noche?", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "que hay para cenar esta noche"}
+{"order": "", "said": "¿Qué hay para cenar esta noche?", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "que hay para cenar esta noche"}
+{"order": "", "said": "Mañana tengo que madrugar.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "mañana tengo que madrugar"}
+{"order": "", "said": "Mañana tengo que madrugar.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Magiana tengo que madrugar"}
+{"order": "", "said": "Mañana tengo que madrugar.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Manjana tengo que madrugar."}
+{"order": "", "said": "Mañana tengo que madrugar.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Pero no tengo que madrugar"}
+{"order": "", "said": "Pásame el mando de la tele, por favor.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "pasa el mando de la tele y por favor."}
+{"order": "", "said": "Pásame el mando de la tele, por favor.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Pásame el mando de la tele por favor."}
+{"order": "", "said": "Pásame el mando de la tele, por favor.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "pasa el mando de la tele por favor."}
+{"order": "", "said": "Pásame el mando de la tele, por favor.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Pásame el mando de la tele por favor"}
+{"order": "", "said": "No encuentro las llaves del coche.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "No encuentro las llaves del coche."}
+{"order": "", "said": "No encuentro las llaves del coche.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "No encuentro las llaves del coche."}
+{"order": "", "said": "No encuentro las llaves del coche.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "No encuentro las llaves del coche."}
+{"order": "", "said": "No encuentro las llaves del coche.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "No encuentro las llaves del coche."}
+{"order": "", "said": "Creo que va a llover esta tarde.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Creo que va a llver esta tarde."}
+{"order": "", "said": "Creo que va a llover esta tarde.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Creo que va a llover esta tarde."}
+{"order": "", "said": "Creo que va a llover esta tarde.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Creo que baño ver esta tarde"}
+{"order": "", "said": "Creo que va a llover esta tarde.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Creo que va a llover esta tarde"}
+{"order": "", "said": "Baja un poco el volumen.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "baja un poco el volumen"}
+{"order": "", "said": "Baja un poco el volumen.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Baja un poco el volumen."}
+{"order": "", "said": "Baja un poco el volumen.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Baja un poco el volumen"}
+{"order": "", "said": "Baja un poco el volumen.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Baja un poco el volumen."}
+{"order": "", "said": "¿Has visto el partido de ayer?", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "¿Has visto el partido de ayer?"}
+{"order": "", "said": "¿Has visto el partido de ayer?", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "¿Has visto el partido de ayer?"}
+{"order": "", "said": "¿Has visto el partido de ayer?", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "¡As visto el partido de ayer!"}
+{"order": "", "said": "¿Has visto el partido de ayer?", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "¿Has visto el partido de ayer?"}
+{"order": "", "said": "Me voy a hacer un café.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Me voy a hacer un café. Me voy a hacer un café."}
+{"order": "", "said": "Me voy a hacer un café.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Me voy a hacer un café."}
+{"order": "", "said": "Me voy a hacer un café.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Me voy a hacer un café."}
+{"order": "", "said": "Me voy a hacer un café.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Me voy a hacer un café."}
+{"order": "", "said": "Este nivel es bastante difícil.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel es bastante difícil. Este nivel"}
+{"order": "", "said": "Este nivel es bastante difícil.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Este nivel es bastante difícil."}
+{"order": "", "said": "Este nivel es bastante difícil.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Este nivel es bastante difícil."}
+{"order": "", "said": "Este nivel es bastante difícil.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "este nivel es bastante difícil"}
+{"order": "", "said": "Casi me dan, qué susto.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que susto. Casime dan que"}
+{"order": "", "said": "Casi me dan, qué susto.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "casi me dan que susto"}
+{"order": "", "said": "Casi me dan, qué susto.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Casime dan que susto."}
+{"order": "", "said": "Casi me dan, qué susto.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "casi me dan que susto"}
+{"order": "", "said": "Voy a rodear la colina por la derecha.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Voy a rodear la colina por la derecha."}
+{"order": "", "said": "Voy a rodear la colina por la derecha.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Voy a rodear la colina por la derecha."}
+{"order": "", "said": "Voy a rodear la colina por la derecha.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Voy a rodear la colina por la derecha."}
+{"order": "", "said": "Voy a rodear la colina por la derecha.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Voy a rodear la colina por la derecha"}
+{"order": "", "said": "Ese tanque está muy lejos.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Ese tan que está muy lejos."}
+{"order": "", "said": "Ese tanque está muy lejos.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "ese tanque está muy lejos"}
+{"order": "", "said": "Ese tanque está muy lejos.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "ese tanque está muy lejos"}
+{"order": "", "said": "Ese tanque está muy lejos.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "ese tanque está muy lejos"}
+{"order": "", "said": "Me queda poca vida.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Me queda poca vida."}
+{"order": "", "said": "Me queda poca vida.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Me queda poca vida."}
+{"order": "", "said": "Me queda poca vida.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Me queda pocavida"}
+{"order": "", "said": "Me queda poca vida.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Me queda poca vida"}
+{"order": "", "said": "A ver si llego a la bandera.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "A ver si llegó a la pandera."}
+{"order": "", "said": "A ver si llego a la bandera.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "A ver si llego a la bandera."}
+{"order": "", "said": "A ver si llego a la bandera.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "A ver si llegó a la pandera."}
+{"order": "", "said": "A ver si llego a la bandera.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "A ver si llegó a la bandera."}
+{"order": "", "said": "Vaya puntería tiene el enemigo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Baja puntería a tiene el enemigo."}
+{"order": "", "said": "Vaya puntería tiene el enemigo.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Baja puntería tiene el enemigo."}
+{"order": "", "said": "Vaya puntería tiene el enemigo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Baja puntería a tiene el enemigo."}
+{"order": "", "said": "Vaya puntería tiene el enemigo.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Baja puntería tiene el enemigo"}
+{"order": "", "said": "Luego te llamo, que estoy jugando.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Luego te llamo que estoy jugando. Luego te llamo que estoy jugando."}
+{"order": "", "said": "Luego te llamo, que estoy jugando.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Luego te llamo que estoy jugando."}
+{"order": "", "said": "Luego te llamo, que estoy jugando.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Luego te llamo que estoy jugando. Luego te llamo que estoy jugando."}
+{"order": "", "said": "Luego te llamo, que estoy jugando.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Luego te llamo que estoy jugando."}
+{"order": "", "said": "¿Dónde he dejado el cargador?", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "donde he dejado el cargador."}
+{"order": "", "said": "¿Dónde he dejado el cargador?", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "donde he dejado el cargador"}
+{"order": "", "said": "¿Dónde he dejado el cargador?", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "donde he dejado el cargador."}
+{"order": "", "said": "¿Dónde he dejado el cargador?", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "donde he dejado el cargador"}
+{"order": "", "said": "Qué bien suena este juego.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "¿Qué bien suena este juego?"}
+{"order": "", "said": "Qué bien suena este juego.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "¿Qué bien suena este juego?"}
+{"order": "", "said": "Qué bien suena este juego.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "que bien suena este juego."}
+{"order": "", "said": "Qué bien suena este juego.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "¿Qué bien suena este juego?"}
+{"order": "", "said": "Ahora mismo no puedo, dame cinco minutos.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Ahora mismo no puedo, da me 5 minutos."}
+{"order": "", "said": "Ahora mismo no puedo, dame cinco minutos.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Ahora mismo no puedo dame 5 minutos."}
+{"order": "", "said": "Ahora mismo no puedo, dame cinco minutos.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Ahora mismo no puedo, da me 5 minutos."}
+{"order": "", "said": "Ahora mismo no puedo, dame cinco minutos.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Ahora mismo no puedo dame 5 minutos"}
+{"order": "", "said": "Hay que comprar pan y leche.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "hay que comprar Pani leche"}
+{"order": "", "said": "Hay que comprar pan y leche.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Hay que comprar pan y leche"}
+{"order": "", "said": "Hay que comprar pan y leche.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Hay que comprar pani leche"}
+{"order": "", "said": "Hay que comprar pan y leche.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "Hay que comprar pániletsu"}
+{"order": "", "said": "El perro quiere salir a la calle.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "El perro quiere salir a la calle."}
+{"order": "", "said": "El perro quiere salir a la calle.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "El perro quiere salir a la calle."}
+{"order": "", "said": "El perro quiere salir a la calle.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "El perro quiere salir a la calle."}
+{"order": "", "said": "El perro quiere salir a la calle.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "El perro quiere salir a la calle"}
+{"order": "", "said": "Abre la ventana, que hace calor.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "abri la ventana que hace calor."}
+{"order": "", "said": "Abre la ventana, que hace calor.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Abrié la ventana que hace calor."}
+{"order": "", "said": "Abre la ventana, que hace calor.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Abril a ventana, que hace calor."}
+{"order": "", "said": "Abre la ventana, que hace calor.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "abri la ventana que hace calor."}
+{"order": "", "said": "Se me ha acabado la batería.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "tiny", "heard": "Se me ha acabado la batería."}
+{"order": "", "said": "Se me ha acabado la batería.", "voice": "ef_dora", "speed": 1.0, "condition": "limpio", "asr": "base", "heard": "Se me ha acabado la batería."}
+{"order": "", "said": "Se me ha acabado la batería.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "tiny", "heard": "Se me acabado la batería."}
+{"order": "", "said": "Se me ha acabado la batería.", "voice": "ef_dora", "speed": 1.0, "condition": "ruido", "asr": "base", "heard": "se me ha acabado la batería"}
