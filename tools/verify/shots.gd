@@ -2299,6 +2299,8 @@ class Runner extends Node:
 		var faction: int = int(pick.get_slice("_", 0))
 		var front: int = int(pick.get_slice("_", 1))
 		var mission: int = int(pick.get_slice("_", 2))
+		# Antes de cambiar el ajuste: si no, al cargarse los ajustes guardados lo pisarían.
+		GameSettings.ensure_loaded()
 		var saved: int = GameSettings.scenery
 		for level in levels.split(","):
 			GameSettings.scenery = int(level)
