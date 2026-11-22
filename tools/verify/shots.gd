@@ -2372,12 +2372,12 @@ class Runner extends Node:
 				if ambience != null:
 					ambience.set_process(false)
 				var side := Vector2(-beach_dir.y, beach_dir.x)
-				var stand: Vector2 = beach_dir * (Backdrop.SHORE - 26.0) + side * 20.0
-				var aim: Vector2 = beach_dir * (Backdrop.SHORE + 20.0) - side * 25.0
+				var stand: Vector2 = beach_dir * (Backdrop.SHORE - 24.0) + side * 140.0
+				var aim: Vector2 = beach_dir * (Backdrop.SHORE + 14.0) + side * 95.0
 				for moment in [[0.32, "llega"], [0.66, "sube"], [0.86, "baja"]]:
 					RenderingServer.global_shader_parameter_set(&"surf_clock", 7.0 * (100.0 + moment[0]))
 					RenderingServer.global_shader_parameter_set(&"surf_size", 1.0)
-					_look(Vector3(stand.x, 2.6, stand.y), Vector3(aim.x, 0.0, aim.y), 62.0)
+					_look(Vector3(stand.x, 3.4, stand.y), Vector3(aim.x, 0.0, aim.y), 62.0)
 					await _snap(tag + "_playa_" + moment[1])
 			hud.visible = true
 		GameSettings.scenery = saved
