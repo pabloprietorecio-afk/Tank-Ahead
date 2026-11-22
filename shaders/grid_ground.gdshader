@@ -88,6 +88,7 @@ void fragment() {
 	vec3 stones = gravel * (0.65 + fine.g * 0.4 + micro.b * 0.3 * near);
 
 	float photo_h = 0.0;
+	vec3 beach_grain = vec3(1.0);
 	if (photo > 0.0) {
 		// Dos escalas de la misma foto para que no se note la repetición; de cerca la fina.
 		float close = photo * detail_fade(VERTEX, 35.0, 170.0);
@@ -100,9 +101,11 @@ void fragment() {
 		vec3 dirt_d = mix(vec3(1.0), d_fine, close) * mix(vec3(1.0), d_wide, photo * 0.5);
 		// En el desierto no hay hierba: la arena toma el grano de la tierra, suave.
 		if (biome == 1) {
-			grass_d = mix(vec3(1.0), dirt_d, 0.45);
+			grass_d = mix(vec3(1.0), vec3(dot(dirt_d, vec3(0.333))), 0.45);
 		}
 		turf *= grass_d;
+		// La arena de la playa, con el claroscuro de la tierra (sin su matiz).
+		beach_grain = mix(vec3(1.0), vec3(dot(dirt_d, vec3(0.333))), 0.5);
 		soil *= dirt_d;
 		stones *= mix(vec3(1.0), s_fine, close);
 		float lum_g = dot(g_fine, vec3(0.33));
@@ -128,7 +131,7 @@ void fragment() {
 		sand *= mix(1.0, 0.82, smoothstep(beach_from + 40.0, beach_from + 120.0, toward));
 		float wrack = smoothstep(0.82, 0.9, noise4(vec2(toward * 0.9, dot(p, vec2(beach_dir.y, beach_dir.x)) * 0.05) + 3.0).r) * 0.35;
 		sand = mix(sand, sand * vec3(0.55, 0.6, 0.5), wrack);
-		color = mix(color, sand, beach_f);
+		color = mix(color, sand * beach_grain, beach_f);
 		h = mix(h, tide * 0.02 + micro.g * 0.01 * near, beach_f);
 		bare = max(bare * (1.0 - beach_f), beach_f * 0.4);
 	}

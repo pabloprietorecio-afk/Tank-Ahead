@@ -19,6 +19,15 @@ uniform float camo_scale = 1.0;
 uniform float roughness_value = 0.85;
 uniform float metallic_value = 0.0;
 uniform float edge_light = 0.12;
+// Paisaje en MEDIO o ALTO (Scenery.apply_globals): grano de fotos CC0 sobre el color de siempre.
+// Las texturas guardan el detalle a la mitad (0,5 = sin cambio).
+global uniform float scenery_photo;
+global uniform sampler2D photo_brick;
+global uniform sampler2D photo_stone;
+global uniform sampler2D photo_concrete;
+global uniform sampler2D photo_plaster;
+global uniform sampler2D photo_wood;
+global uniform sampler2D photo_soil;
 
 varying vec3 local_pos;
 varying vec3 local_normal;
@@ -234,6 +243,36 @@ void fragment() {
 			h = round_log * 0.07 * ps + grain * 0.004;
 			rough = 0.92;
 		}
+	}
+
+	if (scenery_photo > 0.0) {
+		// uv va en metros sobre cada cara. Ladrillo o sillar según el color: rojizo = ladrillo.
+		float close = scenery_photo * detail_fade(VERTEX, 60.0, 240.0);
+		bool reddish = base_color.r > base_color.b * 1.45 && base_color.r > base_color.g * 1.15;
+		bool earthy = base_color.r > base_color.b * 1.5 && base_color.r < 0.42;
+		vec2 puv = uv + node_seed * 3.7;
+		vec3 grain = vec3(1.0);
+		if (pattern == 0 || pattern == 1) {
+			grain = earthy && pattern == 0 ? texture(photo_soil, puv * 0.3).rgb * 2.0 : texture(photo_concrete, puv * 0.33).rgb * 2.0;
+		} else if (pattern == 2) {
+			if (!top_face) {
+				// La foto sustituye al aparejo procedural: hiladas, juntas y piezas de verdad.
+				vec3 photo = reddish ? texture(photo_brick, puv / 1.8).rgb * 2.0 : texture(photo_stone, puv / 2.6).rgb * 2.0;
+				color = mix(color, painted * (0.85 + grime * 0.3) * photo, close);
+				h = mix(h, (dot(photo, vec3(0.33)) - 0.7) * 0.03, close);
+			} else {
+				grain = texture(photo_concrete, puv * 0.33).rgb * 2.0;
+			}
+		} else if (pattern == 5 || pattern == 8 || pattern == 11) {
+			grain = texture(photo_wood, vec2(puv.x / 1.6, puv.y / 1.6)).rgb * 2.0;
+			grain = mix(vec3(1.0), grain, 0.7);
+		} else if (pattern == 9) {
+			grain = texture(photo_plaster, puv / 3.0).rgb * 2.0;
+		} else if (pattern == 10) {
+			grain = mix(vec3(1.0), texture(photo_soil, puv * 0.5).rgb * 2.0, 0.6);
+		}
+		color *= mix(vec3(1.0), grain, close);
+		h += (dot(grain, vec3(0.33)) - 1.0) * 0.02 * close;
 	}
 
 	// Suciedad al pie de los muros y polvo encima.

@@ -53,8 +53,10 @@
     arrastra arena en el desierto del interior de Fuerteventura.
   - `amb_kursk.wav`: «Summer meadow - Houghton Lodge» de richwise (Freesound 815552, **CC0**): insectos
     en la hierba alta y seca de un prado en verano, con algún pájaro y brisa.
-  - `amb_sea.wav`: «Waves On The Beach (Sand Wash)» de ralph.whitehead (Freesound 470648, **CC0**):
-    oleaje en una playa de arena del Atlántico (Falmouth).
+  - `amb_sea_far.ogg` y `surf_1.ogg`…`surf_4.ogg`: de «Waves On The Beach (Sand Wash)» de ralph.whitehead
+    (Freesound 470648, **CC0**), oleaje en una playa de arena del Atlántico (Falmouth): el rumor de fondo
+    es la grabación entera con un filtro de graves (lejana, sin golpes), y cada `surf_N` es una ola
+    suelta cortada de ella (el golpe, a 0,9 s del principio), que suena al compás de la espuma.
 - Gaviotas: `gull_herring.ogg`, de «XC707075 - European Herring Gull - Larus argentatus» (Sonothèque
   ADVL, Wikimedia Commons, **CC0**); `gull_med.ogg`, de «Yellow-legged Gull - Larus michahellis
   michahellis» de Cedric Mroczko (Wikimedia Commons, **CC BY-SA 4.0**; recorte con la misma licencia).

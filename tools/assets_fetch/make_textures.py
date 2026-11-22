@@ -142,9 +142,25 @@ detail("Gravel022", "ground_gravel.jpg", 512, 0.9)
 color("Bark001", "bark.jpg", 512)
 normal("Bark001", "bark_n.jpg", 512)
 leaf_atlas("leaves_atlas.png")
+# Objetos del escenario (surface_box y textured_fill): detalle a mezclar con su color de siempre.
+detail("Bricks085", "photo_brick.jpg", 512, 1.0)
+detail("Bricks113A", "photo_stone.jpg", 512, 1.0)
+detail("Concrete034", "photo_concrete.jpg", 512, 1.4)
+detail("Plaster007", "photo_plaster.jpg", 512, 0.8)
+detail("Planks012", "photo_wood.jpg", 512, 1.0)
+detail("Rock030", "photo_rock.jpg", 512, 1.2)
+detail("RoofingTiles006", "photo_roof.jpg", 512, 1.0)
+detail("RoofingTiles001", "photo_slate.jpg", 512, 1.0)
+# Espuma de mar: solo su luminancia (blanco = espuma), con contraste.
+foam = raw("Foam002", "Color").convert("L").resize((512, 512), Image.LANCZOS)
+f = np.asarray(foam, dtype=np.float32) / 255.0
+f = np.clip((f - 0.18) / 0.62, 0.0, 1.0)
+Image.fromarray((f * 255.0).astype(np.uint8)).save(os.path.join(OUT, "photo_foam.jpg"), quality=92)
+print("photo_foam.jpg")
 with open(os.path.join(OUT, "LICENSE.txt"), "w") as f:
     f.write(
         "Texturas hechas a partir de fotos de ambientCG (https://ambientcg.com): Grass004, Ground003,\n"
-        "Gravel022, Bark001 y Leaf001. Licencia CC0 1.0 Universal (dominio público): no exige créditos.\n"
+        "Gravel022, Bark001, Leaf001, Bricks085, Bricks113A, Concrete034, Plaster007, Planks012, Rock030,\n"
+        "RoofingTiles006, RoofingTiles001 y Foam002. Licencia CC0 1.0 Universal (dominio público): no exige créditos.\n"
         "Las genera tools/assets_fetch/make_textures.py.\n"
     )

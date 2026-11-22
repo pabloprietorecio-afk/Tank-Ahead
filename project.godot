@@ -42,6 +42,58 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
 
 [shader_globals]
 
+scenery_photo={
+"type": "float",
+"value": 0.0
+}
+surf_clock={
+"type": "float",
+"value": 0.0
+}
+surf_size={
+"type": "float",
+"value": 0.8
+}
+photo_brick={
+"type": "sampler2D",
+"value": ""
+}
+photo_stone={
+"type": "sampler2D",
+"value": ""
+}
+photo_concrete={
+"type": "sampler2D",
+"value": ""
+}
+photo_plaster={
+"type": "sampler2D",
+"value": ""
+}
+photo_wood={
+"type": "sampler2D",
+"value": ""
+}
+photo_rock={
+"type": "sampler2D",
+"value": ""
+}
+photo_roof={
+"type": "sampler2D",
+"value": ""
+}
+photo_slate={
+"type": "sampler2D",
+"value": ""
+}
+photo_soil={
+"type": "sampler2D",
+"value": ""
+}
+photo_foam={
+"type": "sampler2D",
+"value": ""
+}
 fx_sun_dir={
 "type": "vec3",
 "value": Vector3(0.47, 0.47, 0.75)

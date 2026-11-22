@@ -13,6 +13,8 @@ var _wreck_meshes: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
+	GameSettings.ensure_loaded()
+	Scenery.apply_globals()
 	var sky_material := ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color(0.08, 0.1, 0.22)
 	sky_material.sky_horizon_color = Color(0.95, 0.5, 0.25)

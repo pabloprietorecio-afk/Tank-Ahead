@@ -89,7 +89,74 @@ static func house(size: Vector3) -> Destructible:
 			_decor(prop, Vector3(0.42, 1.15, 0.06), Vector3(x + leaf * 0.73, window_y, size.z * 0.5 + 0.05), shutter, 5, 0.5)
 		_decor(prop, Vector3(1.0, 1.15, 0.14), Vector3(x, window_y, -size.z * 0.5 - 0.04), Color(0.25, 0.3, 0.35), 7, 0.9)
 		_decor(prop, Vector3(0.14, 1.15, 1.0), Vector3(side * (size.x * 0.5 + 0.04), window_y, size.z * 0.15), Color(0.25, 0.3, 0.35), 7, 0.9)
+	# Paisaje en MEDIO o ALTO: muchas de las enlucidas, con entramado de madera (colombage normando).
+	if Scenery.detailed() and plastered and fposmod(size.x * 7.3 + size.z * 3.1, 1.0) < 0.6:
+		prop.add_child(_colombage(size, window_y))
 	return prop
+
+
+## Entramado de madera vista de una casa normanda: durmiente, carrera y riostra bajo las ventanas,
+## pies derechos entre los huecos y tornapuntas en las esquinas. Todo en una sola malla (una
+## llamada de dibujo por casa) que no proyecta sombra y desaparece de lejos, como los adornos.
+static func _colombage(size: Vector3, window_y: float) -> MeshInstance3D:
+	var parts: Array = []
+	var beam := BoxMesh.new()
+	beam.size = Vector3.ONE
+	var t: float = 0.2
+	var proud: float = 0.05
+	# Cada fachada: [ancho, dónde está su plano, si es una de las de X, huecos (centro, media anchura, alto)].
+	var faces: Array = [
+		[size.x, size.z * 0.5, false, 1.0, [[0.0, 0.75, 2.2], [-size.x * 0.3, 0.98, 0.0], [size.x * 0.3, 0.98, 0.0]]],
+		[size.x, size.z * 0.5, false, -1.0, [[-size.x * 0.3, 0.62, 0.0], [size.x * 0.3, 0.62, 0.0]]],
+		[size.z, size.x * 0.5, true, 1.0, [[-size.z * 0.15, 0.62, 0.0]]],
+		[size.z, size.x * 0.5, true, -1.0, [[-size.z * 0.15, 0.62, 0.0]]],
+	]
+	var rails: Array[float] = [0.62, window_y - 0.72, size.y - 0.12]
+	for face: Array in faces:
+		var width: float = face[0]
+		var out: float = face[1] + proud * 0.5
+		var on_x: bool = face[2]
+		var sign_: float = face[3]
+		var gaps: Array = face[4]
+		# Pone una pieza: `a` a lo largo de la fachada, `y` en altura, `len` y `angle` en su plano.
+		var place := func(a: float, y: float, length: float, vertical: bool, angle: float = 0.0) -> void:
+			var basis := Basis()
+			var dims: Vector3 = Vector3(length, t, t) if not vertical else Vector3(t, length, t)
+			basis = Basis(Vector3.FORWARD, angle) * Basis.from_scale(dims)
+			var origin := Vector3(a, y, out * sign_)
+			if on_x:
+				basis = Basis(Vector3.UP, PI * 0.5) * basis
+				origin = Vector3(out * sign_, y, -a)
+			parts.append([beam, Transform3D(basis, origin)])
+		for y in rails:
+			place.call(0.0, y, width + 0.1, false)
+		# Pies derechos cada ~1,3 m, salvo donde hay puerta o ventana.
+		var posts: int = maxi(2, int(width / 1.3))
+		for i in posts + 1:
+			var a: float = -width * 0.5 + 0.1 + (width - 0.2) * i / posts
+			var blocked: bool = false
+			for gap: Array in gaps:
+				if absf(a - gap[0]) < gap[1]:
+					blocked = true
+			if blocked:
+				continue
+			place.call(a, (0.62 + size.y - 0.12) * 0.5, size.y - 0.74, true)
+		# Tornapuntas en las dos esquinas, entre el durmiente y la riostra.
+		var low: float = 0.62
+		var high: float = window_y - 0.72
+		var span: float = high - low
+		if span > 0.6:
+			for end in [-1.0, 1.0]:
+				var a: float = end * (width * 0.5 - 0.1 - span * 0.35)
+				place.call(a, (low + high) * 0.5, sqrt(span * span + span * span * 0.5), true, end * 0.62)
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Entramado"
+	mesh.mesh = _merge(parts)
+	mesh.material_override = VectorMaterials.textured(Color(0.2, 0.13, 0.08), Color(0.1, 0.07, 0.04), 6, 0.4)
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.visibility_range_end = DECOR_RANGE
+	mesh.visibility_range_end_margin = 12.0
+	return mesh
 
 
 static func fence(length: float) -> Destructible:

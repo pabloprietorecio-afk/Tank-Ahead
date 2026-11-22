@@ -96,6 +96,10 @@ void fragment() {
 	if (photo > 0.0 && pattern != 1 && pattern != 6) {
 		float close = photo * detail_fade(VERTEX, 35.0, 170.0);
 		vec3 grain = pattern == 3 ? texture(gravel_detail, p * 0.45).rgb * 2.0 : texture(dirt_detail, p * 0.26 + vec2(0.2, 0.6)).rgb * 2.0;
+		// En los lechos secos y la playa solo el claroscuro: el matiz de la foto (brotes verdes) no va.
+		if (pattern == 5) {
+			grain = vec3(dot(grain, vec3(0.333)));
+		}
 		grain = mix(vec3(1.0), grain, close);
 		color *= grain;
 		h += (dot(grain, vec3(0.33)) - 1.0) * 0.05;

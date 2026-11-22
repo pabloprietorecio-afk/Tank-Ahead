@@ -470,6 +470,20 @@ en la pausa vale desde la próxima batalla). Todo está en `levels/scenery.gd` (
   0,6 s después de montar el campo) que solo recibe el agua (capa `Scenery.WATER_LAYER`): reflejan
   puentes, orillas y árboles.
 
+- **Objetos del escenario (MEDIO y ALTO)**: grano de foto en los shaders comunes (`surface_box` y
+  `textured_fill`), con uniformes globales que pone `Scenery.apply_globals()` al montar el campo y la portada:
+  ladrillo (Bricks085) y sillería (Bricks113A) sustituyen al aparejo procedural (ladrillo si el color es
+  rojizo), hormigón, yeso, madera (tablas, puertas, troncos), tierra en taludes y sacos, roca en tres
+  proyecciones, y tejas o pizarra en los tejados según su color. Muchas casas enlucidas llevan entramado
+  de madera normando (`PropFactory._colombage`, una sola malla por casa, sin sombra y solo de cerca).
+- **Rompiente en la playa (MEDIO y ALTO)**: `shaders/surf.gdshader`, una franja a lo largo de la orilla: la
+  ola rota llega como espuma (foto Foam002), sube por la arena como lámina de agua y se retira dejando
+  la arena mojada. El reloj de las olas (`surf_clock`, `surf_size`: una ola cada 7 s, de tamaño al azar) lo
+  lleva `Ambience`, que hace sonar el golpe de cada ola (`surf_1..4.ogg`, cortados de la grabación del
+  mar) justo cuando la espuma llega a la orilla; las rompientes del mar (`sea.gdshader`) van al mismo
+  compás también en BAJO. De fondo queda el rumor del mar con filtro de graves (`amb_sea_far.ogg`).
+  Capturas: `SHOTS_ONLY=realismo REALISMO_MISION=0_0_0` (`_playa_llega/sube/baja`).
+
 Las texturas se descargan con `.github/workflows/assets-fetch.yml` (rama `assets-fetch` → `assets-raw`)
 y se preparan con `python3 tools/assets_fetch/make_textures.py CARPETA_ASSETS_RAW` (importadas con
 compresión VRAM y mipmaps). Capturas de comparación: `SHOTS_ONLY=realismo` (`REALISMO_PAISAJE=0,2`,

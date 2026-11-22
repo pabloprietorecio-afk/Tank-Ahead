@@ -16,6 +16,18 @@ static var _charred_bark: ShaderMaterial
 static var _textures: Dictionary = {}
 
 
+## Pasa a los shaders comunes (casas, muros, rocas, tejados...) si llevan grano de foto. Se llama
+## al montar el campo y la portada del menú.
+static func apply_globals() -> void:
+	RenderingServer.global_shader_parameter_set(&"scenery_photo", 1.0 if detailed() else 0.0)
+	if not detailed():
+		return
+	for pair in [["photo_brick", "photo_brick.jpg"], ["photo_stone", "photo_stone.jpg"], ["photo_concrete", "photo_concrete.jpg"],
+			["photo_plaster", "photo_plaster.jpg"], ["photo_wood", "photo_wood.jpg"], ["photo_rock", "photo_rock.jpg"],
+			["photo_roof", "photo_roof.jpg"], ["photo_slate", "photo_slate.jpg"], ["photo_soil", "ground_dirt.jpg"], ["photo_foam", "photo_foam.jpg"]]:
+		RenderingServer.global_shader_parameter_set(StringName(pair[0]), texture(pair[1]))
+
+
 ## ¿Fotos y ramilletes? (MEDIO o ALTO)
 static func detailed() -> bool:
 	return GameSettings.scenery >= 1

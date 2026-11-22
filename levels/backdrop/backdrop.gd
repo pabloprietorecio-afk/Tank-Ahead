@@ -383,6 +383,19 @@ func _build_sea(extras: Array) -> void:
 	var beach: MeshInstance3D = Ribbon.node(PackedVector2Array([dir * (SHORE - 22.0) - side * REACH, dir * (SHORE - 22.0) + side * REACH]), 30.0, 0.2, Ribbon.strip(sand, sand.darkened(0.3), 5, 60.0, 0.5))
 	beach.remove_from_group(&"ground_strips")
 	add_child(beach)
+	if Scenery.detailed():
+		# Rompiente: espuma que sube por la arena y la deja mojada (surf.gdshader).
+		var surf_mat := ShaderMaterial.new()
+		surf_mat.shader = load("res://shaders/surf.gdshader")
+		surf_mat.set_shader_parameter("noise_tex", VectorMaterials.noise())
+		surf_mat.set_shader_parameter("sea_dir", dir)
+		surf_mat.set_shader_parameter("shore", SHORE)
+		surf_mat.set_shader_parameter("water_color", Color(0.25, 0.45, 0.45) if mediterranean else Color(0.3, 0.37, 0.35))
+		surf_mat.set_shader_parameter("wet_sand", sand.darkened(0.62))
+		var surf: MeshInstance3D = Ribbon.node(PackedVector2Array([dir * (SHORE + 4.0) - side * REACH, dir * (SHORE + 4.0) + side * REACH]), 18.0, 0.45, surf_mat)
+		surf.name = "Rompiente"
+		surf.remove_from_group(&"ground_strips")
+		add_child(surf)
 	var b := Blocks.new()
 	if extras.has("fleet"):
 		# Flota de invasión: transportes fondeados, destructores de escolta y algún acorazado.

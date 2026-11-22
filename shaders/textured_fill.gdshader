@@ -31,11 +31,19 @@ uniform vec3 trample_color : source_color = vec3(0.5, 0.42, 0.25);
 // tumbada tape la calle entre hileras y lo pisado se vea como una franja entera).
 uniform float trample_rows = 0.0;
 uniform float trample_spread = 1.0;
+// Paisaje en MEDIO o ALTO (Scenery.apply_globals): grano de fotos CC0 en rocas, tejados y madera.
+global uniform float scenery_photo;
+global uniform sampler2D photo_rock;
+global uniform sampler2D photo_roof;
+global uniform sampler2D photo_slate;
+global uniform sampler2D photo_wood;
 
 varying vec3 lp;
 varying vec3 ln;
 varying float node_seed;
 varying float crushed;
+// Escala del objeto (las mallas van en espacio unidad y se escalan): para medir en metros.
+varying vec3 obj_scale;
 
 void vertex() {
 	node_seed = fract(sin(dot(NODE_POSITION_WORLD.xz, vec2(12.9898, 78.233))) * 43758.5453);
@@ -62,6 +70,7 @@ void vertex() {
 	}
 	lp = VERTEX;
 	ln = NORMAL;
+	obj_scale = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 }
 
 void fragment() {
@@ -179,6 +188,30 @@ void fragment() {
 		rough = 1.0;
 	}
 
+	if (scenery_photo > 0.0 && (pattern == 3 || pattern == 5 || pattern == 6)) {
+		float close = scenery_photo * detail_fade(VERTEX, 60.0, 240.0);
+		vec3 m = lp * obj_scale;
+		if (pattern == 3) {
+			// Roca: la foto en tres proyecciones, mezcladas según hacia dónde mira cada cara.
+			vec3 w = pow(abs(n), vec3(4.0));
+			w /= w.x + w.y + w.z;
+			vec3 rock = (texture(photo_rock, m.zy / 3.0).rgb * w.x + texture(photo_rock, m.xz / 3.0).rgb * w.y + texture(photo_rock, m.xy / 3.0).rgb * w.z) * 2.0;
+			color *= mix(vec3(1.0), rock, close);
+			h += (dot(rock, vec3(0.33)) - 1.0) * 0.04 * close;
+		} else if (pattern == 5 && abs(n.y) >= 0.1) {
+			// Tejado: hiladas paralelas a la cumbrera. Pizarra si el tejado es oscuro.
+			bool along_z = abs(n.x) > abs(n.z);
+			float run = along_z ? m.z : m.x;
+			float slope = m.y / max(abs(n.y), 0.3);
+			bool slate = base_color.r < base_color.b * 1.3;
+			vec3 tiles = slate ? texture(photo_slate, vec2(run, slope) / 2.2).rgb * 2.0 : texture(photo_roof, vec2(run, slope) / 2.4).rgb * 2.0;
+			color = mix(color, painted * (0.9 + nz.r * 0.2) * tiles * mix(1.0, 0.85, lp.y + 0.5), close * 0.85);
+			h = mix(h, (dot(tiles, vec3(0.33)) - 0.6) * 0.03, close);
+		} else {
+			vec3 wood = texture(photo_wood, (m.xy + m.zy) / 1.6).rgb * 2.0;
+			color *= mix(vec3(1.0), mix(vec3(1.0), wood, 0.7), close);
+		}
+	}
 	// Lo aplastado: paja tumbada, más apagada y con vetas.
 	color = mix(color, trample_color * (0.75 + fine.r * 0.5), crushed * 0.9);
 	ALBEDO = color;

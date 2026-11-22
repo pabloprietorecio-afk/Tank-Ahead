@@ -2348,6 +2348,37 @@ class Runner extends Node:
 			await _snap(tag + "_orilla")
 			_look(Vector3(0.0, 5.0, 60.0), Vector3(0.0, 3.0, -40.0), 62.0)
 			await _snap(tag + "_campo")
+			# La casa más cercana al centro, desde la calle.
+			var house: Destructible = null
+			for prop in arena.find_children("*", "Destructible", true, false):
+				var at: Vector3 = (prop as Node3D).global_position
+				if (prop as Destructible).burns >= 40.0 and maxf(absf(at.x), absf(at.z)) < 180.0:
+					# Con el paisaje detallado, mejor una con entramado de madera.
+					var framed: bool = prop.has_node("Entramado")
+					var best_framed: bool = house != null and house.has_node("Entramado")
+					if house == null or (framed and not best_framed) or (framed == best_framed and Vector2(at.x, at.z).length() < Vector2(house.global_position.x, house.global_position.z).length()):
+						house = prop
+			if house != null:
+				var h: Vector3 = house.global_position
+				var away: Vector3 = (Vector3(h.x, 0.0, h.z).normalized() if Vector2(h.x, h.z).length() > 1.0 else Vector3.FORWARD) * -1.0
+				_look(h + away * 13.0 + Vector3(4.0, 2.6, 0.0), h + Vector3(0.0, 3.0, 0.0), 60.0)
+				await _snap(tag + "_casa")
+				_look(h + away * 35.0 + Vector3(-10.0, 6.0, 8.0), h + Vector3(0.0, 2.0, 0.0), 60.0)
+				await _snap(tag + "_pueblo")
+			# La playa: la ola llegando, subiendo por la arena y retirándose.
+			var beach_dir: Vector2 = arena._beach_dir
+			if beach_dir != Vector2.ZERO:
+				var ambience: Node = arena.get_node_or_null("Ambience")
+				if ambience != null:
+					ambience.set_process(false)
+				var side := Vector2(-beach_dir.y, beach_dir.x)
+				var stand: Vector2 = beach_dir * (Backdrop.SHORE - 26.0) + side * 20.0
+				var aim: Vector2 = beach_dir * (Backdrop.SHORE + 20.0) - side * 25.0
+				for moment in [[0.32, "llega"], [0.66, "sube"], [0.86, "baja"]]:
+					RenderingServer.global_shader_parameter_set(&"surf_clock", 7.0 * (100.0 + moment[0]))
+					RenderingServer.global_shader_parameter_set(&"surf_size", 1.0)
+					_look(Vector3(stand.x, 2.6, stand.y), Vector3(aim.x, 0.0, aim.y), 62.0)
+					await _snap(tag + "_playa_" + moment[1])
 			hud.visible = true
 		GameSettings.scenery = saved
 		GameSession.debug_seed = 0

@@ -35,6 +35,7 @@ func _ready() -> void:
 	Terrain.clear()
 	Water.clear()
 	GameSettings.ensure_loaded()
+	Scenery.apply_globals()
 	AudioSetup.ensure()
 	GameSession.resolve_front()
 	_mode = _create_mode()
