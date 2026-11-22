@@ -1058,8 +1058,10 @@ static func wheat_field(size: Vector2, ripe: Color = Color(0.74, 0.6, 0.26)) -> 
 		var rows: int = maxi(int(size.y / 1.15), 1)
 		for i in rows:
 			var tall: float = 1.05 + 0.25 * absf(sin(i * 2.4))
-			var wide: float = size.x - (0.6 if row_width > 1.0 else 1.5) * absf(sin(i * 1.7))
-			parts.append([row, Transform3D(Basis().scaled(Vector3(wide / size.x, tall, 1.0)), Vector3(0.6 * sin(i * 3.1), tall * 0.5, -size.y * 0.5 + (i + 0.5) * size.y / rows))])
+			var wide: float = size.x - (0.3 if row_width > 1.0 else 1.5) * absf(sin(i * 1.7))
+			# (Con el paisaje detallado las hileras van casi alineadas: el borde del campo, recto.)
+			var shift: float = (0.15 if row_width > 1.0 else 0.6) * sin(i * 3.1)
+			parts.append([row, Transform3D(Basis().scaled(Vector3(wide / size.x, tall, 1.0)), Vector3(shift, tall * 0.5, -size.y * 0.5 + (i + 0.5) * size.y / rows))])
 		_meshes[key] = _merge(parts)
 	var field := MeshInstance3D.new()
 	field.name = "Trigal"
@@ -1077,7 +1079,7 @@ static func wheat_field(size: Vector2, ripe: Color = Color(0.74, 0.6, 0.26)) -> 
 		var rows: int = maxi(int(size.y / 1.15), 1)
 		var lines: Array = []
 		for i in rows:
-			lines.append([0.6 * sin(i * 3.1), -size.y * 0.5 + (i + 0.5) * size.y / rows, size.x - 0.6 * absf(sin(i * 1.7)), 1.05 + 0.25 * absf(sin(i * 2.4))])
+			lines.append([0.15 * sin(i * 3.1), -size.y * 0.5 + (i + 0.5) * size.y / rows, size.x - 0.3 * absf(sin(i * 1.7)), 1.05 + 0.25 * absf(sin(i * 2.4))])
 		var ears := MeshInstance3D.new()
 		ears.name = "Espigas"
 		ears.mesh = Scenery.wheat_cards_mesh(lines, roundi(size.x * 31.0 + size.y))
