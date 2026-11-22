@@ -68,10 +68,13 @@ static func house(size: Vector3) -> Destructible:
 	plinth.position.y = 0.275
 	prop.add_child(plinth)
 	var roof_color: Color = ROOF if randf() < 0.7 else Color(0.27, 0.28, 0.31)
-	var roof := VectorMaterials.make_outlined(_roof, roof_color, roof_color.darkened(0.5), 5, 0.6)
-	roof.scale = Vector3(size.x * 1.14, size.y * 0.62, size.z * 1.1)
-	roof.position.y = size.y + size.y * 0.31
-	prop.add_child(roof)
+	if Scenery.detailed():
+		_gable_roof(prop, size, size.y * 0.62, roof_color, plaster if plastered else BRICK, 9 if plastered else 2, 1.2)
+	else:
+		var roof := VectorMaterials.make_outlined(_roof, roof_color, roof_color.darkened(0.5), 5, 0.6)
+		roof.scale = Vector3(size.x * 1.14, size.y * 0.62, size.z * 1.1)
+		roof.position.y = size.y + size.y * 0.31
+		prop.add_child(roof)
 	var chimney := VectorMaterials.make_box(Vector3(0.8, 2.4, 0.8), BRICK.darkened(0.2), 2, 0.8)
 	chimney.position = Vector3(size.x * 0.28, size.y + 1.2, -size.z * 0.2)
 	prop.add_child(chimney)
@@ -85,20 +88,111 @@ static func house(size: Vector3) -> Destructible:
 		var x: float = side * size.x * 0.3
 		_decor(prop, Vector3(1.0, 1.15, 0.14), Vector3(x, window_y, size.z * 0.5 + 0.04), Color(0.25, 0.3, 0.35), 7, 0.9)
 		_decor(prop, Vector3(1.2, 0.1, 0.24), Vector3(x, window_y - 0.62, size.z * 0.5 + 0.08), Color(0.55, 0.53, 0.48), 0, 1.0)
-		for leaf in [-1.0, 1.0]:
-			_decor(prop, Vector3(0.42, 1.15, 0.06), Vector3(x + leaf * 0.73, window_y, size.z * 0.5 + 0.05), shutter, 5, 0.5)
+		if Scenery.detailed():
+			# Contraventanas con grosor, colgadas de su gozne: abiertas pero sin pegar del todo a la
+			# pared o, alguna, cerradas.
+			var closed: bool = randf() < 0.15
+			for leaf in [-1.0, 1.0]:
+				var panel := _decor(prop, Vector3(0.5 if closed else 0.44, 1.2, 0.08), Vector3.ZERO, shutter, 5, 0.5)
+				if closed:
+					panel.position = Vector3(x + leaf * 0.25, window_y, size.z * 0.5 + 0.16)
+				else:
+					var open_angle: float = randf_range(0.12, 0.55)
+					var hinge := Vector3(x + leaf * 0.52, window_y, size.z * 0.5 + 0.1)
+					panel.position = hinge + Vector3(leaf * cos(open_angle) * 0.22, 0.0, sin(open_angle) * 0.22)
+					panel.rotation.y = -leaf * open_angle
+		else:
+			for leaf in [-1.0, 1.0]:
+				_decor(prop, Vector3(0.42, 1.15, 0.06), Vector3(x + leaf * 0.73, window_y, size.z * 0.5 + 0.05), shutter, 5, 0.5)
 		_decor(prop, Vector3(1.0, 1.15, 0.14), Vector3(x, window_y, -size.z * 0.5 - 0.04), Color(0.25, 0.3, 0.35), 7, 0.9)
 		_decor(prop, Vector3(0.14, 1.15, 1.0), Vector3(side * (size.x * 0.5 + 0.04), window_y, size.z * 0.15), Color(0.25, 0.3, 0.35), 7, 0.9)
-	# Paisaje en MEDIO o ALTO: muchas de las enlucidas, con entramado de madera (colombage normando).
-	if Scenery.detailed() and plastered and fposmod(size.x * 7.3 + size.z * 3.1, 1.0) < 0.6:
-		prop.add_child(_colombage(size, window_y))
+	# Paisaje en MEDIO o ALTO: muchas de las enlucidas, con entramado de madera (colombage normando);
+	# todas, con dinteles sobre puerta y ventanas, peldaño y, las que no llevan entramado, esquinas
+	# de sillería.
+	if Scenery.detailed():
+		var framed: bool = plastered and fposmod(size.x * 7.3 + size.z * 3.1, 1.0) < 0.6
+		if framed:
+			prop.add_child(_colombage(size, window_y, size.y * 0.62))
+		prop.add_child(_house_trim(size, window_y, not framed, framed))
 	return prop
+
+
+## Tejado a dos aguas «de verdad» (paisaje MEDIO o ALTO): dos faldones con grosor que vuelan sobre
+## los muros (aleros) y sobre los hastiales, y una cumbrera, en una sola malla; y los hastiales del
+## mismo material que los muros (antes eran tablas del propio tejado). La cumbrera corre a lo largo
+## de Z, como el tejado de siempre.
+static func _gable_roof(prop: Node3D, size: Vector3, rise: float, roof_color: Color, wall_color: Color, wall_pattern: int, wall_scale: float, eave: float = 0.5, verge: float = 0.35) -> void:
+	var half: float = size.x * 0.5
+	var theta: float = atan2(rise, half)
+	var t: float = 0.16
+	var length: float = sqrt(half * half + rise * rise) + eave
+	var depth: float = size.z + verge * 2.0
+	var slab := BoxMesh.new()
+	slab.size = Vector3.ONE
+	var parts: Array = []
+	var ridge := Vector3(0.0, size.y + rise, 0.0)
+	for side in [-1.0, 1.0]:
+		var down := Vector3(side * cos(theta), -sin(theta), 0.0)
+		var normal := Vector3(side * sin(theta), cos(theta), 0.0)
+		var center: Vector3 = ridge + down * (length * 0.5) + normal * (t * 0.5)
+		parts.append([slab, Transform3D(Basis(Vector3.BACK, -side * theta) * Basis.from_scale(Vector3(length, t, depth)), center)])
+	# Cumbrera: la pieza que tapa el encuentro de los dos faldones.
+	parts.append([slab, Transform3D(Basis(Vector3.BACK, PI * 0.25) * Basis.from_scale(Vector3(0.3, 0.3, depth + 0.06)), ridge + Vector3(0.0, t * 0.9, 0.0))])
+	var roof := MeshInstance3D.new()
+	roof.name = "Tejado"
+	roof.mesh = _merge(parts)
+	roof.material_override = VectorMaterials.textured(roof_color, roof_color.darkened(0.5), 5, 1.0)
+	prop.add_child(roof)
+	var gable := VectorMaterials.make_box(Vector3(size.x, rise, size.z), wall_color, wall_pattern, wall_scale)
+	var prism := PrismMesh.new()
+	prism.size = Vector3(size.x, rise, size.z)
+	gable.mesh = prism
+	gable.name = "Hastiales"
+	gable.position.y = size.y + rise * 0.5
+	prop.add_child(gable)
+
+
+## Remates de una casa (paisaje MEDIO o ALTO), en una sola malla: dinteles sobre la puerta y las
+## ventanas (de madera si la casa lleva entramado, de piedra si no), un peldaño más grueso y, si
+## `quoins`, sillares alternos en las cuatro esquinas.
+static func _house_trim(size: Vector3, window_y: float, quoins: bool, wooden: bool) -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	var parts: Array = []
+	var add := func(dims: Vector3, at: Vector3) -> void:
+		parts.append([box, Transform3D(Basis.from_scale(dims), at)])
+	var front: float = size.z * 0.5
+	add.call(Vector3(1.6, 0.24, 0.2), Vector3(0.0, 2.22, front + 0.06))
+	for side in [-1.0, 1.0]:
+		var x: float = side * size.x * 0.3
+		add.call(Vector3(1.3, 0.2, 0.18), Vector3(x, window_y + 0.7, front + 0.05))
+		add.call(Vector3(1.3, 0.2, 0.18), Vector3(x, window_y + 0.7, -front - 0.05))
+		add.call(Vector3(0.18, 0.2, 1.3), Vector3(side * (size.x * 0.5 + 0.05), window_y + 0.7, size.z * 0.15))
+	if quoins:
+		var courses: int = int((size.y - 0.55) / 0.5)
+		for cx in [-1.0, 1.0]:
+			for cz in [-1.0, 1.0]:
+				for i in courses:
+					var y: float = 0.55 + 0.25 + i * 0.5
+					# Largo y corto alternos en cada cara, como se traban los sillares.
+					var long_x: bool = i % 2 == 0
+					var dims := Vector3(0.62 if long_x else 0.36, 0.44, 0.36 if long_x else 0.62)
+					add.call(dims, Vector3(cx * (size.x * 0.5 - dims.x * 0.5 + 0.04), y, cz * (size.z * 0.5 - dims.z * 0.5 + 0.04)))
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Remates"
+	mesh.mesh = _merge(parts)
+	mesh.material_override = VectorMaterials.textured(Color(0.24, 0.16, 0.1), Color(0.12, 0.08, 0.05), 6, 0.4) if wooden \
+			else VectorMaterials.textured(Color(0.66, 0.62, 0.54), Color(0.45, 0.42, 0.37), 3, 1.0)
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.visibility_range_end = DECOR_RANGE
+	mesh.visibility_range_end_margin = 12.0
+	return mesh
 
 
 ## Entramado de madera vista de una casa normanda: durmiente, carrera y riostra bajo las ventanas,
 ## pies derechos entre los huecos y tornapuntas en las esquinas. Todo en una sola malla (una
 ## llamada de dibujo por casa) que no proyecta sombra y desaparece de lejos, como los adornos.
-static func _colombage(size: Vector3, window_y: float) -> MeshInstance3D:
+static func _colombage(size: Vector3, window_y: float, rise: float = 0.0) -> MeshInstance3D:
 	var parts: Array = []
 	var beam := BoxMesh.new()
 	beam.size = Vector3.ONE
@@ -149,6 +243,17 @@ static func _colombage(size: Vector3, window_y: float) -> MeshInstance3D:
 			for end in [-1.0, 1.0]:
 				var a: float = end * (width * 0.5 - 0.1 - span * 0.35)
 				place.call(a, (low + high) * 0.5, sqrt(span * span + span * span * 0.5), true, end * 0.62)
+	# Hastiales (con el tejado de verdad): pendolón en el centro y un tirante a media altura.
+	if rise > 0.5 and Scenery.detailed():
+		for sign_ in [-1.0, 1.0]:
+			var z: float = sign_ * (size.z * 0.5 + proud * 0.5)
+			parts.append([beam, Transform3D(Basis.from_scale(Vector3(t, rise * 0.9, t)), Vector3(0.0, size.y + rise * 0.45, z))])
+			var collar: float = size.x * 0.5
+			parts.append([beam, Transform3D(Basis.from_scale(Vector3(collar + 0.1, t, t)), Vector3(0.0, size.y + rise * 0.5, z))])
+			for end in [-1.0, 1.0]:
+				# Jabalcones del pendolón al tirante.
+				var brace_len: float = rise * 0.42
+				parts.append([beam, Transform3D(Basis(Vector3.BACK, end * 0.75) * Basis.from_scale(Vector3(t, brace_len, t)), Vector3(end * rise * 0.14, size.y + rise * 0.62, z))])
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Entramado"
 	mesh.mesh = _merge(parts)
@@ -320,6 +425,11 @@ static func palm(height: float) -> Destructible:
 	var crown := MeshInstance3D.new()
 	crown.mesh = _palm_mesh()
 	crown.material_override = VectorMaterials.organic(Color(0.24, 0.4, 0.12), Color(0.4, 0.5, 0.16), 2, 0.12, 0.0, 0.01)
+	if Scenery.detailed():
+		# Hojas de verdad: tiras arqueadas con la textura de hoja de palmera.
+		crown.mesh = Scenery.palm_crown_mesh(randi() % 3)
+		crown.material_override = Scenery.leaf_material(Color(0.78, 0.82, 0.62), 0.03, "palm_frond.png")
+		crown.set_meta(&"leaf_cards", true)
 	crown.scale = Vector3.ONE * height
 	crown.position = Vector3(-sin(lean) * height * 0.5, height - 0.15, 0.0)
 	crown.rotation.y = randf() * TAU
@@ -449,10 +559,13 @@ static func church() -> Node3D:
 	var walls := VectorMaterials.make_box(Vector3(8.0, 7.0, 16.0), stone, 2, 1.8)
 	walls.position.y = 3.5
 	nave.add_child(walls)
-	var roof := VectorMaterials.make_outlined(_roof, Color(0.25, 0.27, 0.3), Color(0.15, 0.16, 0.18), 5, 0.6)
-	roof.scale = Vector3(8.6, 4.0, 16.4)
-	roof.position.y = 9.0
-	nave.add_child(roof)
+	if Scenery.detailed():
+		_gable_roof(nave, Vector3(8.0, 7.0, 16.0), 4.0, Color(0.25, 0.27, 0.3), stone, 2, 1.8, 0.45, 0.3)
+	else:
+		var roof := VectorMaterials.make_outlined(_roof, Color(0.25, 0.27, 0.3), Color(0.15, 0.16, 0.18), 5, 0.6)
+		roof.scale = Vector3(8.6, 4.0, 16.4)
+		roof.position.y = 9.0
+		nave.add_child(roof)
 	_decor(nave, Vector3(2.0, 3.2, 0.16), Vector3(0.0, 1.6, -8.05), Color(0.3, 0.2, 0.12), 8, 0.8)
 	for side in [-1.0, 1.0]:
 		for i in 4:
@@ -977,10 +1090,13 @@ static func townhouse(size: Vector3, style: int = 0) -> Destructible:
 			_decor(prop, Vector3(0.25, 0.5, size.z), Vector3(side * (size.x * 0.5 - 0.125), size.y + 0.25, 0.0), plaster.darkened(0.06), 9, 1.5)
 	else:
 		var roof_color: Color = [ROOF, Color(0.27, 0.28, 0.31), Color(0.42, 0.2, 0.14)].pick_random() if style == 0 else [Color(0.3, 0.36, 0.3), Color(0.4, 0.2, 0.16), Color(0.33, 0.33, 0.35)].pick_random()
-		var roof := VectorMaterials.make_outlined(_roof, roof_color, roof_color.darkened(0.5), 5, 0.6)
-		roof.scale = Vector3(size.x * 1.06, size.y * 0.42, size.z * 1.1)
-		roof.position.y = size.y + size.y * 0.21
-		prop.add_child(roof)
+		if Scenery.detailed():
+			_gable_roof(prop, size, size.y * 0.42, roof_color, plaster, 0, 3.0, 0.35, 0.3)
+		else:
+			var roof := VectorMaterials.make_outlined(_roof, roof_color, roof_color.darkened(0.5), 5, 0.6)
+			roof.scale = Vector3(size.x * 1.06, size.y * 0.42, size.z * 1.1)
+			roof.position.y = size.y + size.y * 0.21
+			prop.add_child(roof)
 		var chimney := VectorMaterials.make_box(Vector3(0.9, 2.6, 0.9), BRICK.darkened(0.2), 2, 0.8)
 		chimney.position = Vector3(size.x * randf_range(-0.3, 0.3), size.y + 1.3, -size.z * 0.22)
 		prop.add_child(chimney)

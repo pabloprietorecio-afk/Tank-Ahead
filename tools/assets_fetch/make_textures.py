@@ -136,12 +136,59 @@ def leaf_atlas(name: str, cell: int = 512, seed: int = 7) -> None:
     print(name, "color medio", mean / 255.0)
 
 
+def palm_frond(name: str, w: int = 256, h: int = 1024, seed: int = 11) -> None:
+    """Hoja de palmera: raquis en el centro (de abajo arriba) y foliolos estrechos a los dos
+    lados, que se acortan hacia la punta. El color de cada foliolo sale de la foto Leaf001."""
+    from PIL import ImageDraw
+    rng = random.Random(seed)
+    leaf = raw("Leaf001", "Color").convert("RGB")
+    lw, lh = leaf.size
+    # La mitad izquierda de la foto es el anverso: de ahí se toma el verde con sus nervios.
+    swatch = leaf.crop((lw * 0.12, lh * 0.25, lw * 0.38, lh * 0.75)).resize((w, h), Image.LANCZOS)
+    mask = Image.new("L", (w, h), 0)
+    shade = Image.new("L", (w, h), 0)
+    dm = ImageDraw.Draw(mask)
+    ds = ImageDraw.Draw(shade)
+    cx = w / 2
+    # Raquis.
+    dm.polygon([(cx - 5, h - 1), (cx + 5, h - 1), (cx + 1.5, 8), (cx - 1.5, 8)], fill=255)
+    ds.polygon([(cx - 5, h - 1), (cx + 5, h - 1), (cx + 1.5, 8), (cx - 1.5, 8)], fill=150)
+    y = h - 60.0
+    i = 0
+    while y > 24:
+        t = 1.0 - y / h  # 0 en la base, 1 en la punta
+        length = (w * 0.5 - 8) * (0.55 + 0.45 * math.sin(min(t * 1.4, 1.0) * math.pi * 0.5)) * (1.0 - t * 0.75)
+        for side in (-1, 1):
+            ang = math.radians(rng.uniform(52, 68))
+            base = (cx + side * 3, y)
+            tip = (cx + side * (3 + math.sin(ang) * length), y - math.cos(ang) * length)
+            nx, ny = -(tip[1] - base[1]), (tip[0] - base[0])
+            nl = math.hypot(nx, ny) or 1.0
+            wid = rng.uniform(5.0, 7.0) * (1.0 - t * 0.5)
+            nx, ny = nx / nl * wid, ny / nl * wid
+            mid = ((base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2)
+            poly = [base, (mid[0] + nx, mid[1] + ny), tip, (mid[0] - nx, mid[1] - ny)]
+            dm.polygon(poly, fill=255)
+            ds.polygon(poly, fill=int(rng.uniform(170, 255)))
+        y -= rng.uniform(12.0, 16.0)
+        i += 1
+    rgb = np.asarray(swatch, dtype=np.float32) * (np.asarray(shade, dtype=np.float32)[..., None] / 255.0)
+    rgb *= np.array([0.95, 1.0, 0.82], dtype=np.float32)
+    a = np.asarray(mask, dtype=np.uint8)
+    mean = rgb[a > 128].mean(axis=0)
+    rgb = np.where(a[..., None] > 8, rgb, mean)
+    out = np.concatenate([np.clip(rgb, 0, 255), a[..., None].astype(np.float32)], axis=2)
+    Image.fromarray(out.astype(np.uint8), "RGBA").save(os.path.join(OUT, name))
+    print(name)
+
+
 detail("Grass004", "ground_grass.jpg", 1024, 1.15)
 detail("Ground003", "ground_dirt.jpg", 1024, 1.0)
 detail("Gravel022", "ground_gravel.jpg", 512, 0.9)
 color("Bark001", "bark.jpg", 512)
 normal("Bark001", "bark_n.jpg", 512)
 leaf_atlas("leaves_atlas.png")
+palm_frond("palm_frond.png")
 # Objetos del escenario (surface_box y textured_fill): detalle a mezclar con su color de siempre.
 detail("Bricks085", "photo_brick.jpg", 512, 1.0)
 detail("Bricks113A", "photo_stone.jpg", 512, 1.0)

@@ -476,6 +476,15 @@ en la pausa vale desde la próxima batalla). Todo está en `levels/scenery.gd` (
   rojizo), hormigón, yeso, madera (tablas, puertas, troncos), tierra en taludes y sacos, roca en tres
   proyecciones, y tejas o pizarra en los tejados según su color. Muchas casas enlucidas llevan entramado
   de madera normando (`PropFactory._colombage`, una sola malla por casa, sin sombra y solo de cerca).
+- **Forma de las casas (MEDIO y ALTO)**: tejado a dos aguas de verdad (`PropFactory._gable_roof`): dos faldones
+  con grosor que vuelan sobre muros (aleros) y hastiales, y cumbrera, en una sola malla; los hastiales,
+  del material de los muros. En casas, casas de pueblo y la nave de la iglesia. Las casas llevan además
+  dinteles sobre puerta y ventanas, peldaño, esquinas de sillería (las que no tienen entramado;
+  `_house_trim`, una malla por casa) y contraventanas con grosor colgadas de su gozne, entreabiertas o
+  alguna cerrada. El entramado normando sigue en los hastiales (pendolón, tirante y jabalcones).
+- **Palmeras (MEDIO y ALTO)**: penacho de 16 hojas arqueadas, cada una una tira doblada en V con la textura
+  `palm_frond.png` (foliolos dibujados con el color de la foto Leaf001; `Scenery.palm_crown_mesh`).
+  Los abetos (`PropFactory.tree`) no salen hoy en ninguna misión, así que siguen como estaban.
 - **Rompiente en la playa (MEDIO y ALTO)**: `shaders/surf.gdshader`, una franja a lo largo de la orilla: la
   ola rota llega como espuma (foto Foam002), sube por la arena como lámina de agua y se retira dejando
   la arena mojada. El reloj de las olas (`surf_clock`, `surf_size`: una ola cada 7 s, de tamaño al azar) lo

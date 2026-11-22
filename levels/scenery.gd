@@ -131,13 +131,66 @@ static func hedge_cards(rings: Array) -> MeshInstance3D:
 	return leaves
 
 
+## Penacho de palmera (paisaje MEDIO o ALTO): `fronds` hojas que salen de la cima, suben un poco
+## y se arquean hacia abajo, cada una una tira doblada en V a lo largo del raquis con la textura
+## `palm_frond.png`. En el espacio del penacho de siempre (`PropFactory._palm_mesh`): unidad = la
+## altura de la palmera, origen en la cima.
+static func palm_crown_mesh(variant: int, fronds: int = 16) -> ArrayMesh:
+	var key: String = "palm|%d|%d" % [variant, fronds]
+	if _cards.has(key):
+		return _cards[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4400 + variant * 17
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps: int = 6
+	for f in fronds:
+		var yaw: float = TAU * f / fronds + rng.randf_range(-0.2, 0.2)
+		var out := Vector3(cos(yaw), 0.0, sin(yaw))
+		var side := Vector3(-out.z, 0.0, out.x)
+		var length: float = rng.randf_range(0.36, 0.48)
+		var width: float = length * 0.33
+		# Las de arriba, más tiesas; las de abajo, más caídas.
+		var rise: float = rng.randf_range(0.25, 0.75)
+		var droop: float = rng.randf_range(0.55, 1.0)
+		var fold: float = width * 0.22
+		var light: float = 0.55 + rise * 0.45
+		var spine: Array[Vector3] = []
+		for i in steps + 1:
+			var t: float = float(i) / steps
+			# Arco: sale hacia arriba y fuera, y la punta cae.
+			spine.append(out * length * t + Vector3.UP * (rise * length * t - droop * length * t * t * 1.1))
+		for i in steps:
+			var a: Vector3 = spine[i]
+			var b: Vector3 = spine[i + 1]
+			var wa: float = width * 0.5 * (1.0 - float(i) / steps * 0.55)
+			var wb: float = width * 0.5 * (1.0 - float(i + 1) / steps * 0.55)
+			var va: float = 1.0 - float(i) / steps
+			var vb: float = 1.0 - float(i + 1) / steps
+			# Tres puntos por sección: borde, raquis (más alto: la V) y otro borde.
+			var quad: Array = [
+				[a - side * wa, Vector2(0.0, va)], [a + Vector3.UP * fold, Vector2(0.5, va)], [a + side * wa, Vector2(1.0, va)],
+				[b - side * wb, Vector2(0.0, vb)], [b + Vector3.UP * fold, Vector2(0.5, vb)], [b + side * wb, Vector2(1.0, vb)],
+			]
+			for tri in [[0, 3, 1], [1, 3, 4], [1, 4, 2], [2, 4, 5]]:
+				for k in tri:
+					var point: Vector3 = quad[k][0]
+					st.set_normal((Vector3.UP * 0.8 + out * 0.5 + (point - Vector3.UP * 0.05).normalized() * 0.3).normalized())
+					st.set_color(Color(light, light, light))
+					st.set_uv(quad[k][1])
+					st.add_vertex(point)
+	var mesh: ArrayMesh = st.commit()
+	_cards[key] = mesh
+	return mesh
+
+
 ## Material de las hojas, uno por tono de especie (se comparte entre todos los árboles).
-static func leaf_material(tint: Color, sway: float = 0.04) -> ShaderMaterial:
-	var key: String = "%s|%.3f" % [tint.to_html(), sway]
+static func leaf_material(tint: Color, sway: float = 0.04, atlas: String = "leaves_atlas.png") -> ShaderMaterial:
+	var key: String = "%s|%.3f|%s" % [tint.to_html(), sway, atlas]
 	if not _leaf_materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://shaders/leaf_cards.gdshader")
-		mat.set_shader_parameter("atlas", texture("leaves_atlas.png"))
+		mat.set_shader_parameter("atlas", texture(atlas))
 		mat.set_shader_parameter("tint", tint)
 		mat.set_shader_parameter("sway", sway)
 		_leaf_materials[key] = mat

@@ -2320,7 +2320,7 @@ class Runner extends Node:
 			# El árbol más cercano al centro del campo (que no sea del seto del borde).
 			var best: Node3D = null
 			for node in arena.find_children("*", "MeshInstance3D", true, false):
-				if node.has_meta(&"foliage") and node.get_parent() is Destructible:
+				if (node.has_meta(&"foliage") or node.has_meta(&"leaf_cards")) and node.get_parent() is Destructible:
 					var at: Vector3 = (node as Node3D).global_position
 					if maxf(absf(at.x), absf(at.z)) < 170.0 and (best == null or Vector2(at.x, at.z).length() < Vector2(best.global_position.x, best.global_position.z).length()):
 						best = node
