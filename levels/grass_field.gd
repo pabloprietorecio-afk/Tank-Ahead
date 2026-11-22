@@ -1,0 +1,139 @@
+class_name GrassField
+extends MultiMeshInstance3D
+## Hierba en 3D alrededor de la cámara (paisaje ALTO; no en el desierto ni con nieve): una
+## rejilla de matas que acompaña a la cámara a saltos de una celda (grass.gdshader). Al montarse
+## mira, cada 2 m del campo, si ahí puede crecer (no en ríos y orillas, caminos, calles, playa
+## ni trigales) y a qué altura está el suelo, y lo pasa al shader en una textura.
+
+const SPACING: float = 0.75
+const HALF_CELLS: int = 23
+const RADIUS: float = 17.0
+const MAP_STEP: float = 2.0
+
+var arena_half: float = 200.0
+var beach_dir: Vector2 = Vector2.ZERO
+var beach_from: float = 128.0
+var front: int = 0
+
+var _material: ShaderMaterial
+
+
+func build() -> void:
+	name = "Hierba"
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = _tuft_mesh()
+	var side: int = HALF_CELLS * 2 + 1
+	multimesh.instance_count = side * side
+	var i: int = 0
+	for x in range(-HALF_CELLS, HALF_CELLS + 1):
+		for z in range(-HALF_CELLS, HALF_CELLS + 1):
+			multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x * SPACING, 0.0, z * SPACING)))
+			i += 1
+	self.multimesh = multimesh
+	# Que no la recorte la cámara por estar el nodo «en otro sitio».
+	custom_aabb = AABB(Vector3(-RADIUS - 2.0, -2.0, -RADIUS - 2.0), Vector3(RADIUS * 2.0 + 4.0, 30.0, RADIUS * 2.0 + 4.0))
+	_material = ShaderMaterial.new()
+	_material.shader = load("res://shaders/grass.gdshader")
+	_material.set_shader_parameter("atlas", Scenery.texture("grass_atlas.png"))
+	_material.set_shader_parameter("radius", RADIUS)
+	_material.set_shader_parameter("spacing", SPACING)
+	# En la estepa, más alta y pajiza; en el prado normando, verde y más baja.
+	if front == Fronts.Id.KURSK:
+		_material.set_shader_parameter("tint", Color(1.12, 1.0, 0.72))
+		_material.set_shader_parameter("tall_max", 0.75)
+	else:
+		_material.set_shader_parameter("tint", Color(0.9, 1.12, 0.84))
+	material_override = _material
+	_build_map()
+
+
+## Dos tarjetas en cruz, de 1 m de ancho y 1 m de alto, con el pie en el suelo.
+static func _tuft_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for turn in [0.0, PI * 0.5]:
+		var axis := Vector3(cos(turn), 0.0, sin(turn)) * 0.5
+		var corners: Array = [[-1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [-1.0, 1.0]]
+		for index in [0, 1, 2, 0, 2, 3]:
+			var c: Array = corners[index]
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2((c[0] + 1.0) * 0.5, 1.0 - c[1]))
+			st.add_vertex(axis * c[0] + Vector3.UP * c[1])
+	return st.commit()
+
+
+## La textura del suelo: R = puede crecer (1) o no (0), G = altura del suelo.
+func _build_map() -> void:
+	var half: float = arena_half + 12.0
+	var cells: int = int(ceil(half * 2.0 / MAP_STEP))
+	var image := Image.create(cells, cells, false, Image.FORMAT_RGF)
+	var flat: bool = Terrain.is_flat()
+	for j in cells:
+		for i in cells:
+			var x: float = -half + (i + 0.5) * MAP_STEP
+			var z: float = -half + (j + 0.5) * MAP_STEP
+			var grow: float = 1.0
+			if Water.deep_at(x, z, 2.5) or Water.drag_at(x, z) < 1.0:
+				grow = 0.0
+			elif beach_dir != Vector2.ZERO and Vector2(x, z).dot(beach_dir) > beach_from - 14.0:
+				grow = 0.0
+			image.set_pixel(i, j, Color(grow, 0.0 if flat else Terrain.height(x, z), 0.0))
+	# Caminos, calles, plazas, orillas, trincheras... (cintas de suelo) y trigales.
+	for node in get_tree().get_nodes_in_group(&"ground_strips"):
+		if not node.has_meta(&"ribbon"):
+			continue
+		var data: Array = node.get_meta(&"ribbon")
+		var points: PackedVector2Array = data[0]
+		var reach: float = data[1] + 0.8
+		var shift: Vector3 = (node as Node3D).global_position
+		for k in range(1, points.size()):
+			var a: Vector2 = points[k - 1] + Vector2(shift.x, shift.z)
+			var b: Vector2 = points[k] + Vector2(shift.x, shift.z)
+			var steps: int = maxi(int(a.distance_to(b) / MAP_STEP), 1)
+			for s in steps + 1:
+				_clear_disc(image, a.lerp(b, float(s) / steps), reach, half, cells)
+	for node in get_tree().get_nodes_in_group(&"crop_fields"):
+		var size: Vector2 = node.get_meta(&"size", Vector2.ZERO)
+		var at: Vector3 = (node as Node3D).global_position
+		var from := Vector2i(int((at.x - size.x * 0.5 + half) / MAP_STEP), int((at.z - size.y * 0.5 + half) / MAP_STEP))
+		var to := Vector2i(int((at.x + size.x * 0.5 + half) / MAP_STEP), int((at.z + size.y * 0.5 + half) / MAP_STEP))
+		for j in range(maxi(from.y, 0), mini(to.y + 1, cells)):
+			for i in range(maxi(from.x, 0), mini(to.x + 1, cells)):
+				var c: Color = image.get_pixel(i, j)
+				image.set_pixel(i, j, Color(0.0, c.g, 0.0))
+	_material.set_shader_parameter("ground_map", ImageTexture.create_from_image(image))
+	_material.set_shader_parameter("map_origin", Vector2(-half, -half))
+	_material.set_shader_parameter("map_size", cells * MAP_STEP)
+
+
+func _clear_disc(image: Image, center: Vector2, reach: float, half: float, cells: int) -> void:
+	var r: int = int(ceil(reach / MAP_STEP))
+	var ci: int = int((center.x + half) / MAP_STEP)
+	var cj: int = int((center.y + half) / MAP_STEP)
+	for j in range(maxi(cj - r, 0), mini(cj + r + 1, cells)):
+		for i in range(maxi(ci - r, 0), mini(ci + r + 1, cells)):
+			var cell := Vector2(-half + (i + 0.5) * MAP_STEP, -half + (j + 0.5) * MAP_STEP)
+			if cell.distance_to(center) <= reach:
+				var c: Color = image.get_pixel(i, j)
+				image.set_pixel(i, j, Color(0.0, c.g, 0.0))
+
+
+func _process(_delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var at: Vector3 = camera.global_position
+	global_position = Vector3(snappedf(at.x, SPACING), 0.0, snappedf(at.z, SPACING))
+	# Los tanques cercanos la aplastan.
+	var list := PackedVector4Array()
+	for node in get_tree().get_nodes_in_group(&"tanks"):
+		var tank := node as Node3D
+		if tank == null or list.size() >= 8:
+			continue
+		var p: Vector3 = tank.global_position
+		if Vector2(p.x - at.x, p.z - at.z).length() < RADIUS + 6.0:
+			list.append(Vector4(p.x, p.z, 3.4, 0.0))
+	_material.set_shader_parameter("tanks", list)
+	_material.set_shader_parameter("tank_count", list.size())

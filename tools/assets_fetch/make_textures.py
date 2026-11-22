@@ -201,6 +201,112 @@ def wheat_atlas(name: str, cell: int = 256, seed: int = 23) -> None:
     print(name, "color medio", mean / 255.0)
 
 
+def pine_atlas(name: str, cell: int = 256, seed: int = 31) -> None:
+    """Cuatro ramillas de pino (2x2) vistas desde arriba: una rama que cruza la celda con ramitas a
+    los lados, cuajadas de acículas (agujas) cortas en manojos. Verde oscuro azulado, con el color
+    tomado de la foto Leaf001 y oscurecido."""
+    from PIL import ImageDraw
+    rng = random.Random(seed)
+    scale = 4
+    big = cell * scale
+    leaf = raw("Leaf001", "Color").convert("RGB")
+    lw, lh = leaf.size
+    base = np.asarray(leaf.crop((lw * 0.15, lh * 0.35, lw * 0.35, lh * 0.65)).resize((8, 8)), dtype=np.float32).reshape(-1, 3).mean(axis=0)
+    green = base * np.array([0.42, 0.55, 0.62])
+    atlas = Image.new("RGBA", (cell * 2, cell * 2), (0, 0, 0, 0))
+    for k in range(4):
+        layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        cx, cy = big / 2, big / 2
+        ang0 = rng.uniform(0, math.tau)
+        # Rama principal y ramitas.
+        twigs = []
+        for t in range(-4, 5):
+            px = cx + math.cos(ang0) * t * big * 0.1
+            py = cy + math.sin(ang0) * t * big * 0.1
+            for side in (-1, 1):
+                a = ang0 + side * rng.uniform(0.6, 1.1)
+                length = big * rng.uniform(0.22, 0.34) * (1.0 - abs(t) / 7.0)
+                twigs.append((px, py, a, length))
+        twigs.append((cx - math.cos(ang0) * big * 0.42, cy - math.sin(ang0) * big * 0.42, ang0, big * 0.84))
+        for px, py, a, length in twigs:
+            ex, ey = px + math.cos(a) * length, py + math.sin(a) * length
+            d.line([(px, py), (ex, ey)], fill=(70, 48, 30, 255), width=int(2.5 * scale))
+            steps = max(int(length / (5 * scale)), 2)
+            for s_i in range(steps):
+                f = s_i / steps
+                qx, qy = px + (ex - px) * f, py + (ey - py) * f
+                for n in range(9):
+                    na = a + rng.uniform(-1.4, 1.4) + (math.pi if rng.random() < 0.15 else 0)
+                    nl = rng.uniform(14, 24) * scale
+                    shade = rng.uniform(0.7, 1.25)
+                    col = tuple(int(min(255, c * shade)) for c in green) + (255,)
+                    d.line([(qx, qy), (qx + math.cos(na) * nl, qy + math.sin(na) * nl)], fill=col, width=max(1, int(1.4 * scale)))
+        small = layer.resize((cell, cell), Image.LANCZOS)
+        a = np.asarray(small.getchannel("A")).copy()
+        a[:3, :] = 0
+        a[-3:, :] = 0
+        a[:, :3] = 0
+        a[:, -3:] = 0
+        small.putalpha(Image.fromarray(a))
+        atlas.paste(small, ((k % 2) * cell, (k // 2) * cell))
+    arr = np.asarray(atlas, dtype=np.float32)
+    solid = arr[..., 3] > 128
+    mean = arr[solid][:, :3].mean(axis=0)
+    bleed = np.asarray(atlas.filter(ImageFilter.MaxFilter(5)), dtype=np.float32)
+    rgb = np.where(arr[..., 3:4] > 8, arr[..., :3], np.where(bleed[..., 3:4] > 8, bleed[..., :3], mean))
+    Image.fromarray(np.concatenate([rgb, arr[..., 3:4]], axis=2).astype(np.uint8), "RGBA").save(os.path.join(OUT, name))
+    print(name, "color medio", mean / 255.0)
+
+
+def grass_atlas(name: str, cell: int = 256, seed: int = 41) -> None:
+    """Cuatro matas de hierba (2x2): hojas finas y curvas que salen del pie, con los verdes de la
+    foto Grass004 y alguna espiguilla seca."""
+    from PIL import ImageDraw
+    rng = random.Random(seed)
+    scale = 4
+    big = cell * scale
+    photo = np.asarray(raw("Grass004", "Color").convert("RGB").resize((64, 64)), dtype=np.float32).reshape(-1, 3)
+    atlas = Image.new("RGBA", (cell * 2, cell * 2), (0, 0, 0, 0))
+    for k in range(4):
+        layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        blades = rng.randint(22, 30)
+        for b in range(blades):
+            col = photo[rng.randrange(len(photo))] * rng.uniform(0.75, 1.25)
+            if rng.random() < 0.12:
+                col = np.array([170, 160, 95]) * rng.uniform(0.8, 1.1)
+            x0 = big * 0.5 + rng.uniform(-0.18, 0.18) * big
+            lean = rng.uniform(-0.38, 0.38) * big
+            tall = rng.uniform(0.5, 0.97) * big
+            w0 = rng.uniform(5.0, 8.0) * scale
+            pts_l, pts_r = [], []
+            for i in range(9):
+                t = i / 8
+                x = x0 + lean * t * t
+                y = big - 1 - tall * t
+                w = w0 * (1.0 - t)
+                pts_l.append((x - w / 2, y))
+                pts_r.append((x + w / 2, y))
+            shade = 0.7 + 0.3 * rng.random()
+            c = tuple(int(min(255, v * shade)) for v in col) + (255,)
+            d.polygon(pts_l + pts_r[::-1], fill=c)
+        small = layer.resize((cell, cell), Image.LANCZOS)
+        a = np.asarray(small.getchannel("A")).copy()
+        a[:3, :] = 0
+        a[:, :3] = 0
+        a[:, -3:] = 0
+        small.putalpha(Image.fromarray(a))
+        atlas.paste(small, ((k % 2) * cell, (k // 2) * cell))
+    arr = np.asarray(atlas, dtype=np.float32)
+    solid = arr[..., 3] > 128
+    mean = arr[solid][:, :3].mean(axis=0)
+    bleed = np.asarray(atlas.filter(ImageFilter.MaxFilter(5)), dtype=np.float32)
+    rgb = np.where(arr[..., 3:4] > 8, arr[..., :3], np.where(bleed[..., 3:4] > 8, bleed[..., :3], mean))
+    Image.fromarray(np.concatenate([rgb, arr[..., 3:4]], axis=2).astype(np.uint8), "RGBA").save(os.path.join(OUT, name))
+    print(name, "color medio", mean / 255.0)
+
+
 def palm_frond(name: str, w: int = 256, h: int = 1024, seed: int = 11) -> None:
     """Hoja de palmera: raquis en el centro (de abajo arriba) y foliolos estrechos a los dos
     lados, que se acortan hacia la punta. El color de cada foliolo sale de la foto Leaf001."""
@@ -255,6 +361,8 @@ normal("Bark001", "bark_n.jpg", 512)
 leaf_atlas("leaves_atlas.png")
 palm_frond("palm_frond.png")
 wheat_atlas("wheat_atlas.png")
+pine_atlas("pine_atlas.png")
+grass_atlas("grass_atlas.png")
 # Objetos del escenario (surface_box y textured_fill): detalle a mezclar con su color de siempre.
 detail("Bricks085", "photo_brick.jpg", 512, 1.0)
 detail("Bricks113A", "photo_stone.jpg", 512, 1.0)

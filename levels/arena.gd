@@ -115,6 +115,17 @@ func _ready() -> void:
 		add_child(marks)
 		marks.build(GameSession.front, _beach_dir, BEACH_FROM)
 	await Loading.breathe()
+	if Scenery.high() and GameSession.front != Fronts.Id.AFRICA and not GameSession.debug_bare \
+			and (get_node("Weather") as Weather).kind != Weather.Kind.SNOW:
+		# Hierba en 3D alrededor de la cámara.
+		var grass := GrassField.new()
+		grass.arena_half = ARENA_HALF
+		grass.beach_dir = _beach_dir
+		grass.beach_from = BEACH_FROM
+		grass.front = GameSession.front
+		add_child(grass)
+		grass.build()
+	await Loading.breathe()
 	_build_ui()
 	await Loading.step(0.84, "interfaz")
 	var voice := VoiceManager.new()
@@ -699,7 +710,9 @@ func _scenery_kursk() -> void:
 		await Loading.breathe()
 		var center := _free_spot(12.0)
 		if center != Vector2.INF:
-			_scatter(center, _rng.randi_range(5, 9), 10.0, func() -> Node3D: return PropFactory.birch(_rng.randf_range(7.0, 11.0)),
+			# Bosquetes de la estepa boscosa: abedules y, en algunos, pinos silvestres.
+			var pines: float = 0.0 if g % 3 == 0 else 0.45
+			_scatter(center, _rng.randi_range(5, 9), 10.0, func() -> Node3D: return PropFactory.tree(_rng.randf_range(11.0, 15.0)) if _rng.randf() < pines else PropFactory.birch(_rng.randf_range(7.0, 11.0)),
 					(func(burning: bool) -> Node3D: return PropFactory.burnt_tree(_rng.randf_range(7.0, 11.0), 1, burning)) if g < 2 else Callable())
 	for i in 16:
 		await Loading.breathe()

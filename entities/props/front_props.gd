@@ -31,6 +31,7 @@ static func windmill() -> Destructible:
 	var tower := VectorMaterials.make_outlined(body, LOGS, LOGS.darkened(0.5), 6, 0.5)
 	tower.position.y = 4.75
 	prop.add_child(tower)
+	BuildingDamage.mark(prop, Vector3(5.4, 9.5, 5.4), LOGS, 11)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
 	cone.bottom_radius = 2.7
@@ -153,11 +154,15 @@ static func barn() -> Destructible:
 	var walls := VectorMaterials.make_box(size, LOGS, 11, 1.2)
 	walls.position.y = size.y * 0.5
 	prop.add_child(walls)
-	var prism := PrismMesh.new()
-	var roof := VectorMaterials.make_outlined(prism, THATCH, THATCH.darkened(0.5), 6, 0.35)
-	roof.scale = Vector3(size.x * 1.14, 3.6, size.z * 1.05)
-	roof.position.y = size.y + 1.8
-	prop.add_child(roof)
+	BuildingDamage.mark(prop, size, LOGS, 11)
+	if Scenery.detailed():
+		PropFactory._gable_roof(prop, size, 3.6, THATCH, LOGS, 11, 1.2, 0.6, 0.4, 6)
+	else:
+		var prism := PrismMesh.new()
+		var roof := VectorMaterials.make_outlined(prism, THATCH, THATCH.darkened(0.5), 6, 0.35)
+		roof.scale = Vector3(size.x * 1.14, 3.6, size.z * 1.05)
+		roof.position.y = size.y + 1.8
+		prop.add_child(roof)
 	PropFactory._decor(prop, Vector3(3.4, 3.2, 0.14), Vector3(0.0, 1.6, size.z * 0.5 + 0.04), LOGS.darkened(0.35), 8, 1.2)
 	PropFactory._add_box_shape(prop, Vector3(size.x, size.y + 2.0, size.z), Vector3(0.0, size.y * 0.5 + 1.0, 0.0))
 	return prop
@@ -425,6 +430,7 @@ static func stone_farm() -> Node3D:
 	cap.position.y = 9.3
 	cote.add_child(cap)
 	PropFactory._add_box_shape(cote, Vector3(5.0, 9.0, 5.0), Vector3(0.0, 4.5, 0.0))
+	BuildingDamage.mark(cote, Vector3(5.4, 7.5, 5.4), STONE, 2)
 	cote.position = Vector3(-19.5, 0.0, -11.0)
 	root.add_child(cote)
 	return root

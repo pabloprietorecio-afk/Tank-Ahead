@@ -102,6 +102,8 @@ static func node(points: PackedVector2Array, half_width: float, y: float, materi
 	instance.material_override = material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.add_to_group(&"ground_strips")
+	# Para saber luego por dónde pasa (la hierba en 3D no crece encima).
+	instance.set_meta(&"ribbon", [points, half_width])
 	return instance
 
 

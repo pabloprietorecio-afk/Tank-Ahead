@@ -39,6 +39,21 @@ static func tree(height: float) -> Destructible:
 	trunk.scale = Vector3(1.0, height * 0.4, 1.0)
 	trunk.position.y = height * 0.2
 	prop.add_child(trunk)
+	if Scenery.detailed():
+		# Pino: tronco alto (rojizo por arriba en el pino silvestre) y pisos de ramillas de acículas.
+		trunk.material_override = Scenery.bark_material(Color(0.92, 0.72, 0.6))
+		trunk.scale = Vector3(0.75, height * 0.97, 0.75)
+		trunk.position.y = height * 0.485
+		var needles := MeshInstance3D.new()
+		needles.mesh = Scenery.pine_crown_mesh(randi() % 3)
+		needles.material_override = Scenery.leaf_material(Color(0.95, 1.0, 0.95), 0.012, "pine_atlas.png")
+		needles.scale = Vector3.ONE * height
+		needles.rotation.y = randf() * TAU
+		needles.set_meta(&"foliage", true)
+		needles.set_meta(&"leaf_cards", true)
+		prop.add_child(needles)
+		_add_box_shape(prop, Vector3(0.8, height, 0.8), Vector3(0.0, height * 0.5, 0.0))
+		return prop
 	# Abeto: tres pisos de ramas fundidos en una malla.
 	var crown := MeshInstance3D.new()
 	crown.mesh = _conifer_mesh()
@@ -124,7 +139,7 @@ static func house(size: Vector3) -> Destructible:
 ## los muros (aleros) y sobre los hastiales, y una cumbrera, en una sola malla; y los hastiales del
 ## mismo material que los muros (antes eran tablas del propio tejado). La cumbrera corre a lo largo
 ## de Z, como el tejado de siempre.
-static func _gable_roof(prop: Node3D, size: Vector3, rise: float, roof_color: Color, wall_color: Color, wall_pattern: int, wall_scale: float, eave: float = 0.5, verge: float = 0.35) -> void:
+static func _gable_roof(prop: Node3D, size: Vector3, rise: float, roof_color: Color, wall_color: Color, wall_pattern: int, wall_scale: float, eave: float = 0.5, verge: float = 0.35, roof_pattern: int = 5) -> void:
 	var half: float = size.x * 0.5
 	var theta: float = atan2(rise, half)
 	var t: float = 0.16
@@ -144,7 +159,7 @@ static func _gable_roof(prop: Node3D, size: Vector3, rise: float, roof_color: Co
 	var roof := MeshInstance3D.new()
 	roof.name = "Tejado"
 	roof.mesh = _merge(parts)
-	roof.material_override = VectorMaterials.textured(roof_color, roof_color.darkened(0.5), 5, 1.0)
+	roof.material_override = VectorMaterials.textured(roof_color, roof_color.darkened(0.5), roof_pattern, 1.0 if roof_pattern == 5 else 0.35)
 	prop.add_child(roof)
 	var gable := VectorMaterials.make_box(Vector3(size.x, rise, size.z), wall_color, wall_pattern, wall_scale)
 	var prism := PrismMesh.new()
@@ -591,6 +606,7 @@ static func church() -> Node3D:
 	var shaft := VectorMaterials.make_box(Vector3(4.0, 12.0, 4.0), stone, 2, 1.8)
 	shaft.position.y = 6.0
 	tower.add_child(shaft)
+	BuildingDamage.mark(tower, Vector3(4.0, 12.0, 4.0), stone, 2)
 	# Campanario abierto con la campana de bronce.
 	for x in [-1.7, 1.7]:
 		for z in [-1.7, 1.7]:
@@ -1179,6 +1195,7 @@ static func orthodox_church() -> Destructible:
 	prop.destroy_sound = Sfx.BELL
 	var nave := VectorMaterials.make_box(Vector3(8.0, 6.0, 13.0), white, 9, 2.0)
 	nave.position.y = 3.0
+	BuildingDamage.mark(prop, Vector3(8.0, 6.0, 13.0), white, 9)
 	prop.add_child(nave)
 	var roof := VectorMaterials.make_outlined(_roof, Color(0.22, 0.4, 0.3), Color(0.12, 0.22, 0.17), 5, 0.6)
 	roof.scale = Vector3(8.6, 3.0, 13.4)
@@ -1233,6 +1250,7 @@ static func koubba() -> Destructible:
 	var walls := VectorMaterials.make_box(Vector3(7.0, 4.5, 7.0), white, 9, 2.2)
 	walls.position.y = 2.25
 	prop.add_child(walls)
+	BuildingDamage.mark(prop, Vector3(7.0, 4.5, 7.0), white, 9)
 	var cap := SphereMesh.new()
 	cap.radius = 3.0
 	cap.height = 3.0
@@ -1350,6 +1368,7 @@ static func station() -> Destructible:
 	prop.burns = 60.0
 	var hall := VectorMaterials.make_box(Vector3(22.0, 6.0, 8.0), brick, 1, 3.0)
 	hall.position.y = 3.0
+	BuildingDamage.mark(prop, Vector3(22.0, 6.0, 8.0), brick, 2)
 	prop.add_child(hall)
 	var roof := VectorMaterials.make_outlined(_roof, Color(0.3, 0.3, 0.32), Color(0.16, 0.16, 0.18), 5, 0.6)
 	roof.scale = Vector3(23.0, 2.6, 9.0)

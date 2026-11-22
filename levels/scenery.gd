@@ -224,6 +224,43 @@ static func wheat_material(tint: Color) -> ShaderMaterial:
 	return mat
 
 
+## Copa de pino (paisaje MEDIO o ALTO): pisos de ramillas de acículas (atlas `pine_atlas.png`)
+## alrededor del tronco, del 40 % de la altura a la punta, cada vez más cortos hacia arriba, casi
+## tumbados como las ramas de verdad y algo caídos en las puntas. Espacio unidad = la altura del
+## árbol, con el origen al pie del tronco.
+static func pine_crown_mesh(variant: int) -> ArrayMesh:
+	var key: String = "pine|%d" % variant
+	if _cards.has(key):
+		return _cards[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7700 + variant * 13
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var whorls: int = 9
+	for w in whorls:
+		var t: float = float(w) / (whorls - 1)
+		var y: float = lerpf(0.4, 0.97, t) + rng.randf_range(-0.015, 0.015)
+		var reach: float = lerpf(0.2, 0.035, pow(t, 0.9))
+		var branches: int = 7 if t < 0.7 else 5
+		var turn: float = rng.randf() * TAU
+		for b in branches:
+			var yaw: float = turn + TAU * b / branches + rng.randf_range(-0.25, 0.25)
+			var out := Vector3(cos(yaw), 0.0, sin(yaw))
+			# Dos tarjetas por rama: una cerca del tronco y otra en la punta, que cae algo.
+			for part in 2:
+				var along: float = reach * (0.35 + part * 0.5)
+				var center: Vector3 = out * along + Vector3.UP * (y - part * reach * 0.18)
+				var facing: Vector3 = (Vector3.UP * 1.6 + out * (0.5 + part * 0.5) + Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))).normalized()
+				var light: float = clampf(0.35 + t * 0.45 + part * 0.2, 0.0, 1.0)
+				Scenery.add_card(st, rng, center, facing, reach * rng.randf_range(0.95, 1.25), light, Vector3(0.25, 0.4, 0.25), Vector3(0.0, 0.68, 0.0))
+	# Guía en la punta.
+	Scenery.add_card(st, rng, Vector3(0.0, 0.99, 0.0), Vector3(1.0, 0.2, 0.0).normalized(), 0.06, 1.0, Vector3(0.25, 0.4, 0.25), Vector3(0.0, 0.68, 0.0))
+	Scenery.add_card(st, rng, Vector3(0.0, 0.99, 0.0), Vector3(0.0, 0.2, 1.0).normalized(), 0.06, 1.0, Vector3(0.25, 0.4, 0.25), Vector3(0.0, 0.68, 0.0))
+	var mesh: ArrayMesh = st.commit()
+	_cards[key] = mesh
+	return mesh
+
+
 ## Material de las hojas, uno por tono de especie (se comparte entre todos los árboles).
 static func leaf_material(tint: Color, sway: float = 0.04, atlas: String = "leaves_atlas.png") -> ShaderMaterial:
 	var key: String = "%s|%.3f|%s" % [tint.to_html(), sway, atlas]

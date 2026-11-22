@@ -482,6 +482,16 @@ en la pausa vale desde la próxima batalla). Todo está en `levels/scenery.gd` (
   dinteles sobre puerta y ventanas, peldaño, esquinas de sillería (las que no tienen entramado;
   `_house_trim`, una malla por casa) y contraventanas con grosor colgadas de su gozne, entreabiertas o
   alguna cerrada. El entramado normando sigue en los hastiales (pendolón, tirante y jabalcones).
+- **Pinos (MEDIO y ALTO)**: pino silvestre con tronco alto rojizo y pisos de ramillas de acículas (atlas
+  `pine_atlas.png`, dibujado; `Scenery.pine_crown_mesh`). Los bosquetes de Kursk mezclan ahora abedules y
+  pinos (dos de cada tres bosquetes llevan pinos).
+- **Hierba en 3D (ALTO, no en el desierto ni con nieve)**: `GrassField` (`levels/grass_field.gd`,
+  `shaders/grass.gdshader`): una rejilla de matas (atlas `grass_atlas.png`, sin compresión VRAM: con ella
+  salía negra en el ordenador) que acompaña a la cámara en un radio de 17 m; cada celda del mundo tiene
+  siempre la misma mata. Al montar el campo se mira cada 2 m si puede crecer (no en ríos y orillas,
+  cintas de suelo —caminos, calles, plazas—, playa ni trigales: las cintas guardan su trazado en la
+  meta `ribbon`) y a qué altura está el suelo. Se aplasta bajo los tanques cercanos. En la estepa, más
+  alta y pajiza.
 - **Palmeras (MEDIO y ALTO)**: penacho de 16 hojas arqueadas, cada una una tira doblada en V con la textura
   `palm_frond.png` (foliolos dibujados con el color de la foto Leaf001; `Scenery.palm_crown_mesh`).
   Los abetos (`PropFactory.tree`) no salen hoy en ninguna misión, así que siguen como estaban.
@@ -507,7 +517,8 @@ compresión VRAM y mipmaps). Capturas de comparación: `SHOTS_ONLY=realismo` (`R
 ## Edificios que se rompen por donde les dan
 En todos los niveles de paisaje (`entities/props/building_damage.gd`, `BuildingDamage`). Los edificios
 llevan su planta y el material de sus muros (`BuildingDamage.mark`: casas, casas de pueblo, isbas,
-casas del desierto, bloques y la nave de la iglesia). Cada impacto que no lo tumba (`Destructible.take_hit`):
+casas del desierto, bloques, la nave y el campanario de la iglesia, la iglesia ortodoxa, la estación,
+el morabito, el granero, el molino y el palomar de la granja). Cada impacto que no lo tumba (`Destructible.take_hit`):
 - abre un boquete en el muro (o el tejado) por donde ha dado: negro, con el borde mellado de ladrillo o
   piedra rota y el tizne alrededor (`shaders/damage.gdshaderinc`, hasta 6 por pieza, en `surface_box` y
   `textured_fill`; los materiales compartidos de los tejados se duplican al primer impacto);

@@ -23,7 +23,7 @@ uniform float wind_bend = 0.22;
 
 varying float crushed;
 varying float gust;
-varying float height01;
+varying float ear_height;
 
 // Ola de viento en un punto del mundo (0..1): bandas anchas que cruzan el campo.
 float wind_wave(vec2 p) {
@@ -37,7 +37,7 @@ void vertex() {
 	// UV2.x: el pie de la tarjeta (0) o la punta (1); UV2.y: su borde izquierdo (0) o derecho (1).
 	// El pie de la tarjeta y su media anchura van en el CUSTOM0 de la malla.
 	vec3 center = CUSTOM0.xyz;
-	height01 = UV2.x;
+	ear_height = UV2.x;
 	crushed = 0.0;
 	if (trample_size.x > 0.0) {
 		crushed = textureLod(trample, center.xz / trample_size + 0.5, 0.0).r;
@@ -53,7 +53,7 @@ void vertex() {
 	float tall = VERTEX.y - center.y;
 	gust = wind_wave(world_center.xz);
 	vec3 bend = vec3(wind_dir.x, 0.0, wind_dir.y) * (wind_bend * (0.35 + gust) + sin(TIME * 3.1 + world_center.x * 1.7) * 0.03);
-	vec3 pos = center + offset + vec3(0.0, tall, 0.0) + bend * height01 * height01;
+	vec3 pos = center + offset + vec3(0.0, tall, 0.0) + bend * ear_height * ear_height;
 	pos.y = center.y + (pos.y - center.y) * mix(1.0, trample_height, crushed) - crushed * 0.6;
 	VERTEX = pos;
 	NORMAL = normalize(vec3(0.0, 0.6, 0.0) + (inverse(MODEL_MATRIX) * vec4(flat_dir.x, 0.0, flat_dir.y, 0.0)).xyz);
@@ -64,7 +64,7 @@ void fragment() {
 	vec2 texels = UV * vec2(textureSize(atlas, 0));
 	float lod = max(0.0, log2(max(length(dFdx(texels)), length(dFdy(texels)))));
 	float alpha = ear.a * (1.0 + lod * 0.35) * (1.0 - crushed);
-	vec3 color = ear.rgb * tint * mix(0.55, 1.0, height01);
+	vec3 color = ear.rgb * tint * mix(0.55, 1.0, ear_height);
 	// El viento tumba un poco las espigas y enseña su cara más clara: la ola se ve pasar.
 	color *= 0.9 + gust * 0.22;
 	ALBEDO = color;

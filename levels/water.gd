@@ -242,7 +242,7 @@ static func _add_probes(root: Node3D, course: Course) -> void:
 		probe.reflection_mask = Scenery.WATER_LAYER
 		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 		# Sin la bruma del horizonte el reflejo sale lechoso: algo más apagado que el cielo.
-		probe.intensity = 0.78
+		probe.intensity = 0.62
 		probe.mesh_lod_threshold = 4.0
 		root.add_child(probe)
 
