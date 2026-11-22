@@ -1,0 +1,15 @@
+# Texturas CC0 de ambientCG (https://ambientcg.com, licencia CC0 1.0). Una por línea: ID RESOLUCIÓN
+Grass001 1K
+Grass004 1K
+Grass005 1K
+Ground037 1K
+Ground048 1K
+Ground054 1K
+Ground003 1K
+Gravel022 1K
+Bark001 1K
+Bark007 1K
+Bark012 1K
+Leaf001 1K
+Leaf002 1K
+Leaf003 1K

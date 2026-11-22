@@ -1,0 +1,39 @@
+name: Assets fetch
+
+# Herramienta puntual: descarga texturas CC0 de ambientCG (tools/assets_fetch/list.txt),
+# porque solo las máquinas de GitHub tienen salida libre a internet. Deja los JPG en la rama
+# «assets-raw» (cada material en su carpeta) junto con el LICENSE.txt de la fuente.
+on:
+  push:
+    branches: [assets-fetch]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar
+        run: |
+          mkdir -p out
+          grep -v '^#' tools/assets_fetch/list.txt | while read -r ID RES; do
+            [ -z "$ID" ] && continue
+            if curl -fsSL -A "Mozilla/5.0 (A Tank Story asset fetch)" -o "$ID.zip" "https://ambientcg.com/get?file=${ID}_${RES}-JPG.zip"; then
+              mkdir -p "out/$ID" && unzip -q -o "$ID.zip" -d "out/$ID" && echo "OK $ID" >> out/README.txt
+            else
+              echo "NO DESCARGADO $ID" >> out/README.txt
+            fi
+            sleep 2
+          done
+          printf 'Fuente: ambientCG (https://ambientcg.com). Licencia: CC0 1.0 Universal (dominio público).\n' > out/LICENSE.txt
+          cat out/README.txt; du -sh out
+      - name: Publicar en la rama assets-raw
+        run: |
+          cd out
+          git init -q -b assets-raw
+          git add -A
+          git -c user.name="assets" -c user.email="assets@users.noreply.github.com" commit -q -m "Texturas CC0 de ambientCG"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" assets-raw
