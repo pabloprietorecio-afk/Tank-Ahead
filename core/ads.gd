@@ -33,8 +33,16 @@ const RETRY_MAX_S: float = 300.0
 const STATE_NAMES: Array[String] = ["APAGADOS", "PIDIENDO CONSENTIMIENTO", "ARRANCANDO", "EN MARCHA"]
 ## Espera inicial para no pedir consentimiento a quien ya es Premium (la compra se consulta al abrir).
 const START_DELAY_S: float = 5.0
+## Y además, nada hasta llegar al menú principal (`menu_reached`): la primera vez, la ventana de
+## consentimiento de Google tapaba el vídeo de entrada y la elección de idioma. Ya en el menú se
+## espera un momento para que se vea el menú antes de que salga.
+const MENU_DELAY_S: float = 1.5
+const MENU_SCENE: String = "res://levels/main_menu.tscn"
 
 var state: int = State.OFF
+
+var _delay_done: bool = false
+var _menu_ok: bool = false
 
 var _admob: Admob
 var _ends: int = 0
@@ -68,7 +76,30 @@ func _ready() -> void:
 	if not AdsConfig.usable() or OS.get_name() != "Android" or not Engine.has_singleton("AdmobPlugin"):
 		return
 	PremiumStore.changed.connect(_on_premium_changed)
-	get_tree().create_timer(START_DELAY_S).timeout.connect(_start)
+	get_tree().create_timer(START_DELAY_S).timeout.connect(func() -> void:
+		_delay_done = true
+		_try_start())
+
+
+## El menú principal ya está en pantalla (después de la entrada y del idioma): ya se pueden
+## pedir el consentimiento y los anuncios.
+func menu_reached() -> void:
+	if _menu_ok:
+		return
+	_menu_ok = true
+	get_tree().create_timer(MENU_DELAY_S).timeout.connect(_try_start)
+
+
+func _try_start() -> void:
+	if not (_delay_done and _menu_ok):
+		return
+	# Si en ese momento ya se ha salido del menú (a una partida o al tutorial), se espera a la
+	# próxima vez que se vuelva: la ventana nunca sale en mitad del juego.
+	var scene: Node = get_tree().current_scene
+	if scene == null or scene.scene_file_path != MENU_SCENE:
+		_menu_ok = false
+		return
+	_start()
 
 
 ## Texto de diagnóstico de los anuncios. Se ve siempre en las compilaciones de depuración y, en
@@ -89,7 +120,7 @@ func _status_text() -> String:
 	var real: bool = AdsConfig.IS_REAL and not OS.is_debug_build()
 	var lines: Array[String] = ["Anuncios %s · %s · premium: %s" % [STATE_NAMES[state], "REALES" if real else "de PRUEBA de Google", "SÍ" if Premium.is_premium() else "no"]]
 	if _admob == null:
-		lines.append("aún no han arrancado (esperan unos segundos al abrir; con premium no arrancan)")
+		lines.append("aún no han arrancado (esperan unos segundos al abrir y a llegar al menú; con premium no arrancan)")
 	else:
 		var consent: UserConsent = _admob.get_consent_status()
 		lines.append("consentimiento: %s · cargados: intersticial %s, recompensado %s" % [consent.to_status_string() if consent != null else "?", "SÍ" if _admob.is_interstitial_ad_loaded() else "no", "SÍ" if _admob.is_rewarded_ad_loaded() else "no"])

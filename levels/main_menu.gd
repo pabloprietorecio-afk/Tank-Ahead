@@ -66,6 +66,8 @@ const FILM_STRENGTH: float = 0.9
 
 func _ready() -> void:
 	GameSettings.ensure_loaded()
+	# Hasta aquí no sale la ventana de consentimiento de los anuncios (ver Ads.menu_reached).
+	Ads.menu_reached()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_film()
 	if OS.is_debug_build() and OS.get_name() == "Android":

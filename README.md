@@ -484,6 +484,10 @@ compresión VRAM y mipmaps). Capturas de comparación: `SHOTS_ONLY=realismo` (`R
   vez (hasta superarla). Solo se ofrece para la siguiente misión por jugar.
 - Premium quita todos los anuncios. Sin consentimiento (UMP) tampoco se piden; en las regiones que lo exigen
   hay un botón «Privacidad de los anuncios» en Opciones.
+- La ventana de consentimiento de Google no sale hasta llegar al menú principal (y al menos 5 s después de
+  abrir el juego), 1,5 s después de que se vea el menú: la primera vez tapaba el vídeo de entrada y la
+  elección de idioma (`Ads.menu_reached`). Si para entonces ya se ha entrado en una partida, espera a la
+  siguiente vuelta al menú. Antes de eso no se pide ningún anuncio.
 - El AAB de Google Play lleva los anuncios **reales** (`IS_REAL = true` y los dos ID de bloque en
   `core/ads_config.gd`; `is_real=true` y el ID de aplicación en `addons/AdmobPlugin/android_export.cfg`; la
   verificación comprueba que coinciden). Los APK de pruebas usan siempre los de prueba de Google.
