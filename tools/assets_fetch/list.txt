@@ -39,3 +39,8 @@ ThatchedRoof001A 1K
 Foam001 1K
 Foam002 1K
 Foam003 1K
+Rust009 1K
+Metal021 1K
+Metal064 1K
+PaintedMetal006 1K
+Metal041B 1K
