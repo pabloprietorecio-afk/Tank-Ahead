@@ -450,6 +450,31 @@ Los motores de tanque y de avión son grabaciones reales (ver `assets/audio/CRED
 `tools/audio_fetch` las descarga de Wikimedia Commons desde GitHub Actions (rama `audio`) y
 `python3 tools/sound_gen/real_loop.py` convierte un tramo estable en un bucle sin costura.
 
+## Paisaje detallado (rama `realismo`)
+OPCIONES (menú principal y pausa) → «PAISAJE: ALTO / MEDIO / BAJO» (`GameSettings.scenery`, ALTO de serie;
+en la pausa vale desde la próxima batalla). Todo está en `levels/scenery.gd` (`Scenery`):
+- **BAJO**: el aspecto de siempre, todo generado por código.
+- **MEDIO**: fotos CC0 de ambientCG (`assets/textures`, ver su `LICENSE.txt`; no exigen créditos):
+  - Copas de árbol hechas de 90-120 «ramilletes» (tarjetas con el atlas `leaves_atlas.png`, compuesto
+    con la hoja Leaf001) con normales de esfera, oclusión, vaivén con el viento y luz a contraluz
+    (`shaders/leaf_cards.gdshader`); el tronco sube dentro de la copa con 3-4 ramas y corteza Bark001
+    (`shaders/bark.gdshader`). Manzanos, abedules y acacias. Al arder, las hojas se calcinan
+    (`Remains.scorch`).
+  - Setos del bocage: el seto de siempre queda dentro, oscuro, y por fuera ramilletes (`Scenery.hedge_cards`).
+  - Suelo y cintas (caminos, orillas…): grano de foto (Grass004, Ground003, Gravel022) multiplicado
+    sobre los colores de cada frente, a dos escalas para que no se note la repetición. Las texturas
+    guardan solo el detalle (la foto entre su color medio, a la mitad), así que nieve, lluvia,
+    playa y paletas de cada frente siguen igual.
+  - Agua de río casi sin color propio, lisa como un espejo (refleja el cielo), y orillas con menos barro.
+- **ALTO**: además, sondas de reflejo (`ReflectionProbe`, una cada ~70 m de cauce, se fotografían una vez
+  0,6 s después de montar el campo) que solo recibe el agua (capa `Scenery.WATER_LAYER`): reflejan
+  puentes, orillas y árboles.
+
+Las texturas se descargan con `.github/workflows/assets-fetch.yml` (rama `assets-fetch` → `assets-raw`)
+y se preparan con `python3 tools/assets_fetch/make_textures.py CARPETA_ASSETS_RAW` (importadas con
+compresión VRAM y mipmaps). Capturas de comparación: `SHOTS_ONLY=realismo` (`REALISMO_PAISAJE=0,2`,
+`REALISMO_MISION=bando_frente_misión`; usa `GameSession.debug_seed` para que el mapa salga igual).
+
 ## Anuncios (AdMob)
 
 - Intersticial: al pasar a la siguiente partida tras ganar una misión de la historia y al acabar una de

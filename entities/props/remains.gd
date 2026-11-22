@@ -326,8 +326,16 @@ static func scorch(root: Node3D) -> void:
 	for child in root.get_children():
 		if child is MeshInstance3D:
 			var mesh: MeshInstance3D = child
-			if mesh.has_meta(&"foliage"):
+			if mesh.has_meta(&"leaf_cards"):
+				mesh.material_override = Scenery.charred_leaves()
+			elif mesh.has_meta(&"foliage"):
 				mesh.material_override = VectorMaterials.organic(CHARRED_LEAF, Color(0.13, 0.09, 0.06), 2, 0.3, 0.45, 0.0)
+				# Las hojas de un seto van dentro de su follaje.
+				for inner in mesh.get_children():
+					if inner is MeshInstance3D and inner.has_meta(&"leaf_cards"):
+						(inner as MeshInstance3D).material_override = Scenery.charred_leaves()
+			elif Scenery.detailed() and mesh.mesh is CylinderMesh:
+				mesh.material_override = Scenery.charred_bark()
 			else:
 				mesh.material_override = VectorMaterials.textured(CHARRED_WOOD, Color(0.02, 0.02, 0.02), 1, 0.5)
 

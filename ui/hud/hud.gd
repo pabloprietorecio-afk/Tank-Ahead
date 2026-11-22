@@ -338,7 +338,7 @@ func _build_pause_and_history() -> void:
 		var sun := get_tree().current_scene.get_node_or_null("Sun") as DirectionalLight3D
 		if sun != null:
 			sun.shadow_enabled = on))
-	var effects := _menu_button("", 26, Vector2(0.0, MENU_ROW_HEIGHT))
+	var effects := _menu_button("", 18, Vector2(0.0, MENU_ROW_HEIGHT))
 	_refresh_effects = func() -> void:
 		var text: String = Loc.t("EFECTOS GRÁFICOS: %s") % Loc.t(GameSettings.EFFECTS_NAMES[GameSettings.effects])
 		var in_use: int = Fx.on(self).level()
@@ -354,7 +354,24 @@ func _build_pause_and_history() -> void:
 		Fx.on(self).set_level(GameSettings.effects)
 		_refresh_effects.call())
 	_refresh_effects.call()
-	options.add_child(effects)
+	# Detalle del paisaje: cambia árboles, suelo y agua, así que vale desde la próxima batalla.
+	# Va al lado de los efectos, en la misma fila, para que el menú siga cabiendo.
+	var scenery := _menu_button("", 18, Vector2(0.0, MENU_ROW_HEIGHT))
+	var refresh_scenery: Callable = func() -> void:
+		scenery.text = Loc.t("PAISAJE: %s") % Loc.t(Scenery.NAMES[GameSettings.scenery]) + "\n" + Loc.t("se aplica en la próxima batalla")
+	scenery.pressed.connect(func() -> void:
+		GameSettings.scenery = (GameSettings.scenery + 2) % 3
+		GameSettings.save()
+		refresh_scenery.call())
+	refresh_scenery.call()
+	var graphics_row := HBoxContainer.new()
+	graphics_row.add_theme_constant_override("separation", 8)
+	options.add_child(graphics_row)
+	for half: Button in [effects, scenery]:
+		half.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		half.custom_minimum_size.x = 0.0
+		graphics_row.add_child(half)
 
 	# Botón HISTORIA junto a la ficha del objetivo fijado.
 	_history_button = _button(Loc.t("HISTORIA"), 20)

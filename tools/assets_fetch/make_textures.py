@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Convierte las texturas CC0 de ambientCG (rama «assets-raw») en las del juego (assets/textures).
+
+Uso: python3 tools/assets_fetch/make_textures.py CARPETA_ASSETS_RAW
+
+- Suelo: no se usa el color de la foto, sino su DETALLE (la foto dividida por su propio color
+  medio desenfocado). El shader del terreno lo multiplica por los colores de cada frente, así que
+  cada frente conserva su paleta (y la nieve, la lluvia, la playa...) con grano fotográfico.
+  Se guarda a la mitad (x0,5) para que quepa el rango 0..2 en 0..1.
+- Normales: las de la foto (formato OpenGL, como Godot), reducidas.
+- Corteza: color de la foto tal cual.
+- Hojas: atlas 2x2 de ramilletes compuestos con la hoja Leaf001 (anverso y reverso), con alfa.
+"""
+import math
+import os
+import random
+import sys
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+RAW = sys.argv[1] if len(sys.argv) > 1 else "../assets-raw"
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "textures")
+os.makedirs(OUT, exist_ok=True)
+
+
+def raw(asset: str, kind: str) -> Image.Image:
+    return Image.open(os.path.join(RAW, asset, f"{asset}_1K-JPG_{kind}.jpg"))
+
+
+def seamless_blur(img: Image.Image, radius: float) -> Image.Image:
+    """Desenfoque que respeta la repetición: se desenfoca un mosaico 3x3 y se toma el centro."""
+    w, h = img.size
+    tile = Image.new(img.mode, (w * 3, h * 3))
+    for i in range(3):
+        for j in range(3):
+            tile.paste(img, (i * w, j * h))
+    tile = tile.filter(ImageFilter.GaussianBlur(radius))
+    return tile.crop((w, h, w * 2, h * 2))
+
+
+def detail(asset: str, name: str, size: int, contrast: float = 1.0) -> None:
+    color = raw(asset, "Color").convert("RGB").resize((size, size), Image.LANCZOS)
+    low = seamless_blur(color, size / 10.0)
+    c = np.asarray(color, dtype=np.float32) + 1.0
+    m = np.asarray(low, dtype=np.float32) + 1.0
+    # Cada canal respecto a la luminancia media del entorno: queda el grano y el matiz local,
+    # sin el tono general de la foto.
+    lum = m.mean(axis=2, keepdims=True)
+    d = c / lum
+    d = d / d.reshape(-1, 3).mean(axis=0)  # media 1 en cada canal
+    d = 1.0 + (d - 1.0) * contrast
+    out = np.clip(d * 0.5, 0.0, 1.0)
+    Image.fromarray((out * 255.0 + 0.5).astype(np.uint8)).save(os.path.join(OUT, name), quality=92)
+    print(name, "media", out.reshape(-1, 3).mean(axis=0) * 2.0)
+
+
+def normal(asset: str, name: str, size: int) -> None:
+    raw(asset, "NormalGL").convert("RGB").resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name), quality=92)
+    print(name)
+
+
+def color(asset: str, name: str, size: int) -> None:
+    raw(asset, "Color").convert("RGB").resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name), quality=92)
+    print(name)
+
+
+def leaf_sprites() -> list:
+    """Las dos hojas de Leaf001 (anverso a la izquierda, reverso a la derecha) recortadas."""
+    col = raw("Leaf001", "Color").convert("RGB")
+    alpha = raw("Leaf001", "Opacity").convert("L")
+    rgba = col.copy()
+    rgba.putalpha(alpha)
+    w, h = rgba.size
+    sprites = []
+    for half in (0, 1):
+        part = rgba.crop((half * w // 2, 0, (half + 1) * w // 2, h))
+        box = part.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+        sprites.append(part.crop(box))
+    return sprites
+
+
+def leaf_atlas(name: str, cell: int = 512, seed: int = 7) -> None:
+    """Cuatro ramilletes distintos: ramitas que salen del centro con hojas alternas."""
+    rng = random.Random(seed)
+    front, back = leaf_sprites()
+    atlas = Image.new("RGBA", (cell * 2, cell * 2), (0, 0, 0, 0))
+    for k in range(4):
+        layer = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
+        # Hojas de detrás (más oscuras) primero y las de delante después.
+        leaves = []
+        twigs = rng.randint(8, 11)
+        for t in range(twigs):
+            ang = rng.uniform(0, math.tau)
+            length = rng.uniform(0.3, 0.42) * cell
+            for s in range(rng.randint(7, 10)):
+                f = (s + 1) / 10.5
+                px = cell / 2 + math.cos(ang) * length * f + rng.uniform(-6, 6)
+                py = cell / 2 + math.sin(ang) * length * f + rng.uniform(-6, 6)
+                side = 1 if s % 2 else -1
+                leaf_ang = math.degrees(ang) + side * rng.uniform(25, 60)
+                leaves.append((rng.random(), px, py, leaf_ang, rng.uniform(0.11, 0.16) * cell))
+        # Relleno del centro.
+        for _ in range(30):
+            r = math.sqrt(rng.random()) * 0.3 * cell
+            a = rng.uniform(0, math.tau)
+            leaves.append((rng.random(), cell / 2 + math.cos(a) * r, cell / 2 + math.sin(a) * r, rng.uniform(0, 360), rng.uniform(0.11, 0.15) * cell))
+        leaves.sort()
+        for depth, px, py, ang, size in leaves:
+            sprite = back if rng.random() < 0.22 else front
+            scale = size / max(sprite.size)
+            sp = sprite.resize((max(1, int(sprite.size[0] * scale)), max(1, int(sprite.size[1] * scale))), Image.LANCZOS)
+            # La foto tiene el rabillo abajo: se gira para que la hoja apunte hacia fuera.
+            sp = sp.rotate(-ang - 90.0, resample=Image.BICUBIC, expand=True)
+            arr = np.asarray(sp, dtype=np.float32)
+            shade = 0.62 + 0.38 * depth + rng.uniform(-0.06, 0.06)
+            hue = np.array([rng.uniform(0.92, 1.04), rng.uniform(0.96, 1.04), rng.uniform(0.85, 1.0)], dtype=np.float32)
+            arr[..., :3] = np.clip(arr[..., :3] * shade * hue, 0, 255)
+            sp = Image.fromarray(arr.astype(np.uint8), "RGBA")
+            layer.alpha_composite(sp, (int(px - sp.size[0] / 2), int(py - sp.size[1] / 2)))
+        # Que nada toque el borde de la celda (con mipmaps se colaría la vecina).
+        mask = Image.new("L", (cell, cell), 0)
+        margin = 6
+        mask.paste(255, (margin, margin, cell - margin, cell - margin))
+        a = np.minimum(np.asarray(layer.getchannel("A")), np.asarray(mask))
+        layer.putalpha(Image.fromarray(a))
+        atlas.paste(layer, ((k % 2) * cell, (k // 2) * cell))
+    # Color en lo transparente = color medio de las hojas (evita halos oscuros con el filtrado).
+    arr = np.asarray(atlas, dtype=np.float32)
+    solid = arr[..., 3] > 128
+    mean = arr[solid][:, :3].mean(axis=0)
+    bleed = np.asarray(atlas.filter(ImageFilter.MaxFilter(5)), dtype=np.float32)
+    rgb = np.where(arr[..., 3:4] > 8, arr[..., :3], np.where(bleed[..., 3:4] > 8, bleed[..., :3], mean))
+    out = np.concatenate([rgb, arr[..., 3:4]], axis=2)
+    Image.fromarray(out.astype(np.uint8), "RGBA").save(os.path.join(OUT, name))
+    print(name, "color medio", mean / 255.0)
+
+
+detail("Grass004", "ground_grass.jpg", 1024, 1.15)
+detail("Ground003", "ground_dirt.jpg", 1024, 1.0)
+detail("Gravel022", "ground_gravel.jpg", 512, 0.9)
+color("Bark001", "bark.jpg", 512)
+normal("Bark001", "bark_n.jpg", 512)
+leaf_atlas("leaves_atlas.png")
+with open(os.path.join(OUT, "LICENSE.txt"), "w") as f:
+    f.write(
+        "Texturas hechas a partir de fotos de ambientCG (https://ambientcg.com): Grass004, Ground003,\n"
+        "Gravel022, Bark001 y Leaf001. Licencia CC0 1.0 Universal (dominio público): no exige créditos.\n"
+        "Las genera tools/assets_fetch/make_textures.py.\n"
+    )

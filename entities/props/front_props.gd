@@ -226,15 +226,11 @@ static func acacia(height: float) -> Destructible:
 	trunk.scale = Vector3(0.6, height * 0.7, 0.6)
 	trunk.position.y = height * 0.35
 	trunk.rotation.z = randf_range(-0.15, 0.15)
+	trunk.material_override = Scenery.trunk_material(trunk.material_override, Color(0.85, 0.72, 0.6))
 	prop.add_child(trunk)
-	var crown := MeshInstance3D.new()
-	crown.mesh = PropFactory._crown_mesh(randi() % 3)
-	crown.material_override = VectorMaterials.organic(Color(0.3, 0.36, 0.16), Color(0.42, 0.44, 0.2), 2, 0.3, 0.4, 0.008)
-	crown.scale = Vector3(height * 0.95, height * 0.24, height * 0.95)
-	crown.position.y = height * 0.8
-	crown.rotation.y = randf() * TAU
-	crown.set_meta(&"foliage", true)
-	prop.add_child(crown)
+	var core: Material = VectorMaterials.organic(Color(0.3, 0.36, 0.16), Color(0.42, 0.44, 0.2), 2, 0.3, 0.4, 0.008)
+	Scenery.add_crown(prop, PropFactory._crown_mesh(randi() % 3), core, Color(0.82, 0.76, 0.52),
+			Vector3(height * 0.95, height * 0.24, height * 0.95), Vector3(0.0, height * 0.8, 0.0), 90)
 	PropFactory._add_box_shape(prop, Vector3(0.5, height, 0.5), Vector3(0.0, height * 0.5, 0.0))
 	return prop
 

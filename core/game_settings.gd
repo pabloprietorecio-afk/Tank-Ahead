@@ -26,6 +26,10 @@ static var shadows: bool = true
 const EFFECTS_NAMES: Array[String] = ["BAJOS", "MEDIOS", "ALTOS"]
 static var effects: int = 2
 
+## Detalle del paisaje (Scenery): 0 bajo (todo por código), 1 medio (fotos y ramilletes de
+## hojas), 2 alto (además, reflejos en el agua). Se aplica al empezar la siguiente partida.
+static var scenery: int = 2
+
 ## Volúmenes (0..1). La música va bajita por defecto.
 static var music_volume: float = 0.3
 static var sfx_volume: float = 1.0
@@ -93,6 +97,7 @@ static func ensure_loaded() -> void:
 				camera_tilt = FAR_VIEW_TILT
 		shadows = cfg.get_value("graphics", "shadows", shadows)
 		effects = clampi(cfg.get_value("graphics", "effects", effects), 0, 2)
+		scenery = clampi(int(cfg.get_value("graphics", "scenery", scenery)), 0, 2)
 		music_volume = cfg.get_value("audio", "music", music_volume)
 		sfx_volume = cfg.get_value("audio", "sfx", sfx_volume)
 		voice_volume = cfg.get_value("audio", "voice", voice_volume)
@@ -125,6 +130,7 @@ static func save() -> void:
 	cfg.set_value("controls", "camera_tilt", camera_tilt)
 	cfg.set_value("graphics", "shadows", shadows)
 	cfg.set_value("graphics", "effects", effects)
+	cfg.set_value("graphics", "scenery", scenery)
 	cfg.set_value("audio", "music", music_volume)
 	cfg.set_value("audio", "sfx", sfx_volume)
 	cfg.set_value("audio", "voice", voice_volume)

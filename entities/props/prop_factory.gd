@@ -205,17 +205,14 @@ static func apple_tree(height: float) -> Destructible:
 	prop.topples = true
 	prop.burns = 16.0
 	var trunk := VectorMaterials.make_outlined(_trunk_mesh(), WOOD, WOOD.darkened(0.6), 1, 0.5)
+	trunk.material_override = Scenery.trunk_material(trunk.material_override, Color(0.78, 0.72, 0.66))
 	trunk.scale = Vector3(1.1, height * 0.5, 1.1)
 	trunk.position.y = height * 0.25
 	prop.add_child(trunk)
-	var crown := MeshInstance3D.new()
-	crown.mesh = _crown_mesh(randi() % 3)
-	crown.material_override = VectorMaterials.organic(Color(0.2, 0.35, 0.12), Color(0.33, 0.46, 0.15), 2, 0.25, 0.45, 0.012)
-	crown.scale = Vector3(height * 0.72, height * 0.62, height * 0.72)
-	crown.position.y = height * 0.7
-	crown.rotation.y = randf() * TAU
-	crown.set_meta(&"foliage", true)
-	prop.add_child(crown)
+	var core: Material = VectorMaterials.organic(Color(0.2, 0.35, 0.12), Color(0.33, 0.46, 0.15), 2, 0.25, 0.45, 0.012)
+	Scenery.add_crown(prop, _crown_mesh(randi() % 3), core, Color(0.56, 0.7, 0.54),
+			Vector3(height * 0.72, height * 0.62, height * 0.72), Vector3(0.0, height * 0.7, 0.0))
+	Scenery.add_branches(prop, trunk, height * 0.78, height * 0.4, 0.8)
 	_add_box_shape(prop, Vector3(0.8, height, 0.8), Vector3(0.0, height * 0.5, 0.0))
 	return prop
 
@@ -230,14 +227,12 @@ static func birch(height: float) -> Destructible:
 	trunk.scale = Vector3(0.6, height * 0.72, 0.6)
 	trunk.position.y = height * 0.36
 	prop.add_child(trunk)
-	var crown := MeshInstance3D.new()
-	crown.mesh = _crown_mesh(randi() % 3)
-	crown.material_override = VectorMaterials.organic(Color(0.3, 0.42, 0.14), Color(0.45, 0.5, 0.16), 2, 0.3, 0.5, 0.018)
-	crown.scale = Vector3(height * 0.4, height * 0.58, height * 0.4)
-	crown.position.y = height * 0.76
-	crown.rotation.y = randf() * TAU
-	crown.set_meta(&"foliage", true)
-	prop.add_child(crown)
+	var core: Material = VectorMaterials.organic(Color(0.3, 0.42, 0.14), Color(0.45, 0.5, 0.16), 2, 0.3, 0.5, 0.018)
+	Scenery.add_crown(prop, _crown_mesh(randi() % 3), core, Color(0.8, 0.86, 0.6),
+			Vector3(height * 0.4, height * 0.58, height * 0.4), Vector3(0.0, height * 0.76, 0.0), 90, 1.08)
+	if Scenery.detailed():
+		trunk.scale.y = height * 0.92
+		trunk.position.y = height * 0.46
 	_add_box_shape(prop, Vector3(0.5, height, 0.5), Vector3(0.0, height * 0.5, 0.0))
 	return prop
 
@@ -286,14 +281,19 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var steps: int = maxi(int(length / 2.2), 2)
 	var ring: Array[Vector2] = [Vector2(-1.1, 0.0), Vector2(-1.5, 0.8), Vector2(-1.0, 1.7), Vector2(0.0, 2.1), Vector2(1.0, 1.7), Vector2(1.5, 0.8), Vector2(1.1, 0.0)]
+	var sections: Array = []
 	for i in steps + 1:
 		var x: float = -length * 0.5 + i * length / steps
 		# Los extremos se cierran en redondo.
 		var end: float = minf(1.0, minf(i, steps - i) * 0.7 + 0.25)
 		var tall: float = (0.8 + 0.25 * absf(sin(i * 0.37 + length)) + 0.25 * randf()) * end
 		var fat: float = (0.85 + 0.3 * randf()) * end
+		var section: Array = []
 		for point in ring:
-			st.add_vertex(Vector3(x, 1.0 + point.y * tall * scale, point.x * fat * scale))
+			var vertex := Vector3(x, 1.0 + point.y * tall * scale, point.x * fat * scale)
+			st.add_vertex(vertex)
+			section.append(vertex)
+		sections.append(section)
 	for i in steps:
 		for j in ring.size() - 1:
 			var a: int = i * ring.size() + j
@@ -306,6 +306,10 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 	var foliage := MeshInstance3D.new()
 	foliage.mesh = st.commit()
 	foliage.material_override = VectorMaterials.organic(Color(0.15, 0.29, 0.1), Color(0.25, 0.4, 0.13), 2, 0.4, 0.3, 0.004)
+	if Scenery.detailed():
+		# El seto de siempre queda dentro, más oscuro, y por fuera los ramilletes de hojas.
+		foliage.material_override = VectorMaterials.organic(Color(0.09, 0.16, 0.06), Color(0.14, 0.22, 0.08), 2, 0.4, 0.3, 0.004)
+		foliage.add_child(Scenery.hedge_cards(sections))
 	return foliage
 
 

@@ -1,0 +1,214 @@
+class_name Scenery
+## Detalle del paisaje (OPCIONES → «PAISAJE»): BAJO es el aspecto de siempre, todo generado por
+## código; MEDIO y ALTO añaden fotos CC0 de ambientCG (assets/textures): copas de árbol hechas de
+## ramilletes de hojas, troncos con corteza, grano fotográfico en el suelo y, en ALTO, agua que
+## refleja la orilla y los árboles (sondas de reflejo).
+
+const NAMES: Array[String] = ["BAJO", "MEDIO", "ALTO"]
+## Capa de dibujo del agua: solo ella recibe el reflejo de las sondas del río.
+const WATER_LAYER: int = 1 << 19
+
+static var _cards: Dictionary = {}
+static var _leaf_materials: Dictionary = {}
+static var _bark_materials: Dictionary = {}
+static var _charred_leaves: ShaderMaterial
+static var _charred_bark: ShaderMaterial
+static var _textures: Dictionary = {}
+
+
+## ¿Fotos y ramilletes? (MEDIO o ALTO)
+static func detailed() -> bool:
+	return GameSettings.scenery >= 1
+
+
+## ¿Reflejos del agua? (ALTO)
+static func high() -> bool:
+	return GameSettings.scenery >= 2
+
+
+static func texture(name: String) -> Texture2D:
+	if not _textures.has(name):
+		_textures[name] = load("res://assets/textures/%s" % name)
+	return _textures[name]
+
+
+## Copa de ramilletes en el mismo espacio que `PropFactory._crown_mesh` (radio ~0,6 en
+## horizontal y ~0,45 en vertical, centrada en el origen), para usar la misma escala y posición.
+## `cards` es cuántos ramilletes lleva y `spread` la abre (abedul, más rala).
+static func leaf_crown_mesh(variant: int, cards: int = 120, spread: float = 1.0) -> ArrayMesh:
+	var key: String = "%d|%d|%.2f" % [variant, cards, spread]
+	if _cards.has(key):
+		return _cards[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 900 + variant * 31 + cards
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var radius := Vector3(0.6, 0.56, 0.6) * spread
+	for i in cards:
+		# Más ramilletes cerca de la superficie de la copa que dentro.
+		var dir := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.8, 1.0), rng.randf_range(-1.0, 1.0)).normalized()
+		var depth: float = pow(rng.randf(), 0.6)
+		var center: Vector3 = dir * radius * lerpf(0.15, 1.0, depth)
+		# Un poco de bulto irregular: la copa no es un huevo perfecto.
+		center += Vector3(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.05, 0.08), rng.randf_range(-0.08, 0.08))
+		var size: float = rng.randf_range(0.3, 0.42) * spread
+		var facing: Vector3 = (dir + Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.3, 0.9), rng.randf_range(-0.7, 0.7))).normalized()
+		# Oclusión: oscuro dentro y por debajo de la copa.
+		var light: float = clampf(depth * 0.75 + (center.y / radius.y) * 0.25 + 0.2, 0.0, 1.0)
+		add_card(st, rng, center, facing, size, light, radius, Vector3.ZERO)
+	var mesh: ArrayMesh = st.commit()
+	_cards[key] = mesh
+	return mesh
+
+
+## Una tarjeta de ramillete en `st`: centrada en `center`, mirando hacia `facing`, de lado
+## `size`, con oclusión `light` (0 oscuro..1 al sol). La normal sale de `middle` hacia fuera
+## (escalada por `radius`), como si la copa fuera una esfera.
+static func add_card(st: SurfaceTool, rng: RandomNumberGenerator, center: Vector3, facing: Vector3, size: float, light: float, radius: Vector3, middle: Vector3) -> void:
+	var side: Vector3 = facing.cross(Vector3.UP if absf(facing.y) < 0.95 else Vector3.RIGHT).normalized()
+	var up: Vector3 = side.cross(facing).normalized()
+	var spin: float = rng.randf() * TAU
+	var axis_a: Vector3 = (side * cos(spin) + up * sin(spin)) * size * 0.5
+	var axis_b: Vector3 = (-side * sin(spin) + up * cos(spin)) * size * 0.5
+	var cell: int = rng.randi() % 4
+	var uv0 := Vector2(cell % 2, cell / 2) * 0.5
+	var corners: Array = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]
+	var points: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	for c in corners:
+		points.append(center + axis_a * c[0] + axis_b * c[1])
+		uvs.append(uv0 + Vector2((c[0] + 1.0) * 0.25, (1.0 - c[1]) * 0.25))
+	for index in [0, 1, 2, 0, 2, 3]:
+		var p: Vector3 = points[index]
+		var n: Vector3 = ((p - middle) / radius + Vector3(0.0, 0.35, 0.0)).normalized()
+		st.set_normal(n)
+		st.set_color(Color(light, light, light))
+		st.set_uv(uvs[index])
+		st.add_vertex(p)
+
+
+## Ramilletes de un seto del bocage: `rings` son las secciones del seto (cada una, una lista de
+## puntos de su contorno en el espacio del seto, con X a lo largo). Una tarjeta por punto y algo
+## más arriba en la cresta.
+static func hedge_cards(rings: Array) -> MeshInstance3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rings.size() * 7 + 3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring: Array in rings:
+		var top: float = 1.0
+		for point: Vector3 in ring:
+			top = maxf(top, point.y)
+		var middle := Vector3(ring[0].x, 1.0 + (top - 1.0) * 0.4, 0.0)
+		var radius := Vector3(1.6, maxf(top - 1.0, 0.5) * 0.65, 1.6)
+		for point: Vector3 in ring:
+			if point.y < 1.15:
+				continue
+			for k in 2:
+				var center: Vector3 = point + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.25, 0.2), rng.randf_range(-0.2, 0.2))
+				var out: Vector3 = (center - middle).normalized()
+				var facing: Vector3 = (out + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.2, 0.7), rng.randf_range(-0.6, 0.6))).normalized()
+				var light: float = clampf(0.35 + (center.y - 1.0) / maxf(top - 1.0, 0.5) * 0.6, 0.0, 1.0)
+				add_card(st, rng, center, facing, rng.randf_range(1.0, 1.4), light, radius, middle)
+	var leaves := MeshInstance3D.new()
+	leaves.name = "Hojas"
+	leaves.mesh = st.commit()
+	leaves.material_override = leaf_material(Color(0.55, 0.66, 0.48), 0.012)
+	leaves.set_meta(&"foliage", true)
+	leaves.set_meta(&"leaf_cards", true)
+	return leaves
+
+
+## Material de las hojas, uno por tono de especie (se comparte entre todos los árboles).
+static func leaf_material(tint: Color, sway: float = 0.04) -> ShaderMaterial:
+	var key: String = "%s|%.3f" % [tint.to_html(), sway]
+	if not _leaf_materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/leaf_cards.gdshader")
+		mat.set_shader_parameter("atlas", texture("leaves_atlas.png"))
+		mat.set_shader_parameter("tint", tint)
+		mat.set_shader_parameter("sway", sway)
+		_leaf_materials[key] = mat
+	return _leaf_materials[key]
+
+
+static func charred_leaves() -> ShaderMaterial:
+	if _charred_leaves == null:
+		_charred_leaves = leaf_material(Color.WHITE, 0.0).duplicate()
+		_charred_leaves.set_shader_parameter("charred", 1.0)
+	return _charred_leaves
+
+
+static func bark_material(tint: Color = Color.WHITE) -> ShaderMaterial:
+	var key: String = tint.to_html()
+	if not _bark_materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/bark.gdshader")
+		mat.set_shader_parameter("bark", texture("bark.jpg"))
+		mat.set_shader_parameter("bark_normal", texture("bark_n.jpg"))
+		mat.set_shader_parameter("tint", tint)
+		_bark_materials[key] = mat
+	return _bark_materials[key]
+
+
+static func charred_bark() -> ShaderMaterial:
+	if _charred_bark == null:
+		_charred_bark = bark_material().duplicate()
+		_charred_bark.set_shader_parameter("charred", 1.0)
+	return _charred_bark
+
+
+## Pone la copa a un árbol: con el paisaje en BAJO, la de siempre (`core_mesh` con su material);
+## en MEDIO o ALTO, solo los ramilletes (más densos hacia dentro, para que no se vea a través).
+static func add_crown(prop: Node3D, core_mesh: Mesh, core_material: Material, leaf_tint: Color, scale: Vector3, position: Vector3, cards: int = 120, spread: float = 1.0) -> void:
+	var yaw: float = randf() * TAU
+	if not detailed():
+		var core := MeshInstance3D.new()
+		core.mesh = core_mesh
+		core.material_override = core_material
+		core.position = position
+		core.rotation.y = yaw
+		core.scale = scale
+		core.set_meta(&"foliage", true)
+		prop.add_child(core)
+		return
+	var leaves := MeshInstance3D.new()
+	leaves.mesh = leaf_crown_mesh(int(yaw * 10.0) % 3, cards, spread)
+	leaves.material_override = leaf_material(leaf_tint)
+	leaves.scale = scale
+	leaves.position = position
+	leaves.rotation.y = yaw
+	leaves.set_meta(&"foliage", true)
+	leaves.set_meta(&"leaf_cards", true)
+	prop.add_child(leaves)
+
+
+## Paisaje en MEDIO o ALTO: el tronco sube hasta dentro de la copa (si no, asoma su corte
+## plano entre los ramilletes) y le salen tres o cuatro ramas hacia el borde de la copa.
+## `top` es la altura (m) a la que acaba el tronco y `reach` el radio de la copa.
+static func add_branches(prop: Node3D, trunk: MeshInstance3D, top: float, reach: float, thickness: float) -> void:
+	if not detailed():
+		return
+	trunk.scale = Vector3(thickness, top, thickness)
+	trunk.position.y = top * 0.5
+	var start: float = top * 0.62
+	var count: int = 3 + randi() % 2
+	var turn: float = randf() * TAU
+	for i in count:
+		var yaw: float = turn + TAU * i / count + randf_range(-0.4, 0.4)
+		var length: float = reach * randf_range(0.5, 0.72)
+		var lean: float = randf_range(0.75, 1.05)
+		var branch := MeshInstance3D.new()
+		branch.mesh = trunk.mesh
+		branch.material_override = trunk.material_override
+		# El cilindro va de -0,5 a 0,5 en Y: se gira y se lleva su base al tronco.
+		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean)
+		var at := Vector3(0.0, start + randf_range(-0.1, 0.15) * top, 0.0)
+		branch.transform = Transform3D(basis * Basis.from_scale(Vector3(thickness * 0.38, length, thickness * 0.38)), at + basis * Vector3(0.0, length * 0.5, 0.0))
+		branch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		prop.add_child(branch)
+
+
+## Material del tronco: corteza fotográfica en MEDIO o ALTO; si no, el procedural de siempre.
+static func trunk_material(fallback: Material, tint: Color = Color.WHITE) -> Material:
+	return bark_material(tint) if detailed() else fallback

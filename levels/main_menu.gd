@@ -490,6 +490,25 @@ func _page_audio() -> void:
 		Fx.on(self).set_level(GameSettings.effects)
 		refresh_effects.call())
 	refresh_effects.call()
+	# Detalle del paisaje (Scenery): ALTO → MEDIO → BAJO → ALTO.
+	var scenery: Button = _button("", func() -> void: pass)
+	var refresh_scenery: Callable = func() -> void:
+		scenery.text = Loc.t("PAISAJE: %s") % Loc.t(Scenery.NAMES[GameSettings.scenery])
+	scenery.pressed.connect(func() -> void:
+		GameSettings.scenery = (GameSettings.scenery + 2) % 3
+		GameSettings.save()
+		refresh_scenery.call())
+	refresh_scenery.call()
+	# Efectos y paisaje, uno al lado del otro (así la página cabe en pantallas bajas).
+	var graphics_row := HBoxContainer.new()
+	graphics_row.add_theme_constant_override("separation", ROW_GAP)
+	_content.add_child(graphics_row)
+	_content.move_child(graphics_row, effects.get_index())
+	for half: Button in [effects, scenery]:
+		half.reparent(graphics_row)
+		half.add_theme_font_size_override("font_size", 20)
+		half.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		half.custom_minimum_size = Vector2((620.0 - ROW_GAP) * 0.5, 56.0)
 	_content.add_child(UiKit.toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
 		GameSettings.highlight_enemies = on
 		GameSettings.save(), 26))

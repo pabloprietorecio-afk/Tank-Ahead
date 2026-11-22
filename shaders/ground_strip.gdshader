@@ -16,6 +16,10 @@ uniform float ragged = 0.6;
 // Suelo mojado (0..1) y nieve (0..1), como el terreno.
 uniform float wet = 0.0;
 uniform float tint = 0.0;
+// Paisaje en MEDIO o ALTO (Scenery): grano fotográfico de tierra o de grava, como el terreno.
+uniform float photo = 0.0;
+uniform sampler2D dirt_detail : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying vec3 world_pos;
 
@@ -88,6 +92,13 @@ void fragment() {
 		color = mix(color, detail_color, boards * 0.85);
 		h = -boards * 0.03;
 		rough = 0.85;
+	}
+	if (photo > 0.0 && pattern != 1 && pattern != 6) {
+		float close = photo * detail_fade(VERTEX, 35.0, 170.0);
+		vec3 grain = pattern == 3 ? texture(gravel_detail, p * 0.45).rgb * 2.0 : texture(dirt_detail, p * 0.26 + vec2(0.2, 0.6)).rgb * 2.0;
+		grain = mix(vec3(1.0), grain, close);
+		color *= grain;
+		h += (dot(grain, vec3(0.33)) - 1.0) * 0.05;
 	}
 	if (wet > 0.0) {
 		color *= 1.0 - wet * 0.25;

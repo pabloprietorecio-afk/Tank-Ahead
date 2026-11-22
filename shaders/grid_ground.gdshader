@@ -23,6 +23,12 @@ uniform float arena_half = 200.0;
 uniform vec2 beach_dir = vec2(0.0);
 uniform float beach_from = 128.0;
 uniform vec3 beach_color : source_color = vec3(0.74, 0.68, 0.52);
+// Paisaje en MEDIO o ALTO (Scenery): grano de fotos CC0 multiplicado sobre los colores de
+// siempre (las texturas guardan el detalle a la mitad: 0,5 = sin cambio). 0 = apagado.
+uniform float photo = 0.0;
+uniform sampler2D grass_detail : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dirt_detail : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying vec3 world_pos;
 
@@ -47,7 +53,7 @@ void fragment() {
 	float tuft = smoothstep(0.35, 0.75, mid.b * 0.6 + fine.r * 0.4);
 	float blades = noise4(vec2(p.x * 7.0 + p.y * 2.0, p.y * 3.0)).g;
 	vec3 turf = mix(grass, dry_grass, dry_f);
-	turf *= 0.72 + tuft * 0.4 + (blades - 0.5) * 0.3 * near;
+	turf *= 0.72 + tuft * 0.4 + (blades - 0.5) * 0.3 * near * (1.0 - photo * 0.8);
 	turf = mix(turf, turf * vec3(1.15, 1.1, 0.75), smoothstep(0.7, 0.9, fine.b) * 0.5 * near * (biome == 1 ? 0.0 : 1.0));
 	float ripple_h = 0.0;
 	if (biome == 1) {
@@ -81,11 +87,34 @@ void fragment() {
 	// Grava.
 	vec3 stones = gravel * (0.65 + fine.g * 0.4 + micro.b * 0.3 * near);
 
+	float photo_h = 0.0;
+	if (photo > 0.0) {
+		// Dos escalas de la misma foto para que no se note la repetición; de cerca la fina.
+		float close = photo * detail_fade(VERTEX, 35.0, 170.0);
+		vec3 g_fine = texture(grass_detail, p * 0.29).rgb * 2.0;
+		vec3 g_wide = texture(grass_detail, p * 0.047 + vec2(0.31, 0.77)).rgb * 2.0;
+		vec3 d_fine = texture(dirt_detail, p * 0.24 + vec2(0.5, 0.1)).rgb * 2.0;
+		vec3 d_wide = texture(dirt_detail, p * 0.041).rgb * 2.0;
+		vec3 s_fine = texture(gravel_detail, p * 0.45).rgb * 2.0;
+		vec3 grass_d = mix(vec3(1.0), g_fine, close) * mix(vec3(1.0), g_wide, photo * 0.55);
+		vec3 dirt_d = mix(vec3(1.0), d_fine, close) * mix(vec3(1.0), d_wide, photo * 0.5);
+		// En el desierto no hay hierba: la arena toma el grano de la tierra, suave.
+		if (biome == 1) {
+			grass_d = mix(vec3(1.0), dirt_d, 0.45);
+		}
+		turf *= grass_d;
+		soil *= dirt_d;
+		stones *= mix(vec3(1.0), s_fine, close);
+		float lum_g = dot(g_fine, vec3(0.33));
+		float lum_d = dot(d_fine, vec3(0.33));
+		photo_h = mix(lum_g * 0.06, lum_d * 0.05, dirt_f) * close;
+	}
 	vec3 color = mix(turf, soil, dirt_f);
 	color = mix(color, stones, gravel_f);
 	float bare = max(dirt_f, gravel_f);
 	float h = mix(tuft * 0.07 + blades * 0.03 * near + ripple_h * 0.035, mid.a * 0.05 + micro.r * 0.02 * near + pebble * 0.02, dirt_f);
 	h = mix(h, fine.g * 0.03 + micro.b * 0.03 * near, gravel_f);
+	h += photo_h;
 
 	// Playa: la hierba se acaba en una orla de dunas bajas y, hasta el agua, arena lisa con las
 	// rizaduras de la marea y alguna raya de algas y conchas.

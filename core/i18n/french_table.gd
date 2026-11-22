@@ -4,6 +4,11 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"BAJO": "BAS",
+	"MEDIO": "MOYEN",
+	"ALTO": "ÉLEVÉ",
+	"PAISAJE: %s": "PAYSAGE : %s",
+	"se aplica en la próxima batalla": "s'applique à la prochaine bataille",
 	"BAJOS": "FAIBLES",
 	"MEDIOS": "MOYENS",
 	"ALTOS": "ÉLEVÉS",

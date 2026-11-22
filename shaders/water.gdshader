@@ -13,6 +13,9 @@ uniform float flow = 1.2;
 // Qué parte de la anchura es fondo somero (1 = todo vadeable).
 uniform float shallows = 0.25;
 uniform float frozen = 0.0;
+// Paisaje en MEDIO o ALTO (Scenery): agua lisa y oscura como un espejo, que refleja el cielo
+// (y en ALTO, la orilla y los árboles con las sondas de reflejo del río).
+uniform float mirror = 0.0;
 
 varying vec3 world_pos;
 
@@ -37,7 +40,9 @@ void fragment() {
 	// Espuma fina pegada a la orilla y rizos claros en la corriente.
 	float foam = smoothstep(0.9, 1.0, across + (w2 - 0.5) * 0.12) * 0.5;
 	float ripple = smoothstep(0.62, 0.7, w2 * 0.6 + w3 * 0.4) * (0.25 + shore * 0.5) * near;
-	color = mix(color, vec3(0.72, 0.78, 0.76), clamp(foam + ripple * 0.35, 0.0, 1.0));
+	// Con el agua de espejo, apenas espuma: un hilo en la orilla.
+	float froth = mix(1.0, 0.25, mirror * (1.0 - frozen));
+	color = mix(color, vec3(0.72, 0.78, 0.76), clamp((foam + ripple * 0.35) * froth, 0.0, 1.0));
 	float rough = 0.22 + shore * 0.15 + foam * 0.5;
 	float h = waves * 0.05;
 	if (frozen > 0.0) {
@@ -47,9 +52,21 @@ void fragment() {
 		rough = mix(rough, mix(0.2, 0.7, snow), frozen);
 		h *= 1.0 - frozen;
 	}
+	float spec = 0.35;
+	if (mirror > 0.0) {
+		// El agua de verdad apenas tiene color propio: casi todo lo que se ve es reflejo.
+		// Más clara en las orillas (se ve el fondo) y oscura en lo hondo.
+		float calm = mirror * (1.0 - foam * froth * 1.6) * (1.0 - frozen);
+		color = mix(color, color * mix(0.32, 0.75, shore) + vec3(0.0, 0.012, 0.01), calm);
+		rough = mix(rough, 0.06 + waves * 0.06 + ripple * 0.06 + shore * 0.04, clamp(calm, 0.0, 1.0));
+		spec = mix(spec, 0.6, calm);
+		// Ondulación fina que mueve el reflejo, sin romperlo.
+		float fine = noise4(along * vec2(2.6, 1.1) + vec2(0.0, -t * 0.9)).a;
+		h = h * mix(1.0, 0.45, calm) + fine * 0.012 * calm;
+	}
 	ALBEDO = color;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
-	SPECULAR = 0.35;
+	SPECULAR = spec;
 	NORMAL = bump_normal(NORMAL, VERTEX, h * near);
 }

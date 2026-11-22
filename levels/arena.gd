@@ -28,6 +28,9 @@ var _spawn_point: Vector2
 
 func _ready() -> void:
 	_rng.randomize()
+	if GameSession.debug_seed != 0:
+		_rng.seed = GameSession.debug_seed
+		seed(GameSession.debug_seed)
 	Engine.time_scale = 1.0
 	Terrain.clear()
 	Water.clear()
@@ -199,6 +202,11 @@ func _build_ground() -> void:
 	material.set_shader_parameter("beach_from", BEACH_FROM)
 	material.set_shader_parameter("beach_color", Backdrop.beach_sand(GameSession.front))
 	Fronts.apply_fields(material, GameSession.front)
+	material.set_shader_parameter("photo", 1.0 if Scenery.detailed() else 0.0)
+	if Scenery.detailed():
+		material.set_shader_parameter("grass_detail", Scenery.texture("ground_grass.jpg"))
+		material.set_shader_parameter("dirt_detail", Scenery.texture("ground_dirt.jpg"))
+		material.set_shader_parameter("gravel_detail", Scenery.texture("ground_gravel.jpg"))
 	# El suelo sigue hasta el horizonte: fuera del campo son las parcelas lejanas del frente.
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2.ONE * Backdrop.REACH * 2.4

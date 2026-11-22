@@ -207,6 +207,8 @@ class Runner extends Node:
 			await _map_shots()
 		if only.contains("vista_frentes"):
 			await _front_shots()
+		if only.contains("realismo"):
+			await _realism_shots()
 		if only.contains("intro"):
 			await _intro()
 		if only.contains("barcos"):
@@ -2286,6 +2288,67 @@ class Runner extends Node:
 				_look(Vector3(0.0, 140.0, 330.0), Vector3(0.0, 0.0, -200.0), 60.0)
 				await _snap("frente_%s_alto" % tag)
 			hud.visible = true
+		GameSession.debug_weather = -1
+
+	## Paisaje en BAJO y en ALTO (Scenery): árboles de cerca, el río con su puente y una vista
+	## amplia, desde la altura de la cámara del tanque. REALISMO_PAISAJE = «0,2» elige los niveles
+	## y REALISMO_MISION = «bando_frente_misión» la partida (de serie, El puente en Normandía).
+	func _realism_shots() -> void:
+		var levels: String = OS.get_environment("REALISMO_PAISAJE") if OS.get_environment("REALISMO_PAISAJE") != "" else "0,2"
+		var pick: String = OS.get_environment("REALISMO_MISION") if OS.get_environment("REALISMO_MISION") != "" else "0_0_2"
+		var faction: int = int(pick.get_slice("_", 0))
+		var front: int = int(pick.get_slice("_", 1))
+		var mission: int = int(pick.get_slice("_", 2))
+		var saved: int = GameSettings.scenery
+		for level in levels.split(","):
+			GameSettings.scenery = int(level)
+			GameSession.debug_seed = 1234
+			await _start_game(GameSession.Mode.STORY, front, faction, Weather.Kind.SUNNY, 1, mission)
+			var arena: Node = get_tree().current_scene
+			arena.get_node("GameMode").set_process(false)
+			arena.get_node("GameMode").raid_interval = Vector2.ZERO
+			var hud: CanvasLayer = arena._hud.get_parent()
+			hud.visible = false
+			await get_tree().create_timer(1.5).timeout
+			var camera := Camera3D.new()
+			camera.far = 2800.0
+			arena.add_child(camera)
+			_camera = camera
+			var tag: String = "realismo_%s_p%s" % [pick, level]
+			# El árbol más cercano al centro del campo (que no sea del seto del borde).
+			var best: Node3D = null
+			for node in arena.find_children("*", "MeshInstance3D", true, false):
+				if node.has_meta(&"foliage") and node.get_parent() is Destructible:
+					var at: Vector3 = (node as Node3D).global_position
+					if maxf(absf(at.x), absf(at.z)) < 170.0 and (best == null or Vector2(at.x, at.z).length() < Vector2(best.global_position.x, best.global_position.z).length()):
+						best = node
+			if best != null:
+				var base: Vector3 = best.global_position
+				_look(Vector3(base.x + 11.0, 2.6, base.z + 14.0), Vector3(base.x, base.y - 1.0, base.z), 58.0)
+				await _snap(tag + "_arbol")
+			var focus := Vector3(0.0, 0.0, -10.0)
+			var along := Vector2(1.0, 0.0)
+			for course in Water.courses():
+				if not course.crossings.is_empty():
+					var at: Vector2 = course.crossings[0]["at"]
+					along = course.crossings[0]["dir"]
+					focus = Vector3(at.x, 0.0, at.y)
+			# El río visto a lo largo, desde la orilla, y el puente de cerca.
+			var eye: Vector3 = focus + Vector3(-along.x, 0.0, -along.y) * 38.0 + Vector3(along.y, 0.0, -along.x) * 9.0 + Vector3.UP * 4.0
+			_look(eye, focus + Vector3.UP * 1.0, 60.0)
+			await _snap(tag + "_rio")
+			_look(focus + Vector3(26.0, 9.0, 40.0), focus + Vector3(0.0, 2.0, 0.0), 60.0)
+			await _snap(tag + "_puente")
+			# Desde una orilla, a la altura de la torreta, hacia la otra: el reflejo de la orilla.
+			var across := Vector3(along.y, 0.0, -along.x)
+			var shore_eye: Vector3 = focus + across * 13.0 + Vector3(along.x, 0.0, along.y) * 22.0 + Vector3.UP * 2.4
+			_look(shore_eye, focus - across * 25.0 + Vector3(along.x, 0.0, along.y) * 55.0 + Vector3.UP * 1.0, 62.0)
+			await _snap(tag + "_orilla")
+			_look(Vector3(0.0, 5.0, 60.0), Vector3(0.0, 3.0, -40.0), 62.0)
+			await _snap(tag + "_campo")
+			hud.visible = true
+		GameSettings.scenery = saved
+		GameSession.debug_seed = 0
 		GameSession.debug_weather = -1
 
 	## Vistas de los trazados nuevos: desde lo alto y a ras de suelo.

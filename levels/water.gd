@@ -146,7 +146,9 @@ static func build(course: Course, front: int) -> Node3D:
 		root.add_child(Ribbon.node(course.points, course.half_width + 1.5, Ribbon.Y_BANK, Ribbon.strip(sand.darkened(0.12), sand.darkened(0.4), 5, width + 3.0, 0.9)))
 		return root
 	var mud: Color = Fronts.ground_colors(front)[2].darkened(0.15)
-	root.add_child(Ribbon.node(course.points, course.half_width + 2.2, Ribbon.Y_BANK, Ribbon.strip(mud, mud.darkened(0.5), 2, width + 4.4, 0.8)))
+	# Con el paisaje detallado la hierba llega casi al agua: solo una franja de barro, más comida.
+	var bank: float = 1.3 if Scenery.detailed() else 2.2
+	root.add_child(Ribbon.node(course.points, course.half_width + bank, Ribbon.Y_BANK, Ribbon.strip(mud, mud.darkened(0.5), 2, width + bank * 2.0, 1.0 if Scenery.detailed() else 0.8)))
 	var water := ShaderMaterial.new()
 	water.shader = load("res://shaders/water.gdshader")
 	water.set_shader_parameter("noise_tex", VectorMaterials.noise())
@@ -157,9 +159,16 @@ static func build(course: Course, front: int) -> Node3D:
 	if course.kind == Kind.STREAM:
 		water.set_shader_parameter("shallows", 0.75)
 		water.set_shader_parameter("flow", 1.8)
+	if Scenery.detailed():
+		water.set_shader_parameter("mirror", 1.0)
 	var surface: MeshInstance3D = Ribbon.node(course.points, course.half_width, Ribbon.Y_WATER, water)
 	surface.add_to_group(&"water_surfaces")
 	root.add_child(surface)
+	if Scenery.high():
+		surface.layers = Scenery.WATER_LAYER
+		# Las sondas, un momento después de montar el campo: si fotografían en el primer
+		# fotograma, el cielo aún no está listo y el agua sale negra.
+		root.ready.connect(func() -> void: _add_probes(root, course), CONNECT_ONE_SHOT)
 	if course.kind != Kind.RIVER:
 		return root
 	# Vados: un tramo de agua clara y baja, con piedras que asoman.
@@ -176,6 +185,8 @@ static func build(course: Course, front: int) -> Node3D:
 			patch.append(Ribbon.point_at(course.points, from + crossing["half"] * 2.0 * step / 5.0))
 		var ford: MeshInstance3D = Ribbon.node(patch, course.half_width - 0.3, Ribbon.Y_WATER + 0.03, shallow)
 		ford.add_to_group(&"water_surfaces")
+		if Scenery.high():
+			ford.layers = Scenery.WATER_LAYER
 		root.add_child(ford)
 	# Barreras: una caja por tramo, cortada donde hay paso.
 	var marks: PackedFloat32Array = Ribbon.lengths(course.points)
@@ -206,6 +217,34 @@ static func build(course: Course, front: int) -> Node3D:
 			var to: Vector2 = a.lerp(b, (span[1] - marks[i - 1]) / length)
 			root.add_child(_barrier(from, to, course.half_width))
 	return root
+
+
+## Paisaje en ALTO: sondas de reflejo a lo largo del cauce, cada ~70 m, que fotografían una vez
+## la orilla, los árboles y el cielo al empezar la partida. Solo las recibe el agua (su capa de
+## dibujo propia) y el agua no sale en ellas.
+static func _add_probes(root: Node3D, course: Course) -> void:
+	await root.get_tree().create_timer(0.6, true).timeout
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	var total: float = Ribbon.lengths(course.points)[course.points.size() - 1]
+	var count: int = maxi(1, int(ceil(total / 70.0)))
+	var step: float = total / count
+	for i in count:
+		var at: Vector2 = Ribbon.point_at(course.points, step * (i + 0.5))
+		var probe := ReflectionProbe.new()
+		probe.name = "Reflejo"
+		probe.position = Vector3(at.x, 1.2, at.y)
+		probe.size = Vector3(step + 50.0, 36.0, step + 50.0)
+		probe.box_projection = true
+		probe.update_mode = ReflectionProbe.UPDATE_ONCE
+		probe.max_distance = 260.0
+		probe.cull_mask = 0xFFFFF & ~Scenery.WATER_LAYER
+		probe.reflection_mask = Scenery.WATER_LAYER
+		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		# Sin la bruma del horizonte el reflejo sale lechoso: algo más apagado que el cielo.
+		probe.intensity = 0.78
+		probe.mesh_lod_threshold = 4.0
+		root.add_child(probe)
 
 
 ## Barrera invisible de un tramo de río: solo la tocan los tanques.

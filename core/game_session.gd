@@ -17,6 +17,8 @@ static var front: int = Fronts.Id.NORMANDY
 static var menu_page: String = ""
 ## Clima forzado para pruebas y capturas (Weather.Kind); -1 = el que toque.
 static var debug_weather: int = -1
+## Herramientas de capturas: semilla fija del mapa para comparar dos versiones (0 = al azar).
+static var debug_seed: int = 0
 ## Campo sin decorado (solo suelo, muros y clima), para pruebas y capturas de comparación.
 static var debug_bare: bool = false
 ## Sin el vuelo de entrada de las misiones (las pruebas lo ponen: quieren la partida en marcha ya).
