@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_back;
 
 #include "res://shaders/surface_common.gdshaderinc"
+#include "res://shaders/damage.gdshaderinc"
 
 // Caja iluminada con textura procedural en relieve.
 // pattern: 0 hormigón, 1 fachada con ventanas, 2 ladrillo/sillares, 3 orugas, 4 placas de acero,
@@ -281,6 +282,7 @@ void fragment() {
 		color = mix(color, color * vec3(0.55, 0.48, 0.4), foot * 0.6);
 	}
 	color = mix(color, color * 1.4 + vec3(0.03), edge * edge_light);
+	apply_damage(local_pos, fine.r, color, rough, h, emission);
 	ALBEDO = color;
 	ROUGHNESS = rough;
 	METALLIC = metal;

@@ -2365,6 +2365,48 @@ class Runner extends Node:
 				await _snap(tag + "_casa")
 				_look(h + away * 35.0 + Vector3(-10.0, 6.0, 8.0), h + Vector3(0.0, 2.0, 0.0), 60.0)
 				await _snap(tag + "_pueblo")
+				if OS.get_environment("REALISMO_DANOS") != "":
+					# Cañonazos en la fachada que mira a la cámara: boquetes, ventanas, contraventanas,
+					# fuego; luego, hasta que cae, y lo que queda en pie.
+					var cam: Vector3 = h + away * 13.0 + Vector3(4.0, 2.6, 0.0)
+					var face: Vector3 = house.to_local(cam)
+					var size_b: Vector3 = (house.get_meta(&"building") as Dictionary)["size"]
+					var targets: Array = [Vector3(-0.25, 0.55, 0.0), Vector3(0.3, 0.62, 0.0), Vector3(0.05, 0.3, 0.0)]
+					for t: Vector3 in targets:
+						var local_hit: Vector3
+						if absf(face.x) / size_b.x > absf(face.z) / size_b.z:
+							local_hit = Vector3(signf(face.x) * size_b.x * 0.5, t.y * size_b.y, t.x * size_b.z)
+						else:
+							local_hit = Vector3(t.x * size_b.x, t.y * size_b.y, signf(face.z) * size_b.z * 0.5)
+						house.take_hit(minf(25.0, house.health * 0.45), null, house.to_global(local_hit))
+						await get_tree().create_timer(0.4).timeout
+					await get_tree().create_timer(1.2).timeout
+					_look(cam, h + Vector3(0.0, 3.0, 0.0), 60.0)
+					await _snap(tag + "_casa_danada")
+					house.take_hit(10000.0, null, house.to_global(Vector3(0.0, size_b.y * 0.5, signf(face.z) * size_b.z * 0.5)))
+					await get_tree().create_timer(4.0).timeout
+					_look(cam + Vector3(0.0, 2.0, 0.0), h + Vector3(0.0, 1.5, 0.0), 60.0)
+					await _snap(tag + "_casa_ruina")
+			# Un trigal: de cerca desde su borde, con una calle pisada por un tanque, y de lejos.
+			var wheat: Node3D = null
+			for node in get_tree().get_nodes_in_group(&"crop_fields"):
+				if node.name == "Trigal" and (wheat == null or (node as Node3D).global_position.length() < wheat.global_position.length()):
+					wheat = node
+			if wheat != null:
+				var fsize: Vector2 = wheat.get_meta(&"size")
+				var trample: CropTrample = wheat.get_node_or_null("Pisadas")
+				if trample != null:
+					for k in 12:
+						trample.stamp(Vector2(-fsize.x * 0.3 + k * 1.2, fsize.y * 0.15), Vector2(1.0, 0.0), Vector2(1.6, 3.2))
+					trample._image.set_data(trample._cells.x, trample._cells.y, false, Image.FORMAT_R8, trample._data)
+					trample._texture.update(trample._image)
+				var corner: Vector3 = wheat.global_position + Vector3(fsize.x * 0.5 + 3.0, 2.4, fsize.y * 0.5 + 3.0)
+				_look(corner, wheat.global_position + Vector3(-fsize.x * 0.15, 0.6, 0.0), 60.0)
+				await _snap(tag + "_trigo")
+				_look(wheat.global_position + Vector3(-fsize.x * 0.1, 1.9, fsize.y * 0.5 + 1.5), wheat.global_position + Vector3(-fsize.x * 0.1, 0.9, 0.0), 62.0)
+				await _snap(tag + "_trigo_cerca")
+				_look(wheat.global_position + Vector3(fsize.x * 1.4, 14.0, fsize.y * 1.6), wheat.global_position, 55.0)
+				await _snap(tag + "_trigo_lejos")
 			# La playa: la ola llegando, subiendo por la arena y retirándose.
 			var beach_dir: Vector2 = arena._beach_dir
 			if beach_dir != Vector2.ZERO:

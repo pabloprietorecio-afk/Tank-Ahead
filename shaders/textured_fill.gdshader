@@ -2,10 +2,11 @@ shader_type spatial;
 render_mode cull_back;
 
 #include "res://shaders/surface_common.gdshaderinc"
+#include "res://shaders/damage.gdshaderinc"
 
 // Superficie iluminada con textura procedural en relieve para mallas no cúbicas.
 // pattern: 0 liso, 1 corteza, 2 follaje, 3 roca, 4 metal con aros, 5 tejas, 6 madera/paja,
-//          7 ladera (hierba en lo llano, roca en lo escarpado), 8 lona.
+//          7 ladera (hierba en lo llano, roca en lo escarpado), 8 lona, 9 trigal (paisaje detallado).
 uniform vec3 base_color : source_color = vec3(0.5);
 uniform vec3 detail_color : source_color = vec3(0.2);
 uniform int pattern = 0;
@@ -168,6 +169,28 @@ void fragment() {
 		color = painted * (0.7 + fibre * 0.5);
 		color = mix(color, detail_color, bands * 0.6);
 		h = fibre * 0.012 - bands * 0.008;
+	} else if (pattern == 9) {
+		// Trigal: por los lados, tallos verticales, más oscuros hacia el pie (entre ellos no llega
+		// la luz); por arriba, el moteado de las espigas. Las olas del viento cruzan el campo y
+		// lo aclaran a su paso (las mismas que mecen las espigas de wheat_cards.gdshader).
+		vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec2 wind = normalize(vec2(0.8, 0.6));
+		float along = dot(world.xz, wind);
+		float across = dot(world.xz, vec2(-wind.y, wind.x));
+		float gust = sin(along * 0.16 - TIME * 1.7 + noise(vec2(across * 0.05, along * 0.02)) * 4.0) * 0.5 + 0.5;
+		gust *= gust;
+		float high = clamp(lp.y / 1.3, 0.0, 1.0);
+		if (n.y > 0.5) {
+			float ears = noise4(lp.xz * 13.0).r * 0.6 + noise4(lp.xz * 31.0 + 4.0).g * 0.4;
+			color = painted * vec3(0.98, 0.92, 0.75) * (0.65 + ears * 0.5) * mix(vec3(1.0), vec3(1.1, 1.04, 0.9), smoothstep(0.6, 0.85, ears));
+		} else {
+			float stalks = noise4(vec2((lp.x + lp.z) * 23.0, lp.y * 1.2)).r * 0.55 + noise4(vec2((lp.x - lp.z) * 57.0, lp.y * 2.0)).g * 0.45;
+			color = painted * vec3(0.98, 0.9, 0.72) * mix(0.3, 0.95, pow(high, 0.8)) * (0.55 + stalks * 0.8);
+			color = mix(color, detail_color * 0.55, smoothstep(0.55, 0.85, stalks) * 0.45 * (1.0 - high));
+		}
+		color *= 0.9 + gust * 0.24;
+		h = (n.y > 0.5 ? noise4(lp.xz * 13.0).r : 0.0) * 0.03;
+		rough = 0.85 - gust * 0.15;
 	} else if (pattern == 7) {
 		// Ladera: vegetación en lo llano, roca estratificada en lo escarpado.
 		float broad = noise4(lp.xz * 0.045 + 3.0).r * 0.6 + noise4(lp.xz * 0.13 + 8.0).g * 0.4;
@@ -214,6 +237,8 @@ void fragment() {
 	}
 	// Lo aplastado: paja tumbada, más apagada y con vetas.
 	color = mix(color, trample_color * (0.75 + fine.r * 0.5), crushed * 0.9);
+	vec3 no_glow = vec3(0.0);
+	apply_damage(lp * obj_scale, fine.r, color, rough, h, no_glow);
 	ALBEDO = color;
 	ROUGHNESS = rough;
 	METALLIC = metal;

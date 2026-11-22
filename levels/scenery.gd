@@ -184,6 +184,46 @@ static func palm_crown_mesh(variant: int, fronds: int = 16) -> ArrayMesh:
 	return mesh
 
 
+## Espigas de un trigal (paisaje MEDIO o ALTO): `rows` son las hileras como [x de su centro,
+## z, largo, alto de la masa]. Tarjetas a lo largo de cada hilera, con su pie algo hundido en la
+## masa; el shader la gira hacia la cámara (wheat_cards.gdshader). Una cada ~0,35 m.
+static func wheat_cards_mesh(rows: Array, seed_value: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	for row: Array in rows:
+		var x0: float = row[0] - row[2] * 0.5 + 0.3
+		var x1: float = row[0] + row[2] * 0.5 - 0.3
+		var x: float = x0
+		while x <= x1:
+			var base := Vector3(x + rng.randf_range(-0.12, 0.12), row[3] - rng.randf_range(0.3, 0.45), row[1] + rng.randf_range(-0.3, 0.3))
+			var tall: float = rng.randf_range(0.7, 0.9)
+			var half: float = rng.randf_range(0.3, 0.4)
+			var cell: int = rng.randi() % 4
+			var uv0 := Vector2(cell % 2, cell / 2) * 0.5
+			var corners: Array = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
+			for index in [0, 1, 2, 0, 2, 3]:
+				var c: Array = corners[index]
+				st.set_custom(0, Color(base.x, base.y, base.z, half))
+				st.set_uv(uv0 + Vector2(c[0] * 0.5, (1.0 - c[1]) * 0.5))
+				st.set_uv2(Vector2(c[1], c[0]))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(base + Vector3(0.0, tall * c[1], 0.0))
+			x += rng.randf_range(0.28, 0.42)
+	return st.commit()
+
+
+static func wheat_material(tint: Color) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/wheat_cards.gdshader")
+	mat.set_shader_parameter("noise_tex", VectorMaterials.noise())
+	mat.set_shader_parameter("atlas", texture("wheat_atlas.png"))
+	mat.set_shader_parameter("tint", tint)
+	return mat
+
+
 ## Material de las hojas, uno por tono de especie (se comparte entre todos los árboles).
 static func leaf_material(tint: Color, sway: float = 0.04, atlas: String = "leaves_atlas.png") -> ShaderMaterial:
 	var key: String = "%s|%.3f|%s" % [tint.to_html(), sway, atlas]

@@ -26,6 +26,7 @@ static func block(size: Vector3) -> Destructible:
 	var mesh := VectorMaterials.make_box(size, CONCRETE if size.y > 8.0 else CONCRETE.darkened(0.15), 1 if size.y > 8.0 else 0, 3.0 if size.y > 8.0 else 2.0)
 	mesh.position.y = size.y * 0.5
 	prop.add_child(mesh)
+	BuildingDamage.mark(prop, size, CONCRETE, 0)
 	return prop
 
 
@@ -64,6 +65,7 @@ static func house(size: Vector3) -> Destructible:
 	var walls := VectorMaterials.make_box(size, plaster if plastered else BRICK, 9 if plastered else 2, 1.2)
 	walls.position.y = size.y * 0.5
 	prop.add_child(walls)
+	BuildingDamage.mark(prop, size, plaster if plastered else BRICK, 9 if plastered else 2)
 	var plinth := VectorMaterials.make_box(Vector3(size.x + 0.14, 0.55, size.z + 0.14), Color(0.48, 0.46, 0.42), 2, 2.0)
 	plinth.position.y = 0.275
 	prop.add_child(plinth)
@@ -94,6 +96,7 @@ static func house(size: Vector3) -> Destructible:
 			var closed: bool = randf() < 0.15
 			for leaf in [-1.0, 1.0]:
 				var panel := _decor(prop, Vector3(0.5 if closed else 0.44, 1.2, 0.08), Vector3.ZERO, shutter, 5, 0.5)
+				panel.set_meta(&"shutter", true)
 				if closed:
 					panel.position = Vector3(x + leaf * 0.25, window_y, size.z * 0.5 + 0.16)
 				else:
@@ -103,7 +106,7 @@ static func house(size: Vector3) -> Destructible:
 					panel.rotation.y = -leaf * open_angle
 		else:
 			for leaf in [-1.0, 1.0]:
-				_decor(prop, Vector3(0.42, 1.15, 0.06), Vector3(x + leaf * 0.73, window_y, size.z * 0.5 + 0.05), shutter, 5, 0.5)
+				_decor(prop, Vector3(0.42, 1.15, 0.06), Vector3(x + leaf * 0.73, window_y, size.z * 0.5 + 0.05), shutter, 5, 0.5).set_meta(&"shutter", true)
 		_decor(prop, Vector3(1.0, 1.15, 0.14), Vector3(x, window_y, -size.z * 0.5 - 0.04), Color(0.25, 0.3, 0.35), 7, 0.9)
 		_decor(prop, Vector3(0.14, 1.15, 1.0), Vector3(side * (size.x * 0.5 + 0.04), window_y, size.z * 0.15), Color(0.25, 0.3, 0.35), 7, 0.9)
 	# Paisaje en MEDIO o ALTO: muchas de las enlucidas, con entramado de madera (colombage normando);
@@ -499,6 +502,7 @@ static func desert_house(size: Vector3) -> Destructible:
 	var walls := VectorMaterials.make_box(size, wall_color, 9, 1.5)
 	walls.position.y = size.y * 0.5
 	prop.add_child(walls)
+	BuildingDamage.mark(prop, size, wall_color, 9)
 	# Pretil de la azotea: cuatro muretes.
 	for side in [-1.0, 1.0]:
 		_decor(prop, Vector3(size.x, 0.5, 0.25), Vector3(0.0, size.y + 0.25, side * (size.z * 0.5 - 0.125)), wall_color.darkened(0.06), 9, 1.5)
@@ -529,6 +533,7 @@ static func izba(size: Vector3) -> Destructible:
 	var walls := VectorMaterials.make_box(size, Color(0.42, 0.3, 0.18), 11, 1.6)
 	walls.position.y = size.y * 0.5
 	prop.add_child(walls)
+	BuildingDamage.mark(prop, size, Color(0.42, 0.3, 0.18), 11)
 	var roof := VectorMaterials.make_outlined(_roof, Color(0.36, 0.33, 0.28), Color(0.2, 0.18, 0.15), 5, 0.6)
 	roof.scale = Vector3(size.x * 1.18, size.y * 0.7, size.z * 1.12)
 	roof.position.y = size.y + size.y * 0.35
@@ -559,6 +564,7 @@ static func church() -> Node3D:
 	var walls := VectorMaterials.make_box(Vector3(8.0, 7.0, 16.0), stone, 2, 1.8)
 	walls.position.y = 3.5
 	nave.add_child(walls)
+	BuildingDamage.mark(nave, Vector3(8.0, 7.0, 16.0), stone, 2)
 	if Scenery.detailed():
 		_gable_roof(nave, Vector3(8.0, 7.0, 16.0), 4.0, Color(0.25, 0.27, 0.3), stone, 2, 1.8, 0.45, 0.3)
 	else:
@@ -820,6 +826,9 @@ static func _decor(prop: Node3D, size: Vector3, pos: Vector3, color: Color, patt
 	# cientos de estas piezas).
 	mesh.visibility_range_end = DECOR_RANGE
 	mesh.visibility_range_end_margin = 12.0
+	if pattern == 7:
+		# Las ventanas revientan cuando un impacto les cae cerca (BuildingDamage).
+		mesh.set_meta(&"window", true)
 	prop.add_child(mesh)
 	return mesh
 
@@ -1036,31 +1045,56 @@ const CROP_SEGMENT: float = 1.6
 ## Trigal alto: no frena a los tanques ni para los disparos, pero tapa el casco y la vista a
 ## ras de suelo. Una sola malla de surcos mecidos por el viento.
 static func wheat_field(size: Vector2, ripe: Color = Color(0.74, 0.6, 0.26)) -> MeshInstance3D:
-	var key: String = "wheat|%d|%d" % [roundi(size.x), roundi(size.y)]
+	# Con el paisaje detallado las hileras van juntas: un trigal de verdad no deja calles.
+	var row_width: float = 1.12 if Scenery.detailed() else 0.5
+	var key: String = "wheat|%d|%d|%.2f" % [roundi(size.x), roundi(size.y), row_width]
 	if not _meshes.has(key):
 		# Surcos estrechos con calles oscuras entre ellos, cada uno de una altura.
 		# Cada hilera va partida a lo largo, para que se pueda tumbar por tramos al pisarla.
 		var row := BoxMesh.new()
-		row.size = Vector3(size.x, 1.0, 0.5)
+		row.size = Vector3(size.x, 1.0, row_width)
 		row.subdivide_width = maxi(int(size.x / CROP_SEGMENT) - 1, 0)
 		var parts: Array = []
 		var rows: int = maxi(int(size.y / 1.15), 1)
 		for i in rows:
 			var tall: float = 1.05 + 0.25 * absf(sin(i * 2.4))
-			var wide: float = size.x - 1.5 * absf(sin(i * 1.7))
+			var wide: float = size.x - (0.6 if row_width > 1.0 else 1.5) * absf(sin(i * 1.7))
 			parts.append([row, Transform3D(Basis().scaled(Vector3(wide / size.x, tall, 1.0)), Vector3(0.6 * sin(i * 3.1), tall * 0.5, -size.y * 0.5 + (i + 0.5) * size.y / rows))])
 		_meshes[key] = _merge(parts)
 	var field := MeshInstance3D.new()
 	field.name = "Trigal"
 	field.mesh = _meshes[key]
-	var look: ShaderMaterial = VectorMaterials.crop(ripe, ripe.darkened(0.35), 6, 0.35, 0.012)
+	# Con el paisaje detallado, la masa lleva tallos, espigas y las olas del viento (patrón 9) y,
+	# encima, las espigas de verdad (Scenery.wheat_cards_mesh).
+	var look: ShaderMaterial = VectorMaterials.crop(ripe, ripe.darkened(0.35), 9 if Scenery.detailed() else 6, 0.35, 0.012)
 	field.material_override = look
 	field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	field.add_to_group(&"crop_fields")
 	field.set_meta(&"size", size)
+	var flattened: Color = ripe.darkened(0.42).lerp(Color(0.35, 0.27, 0.16), 0.4)
+	var looks: Array = [[look, 0.1, flattened]]
+	if Scenery.detailed():
+		var rows: int = maxi(int(size.y / 1.15), 1)
+		var lines: Array = []
+		for i in rows:
+			lines.append([0.6 * sin(i * 3.1), -size.y * 0.5 + (i + 0.5) * size.y / rows, size.x - 0.6 * absf(sin(i * 1.7)), 1.05 + 0.25 * absf(sin(i * 2.4))])
+		var ears := MeshInstance3D.new()
+		ears.name = "Espigas"
+		ears.mesh = Scenery.wheat_cards_mesh(lines, roundi(size.x * 31.0 + size.y))
+		var ears_look: ShaderMaterial = Scenery.wheat_material(Color(ripe.r / 0.66, ripe.g / 0.6, ripe.b / 0.3) * 1.2)
+		ears.material_override = ears_look
+		ears.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Los bordes del campo, de lejos, los da la masa: las espigas solo de cerca.
+		ears.visibility_range_end = 150.0
+		ears.visibility_range_end_margin = 20.0
+		ears.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		# Para que no se recorten al girar hacia la cámara.
+		ears.extra_cull_margin = 1.0
+		field.add_child(ears)
+		looks.append([ears_look, 0.1, flattened])
 	# Se aplasta al paso de los tanques: paja tumbada y pisada, bastante más oscura que la espiga
 	# en pie para que la calle que deja el tanque se lea de lejos.
-	CropTrample.attach(field, size, maxi(int(size.y / 1.15), 1), 0.5, [[look, 0.1, ripe.darkened(0.42).lerp(Color(0.35, 0.27, 0.16), 0.4)]])
+	CropTrample.attach(field, size, maxi(int(size.y / 1.15), 1), row_width, looks)
 	return field
 
 
@@ -1084,6 +1118,7 @@ static func townhouse(size: Vector3, style: int = 0) -> Destructible:
 	var walls := VectorMaterials.make_box(size, plaster, 1, 3.0)
 	walls.position.y = size.y * 0.5
 	prop.add_child(walls)
+	BuildingDamage.mark(prop, size, plaster, 9)
 	if style == 1:
 		for side in [-1.0, 1.0]:
 			_decor(prop, Vector3(size.x, 0.5, 0.25), Vector3(0.0, size.y + 0.25, side * (size.z * 0.5 - 0.125)), plaster.darkened(0.06), 9, 1.5)

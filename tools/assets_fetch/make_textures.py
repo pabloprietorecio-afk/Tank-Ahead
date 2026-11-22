@@ -136,6 +136,71 @@ def leaf_atlas(name: str, cell: int = 512, seed: int = 7) -> None:
     print(name, "color medio", mean / 255.0)
 
 
+def wheat_atlas(name: str, cell: int = 256, seed: int = 23) -> None:
+    """Cuatro matas de trigo maduro (2x2): tallos finos que suben desde abajo, cada uno con su
+    espiga de granos y sus barbas. Dibujado (no hay foto CC0 de espigas con alfa); los dorados,
+    con variación de tallo a tallo."""
+    from PIL import ImageDraw
+    rng = random.Random(seed)
+    scale = 4  # se dibuja a 4x y se reduce, para que las barbas finas queden suaves
+    big = cell * scale
+    atlas = Image.new("RGBA", (cell * 2, cell * 2), (0, 0, 0, 0))
+    for k in range(4):
+        layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        stalks = rng.randint(9, 13)
+        order = sorted(rng.random() for _ in range(stalks))
+        for depth in order:
+            x0 = rng.uniform(0.15, 0.85) * big
+            lean = rng.uniform(-0.12, 0.12) * big
+            top = rng.uniform(0.04, 0.3) * big
+            bend = rng.uniform(-0.05, 0.05) * big
+            tone = 0.62 + depth * 0.38
+            straw = tuple(int(c * tone) for c in (rng.randint(190, 215), rng.randint(160, 180), rng.randint(85, 105)))
+            # Tallo: curva suave de abajo a la espiga.
+            pts = []
+            for i in range(13):
+                t = i / 12
+                pts.append((x0 + lean * t + bend * math.sin(t * math.pi), big - 1 - (big - 1 - top - 0.24 * big) * t))
+            d.line(pts, fill=straw + (255,), width=int(3.2 * scale))
+            # Espiga: granos en dos filas alternas, de abajo arriba, algo inclinada.
+            ex, ey = pts[-1]
+            ear_len = rng.uniform(0.2, 0.26) * big
+            tilt = math.atan2(pts[-1][0] - pts[-3][0], -(pts[-1][1] - pts[-3][1])) + rng.uniform(-0.15, 0.15)
+            ux, uy = math.sin(tilt), -math.cos(tilt)
+            grains = 11
+            gold = tuple(int(c * tone) for c in (rng.randint(215, 238), rng.randint(178, 200), rng.randint(95, 120)))
+            for g in range(grains):
+                t = g / (grains - 1)
+                cxg = ex + ux * ear_len * t
+                cyg = ey + uy * ear_len * t
+                side = -1 if g % 2 else 1
+                off = 2.6 * scale * side * (1.0 - t * 0.35)
+                gx, gy = cxg - uy * off, cyg + ux * off
+                r = 3.4 * scale * (1.0 - t * 0.3)
+                d.ellipse((gx - r, gy - r * 1.5, gx + r, gy + r * 1.5), fill=tuple(int(c * (0.85 + 0.15 * (g % 3) / 2)) for c in gold) + (255,))
+                # Barba: un hilo largo hacia arriba y afuera.
+                awn = rng.uniform(0.07, 0.12) * big
+                ax, ay = gx + (ux * 0.9 - uy * side * 0.35) * awn, gy + (uy * 0.9 + ux * side * 0.35) * awn
+                d.line([(gx, gy), (ax, ay)], fill=tuple(int(c * 0.95) for c in gold) + (200,), width=max(1, int(0.9 * scale)))
+        small = layer.resize((cell, cell), Image.LANCZOS)
+        # Margen para que los mipmaps no mezclen celdas.
+        a = np.asarray(small.getchannel("A")).copy()
+        a[:3, :] = 0
+        a[-2:, :] = np.minimum(a[-2:, :], 255)
+        a[:, :3] = 0
+        a[:, -3:] = 0
+        small.putalpha(Image.fromarray(a))
+        atlas.paste(small, ((k % 2) * cell, (k // 2) * cell))
+    arr = np.asarray(atlas, dtype=np.float32)
+    solid = arr[..., 3] > 128
+    mean = arr[solid][:, :3].mean(axis=0)
+    bleed = np.asarray(atlas.filter(ImageFilter.MaxFilter(5)), dtype=np.float32)
+    rgb = np.where(arr[..., 3:4] > 8, arr[..., :3], np.where(bleed[..., 3:4] > 8, bleed[..., :3], mean))
+    Image.fromarray(np.concatenate([rgb, arr[..., 3:4]], axis=2).astype(np.uint8), "RGBA").save(os.path.join(OUT, name))
+    print(name, "color medio", mean / 255.0)
+
+
 def palm_frond(name: str, w: int = 256, h: int = 1024, seed: int = 11) -> None:
     """Hoja de palmera: raquis en el centro (de abajo arriba) y foliolos estrechos a los dos
     lados, que se acortan hacia la punta. El color de cada foliolo sale de la foto Leaf001."""
@@ -189,6 +254,7 @@ color("Bark001", "bark.jpg", 512)
 normal("Bark001", "bark_n.jpg", 512)
 leaf_atlas("leaves_atlas.png")
 palm_frond("palm_frond.png")
+wheat_atlas("wheat_atlas.png")
 # Objetos del escenario (surface_box y textured_fill): detalle a mezclar con su color de siempre.
 detail("Bricks085", "photo_brick.jpg", 512, 1.0)
 detail("Bricks113A", "photo_stone.jpg", 512, 1.0)

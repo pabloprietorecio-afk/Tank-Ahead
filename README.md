@@ -485,6 +485,12 @@ en la pausa vale desde la próxima batalla). Todo está en `levels/scenery.gd` (
 - **Palmeras (MEDIO y ALTO)**: penacho de 16 hojas arqueadas, cada una una tira doblada en V con la textura
   `palm_frond.png` (foliolos dibujados con el color de la foto Leaf001; `Scenery.palm_crown_mesh`).
   Los abetos (`PropFactory.tree`) no salen hoy en ninguna misión, así que siguen como estaban.
+- **Trigales (MEDIO y ALTO)**: hileras juntas (sin calles), con tallos más oscuros hacia el pie y el moteado
+  de las espigas por arriba (`textured_fill`, patrón 9), y encima espigas de verdad: tarjetas con el atlas
+  `wheat_atlas.png` (matas dibujadas con su grano y sus barbas) que giran hacia la cámara
+  (`wheat_cards.gdshader`, `Scenery.wheat_cards_mesh`). Olas de viento cruzan el campo: mecen las espigas y
+  aclaran la masa a su paso. Se tumban con el mismo mapa de lo pisado (`CropTrample`); de lejos (>150 m) solo
+  la masa.
 - **Rompiente en la playa (MEDIO y ALTO)**: `shaders/surf.gdshader`, una franja a lo largo de la orilla: la
   ola rota llega como espuma (foto Foam002), sube por la arena como lámina de agua y se retira dejando
   la arena mojada. El reloj de las olas (`surf_clock`, `surf_size`: una ola cada 7 s, de tamaño al azar) lo
@@ -497,6 +503,21 @@ Las texturas se descargan con `.github/workflows/assets-fetch.yml` (rama `assets
 y se preparan con `python3 tools/assets_fetch/make_textures.py CARPETA_ASSETS_RAW` (importadas con
 compresión VRAM y mipmaps). Capturas de comparación: `SHOTS_ONLY=realismo` (`REALISMO_PAISAJE=0,2`,
 `REALISMO_MISION=bando_frente_misión`; usa `GameSession.debug_seed` para que el mapa salga igual).
+
+## Edificios que se rompen por donde les dan
+En todos los niveles de paisaje (`entities/props/building_damage.gd`, `BuildingDamage`). Los edificios
+llevan su planta y el material de sus muros (`BuildingDamage.mark`: casas, casas de pueblo, isbas,
+casas del desierto, bloques y la nave de la iglesia). Cada impacto que no lo tumba (`Destructible.take_hit`):
+- abre un boquete en el muro (o el tejado) por donde ha dado: negro, con el borde mellado de ladrillo o
+  piedra rota y el tizne alrededor (`shaders/damage.gdshaderinc`, hasta 6 por pieza, en `surface_box` y
+  `textured_fill`; los materiales compartidos de los tejados se duplican al primer impacto);
+- revienta las ventanas cercanas (hueco negro y lluvia de cristales) y apaga las que estaban encendidas;
+- las contraventanas cercanas salen volando y caen al suelo;
+- con menos de la mitad de aguante, arde por dentro y echa humo por el boquete.
+Al caer, el tejado y lo alto se vienen abajo, pero quedan en pie los muros del lado contrario al último
+impacto, más bajos cuanto más cerca de él, con los huecos tiznados, vigas carbonizadas y cascotes
+(`BuildingDamage.ruin_shell`, dentro de los restos: no estorba ni para disparos).
+Capturas: `SHOTS_ONLY=realismo REALISMO_DANOS=1 REALISMO_MISION=0_0_6` (`_casa_danada`, `_casa_ruina`).
 
 ## Anuncios (AdMob)
 

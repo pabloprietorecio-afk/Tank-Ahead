@@ -68,6 +68,9 @@ func take_hit(amount: float, _source: Node = null, point: Vector3 = Vector3.ZERO
 		return
 	_last_source = _source
 	health -= amount
+	# Los edificios se rompen por donde les dan (boquetes, ventanas, contraventanas, fuego).
+	if health > 0.0 and BuildingDamage.is_building(self):
+		BuildingDamage.wound(self, point, amount)
 	if health <= 0.0:
 		_destroy()
 
@@ -137,7 +140,11 @@ func _leave_remains() -> void:
 				Remains.fire_at(self, Vector3(1.0, 0.3, 1.0), 0.9, fire)
 			return
 		style = Remains.Style.FLATTEN
-	Remains.leave(self, style, push, fire)
+	var remains: Remains = Remains.leave(self, style, push, fire)
+	if style == Remains.Style.CRUMBLE and BuildingDamage.is_building(self):
+		# Se viene abajo el tejado y lo alto; quedan en pie los muros más lejos del impacto.
+		var hit: Vector3 = to_local(_last_point)
+		remains.add_child(BuildingDamage.ruin_shell(self, Vector2(hit.x, hit.z)))
 
 
 func _blast() -> void:
