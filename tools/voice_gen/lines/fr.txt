@@ -50,11 +50,11 @@ tut_enemy_a|Char ennemi d'entraînement, immobile. Détruisez-le. Il faudra plus
 tut_enemy_b|Maintenant, un char en mouvement. Visez un peu devant et détruisez-le.
 tut_assist_a|Visée automatique. Ouvrez les réglages, activez-la et appuyez sur continuer.
 tut_assist_b|Passez le viseur sur l'ennemi. Il se verrouille tout seul et le viseur devient orange.
-tut_assist_c|Verrouillé. Au-dessus du viseur, vous voyez son blindage et son attaque. Appuyez sur libérer la cible pour la lâcher.
-tut_zoom_a|Appuyez sur zoom pour utiliser les jumelles.
-tut_zoom_b|Les boutons missile et avion n'apparaissent qu'avec le zoom. Touchez la cible éloignée.
-tut_missile|Missile guidé. Verrouillez l'ennemi avec le viseur et, le zoom activé, appuyez sur missile.
-tut_strike_a|Bombardement allié. Le zoom activé, visez le dépôt proche et appuyez sur avion.
+tut_assist_c|Verrouillé. Au-dessus du viseur, vous voyez son blindage et son attaque. Appuyez sur le viseur barré pour le lâcher.
+tut_zoom_a|Appuyez sur les jumelles pour voir de loin.
+tut_zoom_b|Les boutons missile et avion n'apparaissent qu'avec les jumelles. Touchez la cible éloignée.
+tut_missile|Missile guidé. Verrouillez l'ennemi avec le viseur et, avec les jumelles, appuyez sur le missile.
+tut_strike_a|Bombardement allié. Avec les jumelles, visez le dépôt proche et appuyez sur l'avion.
 tut_strike_b|Refusé. À moins de trente mètres, les bombes vous atteindraient. Demandez-le sur le dépôt éloigné.
 tut_strike_c|Maintenant, demandez-le sur le dépôt proche et écoutez la réponse de la base.
 tut_raid|Bombardement ennemi. Quand vous voyez la zone rouge, sortez-en avant que le compte à rebours n'atteigne zéro.

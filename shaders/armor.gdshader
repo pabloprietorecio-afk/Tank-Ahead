@@ -20,6 +20,18 @@ uniform float wear = 0.6;
 uniform float burnt = 0.0;
 uniform vec2 track_offset = vec2(0.0);
 uniform float detail_scale = 1.0;
+// Barro pegado (abajo: orugas, ruedas, faldones y bajos del casco): su color, lo mojado que está
+// (0 seco y polvoriento, 1 recién salido del fango) y la altura del suelo bajo el carro (la pone
+// el tanque al moverse), para medir la altura de cada punto sobre el suelo.
+uniform vec3 mud_color : source_color = vec3(0.2, 0.15, 0.1);
+uniform float mud_wet = 0.6;
+uniform float mud_amount = 1.0;
+uniform float ground_y = 0.0;
+// Paisaje en MEDIO o ALTO: grano de fotos CC0 (tierra, chapa, óxido) en el barro y la pintura.
+global uniform float scenery_photo;
+global uniform sampler2D photo_soil;
+global uniform sampler2D photo_metal;
+global uniform sampler2D photo_rust_mask;
 
 varying vec3 lp;
 varying vec3 ln;
@@ -48,7 +60,7 @@ void fragment() {
 	vec4 nz = noise4(q * 1.3 + lp.y * 0.7);
 	float n_large = nz.r * 0.6 + noise4(q * 3.1 + 5.0).g * 0.4;
 	vec4 fine = noise4(q * 11.0 + 3.0);
-	float low = 1.0 - smoothstep(0.15 * s, 1.15 * s, world_y);
+	float low = 1.0 - smoothstep(0.15 * s, 1.15 * s, world_y - ground_y);
 
 	vec3 col = base;
 	float h = 0.0;
@@ -77,8 +89,9 @@ void fragment() {
 			col = mix(col, col * 0.7, bolt * 0.5);
 		}
 		// Desconchones: más cerca de los cantos.
-		float chip_n = noise4(q * 24.0 + 7.0).r * 0.6 + fine.r * 0.4;
-		float chip = smoothstep(0.74, 0.8, chip_n + rim * 0.22 * wear + (wear - 0.6) * 0.15);
+		// (Pequeños y sobre todo en los cantos: lejos de ellos, alguno suelto.)
+		float chip_n = noise4(q * 34.0 + 7.0).r * 0.65 + noise4(q * 15.0 + 1.0).g * 0.35;
+		float chip = smoothstep(0.85, 0.89, chip_n + rim * 0.38 * wear + (wear - 0.6) * 0.08);
 		vec3 steel = mix(vec3(0.07, 0.06, 0.055), vec3(0.2, 0.1, 0.05), fine.a * 0.7);
 		col = mix(col, steel, chip * 0.85);
 		metal = mix(metal, 0.6, chip);
@@ -159,6 +172,52 @@ void fragment() {
 	col = mix(col, dust_color * (0.8 + fine.a * 0.3), dust);
 	rough = mix(rough, 0.97, dust);
 	metal *= 1.0 - dust;
+
+	// Grano de la pintura y de la chapa (foto): la pintura deja de ser un color plano.
+	if (scenery_photo > 0.0 && kind <= 2) {
+		float close = scenery_photo * detail_fade(VERTEX, 20.0, 80.0);
+		float grain = dot(texture(photo_metal, tp / s * 0.7 + vec2(lp.y * 0.13)).rgb, vec3(0.666));
+		col *= mix(1.0, 0.78 + grain * 0.24, close);
+		// Manchas de grasa y suciedad de formas reales (no de ruido).
+		float grime = smoothstep(0.55, 0.85, texture(photo_rust_mask, tp / s * 0.35 + 0.2).r);
+		col = mix(col, col * vec3(0.62, 0.55, 0.48), grime * 0.35 * wear * close);
+	}
+
+	// Barro: sube por orugas, ruedas y faldones hasta una línea irregular de salpicaduras, con
+	// gotas sueltas por encima y pegotes en lo plano de los guardabarros. Mojado y oscuro en lo
+	// grueso, más claro y agrietado donde se ha secado.
+	if (mud_amount > 0.0 && kind != 7 && kind != 9 && kind != 10) {
+		float height = (world_y - ground_y) / s;
+		float soil = 0.5;
+		if (scenery_photo > 0.0) {
+			soil = dot(texture(photo_soil, tp / s * 0.55 + 0.37).rgb, vec3(0.666)) * 0.5;
+		}
+		float splash_n = noise4(q * 2.2 + 9.0).r * 0.5 + noise4(q * 6.0 + 3.0).g * 0.3 + soil * 0.2 + fine.b * 0.1;
+		float line = 0.9 + (splash_n - 0.5) * 0.9;
+		float mud = 1.0 - smoothstep(line - 0.1, line + 0.03, height);
+		// Lo más bajo, las orugas y las ruedas: casi todo barro.
+		mud = max(mud, (1.0 - smoothstep(0.18, 0.32, height)) * 0.9);
+		if (kind == 3 || kind == 4) {
+			mud = max(mud * 1.15, (1.0 - smoothstep(0.55, 0.9, height)) * smoothstep(0.35, 0.6, splash_n));
+		}
+		// Pegotes en lo plano de abajo (guardabarros, rodillos).
+		float clod = smoothstep(0.58, 0.72, splash_n + soil * 0.2) * smoothstep(0.55, 0.85, n.y) * (1.0 - smoothstep(0.9, 1.3, height));
+		// Gotas salpicadas por encima de la línea.
+		float drops = smoothstep(0.9, 0.95, noise4(q * 19.0 + 4.0).r) * (1.0 - smoothstep(line, line + 0.55, height)) * (1.0 - n.y * 0.5);
+		mud = clamp(max(max(mud, clod), drops * 0.85) * mud_amount, 0.0, 1.0);
+		if (mud > 0.001) {
+			float thick = smoothstep(0.35, 0.9, mud);
+			vec3 mud_col = mud_color * (0.72 + soil * 0.5 + fine.r * 0.25);
+			// Seco y claro en el borde y por fuera; mojado (más oscuro y con brillo) en lo grueso.
+			float wet = mud_wet * thick * smoothstep(0.35, 0.6, splash_n + fine.g * 0.2);
+			mud_col = mix(mud_col * 1.35 + 0.02, mud_col * 0.62, wet);
+			mud_col = mix(mud_col, dust_color, (1.0 - thick) * 0.3);
+			col = mix(col, mud_col, mud);
+			rough = mix(rough, mix(0.96, 0.55, wet), mud);
+			metal *= 1.0 - mud;
+			h += (thick * 0.012 + (soil - 0.5) * 0.006 * thick) * s;
+		}
+	}
 
 	if (burnt > 0.0) {
 		vec3 char_col = mix(vec3(0.025, 0.023, 0.022), vec3(0.2, 0.09, 0.04), smoothstep(0.45, 0.75, n_large) * 0.8);

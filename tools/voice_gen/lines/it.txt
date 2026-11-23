@@ -50,11 +50,11 @@ tut_enemy_a|Carro nemico di addestramento, fermo. Distruggilo. Serviranno più c
 tut_enemy_b|Ora uno in movimento. Mira un po' davanti e distruggilo.
 tut_assist_a|Mira automatica. Apri le impostazioni, attivala e premi continua.
 tut_assist_b|Passa il mirino sul nemico. Si aggancia da solo e il mirino diventa arancione.
-tut_assist_c|Agganciato. Sopra il mirino vedi la sua blindatura e il suo attacco. Premi rilascia bersaglio per lasciarlo.
-tut_zoom_a|Premi zoom per usare il binocolo.
-tut_zoom_b|I pulsanti missile e aereo compaiono solo con lo zoom. Colpisci la sagoma lontana.
-tut_missile|Missile guidato. Aggancia il nemico con il mirino e, con lo zoom attivo, premi missile.
-tut_strike_a|Bombardamento alleato. Con lo zoom attivo, mira al deposito vicino e premi aereo.
+tut_assist_c|Agganciato. Sopra il mirino vedi la sua blindatura e il suo attacco. Premi il mirino barrato per lasciarlo.
+tut_zoom_a|Premi il binocolo per vedere lontano.
+tut_zoom_b|I pulsanti missile e aereo compaiono solo con il binocolo. Colpisci la sagoma lontana.
+tut_missile|Missile guidato. Aggancia il nemico con il mirino e, con il binocolo, premi il missile.
+tut_strike_a|Bombardamento alleato. Con il binocolo, mira al deposito vicino e premi l'aereo.
 tut_strike_b|Negato. A meno di trenta metri le bombe ti colpirebbero. Richiedilo sul deposito lontano.
 tut_strike_c|Ora richiedilo sul deposito vicino e ascolta la risposta della base.
 tut_raid|Bombardamento nemico. Quando vedi la zona rossa, esci prima che il conto alla rovescia arrivi a zero.

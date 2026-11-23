@@ -230,8 +230,8 @@ invasión o un puerto. En supervivencia el mar puede quedar a cualquier lado y n
 En Kursk no hay costa. `GameSession.debug_coast` la fija en las pruebas (`SHOTS_ONLY=costa`).
 
 ## Cámara: cabina y exterior con picado regulable
-`CÁM` alterna dos vistas: cabina y exterior. En la exterior, la cámara va detrás y por encima del
-tanque y su **picado se regula con la flecha vertical de doble sentido** que hay encima de FIRE,
+El botón de la cámara (icono de cámara) alterna dos vistas: cabina y exterior. En la exterior, la cámara va detrás y por encima del
+tanque y su **picado se regula con la flecha vertical de doble sentido** que hay encima del botón de disparo,
 pegada al borde derecho, entre el radar y el botón (`TiltSlider`, `ui/hud/tilt_slider.gd`): el
 marcador indica el picado; al deslizarlo hacia arriba la cámara sube y mira más desde lo alto.
 
@@ -246,7 +246,7 @@ marcador indica el picado; al deslizarlo hacia arriba la cámara sube y mira má
   con el zoom y en la batería antiaérea.
 - El picado se guarda (`GameSettings.camera_tilt`). Los ajustes de cuando había tres vistas se
   convierten: la «trasera lejana» pasa a exterior con picado 0,35.
-- El tutorial (lección de CÁM) pide pulsar CÁM dos veces y mover la flecha.
+- El tutorial (lección de la cámara) pide pulsar el botón de la cámara dos veces y mover la flecha.
 
 - **La mira con la cámara alta.** La mira marca lo primero que encuentra el disparo sobre la línea
   del cañón, y esa distancia da saltos (el borde de un edificio: la pared a 60 m o el campo de
@@ -589,3 +589,11 @@ aliados cruzan el río por los pasos y que un tanque no lo cruza por donde no ha
 cielo (`sky`) comprueba además que las bombas de los aviones de ambiente caen siempre fuera del campo.
 Y, ya con gráficos, que los bordes de ayuda y el contorno de los tanques no cambian las sombras del campo: son el modelo hinchado y en la
 pasada de sombras se reducen a un punto (`IN_SHADOW_PASS`), porque ahí el grosor «en píxeles» sale de metros.
+
+### Botones con icono
+
+Los botones del HUD llevan un icono dibujado por código (`ui/hud/hud_icon.gd`) en vez de texto:
+prismáticos (se ponen en ámbar cuando están en uso), cámara, misil y avión (con los que quedan en
+una esquina), mira tachada (soltar el objetivo fijado), libro (ficha histórica) y rueda dentada
+(opciones). El botón de disparo muestra un proyectil. Los textos y las locuciones del tutorial
+nombran los botones por su icono («pulsa los prismáticos»), en los diez idiomas.

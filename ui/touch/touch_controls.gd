@@ -121,5 +121,9 @@ func _draw() -> void:
 	if not fire_enabled:
 		fire_color.a = 0.15
 	draw_arc(_fire_center(), FIRE_RADIUS, 0.0, TAU, 48, fire_color, 5.0)
-	var font: Font = ThemeDB.fallback_font
-	draw_string(font, _fire_center() + Vector2(-34.0, 12.0), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 32, fire_color)
+	# Un proyectil (vaina y ojiva) en vez de la palabra FIRE.
+	var c: Vector2 = _fire_center()
+	var shell := PackedVector2Array([c + Vector2(-11.0, 30.0), c + Vector2(-11.0, -6.0), c + Vector2(-7.0, -22.0), c + Vector2(0.0, -34.0), c + Vector2(7.0, -22.0), c + Vector2(11.0, -6.0), c + Vector2(11.0, 30.0)])
+	draw_colored_polygon(shell, fire_color)
+	draw_line(c + Vector2(-13.0, 30.0), c + Vector2(13.0, 30.0), fire_color, 4.0)
+	draw_line(c + Vector2(-11.0, -6.0), c + Vector2(11.0, -6.0), Color(0.0, 0.0, 0.0, 0.5 * fire_color.a), 2.0)

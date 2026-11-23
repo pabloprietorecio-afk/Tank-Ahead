@@ -50,11 +50,11 @@ tut_enemy_a|Tanque inimigo de treino, parado. Destrua-o. Vão ser necessários v
 tut_enemy_b|Agora, um tanque em movimento. Mire um pouco à frente e destrua-o.
 tut_assist_a|Mira automática. Abra as configurações, ative e aperte continuar.
 tut_assist_b|Passe a mira sobre o inimigo. Ele trava sozinho e a mira fica laranja.
-tut_assist_c|Travado. Acima da mira você vê a blindagem e o ataque dele. Aperte soltar alvo para largá-lo.
-tut_zoom_a|Aperte o zoom para usar o binóculo.
-tut_zoom_b|Os botões de míssil e avião só aparecem com o zoom. Acerte o alvo distante.
-tut_missile|Míssil guiado. Trave o inimigo com a mira e, com o zoom ativo, aperte míssil.
-tut_strike_a|Bombardeio aliado. Com o zoom ativo, mire no depósito próximo e aperte avião.
+tut_assist_c|Travado. Acima da mira você vê a blindagem e o ataque dele. Aperte a mira riscada para soltá-lo.
+tut_zoom_a|Aperte os binóculos para ver de longe.
+tut_zoom_b|Os botões de míssil e avião só aparecem com os binóculos. Acerte o alvo distante.
+tut_missile|Míssil guiado. Trave o inimigo com a mira e, com os binóculos, aperte o míssil.
+tut_strike_a|Bombardeio aliado. Com os binóculos, mire no depósito próximo e aperte o avião.
 tut_strike_b|Negado. A menos de trinta metros, as bombas atingiriam você. Peça sobre o depósito distante.
 tut_strike_c|Agora peça sobre o depósito próximo e ouça a resposta da base.
 tut_raid|Bombardeio inimigo. Quando vir a zona vermelha, saia dela antes que a contagem chegue a zero.

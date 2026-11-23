@@ -241,6 +241,8 @@ class Runner extends Node:
 			await _strafe()
 		if only.contains("mapatactico"):
 			await _tactical_map()
+		if only.contains("barro"):
+			await _mud_shots()
 		if only.contains("nav"):
 			await _nav()
 		if only.contains("tutorial"):
@@ -2342,6 +2344,44 @@ class Runner extends Node:
 					await _snap(tag + "_alto")
 					hud.visible = true
 		GameSettings.scenery = saved
+
+	## Tanques de cerca (barro, desgaste, grano de la pintura) en los tres frentes, de lado y de
+	## tres cuartos, con el paisaje en ALTO (o BARRO_PAISAJE).
+	func _mud_shots() -> void:
+		GameSettings.ensure_loaded()
+		GameSettings.scenery = int(OS.get_environment("BARRO_PAISAJE")) if OS.get_environment("BARRO_PAISAJE") != "" else 2
+		for front in [Fronts.Id.NORMANDY, Fronts.Id.AFRICA, Fronts.Id.KURSK]:
+			GameSession.faction = Fronts.Faction.ALLIES
+			GameSession.front_choice = front
+			await _start_game(GameSession.Mode.STORY, front, Fronts.Faction.ALLIES, Weather.Kind.CLOUDS, 1, 0)
+			var arena: Node = get_tree().current_scene
+			arena.get_node("GameMode").set_process(false)
+			arena.get_node("GameMode").raid_interval = Vector2.ZERO
+			var hud: CanvasLayer = arena._hud.get_parent()
+			hud.visible = false
+			var player: Node3D = arena.get_node("GameMode").player
+			await get_tree().create_timer(1.0).timeout
+			var camera := Camera3D.new()
+			arena.add_child(camera)
+			_camera = camera
+			var at: Vector3 = player.global_position
+			var right: Vector3 = player.global_basis.x
+			var ahead: Vector3 = -player.global_basis.z
+			_look(at + right * 6.5 + Vector3.UP * 1.4, at + Vector3.UP * 0.9, 50.0)
+			await _snap("barro_%d_lado" % front)
+			_look(at + right * 4.5 + ahead * 5.0 + Vector3.UP * 2.2, at + Vector3.UP * 0.8, 50.0)
+			await _snap("barro_%d_frente" % front)
+			hud.visible = true
+			if front == Fronts.Id.NORMANDY:
+				# El HUD con iconos: normal y con los prismáticos (misil y avión a la vista).
+				camera.queue_free()
+				player.camera.make_current()
+				await _frames(3)
+				await _snap("hud_iconos")
+				player.set_binoculars(true)
+				await get_tree().create_timer(0.6).timeout
+				await _snap("hud_iconos_prismaticos")
+				player.set_binoculars(false)
 
 	## Mapa táctico: el radar con el mapa debajo y el radar en grande al tocarlo, en las misiones de
 	## MAPA_MISIONES («bando_frente_misión» separadas por comas; de serie, Colombelles).

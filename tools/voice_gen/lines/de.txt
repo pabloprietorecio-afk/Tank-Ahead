@@ -50,11 +50,11 @@ tut_enemy_a|Feindlicher Übungspanzer, stillstehend. Zerstören Sie ihn. Dafür 
 tut_enemy_b|Jetzt ein fahrender Panzer. Zielen Sie ein Stück voraus und zerstören Sie ihn.
 tut_assist_a|Automatisches Zielen. Öffnen Sie die Einstellungen, schalten Sie es ein und drücken Sie weiter.
 tut_assist_b|Führen Sie das Fadenkreuz über den Feind. Er wird von selbst erfasst, und das Fadenkreuz wird orange.
-tut_assist_c|Erfasst. Über dem Fadenkreuz sehen Sie seine Panzerung und seinen Angriff. Drücken Sie Ziel lösen, um ihn loszulassen.
-tut_zoom_a|Drücken Sie Zoom, um das Fernglas zu benutzen.
-tut_zoom_b|Die Tasten Rakete und Flugzeug erscheinen nur mit Zoom. Treffen Sie das ferne Ziel.
-tut_missile|Gelenkte Rakete. Erfassen Sie den Feind mit dem Fadenkreuz und drücken Sie bei aktivem Zoom Rakete.
-tut_strike_a|Alliierter Luftschlag. Zielen Sie bei aktivem Zoom auf das nahe Depot und drücken Sie Flugzeug.
+tut_assist_c|Erfasst. Über dem Fadenkreuz sehen Sie seine Panzerung und seinen Angriff. Drücken Sie das durchgestrichene Zielkreuz, um ihn loszulassen.
+tut_zoom_a|Drücken Sie das Fernglas, um in die Ferne zu sehen.
+tut_zoom_b|Die Tasten Rakete und Flugzeug erscheinen nur mit dem Fernglas. Treffen Sie das ferne Ziel.
+tut_missile|Gelenkte Rakete. Erfassen Sie den Feind mit dem Fadenkreuz und drücken Sie mit dem Fernglas die Rakete.
+tut_strike_a|Alliierter Luftschlag. Zielen Sie mit dem Fernglas auf das nahe Depot und drücken Sie das Flugzeug.
 tut_strike_b|Abgelehnt. Unter dreißig Metern würden die Bomben Sie treffen. Fordern Sie ihn auf dem fernen Depot an.
 tut_strike_c|Fordern Sie ihn jetzt auf dem nahen Depot an und hören Sie, was die Basis antwortet.
 tut_raid|Feindlicher Bombenangriff. Wenn Sie die rote Zone sehen, verlassen Sie sie, bevor der Countdown null erreicht.

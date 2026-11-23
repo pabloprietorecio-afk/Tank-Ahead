@@ -23,7 +23,7 @@ var _message: Label
 var _end_panel: PanelContainer
 ## Hay una pausa publicitaria en curso (evita pulsar dos veces).
 var _ad_busy: bool = false
-var _view_button: Button
+var _view_button: HudIcon
 ## La flecha con la que se inclina la cámara exterior.
 var tilt_slider: TiltSlider
 ## El juego está en pausa solo porque se tiene agarrada la flecha del picado.
@@ -39,13 +39,13 @@ var _reticle_set: bool = false
 var _roaming: bool = false
 var _pause_panel: PanelContainer
 var _history_panel: PanelContainer
-var _history_button: Button
+var _history_button: HudIcon
 var _version: String = ""
 var _message_time: float = 0.0
 var _flash: float = 0.0
 ## Velo de pantalla: esquinas oscurecidas y bordes rojos al recibir un impacto.
 var _overlay: ColorRect
-var _release: Button
+var _release: HudIcon
 ## Botones del HUD por nombre: gear, cam, zoom, missile, strike, release.
 var controls: Dictionary = {}
 ## Con el foco activo (tutorial) solo responden los botones de `focus` y ⚙; el resto se atenúa.
@@ -92,19 +92,15 @@ func _ready() -> void:
 
 func _build_settings() -> void:
 	# ⚙ abre el menú de opciones, que pone el juego en pausa.
-	var gear := Button.new()
-	gear.text = "⚙"
-	gear.add_theme_font_size_override("font_size", 40)
+	var gear := HudIcon.create(HudIcon.Kind.GEAR)
 	gear.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	gear.position = Vector2(-90.0, 14.0)
 	gear.size = Vector2(76.0, 76.0)
 	gear.pressed.connect(func() -> void: _set_paused(not get_tree().paused))
 	add_child(gear)
 
-	var view_button := Button.new()
+	var view_button := HudIcon.create(HudIcon.Kind.CAMERA)
 	_view_button = view_button
-	view_button.text = Loc.t("CÁM")
-	view_button.add_theme_font_size_override("font_size", 22)
 	view_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	view_button.offset_left = -180.0
 	view_button.offset_right = -100.0
@@ -142,14 +138,11 @@ func _build_settings() -> void:
 			get_tree().paused = false)
 	add_child(tilt_slider)
 
-	_release = Button.new()
-	_release.text = Loc.t("LIBERAR\nOBJETIVO")
-	_release.add_theme_font_size_override("font_size", 24)
-	_release.add_theme_color_override("font_color", VectorMaterials.ORANGE)
+	_release = HudIcon.create(HudIcon.Kind.RELEASE)
 	_release.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_release.offset_left = -640.0
+	_release.offset_left = -560.0
 	_release.offset_top = -200.0
-	_release.offset_right = -440.0
+	_release.offset_right = -470.0
 	_release.offset_bottom = -110.0
 	_release.visible = false
 	_release.pressed.connect(func() -> void:
@@ -374,13 +367,13 @@ func _build_pause_and_history() -> void:
 		graphics_row.add_child(half)
 
 	# Botón HISTORIA junto a la ficha del objetivo fijado.
-	_history_button = _button(Loc.t("HISTORIA"), 20)
-	_history_button.custom_minimum_size = Vector2(130.0, 48.0)
+	_history_button = HudIcon.create(HudIcon.Kind.HISTORY)
+	_history_button.custom_minimum_size = Vector2(64.0, 64.0)
 	_history_button.set_anchors_preset(Control.PRESET_CENTER)
 	_history_button.offset_left = 150.0
-	_history_button.offset_right = 280.0
-	_history_button.offset_top = -100.0
-	_history_button.offset_bottom = -52.0
+	_history_button.offset_right = 214.0
+	_history_button.offset_top = -108.0
+	_history_button.offset_bottom = -44.0
 	_history_button.visible = false
 	_history_button.pressed.connect(_show_history)
 	add_child(_history_button)
@@ -396,11 +389,11 @@ func _build_pause_and_history() -> void:
 	_build_arsenal()
 
 
-var _zoom_button: Button
+var _zoom_button: HudIcon
 ## Pone al día el texto del botón EFECTOS (el nivel puede haber bajado solo durante la partida).
 var _refresh_effects: Callable
-var _missile_button: Button
-var _strike_button: Button
+var _missile_button: HudIcon
+var _strike_button: HudIcon
 var _follow_button: CommandButton
 var _focus_button: CommandButton
 var _mic_button: CommandButton
@@ -425,29 +418,29 @@ func _build_arsenal() -> void:
 	# La máscara va por debajo de los controles táctiles y del resto de la interfaz, para que
 	# el botón FIRE y los demás se sigan viendo con los prismáticos puestos.
 	_place_mask.call_deferred()
-	_zoom_button = _button("ZOOM", 22)
+	_zoom_button = HudIcon.create(HudIcon.Kind.BINOCULARS)
 	_zoom_button.custom_minimum_size = Vector2.ZERO
 	_zoom_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_zoom_button.offset_left = -300.0
+	_zoom_button.offset_left = -270.0
 	_zoom_button.offset_right = -190.0
 	_zoom_button.offset_top = 14.0
 	_zoom_button.offset_bottom = 90.0
 	add_child(_zoom_button)
-	var specs: Array = [[Loc.t("MISIL"), -430.0], [Loc.t("AVIÓN"), -345.0]]
+	var specs: Array = [[HudIcon.Kind.MISSILE, -430.0], [HudIcon.Kind.PLANE, -345.0]]
 	var buttons: Array[Button] = [_zoom_button]
 	for spec in specs:
-		var button := _button(spec[0], 22)
+		var button := HudIcon.create(spec[0])
 		button.custom_minimum_size = Vector2.ZERO
 		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		button.offset_left = -196.0
-		button.offset_right = -14.0
+		button.offset_left = -110.0
+		button.offset_right = -30.0
 		button.offset_top = spec[1]
 		button.offset_bottom = spec[1] + 75.0
 		button.visible = false
 		add_child(button)
 		buttons.append(button)
-	_missile_button = buttons[1]
-	_strike_button = buttons[2]
+	_missile_button = buttons[1] as HudIcon
+	_strike_button = buttons[2] as HudIcon
 	controls["zoom"] = _zoom_button
 	controls["missile"] = _missile_button
 	controls["strike"] = _strike_button
@@ -804,11 +797,12 @@ func _process(delta: float) -> void:
 	tilt_slider.visible = GameSettings.camera_view == 1 and AaBattery.active == null and not tank.binoculars and not tank.air_mode and not director.is_over
 	tilt_slider.locked = focus_active and not focus.has("cam")
 	_history_button.visible = _release.visible and not get_tree().paused
-	_missile_button.text = Loc.t("MISIL %d") % director.missiles
+	_missile_button.count = director.missiles
 	_missile_button.disabled = director.missiles <= 0
-	_strike_button.text = Loc.tc("AVIÓN %d", "boton") % director.strikes
+	_strike_button.count = director.strikes
 	_strike_button.disabled = director.strikes <= 0
-	_zoom_button.text = "NORMAL" if tank.binoculars else "ZOOM"
+	_zoom_button.active = tank.binoculars
+	_view_button.active = GameSettings.camera_view == 0
 	# Misil y aviación solo se ofrecen con los prismáticos puestos.
 	_missile_button.visible = tank.binoculars and not director.is_over
 	_strike_button.visible = tank.binoculars and not director.is_over

@@ -294,9 +294,16 @@ func add_shake(amount: float) -> void:
 
 
 ## Las orugas corren según el avance y el giro del casco (una gira más que la otra al virar).
+var _mud_ground: float = -1000.0
+
+
 func _animate_tracks(delta: float) -> void:
 	if _track_material == null or is_destroyed or delta <= 0.0:
 		return
+	# Altura del suelo bajo el carro, para el barro del material (solo si ha cambiado).
+	if absf(global_position.y - _mud_ground) > 0.05:
+		_mud_ground = global_position.y
+		_track_material.set_shader_parameter("ground_y", _mud_ground)
 	var yaw: float = global_rotation.y
 	var turn: float = angle_difference(_last_yaw, yaw) / delta
 	_last_yaw = yaw

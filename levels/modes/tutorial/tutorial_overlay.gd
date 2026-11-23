@@ -160,21 +160,30 @@ func show_summary() -> void:
 	var rows: Array = [
 		[Loc.t("JOYSTICK IZQUIERDO"), Loc.t("AVANZAR, RETROCEDER Y GIRAR EL CASCO")],
 		[Loc.t("ARRASTRAR A LA DERECHA"), Loc.t("MOVER LA TORRETA Y APUNTAR")],
-		["FIRE", Loc.t("DISPARAR; LA BARRA BAJO LA MIRA ES LA RECARGA")],
-		[Loc.t("CÁM"), Loc.t("CABINA Y EXTERIOR; LA FLECHA INCLINA LA CÁMARA")],
+		[HudIcon.Kind.FIRE, Loc.t("DISPARAR; LA BARRA BAJO LA MIRA ES LA RECARGA")],
+		[HudIcon.Kind.CAMERA, Loc.t("CABINA Y EXTERIOR; LA FLECHA INCLINA LA CÁMARA")],
 		["RADAR", Loc.t("PUNTO ENEMIGO · CUADRO ALIADO · ROMBO OBJETIVO · CRUZ PREMIO")],
-		["ZOOM", Loc.t("PRISMÁTICOS; CON ELLOS APARECEN MISIL Y AVIÓN")],
-		[Loc.t("MISIL"), Loc.t("PERSIGUE AL ENEMIGO FIJADO")],
-		[Loc.t("AVIÓN"), Loc.t("BOMBARDEO ALIADO A MÁS DE 30 M DE TI")],
+		[HudIcon.Kind.BINOCULARS, Loc.t("PRISMÁTICOS; CON ELLOS APARECEN MISIL Y AVIÓN")],
+		[HudIcon.Kind.MISSILE, Loc.t("PERSIGUE AL ENEMIGO FIJADO")],
+		[HudIcon.Kind.PLANE, Loc.t("BOMBARDEO ALIADO A MÁS DE 30 M DE TI")],
 		[Loc.t("TRES FLECHAS"), Loc.t("TODOS CONMIGO: LOS ALIADOS TE SIGUEN (OTRA VEZ: LIBRES)")],
 		[Loc.t("DIANA Y FLECHAS"), Loc.t("TODOS ATACAN EL OBJETIVO QUE APUNTAS")],
 		[Loc.t("MICRÓFONO"), Loc.t("DI «%s» O «%s»") % [Loc.t("TODOS CONMIGO"), Loc.t("ATACAR A MI OBJETIVO")]],
 		["", Loc.t("DI «%s» O «%s»") % [Loc.t("LOCALIZAR OBJETIVO"), Loc.t("LANZAR MISIL")]],
 		["", Loc.t("DI «%s»") % Loc.t("SOLICITO BOMBARDEO")],
 		[Loc.t("ZONA ROJA"), Loc.t("BOMBARDEO ENEMIGO: SAL ANTES DE QUE LLEGUE A CERO")],
-		["⚙", Loc.t("MOVIMIENTO FÁCIL, APUNTADO AUTOMÁTICO, SONIDO Y ABANDONAR")],
+		[HudIcon.Kind.GEAR, Loc.t("MOVIMIENTO FÁCIL, APUNTADO AUTOMÁTICO, SONIDO Y ABANDONAR")],
 	]
 	for row in rows:
+		if row[0] is int:
+			# Los botones con icono se muestran con su icono, no con un nombre.
+			grid.add_child(HudIcon.legend(row[0], 26.0, YELLOW))
+			var text := Label.new()
+			text.text = row[1]
+			text.add_theme_font_size_override("font_size", 18)
+			text.add_theme_color_override("font_color", Color(0.9, 0.92, 0.9))
+			grid.add_child(text)
+			continue
 		for column in 2:
 			var cell := Label.new()
 			cell.text = row[column]

@@ -72,6 +72,18 @@ static func armor(scheme: Dictionary, detail_scale: float, dust: Color) -> Shade
 	mat.set_shader_parameter("camo_scale", 1.4 * detail_scale)
 	mat.set_shader_parameter("detail_scale", detail_scale)
 	mat.set_shader_parameter("dust_color", dust)
+	# Barro del frente: pardo y mojado en Normandía, tierra negra en Kursk, arena seca en el desierto.
+	match GameSession.front:
+		Fronts.Id.AFRICA:
+			mat.set_shader_parameter("mud_color", Color(0.46, 0.36, 0.24))
+			mat.set_shader_parameter("mud_wet", 0.0)
+			mat.set_shader_parameter("mud_amount", 0.55)
+		Fronts.Id.KURSK:
+			mat.set_shader_parameter("mud_color", Color(0.15, 0.12, 0.09))
+			mat.set_shader_parameter("mud_wet", 0.35)
+		_:
+			mat.set_shader_parameter("mud_color", Color(0.2, 0.15, 0.1))
+			mat.set_shader_parameter("mud_wet", 0.75)
 	return mat
 
 

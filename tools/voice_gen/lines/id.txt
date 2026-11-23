@@ -50,11 +50,11 @@ tut_enemy_a|Tank musuh latihan, diam. Hancurkan. Perlu beberapa tembakan.
 tut_enemy_b|Sekarang tank yang bergerak. Bidik sedikit di depannya dan hancurkan.
 tut_assist_a|Bidik otomatis. Buka pengaturan, aktifkan, lalu tekan lanjut.
 tut_assist_b|Lewatkan bidik di atas musuh. Musuh terkunci sendiri dan bidik berubah oranye.
-tut_assist_c|Terkunci. Di atas bidik Anda melihat baja dan serangannya. Tekan lepas sasaran untuk melepaskannya.
-tut_zoom_a|Tekan zoom untuk memakai teropong.
-tut_zoom_b|Tombol rudal dan pesawat hanya muncul dengan zoom. Kenai sasaran yang jauh.
-tut_missile|Rudal terpandu. Kunci musuh dengan bidik dan, dengan zoom aktif, tekan rudal.
-tut_strike_a|Pengeboman sekutu. Dengan zoom aktif, bidik depot terdekat dan tekan pesawat.
+tut_assist_c|Terkunci. Di atas bidik Anda melihat baja dan serangannya. Tekan bidik bercoret untuk melepaskannya.
+tut_zoom_a|Tekan teropong untuk melihat jauh.
+tut_zoom_b|Tombol rudal dan pesawat hanya muncul dengan teropong. Kenai sasaran yang jauh.
+tut_missile|Rudal terpandu. Kunci musuh dengan bidik dan, dengan teropong, tekan rudal.
+tut_strike_a|Pengeboman sekutu. Dengan teropong, bidik depot terdekat dan tekan pesawat.
 tut_strike_b|Ditolak. Di bawah tiga puluh meter, bom akan mengenai Anda. Mintalah di depot yang jauh.
 tut_strike_c|Sekarang mintalah di depot terdekat dan dengarkan jawaban markas.
 tut_raid|Pengeboman musuh. Saat Anda melihat zona merah, keluarlah sebelum hitungan mundur mencapai nol.
