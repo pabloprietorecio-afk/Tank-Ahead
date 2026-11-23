@@ -39,6 +39,7 @@
 - Estampido de la antiaérea (`flak.ogg`): un disparo de «Sexton artillery firing» de
   LouiseBrown1981 (Wikimedia Commons, **CC BY-SA 3.0**): cañón autopropulsado Sexton de 25 libras,
   de la Segunda Guerra Mundial, disparando en Fort Nelson. Recortado y ecualizado; misma licencia.
+  Sin el silbido que traía de fondo tras el estampido (`tools/sound_gen/clean_flak.py`).
 - Cañón automático antiaéreo (`aa_burst.ogg`, `aa_fire.wav`, `aa_tail.ogg`): una ráfaga de «Flabshoot»
   de Kobel (Wikimedia Commons, **CC BY-SA 3.0**), vídeo de un ejercicio de tiro de la antiaérea suiza
   (la ficha no dice el modelo del cañón; cadencia medida, unos 17 disparos por segundo). Recorte, bucle
