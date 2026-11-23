@@ -105,9 +105,9 @@ func _build_settings() -> void:
 	var view_button := HudIcon.create(HudIcon.Kind.CAMERA)
 	_view_button = view_button
 	view_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	# Prismáticos y cámara, algo más grandes que la rueda (se pulsan mucho en plena partida) y
-	# un poco transparentes para no tapar el paisaje.
-	view_button.offset_left = -200.0
+	# Prismáticos y cámara, bien anchos (se pulsan mucho en plena partida; no más altos, porque
+	# debajo está el radar) y un poco transparentes para no tapar el paisaje.
+	view_button.offset_left = -252.0
 	view_button.offset_right = -98.0
 	view_button.offset_top = 12.0
 	view_button.offset_bottom = 104.0
@@ -425,8 +425,8 @@ func _build_arsenal() -> void:
 	_zoom_button = HudIcon.create(HudIcon.Kind.BINOCULARS)
 	_zoom_button.custom_minimum_size = Vector2.ZERO
 	_zoom_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_zoom_button.offset_left = -312.0
-	_zoom_button.offset_right = -210.0
+	_zoom_button.offset_left = -414.0
+	_zoom_button.offset_right = -260.0
 	_zoom_button.offset_top = 12.0
 	_zoom_button.offset_bottom = 104.0
 	_zoom_button.modulate = Color(1.0, 1.0, 1.0, ICON_ALPHA)

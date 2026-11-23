@@ -55,7 +55,8 @@ func _init() -> void:
 func _draw() -> void:
 	var box: float = minf(size.x, size.y)
 	var c: Vector2 = size * 0.5
-	var r: float = box * (0.46 if flat else 0.34)
+	# (En los botones anchos el dibujo crece algo con el ancho, sin salirse del alto.)
+	var r: float = box * 0.46 if flat else minf(box * 0.34 + maxf(size.x - size.y, 0.0) * 0.12, size.y * 0.4)
 	var color: Color = tint if tint.a > 0.0 else (ON if active else IDLE)
 	if disabled:
 		color = OFF
