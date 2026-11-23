@@ -1293,6 +1293,8 @@ func _build_ui() -> void:
 	radar.offset_top = 104.0
 	radar.offset_bottom = 292.0
 	layer.add_child(radar)
+	# Un toque en el radar abre el mapa: no es para conducir ni apuntar.
+	touch.exclusions.append(radar)
 
 	_hud = Hud.new()
 	_hud.tank = _player

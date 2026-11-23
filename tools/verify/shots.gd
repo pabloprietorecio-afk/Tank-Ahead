@@ -239,6 +239,8 @@ class Runner extends Node:
 			await _camera_tilt()
 		if only.contains("ametralla"):
 			await _strafe()
+		if only.contains("mapatactico"):
+			await _tactical_map()
 		if only.contains("nav"):
 			await _nav()
 		if only.contains("tutorial"):
@@ -2340,6 +2342,45 @@ class Runner extends Node:
 					await _snap(tag + "_alto")
 					hud.visible = true
 		GameSettings.scenery = saved
+
+	## Mapa táctico: el radar con el mapa debajo y el mapa grande al tocarlo, en las misiones de
+	## MAPA_MISIONES («bando_frente_misión» separadas por comas; de serie, Colombelles).
+	func _tactical_map() -> void:
+		GameSettings.ensure_loaded()
+		var bad: int = 0
+		var picks: String = OS.get_environment("MAPA_MISIONES") if OS.get_environment("MAPA_MISIONES") != "" else "0_0_3"
+		for pick in picks.split(","):
+			var faction: int = int(pick.get_slice("_", 0))
+			var front: int = int(pick.get_slice("_", 1))
+			var mission: int = int(pick.get_slice("_", 2))
+			GameSession.faction = faction
+			GameSession.front_choice = front
+			await _start_game(GameSession.Mode.STORY, front, faction, Weather.Kind.SUNNY, 1, mission)
+			var arena: Node = get_tree().current_scene
+			arena.get_node("GameMode").set_process(false)
+			arena.get_node("GameMode").raid_interval = Vector2.ZERO
+			var started: int = Time.get_ticks_msec()
+			await get_tree().create_timer(1.5).timeout
+			TacticalMap._cache = {}
+			var t0: int = Time.get_ticks_msec()
+			var map: Dictionary = TacticalMap.of(get_tree())
+			print("MAPA %s: dibujarlo tarda %d ms" % [pick, Time.get_ticks_msec() - t0])
+			print("MAPA %s: dibujado %s, %d x %d px" % [pick, "sí" if not map.is_empty() else "NO", (map["texture"] as Texture2D).get_width() if not map.is_empty() else 0, (map["texture"] as Texture2D).get_height() if not map.is_empty() else 0])
+			if map.is_empty():
+				bad += 1
+			await _snap("mapa_radar_" + pick)
+			var radar: Radar = arena.find_children("*", "Radar", true, false)[0]
+			var big: BattleMap = radar.open_map()
+			await _frames(3)
+			var paused: bool = get_tree().paused
+			await _snap("mapa_grande_" + pick)
+			big.close()
+			await _frames(2)
+			var resumed: bool = not get_tree().paused
+			if not paused or not resumed:
+				bad += 1
+			print("MAPA %s: pausa al abrir %s, sigue al cerrar %s" % [pick, "sí" if paused else "NO", "sí" if resumed else "NO"])
+		print("MAPA RESULT fallos: %d" % bad)
 
 	## Paisaje en BAJO y en ALTO (Scenery): árboles de cerca, el río con su puente y una vista
 	## amplia, desde la altura de la cámara del tanque. REALISMO_PAISAJE = «0,2» elige los niveles
