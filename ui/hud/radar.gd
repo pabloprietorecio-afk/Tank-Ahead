@@ -74,6 +74,11 @@ func _input(event: InputEvent) -> void:
 
 
 ## Abre el radar en grande (o lo cierra si ya está abierto). Devuelve el abierto, o null.
+## El radar en grande si está abierto (si no, null).
+func scope() -> RadarScope:
+	return _scope if is_instance_valid(_scope) else null
+
+
 func toggle_scope() -> RadarScope:
 	if is_instance_valid(_scope):
 		_scope.close()

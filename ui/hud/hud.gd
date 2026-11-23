@@ -14,6 +14,9 @@ const RETICLE_INNER: float = 8.0
 const RETICLE_OUTER: float = 22.0
 const RETICLE_FRAME: float = 23.0
 
+## Opacidad de los botones de prismáticos y cámara.
+const ICON_ALPHA: float = 0.72
+
 var touch: TouchControls
 var input_source: PlayerInputSource
 var weather: Weather
@@ -102,10 +105,13 @@ func _build_settings() -> void:
 	var view_button := HudIcon.create(HudIcon.Kind.CAMERA)
 	_view_button = view_button
 	view_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	view_button.offset_left = -180.0
-	view_button.offset_right = -100.0
-	view_button.offset_top = 14.0
-	view_button.offset_bottom = 90.0
+	# Prismáticos y cámara, algo más grandes que la rueda (se pulsan mucho en plena partida) y
+	# un poco transparentes para no tapar el paisaje.
+	view_button.offset_left = -200.0
+	view_button.offset_right = -98.0
+	view_button.offset_top = 12.0
+	view_button.offset_bottom = 104.0
+	view_button.modulate = Color(1.0, 1.0, 1.0, ICON_ALPHA)
 	view_button.pressed.connect(func() -> void:
 		GameSettings.camera_view = (GameSettings.camera_view + 1) % 2
 		GameSettings.save()
@@ -419,10 +425,11 @@ func _build_arsenal() -> void:
 	_zoom_button = HudIcon.create(HudIcon.Kind.BINOCULARS)
 	_zoom_button.custom_minimum_size = Vector2.ZERO
 	_zoom_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_zoom_button.offset_left = -270.0
-	_zoom_button.offset_right = -190.0
-	_zoom_button.offset_top = 14.0
-	_zoom_button.offset_bottom = 90.0
+	_zoom_button.offset_left = -312.0
+	_zoom_button.offset_right = -210.0
+	_zoom_button.offset_top = 12.0
+	_zoom_button.offset_bottom = 104.0
+	_zoom_button.modulate = Color(1.0, 1.0, 1.0, ICON_ALPHA)
 	add_child(_zoom_button)
 	var specs: Array = [[HudIcon.Kind.MISSILE, -430.0], [HudIcon.Kind.PLANE, -345.0]]
 	var buttons: Array[Button] = [_zoom_button]

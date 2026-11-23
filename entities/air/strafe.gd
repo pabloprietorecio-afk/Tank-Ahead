@@ -20,9 +20,9 @@ const SPEED: float = 85.0
 const DAMAGE: float = 30.0
 ## Altura (m) desde la que empieza a bajar.
 const START_HEIGHT: float = 95.0
-## Altura del caza sobre el suelo en la pasada: a ras, un par de metros por encima de la torreta
-## de un carro (el centro del avión; la panza va un metro más abajo). Sigue las lomas.
-const PASS_CLEARANCE: float = 5.5
+## Altura del caza sobre el suelo en la pasada (su centro; la panza va casi un metro más abajo):
+## unos 5 m por encima de la torreta de un carro (de 2,5 a 3 m de alto). Sigue las lomas.
+const PASS_CLEARANCE: float = 8.5
 ## Lo que deja por encima de árboles, casas y demás obstáculos del pasillo: salta sobre ellos.
 const OBSTACLE_CLEARANCE: float = 3.5
 ## Media envergadura con margen: lo que mira a cada lado del rumbo para no rozar nada.

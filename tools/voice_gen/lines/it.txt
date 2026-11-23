@@ -46,6 +46,8 @@ tut_easy_a|Movimento facile. Quando avanzi, lo scafo segue il cannone. Mira alla
 tut_easy_b|Si disattiva nelle impostazioni, sotto movimento facile. Vai allo stesso modo fino alla seconda boa.
 tut_camera|Premi il pulsante della videocamera per cambiare vista: cabina ed esterna. Fai scorrere la freccia sopra il pulsante di fuoco per inclinare la videocamera.
 tut_radar|Il radar. I punti sono nemici. I quadrati blu, alleati. Il rombo, il tuo obiettivo. Gli anelli sono edifici con bonus e le croci sono bonus. Vai fino al rombo.
+tut_radar_b|Tocca il radar per ingrandirlo. La partita non si ferma. Pizzica per avvicinare e trascina per spostare la mappa.
+tut_radar_c|Ora fai scorrere due dita insieme verso l'alto per inclinarlo. Poi chiudilo con la croce.
 tut_enemy_a|Carro nemico di addestramento, fermo. Distruggilo. Serviranno più colpi.
 tut_enemy_b|Ora uno in movimento. Mira un po' davanti e distruggilo.
 tut_assist_a|Mira automatica. Apri le impostazioni, attivala e premi continua.

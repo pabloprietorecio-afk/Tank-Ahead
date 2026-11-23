@@ -29,6 +29,8 @@ LINES = {
     "easy_b": "Se desactiva en ajustes, movimiento fácil. Ve del mismo modo hasta la segunda baliza.",
     "camera": "Pulsa el botón de cámara para cambiar de vista: cabina y exterior. Desliza la flecha de encima del botón de disparo para inclinar la cámara.",
     "radar": "El radar. Los puntos son enemigos. Los cuadros azules, aliados. El rombo, tu objetivo. Los anillos son edificios con premio y las cruces, premios. Ve hasta el rombo.",
+    "radar_b": "Toca el radar para ampliarlo. La partida no se detiene. Pellizca para acercar y arrastra para mover el mapa.",
+    "radar_c": "Ahora desliza dos dedos juntos hacia arriba para inclinarlo. Después ciérralo con la cruz.",
     "enemy_a": "Tanque enemigo de prácticas, parado. Destrúyelo. Harán falta varios disparos.",
     "enemy_b": "Ahora uno en movimiento. Apunta un poco por delante y destrúyelo.",
     "assist_a": "Apuntado automático. Abre los ajustes, actívalo y pulsa continuar.",

@@ -106,7 +106,21 @@ func _do_camera() -> void:
 
 
 func _do_radar() -> void:
-	_drive_to(mode.beacons[0].point())
+	var big: RadarScope = mode.radar.scope()
+	match mode.step:
+		0:
+			_drive_to(mode.beacons[0].point())
+		1:
+			# Lo abre tocándolo y lo acerca (lo que haría el pellizco).
+			if big == null:
+				mode.radar.toggle_scope()
+			else:
+				big.view_range = Radar.RANGE * 0.6
+		2:
+			if big != null and big.tilt < 0.3:
+				big.tilt = 0.5
+			elif big != null:
+				mode.radar.toggle_scope()
 
 
 func _do_enemy() -> void:

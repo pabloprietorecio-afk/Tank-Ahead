@@ -46,6 +46,8 @@ tut_easy_a|Gerak mudah. Saat maju, badan tank mengikuti meriam. Bidik tanda dan 
 tut_easy_b|Bisa dimatikan di pengaturan, di bagian gerak mudah. Pergilah dengan cara yang sama ke tanda kedua.
 tut_camera|Tekan tombol kamera untuk mengganti tampilan: kabin dan luar. Geser panah di atas tombol tembak untuk memiringkan kamera.
 tut_radar|Radar. Titik adalah musuh. Kotak biru adalah sekutu. Belah ketupat adalah sasaran Anda. Cincin adalah bangunan berhadiah, dan tanda silang adalah hadiah. Pergilah ke belah ketupat.
+tut_radar_b|Sentuh radar untuk memperbesarnya. Permainan tidak berhenti. Cubit untuk zoom dan geser untuk menggerakkan peta.
+tut_radar_c|Sekarang geser dua jari bersamaan ke atas untuk memiringkannya. Lalu tutup dengan tanda silang.
 tut_enemy_a|Tank musuh latihan, diam. Hancurkan. Perlu beberapa tembakan.
 tut_enemy_b|Sekarang tank yang bergerak. Bidik sedikit di depannya dan hancurkan.
 tut_assist_a|Bidik otomatis. Buka pengaturan, aktifkan, lalu tekan lanjut.

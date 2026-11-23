@@ -62,6 +62,12 @@ const STEPS: Dictionary = {
 		{"id": "radar", "show": ["radar"],
 			"text": "RADAR. PUNTO: ENEMIGO · CUADRO AZUL: ALIADO · ROMBO: OBJETIVO\nANILLO: EDIFICIO CON PREMIO · CRUZ: PREMIO. VE HASTA EL ROMBO",
 			"hint": "ARRIBA EN EL RADAR ES HACIA DONDE APUNTA TU CAÑÓN.\nGIRA HASTA TENER EL ROMBO ARRIBA Y AVANZA"},
+		{"id": "radar_b", "show": ["radar"],
+			"text": "TOCA EL RADAR PARA AMPLIARLO: LA PARTIDA SIGUE.\nPELLIZCA PARA ACERCAR Y ARRASTRA PARA MOVER EL MAPA",
+			"hint": "TOCA EL RADAR, ARRIBA A LA DERECHA.\nLUEGO SEPARA DOS DEDOS SOBRE EL MAPA O ARRÁSTRALO CON UNO"},
+		{"id": "radar_c", "show": [],
+			"text": "DESLIZA DOS DEDOS JUNTOS HACIA ARRIBA PARA INCLINARLO.\nDESPUÉS CIÉRRALO CON LA CRUZ",
+			"hint": "PON DOS DEDOS SOBRE EL MAPA Y SÚBELOS A LA VEZ.\nTAMBIÉN SE CIERRA TOCANDO EL RADAR PEQUEÑO"},
 	],
 	"enemy": [
 		{"id": "enemy_a", "show": [],
@@ -204,6 +210,8 @@ var _targets_destroyed: int = 0
 var _cam_presses: int = 0
 ## Veces que se ha movido la flecha del picado de la cámara en la lección de CÁM.
 var _tilt_moves: int = 0
+## Si en la lección del radar ya se ha inclinado el radar en grande.
+var _radar_tilted: bool = false
 var _release_presses: int = 0
 var _mover_time: float = 0.0
 var _missile_ok: bool = false
@@ -761,8 +769,41 @@ func _setup_radar() -> void:
 	_beacon(_spot(58.0, 8.0, dir)).set_diamond()
 
 
+## Llegar al rombo; luego abrir el radar en grande y acercarlo o moverlo; y por último
+## inclinarlo y cerrarlo.
 func _check_radar(_delta: float) -> bool:
-	return _near(beacons[0].point(), 6.0)
+	var big: RadarScope = radar.scope() if radar != null else null
+	_keep_text_over(big)
+	match step:
+		0:
+			if _near(beacons[0].point(), 6.0):
+				beacons[0].set_active(false)
+				_radar_tilted = false
+				_enter_step(1)
+		1:
+			if big != null and (absf(big.view_range - Radar.RANGE) > Radar.RANGE * 0.12 or big.pan.length() > 8.0):
+				_enter_step(2)
+		2:
+			if big != null and big.tilt > 0.25:
+				_radar_tilted = true
+			if big == null:
+				if _radar_tilted:
+					return true
+				# Lo cerró sin inclinarlo: vuelta a abrirlo.
+				_enter_step(1)
+	return false
+
+
+## Con el radar en grande abierto, la instrucción del tutorial va por encima de él (si no, la
+## tapa); al cerrarlo, la capa del tutorial vuelve a su sitio, debajo del HUD.
+func _keep_text_over(big: RadarScope) -> void:
+	if overlay == null or hud == null or overlay.get_parent() == null:
+		return
+	var layer: Node = overlay.get_parent()
+	if big != null and big.get_parent() == layer and big.get_index() > overlay.get_index():
+		layer.move_child(overlay, -1)
+	elif big == null and overlay.get_index() > hud.get_index():
+		layer.move_child(overlay, hud.get_index())
 
 
 func _setup_enemy() -> void:

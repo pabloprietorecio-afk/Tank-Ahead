@@ -46,6 +46,8 @@ tut_easy_a|Einfache Fahrt. Beim Vorwärtsfahren folgt die Wanne dem Rohr. Zielen
 tut_easy_b|Man kann sie in den Einstellungen unter einfache Fahrt ausschalten. Fahren Sie genauso zur zweiten Bake.
 tut_camera|Drücken Sie die Kamerataste, um die Ansicht zu wechseln: Kabine und Außenansicht. Schieben Sie den Pfeil über der Feuertaste, um die Kamera zu neigen.
 tut_radar|Das Radar. Die Punkte sind Feinde. Die blauen Quadrate sind Verbündete. Die Raute ist Ihr Ziel. Ringe sind Gebäude mit Belohnung, Kreuze sind Belohnungen. Fahren Sie zur Raute.
+tut_radar_b|Tippen Sie auf das Radar, um es zu vergrößern. Das Spiel läuft weiter. Mit zwei Fingern zoomen, mit einem die Karte verschieben.
+tut_radar_c|Schieben Sie jetzt zwei Finger zusammen nach oben, um es zu neigen. Schließen Sie es dann mit dem Kreuz.
 tut_enemy_a|Feindlicher Übungspanzer, stillstehend. Zerstören Sie ihn. Dafür sind mehrere Schüsse nötig.
 tut_enemy_b|Jetzt ein fahrender Panzer. Zielen Sie ein Stück voraus und zerstören Sie ihn.
 tut_assist_a|Automatisches Zielen. Öffnen Sie die Einstellungen, schalten Sie es ein und drücken Sie weiter.

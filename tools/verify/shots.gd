@@ -881,6 +881,13 @@ class Runner extends Node:
 				mode.player.set_binoculars(true)
 			await get_tree().create_timer(1.5).timeout
 			await _snap(spec[1])
+			if spec[0] == 6:
+				# El radar en grande, con la instrucción por encima.
+				mode._enter_step(1)
+				mode.radar.toggle_scope()
+				await get_tree().create_timer(1.0).timeout
+				await _snap("tutorial_07_radar_grande")
+				mode.radar.toggle_scope()
 		mode.player.set_binoculars(false)
 		mode.goto_lesson(TutorialMode.LESSONS.size())
 		await get_tree().create_timer(1.0).timeout
@@ -1292,12 +1299,12 @@ class Runner extends Node:
 			await _snap("ametralla_pasada")
 			await get_tree().create_timer(0.3).timeout
 			await _snap("ametralla_encima")
-			# Justo encima del tanque: a ras, un par de metros sobre la torreta.
+			# Justo encima del tanque: a ras, unos 5 m sobre la torreta.
 			await get_tree().create_timer(Strafe.WARNING + (Strafe.LENGTH * 0.5 + Strafe.LEAD) / Strafe.SPEED - 0.04 - strafe._time).timeout
 			await _snap("ametralla_rasante")
 			var over: float = strafe._plane.global_position.y - Terrain.height(tank.global_position.x, tank.global_position.z)
 			# (Más alto solo si al lado del tanque hay algo que saltar: una ruina, un árbol...)
-			var low_ok: bool = over > 4.0 and over < 9.0
+			var low_ok: bool = over > 8.0 and over < 12.0
 			if not low_ok:
 				bad += 1
 			print("AMETRALLA rasante: el caza pasa a %.1f m del suelo sobre el tanque: %s" % [over, "bien" if low_ok else "MAL"])

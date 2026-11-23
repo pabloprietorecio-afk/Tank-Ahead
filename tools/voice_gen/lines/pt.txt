@@ -46,6 +46,8 @@ tut_easy_a|Movimento fácil. Ao avançar, o casco acompanha o canhão. Mire na b
 tut_easy_b|Dá para desativar nas configurações, em movimento fácil. Vá do mesmo jeito até a segunda baliza.
 tut_camera|Aperte o botão de câmera para mudar a vista: cabine e externa. Deslize a seta acima do botão de disparo para inclinar a câmera.
 tut_radar|O radar. Os pontos são inimigos. Os quadrados azuis, aliados. O losango, o seu objetivo. Os anéis são prédios com prêmio, e as cruzes, prêmios. Vá até o losango.
+tut_radar_b|Toque no radar para ampliá-lo. O jogo não para. Pince para aproximar e arraste para mover o mapa.
+tut_radar_c|Agora deslize dois dedos juntos para cima para incliná-lo. Depois feche-o no xis.
 tut_enemy_a|Tanque inimigo de treino, parado. Destrua-o. Vão ser necessários vários disparos.
 tut_enemy_b|Agora, um tanque em movimento. Mire um pouco à frente e destrua-o.
 tut_assist_a|Mira automática. Abra as configurações, ative e aperte continuar.

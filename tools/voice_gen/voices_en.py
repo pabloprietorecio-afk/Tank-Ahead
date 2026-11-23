@@ -71,6 +71,8 @@ LINES = {
     "tut_easy_b": (RADIO, "You can turn it off in the settings, under easy driving. Go the same way to the second beacon."),
     "tut_camera": (RADIO, "Press the camera button to change view: cockpit and outside. Slide the arrow above the fire button to tilt the camera."),
     "tut_radar": (RADIO, "The radar. Dots are enemies. Blue squares, allies. The diamond, your objective. Rings are buildings with rewards, and crosses are rewards. Go to the diamond."),
+    "tut_radar_b": (RADIO, "Tap the radar to enlarge it. The game doesn't stop. Pinch to zoom and drag to move the map."),
+    "tut_radar_c": (RADIO, "Now slide two fingers up together to tilt it. Then close it with the cross."),
     "tut_enemy_a": (RADIO, "Stationary enemy practice tank. Destroy it. It will take several shots."),
     "tut_enemy_b": (RADIO, "Now one that is moving. Aim a little ahead and destroy it."),
     "tut_assist_a": (RADIO, "Auto-aim. Open the settings, turn it on and press continue."),
