@@ -198,6 +198,10 @@ func _setup_effects(top: Color, horizon: Color, light: Color, energy: float, fog
 			clouds.setup(Color(1.0, 0.99, 0.96), [Color(0.34, 0.38, 0.46), Color(0.5, 0.52, 0.56), Color(0.4, 0.45, 0.56)][_front], haze, [0.6, 0.24, 0.46][_front], 0.95, fx.wind)
 		Kind.CLEAR:
 			clouds.setup(Color(0.85, 0.34, 0.17), Color(0.1, 0.055, 0.1), haze, 0.42, 0.8, fx.wind)
+			# El agua refleja el cielo del atardecer como se ve: malva arriba (las nubes encendidas
+			# sobre el azul oscuro) y fuego en el horizonte, no el cenit casi negro del cielo de fondo.
+			RenderingServer.global_shader_parameter_set(&"water_sky", Color(1.0, 0.58, 0.34))
+			RenderingServer.global_shader_parameter_set(&"water_sky_top", Color(0.4, 0.31, 0.43))
 		Kind.FOG:
 			clouds.setup(haze * 1.1, haze * 0.7, haze, 0.8, 0.45, fx.wind)
 		Kind.RAIN:

@@ -2431,6 +2431,9 @@ class Runner extends Node:
 			var eye: Vector3 = focus + Vector3(-along.x, 0.0, -along.y) * 38.0 + Vector3(along.y, 0.0, -along.x) * 9.0 + Vector3.UP * 4.0
 			_look(eye, focus + Vector3.UP * 1.0, 60.0)
 			await _snap(tag + "_rio")
+			# Como lo ve el jugador: desde detrás del tanque, en la orilla, mirando río abajo.
+			_look(focus + Vector3(along.x, 0.0, along.y) * 30.0 + Vector3(along.y, 0.0, -along.x) * 7.0 + Vector3.UP * 6.5, focus + Vector3(along.x, 0.0, along.y) * 80.0 + Vector3.UP * 1.0, 62.0)
+			await _snap(tag + "_rio_tanque")
 			if OS.get_environment("REALISMO_RIO_VIDEO") != "":
 				# Fotogramas seguidos para ver la corriente (se montan en un vídeo aparte).
 				for i in 48:

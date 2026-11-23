@@ -90,7 +90,7 @@ void fragment() {
 	// Destellos: crestas del picado que pillan de lleno el cielo (más a lo lejos).
 	float glint = smoothstep(0.72, 0.82, chop * 0.7 + swell * 0.3) * clamp(fresnel * 2.5, 0.0, 1.0) * (1.0 - frozen);
 	ALBEDO = color * (1.0 - sheen * 0.75);
-	EMISSION = sky * (sheen * 0.8 + glint * 0.6);
+	EMISSION = sky * (sheen * 1.0 + glint * 0.6);
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = spec;
