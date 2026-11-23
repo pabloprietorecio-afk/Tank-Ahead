@@ -74,3 +74,4 @@ strafe_e|Caça inimigo vindo do leste! Saia da linha de tiro!
 strafe_s|Caça inimigo vindo do sul! Saia da linha de tiro!
 strafe_w|Caça inimigo vindo do oeste! Saia da linha de tiro!
 radar_report|Relatório de radar.
+promotion|Parabéns. Você foi promovido. Continue assim.

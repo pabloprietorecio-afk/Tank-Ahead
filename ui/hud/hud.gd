@@ -667,6 +667,8 @@ func _show_end_panel() -> void:
 	_roaming = false
 	move_child(_end_panel, -1)
 	_end_panel.visible = true
+	# Si con esta partida se ha ascendido, se anuncia encima del panel.
+	RankPanel.show_pending_promotion(self)
 
 
 ## Cierra el menú de misión cumplida y deja al jugador en el campo. Vuelve con el botón de pausa.

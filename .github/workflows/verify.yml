@@ -43,7 +43,7 @@ jobs:
 
       - name: Misiones, navegación, tutorial, lomas, menús y tanques del jugador (sin gráficos)
         env:
-          SHOTS_ONLY: "story mapas rios asaltos nav tutorial sky ai ctf fit lomas pausa tanques aliados halo formacion intro barcos carga seguir aereo costa mira sonido limite ametralla arranque trigo camara vozbanco"
+          SHOTS_ONLY: "story mapas rios asaltos nav tutorial sky ai ctf fit lomas pausa tanques aliados halo formacion intro barcos carga seguir aereo costa mira sonido limite ametralla arranque trigo camara vozbanco rangos"
         run: |
           timeout 1800 godot --headless --path . --audio-driver Dummy res://tools/verify/shots.tscn 2>&1 | tee logic.log || true
           grep -E "^(VOZ|NAV|STORY|MAPA|RIO|ASALTO|INTRO|BARCOS|CARGA R|CARGA h|CARGA s|SEGUIR|AEREO|COSTA|MIRA|CAMPAIGN|PREMIUM|ADS|REACH|CLIMB|TUTORIAL|SKY|AI|CTF|FIT|LOMA|PAUSA|TANQUES|ALIADOS|HALO|FORMACION)" logic.log || true

@@ -31,6 +31,8 @@ var fit_height: float = 0.0
 var _content: VBoxContainer
 ## Bandera de idioma (arriba a la derecha): lleva a la pantalla del título a elegirlo.
 var _flag: FlagButton
+## Chapa con la graduación del jugador (RankPanel), junto a la bandera.
+var _rank_chip: Button
 var _on_options: bool = false
 var _showing_premium: bool = false
 ## Anuncio recompensado en curso / terminado sin premio (pantalla premium).
@@ -119,6 +121,7 @@ func _ready() -> void:
 	column.add_child(_version)
 	_retranslate()
 	_build_flag()
+	_build_rank_chip()
 	_start_audio()
 	PremiumStore.changed.connect(_on_store_changed)
 	Ads.changed.connect(_on_store_changed)
@@ -442,6 +445,20 @@ func _build_flag() -> void:
 	add_child(_flag)
 
 
+## La chapa de la graduación, arriba a la derecha junto a la bandera (se rehace al cambiar de
+## idioma).
+func _build_rank_chip() -> void:
+	if is_instance_valid(_rank_chip):
+		_rank_chip.queue_free()
+	_rank_chip = RankPanel.chip()
+	_rank_chip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_rank_chip.offset_right = _flag.offset_left - 14.0
+	_rank_chip.offset_left = _rank_chip.offset_right - _rank_chip.custom_minimum_size.x
+	_rank_chip.offset_top = 14.0
+	_rank_chip.offset_bottom = 14.0 + _rank_chip.custom_minimum_size.y
+	add_child(_rank_chip)
+
+
 ## A la pantalla del título a elegir idioma; de allí se vuelve a este menú.
 func _choose_language() -> void:
 	Intro.pick_only = true
@@ -456,6 +473,7 @@ func _pick_language(code: String) -> void:
 	GameSettings.set_language(code)
 	_flag.set_code(code)
 	_retranslate()
+	_build_rank_chip()
 	if _on_options:
 		_page_audio()
 	else:

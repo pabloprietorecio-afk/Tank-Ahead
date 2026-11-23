@@ -536,6 +536,13 @@ func _finish() -> void:
 		touch.fire_enabled = true
 	overlay.show_summary()
 	_speak("end")
+	# Completar el tutorial da los primeros méritos: de recluta a soldado.
+	get_tree().create_timer(5.0).timeout.connect(_announce_rank)
+
+
+func _announce_rank() -> void:
+	if hud != null:
+		RankPanel.show_pending_promotion(hud)
 
 
 # ------------------------------------------------------------------ utilidades del campo

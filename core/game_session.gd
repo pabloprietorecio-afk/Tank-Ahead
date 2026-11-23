@@ -115,11 +115,14 @@ static func completed_missions() -> int:
 
 
 static func mark_mission_completed(index: int) -> void:
+	Ranks.merits()  # (cuenta lo de antes, si aún no se había hecho, sin la misión de ahora)
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
 	var current: int = cfg.get_value("campaign", _campaign_key(), 0)
 	cfg.set_value("campaign", _campaign_key(), maxi(current, index + 1))
 	cfg.save(PROGRESS_PATH)
+	# Méritos solo la primera vez que se gana.
+	Ranks.add(maxi(index + 1 - current, 0) * Ranks.MISSION)
 
 
 static func best_wave() -> int:
@@ -129,11 +132,19 @@ static func best_wave() -> int:
 
 
 static func record_wave(wave: int) -> void:
+	Ranks.merits()
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
-	if wave > cfg.get_value("survival", "best_wave", 0):
+	var best: int = cfg.get_value("survival", "best_wave", 0)
+	if wave > best:
 		cfg.set_value("survival", "best_wave", wave)
 		cfg.save(PROGRESS_PATH)
+		Ranks.add((wave - best) * Ranks.WAVE)
+
+
+## Victoria en captura la bandera: méritos.
+static func record_ctf_win() -> void:
+	Ranks.add(Ranks.CTF_WIN)
 
 
 ## ¿Ha elegido ya idioma en la pantalla de bienvenida? Quien ya jugaba antes de que existiera
@@ -165,9 +176,12 @@ static func tutorial_completed() -> bool:
 
 
 static func mark_tutorial(key: String) -> void:
+	Ranks.merits()
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
 	if cfg.get_value("tutorial", key, false):
 		return
 	cfg.set_value("tutorial", key, true)
 	cfg.save(PROGRESS_PATH)
+	if key == "completed":
+		Ranks.add(Ranks.TUTORIAL)

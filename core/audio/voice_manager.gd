@@ -23,6 +23,8 @@ const EVENTS: Dictionary = {
 	"radar": ["radar_1", "radar_2"],
 	# Al abrir el radar en grande.
 	"radar_report": ["radar_report"],
+	# Ascenso de graduación (al acabar una partida).
+	"promotion": ["promotion"],
 	"kill": ["kill_1", "kill_2", "kill_3"],
 	"objective": ["objective"],
 	"mission_win": ["mission_win"],

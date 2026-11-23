@@ -74,3 +74,4 @@ strafe_e|Pesawat tempur musuh dari timur! Keluar dari garis tembaknya!
 strafe_s|Pesawat tempur musuh dari selatan! Keluar dari garis tembaknya!
 strafe_w|Pesawat tempur musuh dari barat! Keluar dari garis tembaknya!
 radar_report|Laporan radar.
+promotion|Selamat. Anda naik pangkat. Pertahankan.

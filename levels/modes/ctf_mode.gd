@@ -217,6 +217,7 @@ func _check_capture(flag: Flag) -> void:
 	if captures[carrier.team] >= CAPTURES_TO_WIN:
 		if ours:
 			finish(true, Loc.t("¡VICTORIA!"), Loc.t("CAPTURAS %d — %d") % [captures[PLAYER_TEAM], captures[ENEMY_TEAM]])
+			GameSession.record_ctf_win()
 		else:
 			finish(false, Loc.t("DERROTA"), Loc.t("CAPTURAS %d — %d") % [captures[PLAYER_TEAM], captures[ENEMY_TEAM]])
 
@@ -279,6 +280,7 @@ func _time_up() -> void:
 	var detail: String = Loc.t("CAPTURAS %d — %d") % [captures[PLAYER_TEAM], captures[ENEMY_TEAM]]
 	if captures[PLAYER_TEAM] > captures[ENEMY_TEAM]:
 		finish(true, Loc.t("¡VICTORIA POR TIEMPO!"), detail)
+		GameSession.record_ctf_win()
 	elif captures[PLAYER_TEAM] < captures[ENEMY_TEAM]:
 		finish(false, Loc.t("DERROTA POR TIEMPO"), detail)
 	else:

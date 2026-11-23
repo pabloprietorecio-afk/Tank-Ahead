@@ -597,3 +597,13 @@ prismáticos (se ponen en ámbar cuando están en uso), cámara, misil y avión 
 una esquina), mira tachada (soltar el objetivo fijado), libro (ficha histórica) y rueda dentada
 (opciones). El botón de disparo muestra un proyectil. Los textos y las locuciones del tutorial
 nombran los botones por su icono («pulsa los prismáticos»), en los diez idiomas.
+
+### Graduaciones del jugador
+
+Méritos (`core/ranks.gd`): misión de la historia ganada por primera vez 100, tutorial 50, cada
+oleada que mejora el récord de supervivencia 10 y victoria en captura la bandera 40. Once
+graduaciones, de recluta (0) a coronel (4.800 y las 48 misiones ganadas). A quien ya jugaba se le
+cuentan, la primera vez, sus misiones, el tutorial y su récord. La chapa del menú principal
+(`ui/rank_panel.gd`, divisa en `ui/rank_badge.gd`) enseña la graduación y la barra hasta la
+siguiente; al tocarla sale el escalafón. Al ascender, aviso encima del panel de fin de partida
+(o del resumen del tutorial) y la radio da la enhorabuena (`promotion`). Prueba: `rangos`.

@@ -1,1 +1,2 @@
 radar_report|Informe radar.
+promotion|Enhorabuena. Queda usted ascendido. Siga así.

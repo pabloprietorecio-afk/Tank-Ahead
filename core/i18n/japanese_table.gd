@@ -543,9 +543,22 @@ const TABLE: Dictionary = {
 	"REPETIR CON OTRO TANQUE": "別の戦車でもう一度",
 	"REPETIR CON OTRO TANQUE (PREMIUM)": "別の戦車でもう一度(プレミアム)",
 	"REFUERZO ALIADO: LLEGA UN %s": "味方の増援：%s が到着",
+	# Graduaciones del jugador (Ranks, RankPanel).
+	"%d MÉRITOS · GRADUACIÓN MÁXIMA": "功績 %d · 最高階級",
+	"CORONEL: GANA LAS 48 MISIONES": "大佐: 全48ミッションに勝利",
+	"%d / %d MÉRITOS": "功績 %d / %d",
+	"ESCALAFÓN": "階級",
+	"MÉRITOS: MISIÓN DE LA HISTORIA GANADA 100 · TUTORIAL 50 · CADA OLEADA QUE BATE TU RÉCORD DE SUPERVIVENCIA 10 · VICTORIA EN CAPTURA LA BANDERA 40": "功績: ストーリーのミッション勝利 100 · チュートリアル 50 · サバイバルで記録を更新したウェーブごとに 10 · キャプチャー・ザ・フラッグの勝利 40",
+	"%d + 48 MISIONES": "%d + 48ミッション",
+	"TUS MÉRITOS: %d": "あなたの功績: %d",
+	"TOCA PARA CERRAR": "タップして閉じる",
+	"¡ASCENSO!": "昇進!",
+	"AHORA ERES %s": "新しい階級: %s",
+	"TOCA PARA CONTINUAR": "タップして続ける",
 }
 
 ## Textos que en español se repiten con otro sentido (ver Loc.tc).
 const CONTEXT: Dictionary = {
 	"boton": {"AVIÓN %d": "爆撃 %d"},
+	"rango": {"RECLUTA": "新兵", "SOLDADO": "一等兵", "CABO": "伍長", "SARGENTO": "軍曹", "BRIGADA": "曹長", "ALFÉREZ": "少尉", "TENIENTE": "中尉", "CAPITÁN": "大尉", "COMANDANTE": "少佐", "TENIENTE CORONEL": "中佐", "CORONEL": "大佐"},
 }

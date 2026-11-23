@@ -543,9 +543,22 @@ const TABLE: Dictionary = {
 	"REPETIR CON OTRO TANQUE": "ПОВТОРИТЬ НА ДРУГОМ ТАНКЕ",
 	"REPETIR CON OTRO TANQUE (PREMIUM)": "ПОВТОРИТЬ НА ДРУГОМ ТАНКЕ (PREMIUM)",
 	"REFUERZO ALIADO: LLEGA UN %s": "ПОДКРЕПЛЕНИЕ: ПРИБЫВАЕТ %s",
+	# Graduaciones del jugador (Ranks, RankPanel).
+	"%d MÉRITOS · GRADUACIÓN MÁXIMA": "%d ЗАСЛУГ · ВЫСШЕЕ ЗВАНИЕ",
+	"CORONEL: GANA LAS 48 MISIONES": "ПОЛКОВНИК: ВЫИГРАЙ ВСЕ 48 МИССИЙ",
+	"%d / %d MÉRITOS": "%d / %d ЗАСЛУГ",
+	"ESCALAFÓN": "ЗВАНИЯ",
+	"MÉRITOS: MISIÓN DE LA HISTORIA GANADA 100 · TUTORIAL 50 · CADA OLEADA QUE BATE TU RÉCORD DE SUPERVIVENCIA 10 · VICTORIA EN CAPTURA LA BANDERA 40": "ЗАСЛУГИ: ВЫИГРАННАЯ МИССИЯ КАМПАНИИ 100 · ОБУЧЕНИЕ 50 · КАЖДАЯ ВОЛНА СВЕРХ ТВОЕГО РЕКОРДА В ВЫЖИВАНИИ 10 · ПОБЕДА В ЗАХВАТЕ ФЛАГА 40",
+	"%d + 48 MISIONES": "%d + 48 МИССИЙ",
+	"TUS MÉRITOS: %d": "ТВОИ ЗАСЛУГИ: %d",
+	"TOCA PARA CERRAR": "КОСНИСЬ, ЧТОБЫ ЗАКРЫТЬ",
+	"¡ASCENSO!": "ПОВЫШЕНИЕ!",
+	"AHORA ERES %s": "ТЕПЕРЬ ТЫ %s",
+	"TOCA PARA CONTINUAR": "КОСНИСЬ, ЧТОБЫ ПРОДОЛЖИТЬ",
 }
 
 ## Textos que en español se repiten con otro sentido (ver Loc.tc).
 const CONTEXT: Dictionary = {
 	"boton": {"AVIÓN %d": "САМОЛЁТ %d"},
+	"rango": {"RECLUTA": "НОВОБРАНЕЦ", "SOLDADO": "РЯДОВОЙ", "CABO": "ЕФРЕЙТОР", "SARGENTO": "СЕРЖАНТ", "BRIGADA": "СТАРШИНА", "ALFÉREZ": "МЛАДШИЙ ЛЕЙТЕНАНТ", "TENIENTE": "ЛЕЙТЕНАНТ", "CAPITÁN": "КАПИТАН", "COMANDANTE": "МАЙОР", "TENIENTE CORONEL": "ПОДПОЛКОВНИК", "CORONEL": "ПОЛКОВНИК"},
 }

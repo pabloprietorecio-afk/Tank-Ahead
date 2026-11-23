@@ -543,9 +543,22 @@ const TABLE: Dictionary = {
 	"REPETIR CON OTRO TANQUE": "दूसरे टैंक से दोबारा खेलें",
 	"REPETIR CON OTRO TANQUE (PREMIUM)": "दूसरे टैंक से दोबारा खेलें (प्रीमियम)",
 	"REFUERZO ALIADO: LLEGA UN %s": "साथी की मदद: %s आ रहा है",
+	# Graduaciones del jugador (Ranks, RankPanel).
+	"%d MÉRITOS · GRADUACIÓN MÁXIMA": "%d योग्यता अंक · सर्वोच्च पद",
+	"CORONEL: GANA LAS 48 MISIONES": "कर्नल: सभी 48 मिशन जीतो",
+	"%d / %d MÉRITOS": "%d / %d योग्यता अंक",
+	"ESCALAFÓN": "पद",
+	"MÉRITOS: MISIÓN DE LA HISTORIA GANADA 100 · TUTORIAL 50 · CADA OLEADA QUE BATE TU RÉCORD DE SUPERVIVENCIA 10 · VICTORIA EN CAPTURA LA BANDERA 40": "योग्यता अंक: कहानी का मिशन जीतना 100 · ट्यूटोरियल 50 · सर्वाइवल में रिकॉर्ड तोड़ने वाली हर लहर 10 · कैप्चर द फ़्लैग में जीत 40",
+	"%d + 48 MISIONES": "%d + 48 मिशन",
+	"TUS MÉRITOS: %d": "तुम्हारे योग्यता अंक: %d",
+	"TOCA PARA CERRAR": "बंद करने के लिए छुओ",
+	"¡ASCENSO!": "पदोन्नति!",
+	"AHORA ERES %s": "अब तुम %s हो",
+	"TOCA PARA CONTINUAR": "जारी रखने के लिए छुओ",
 }
 
 ## Textos que en español se repiten con otro sentido (ver Loc.tc).
 const CONTEXT: Dictionary = {
 	"boton": {"AVIÓN %d": "विमान %d"},
+	"rango": {"RECLUTA": "रंगरूट", "SOLDADO": "सिपाही", "CABO": "नायक", "SARGENTO": "हवलदार", "BRIGADA": "सूबेदार", "ALFÉREZ": "सेकंड लेफ्टिनेंट", "TENIENTE": "लेफ्टिनेंट", "CAPITÁN": "कैप्टन", "COMANDANTE": "मेजर", "TENIENTE CORONEL": "लेफ्टिनेंट कर्नल", "CORONEL": "कर्नल"},
 }

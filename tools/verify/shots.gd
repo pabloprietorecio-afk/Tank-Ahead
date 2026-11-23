@@ -261,6 +261,10 @@ class Runner extends Node:
 			await _sky_shots()
 		if only == "" or only.contains("ctfshot"):
 			await _ctf_shot()
+		if only.contains("rangos"):
+			await _ranks()
+		if only.contains("ficha"):
+			await _ficha()
 		if only.contains("storecover"):
 			await _store_cover()
 		elif only.contains("store"):
@@ -3047,6 +3051,235 @@ class Runner extends Node:
 
 	## Capturas para la ficha de Play Store (se ejecuta a 1920x1080 en store-shots.yml): portada sin
 	## menú, menú principal y partidas reales con la interfaz, sin la línea de versión y FPS.
+	## Graduaciones: los méritos y ascensos (con un progreso de pega que luego se restaura), la
+	## chapa del menú, el escalafón y el aviso de ascenso, en español, japonés e hindi.
+	func _ranks() -> void:
+		var path: String = GameSession.PROGRESS_PATH
+		var saved: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+		var bad: int = 0
+		# Quien ya jugaba: 5 misiones, el tutorial y récord de 7 oleadas = 500 + 50 + 70.
+		var cfg := ConfigFile.new()
+		cfg.set_value("campaign", "f0_c0", 3)
+		cfg.set_value("campaign", "f1_c2", 2)
+		cfg.set_value("tutorial", "completed", true)
+		cfg.set_value("tutorial", "offered", true)
+		cfg.set_value("survival", "best_wave", 7)
+		cfg.save(path)
+		Ranks.pending = -1
+		var start: int = Ranks.merits()
+		if start != 620 or Ranks.rank() != 3:
+			bad += 1
+		print("RANGOS al estrenar: %d méritos, %s %s" % [start, Ranks.name_of(Ranks.rank()), "bien" if start == 620 and Ranks.rank() == 3 else "MAL"])
+		# Ganar la misión 3 de Normandía (aliados) por primera vez: +100; repetirla, nada.
+		GameSession.faction = 0
+		GameSession.front_choice = 0
+		GameSession.mark_mission_completed(3)
+		GameSession.mark_mission_completed(3)
+		GameSession.mark_mission_completed(1)
+		var after: int = Ranks.merits()
+		if after != 720:
+			bad += 1
+		# Récord de supervivencia de 7 a 10: +30 y asciende a brigada (800 con la bandera).
+		GameSession.record_wave(10)
+		GameSession.record_wave(9)
+		GameSession.record_ctf_win()
+		var promoted: int = Ranks.take_pending()
+		if Ranks.merits() != 790 or promoted != -1:
+			bad += 1
+		GameSession.record_ctf_win()
+		promoted = Ranks.take_pending()
+		if Ranks.merits() != 830 or promoted != 4:
+			bad += 1
+		print("RANGOS tras jugar: %d méritos (esperados 830), ascenso a %s" % [Ranks.merits(), Ranks.name_of(promoted) if promoted >= 0 else "nada"])
+		# Coronel pide las 48 misiones además de los méritos.
+		if Ranks.rank_for(9000, 47) != 9 or Ranks.rank_for(9000, 48) != 10:
+			bad += 1
+		print("RANGOS RESULT fallos: %d" % bad)
+		if DisplayServer.get_name() != "headless":
+			for lang: String in ["es", "ja", "hi"]:
+				GameSettings.set_language(lang)
+				get_tree().change_scene_to_file("res://levels/main_menu.tscn")
+				await _frames(4)
+				await get_tree().create_timer(2.0).timeout
+				await _snap("rangos_menu_" + lang)
+				var menu: Control = get_tree().current_scene
+				RankPanel.show_ladder(menu)
+				await _frames(3)
+				await _snap("rangos_escalafon_" + lang)
+				for child in menu.get_children():
+					if child is ColorRect and child.mouse_filter == Control.MOUSE_FILTER_STOP:
+						child.queue_free()
+				RankPanel.show_promotion(menu, 4)
+				await get_tree().create_timer(1.0).timeout
+				await _snap("rangos_ascenso_" + lang)
+			GameSettings.set_language("es")
+		if saved != "":
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_string(saved)
+		else:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		Ranks.pending = -1
+
+	## Capturas de la ficha de Google Play (1920x1080, PNG, con el HUD en el idioma de FICHA_LANG):
+	## ocho escenas del juego de verdad. FICHA_SOLO=desierto,caza... para repetir solo algunas.
+	## Los textos de cada captura se ponen después (tools/store/ficha_captions.py).
+	func _ficha() -> void:
+		var lang: String = OS.get_environment("FICHA_LANG")
+		Loc.apply(lang if lang != "" else "es")
+		GameSettings.ensure_loaded()
+		GameSession.mark_tutorial("offered")
+		GameSession.skip_intro = true
+		var solo: String = OS.get_environment("FICHA_SOLO")
+		var scenes: Array[String] = ["desierto", "caza", "derribo", "playa", "ciudad", "kursk", "radar", "prismaticos"]
+		for scene in scenes:
+			if solo != "" and not solo.split(",").has(scene):
+				continue
+			await call("_ficha_" + scene)
+			Engine.time_scale = 1.0
+
+	## Arranca una misión de la historia y deja el tanque en `at` (si se da) mirando a `facing`.
+	func _ficha_mission(front: int, faction: int, mission: int, weather: int, view: int, at: Variant = null, facing: Vector3 = Vector3.FORWARD) -> Array:
+		GameSession.mode = GameSession.Mode.STORY
+		GameSession.front_choice = front
+		GameSession.faction = faction
+		GameSession.mission_index = mission
+		GameSession.debug_weather = weather
+		GameSession.debug_seed = 1944 + mission
+		GameSettings.camera_view = view
+		GameSettings.camera_tilt = 0.0
+		get_tree().change_scene_to_file("res://levels/arena.tscn")
+		await _frames(4)
+		var arena: Node = get_tree().current_scene
+		var hud: Hud = arena._hud
+		hud._info.visible = false
+		var player: Tank = null
+		for tank in get_tree().get_nodes_in_group(&"tanks"):
+			if tank.is_player:
+				player = tank
+		if player != null and at != null:
+			var spot: Vector3 = at
+			player.global_position = Vector3(spot.x, Terrain.height(spot.x, spot.z) + 0.6, spot.z)
+			player.look_at(player.global_position + facing, Vector3.UP)
+		await get_tree().create_timer(6.0).timeout
+		return [arena, hud, player]
+
+	## Pone un enemigo delante del jugador (a `ahead` m, `aside` a la derecha), de cara.
+	func _ficha_enemy(player: Tank, ahead: float, aside: float) -> Tank:
+		var enemy: Tank = null
+		for tank in get_tree().get_nodes_in_group(&"tanks"):
+			if not tank.is_player and tank.team != player.team:
+				enemy = tank
+				break
+		if enemy == null:
+			return null
+		var fwd: Vector3 = -player.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		var right: Vector3 = fwd.cross(Vector3.UP)
+		var spot: Vector3 = player.global_position + fwd * ahead + right * aside
+		enemy.global_position = Vector3(spot.x, Terrain.height(spot.x, spot.z) + 0.6, spot.z)
+		var face: Vector3 = player.global_position
+		face.y = enemy.global_position.y
+		enemy.look_at(face, Vector3.UP)
+		return enemy
+
+	## Disparo con impacto en el enemigo, a cámara lenta, y captura en el momento del impacto.
+	func _ficha_hit(arena: Node, player: Tank, enemy: Tank, shot: String) -> void:
+		await get_tree().create_timer(0.8).timeout
+		player.weapon.fire()
+		Engine.time_scale = 0.35
+		await get_tree().create_timer(0.12).timeout
+		if enemy != null:
+			Explosion.spawn(arena, enemy.global_position + Vector3(0.0, 1.4, 0.0), 1.3, VectorMaterials.ORANGE, true)
+		await get_tree().create_timer(0.2).timeout
+		await _snap_png(shot)
+		Engine.time_scale = 1.0
+
+	func _snap_png(shot: String) -> void:
+		await _frames(3)
+		if DisplayServer.get_name() == "headless":
+			return
+		await RenderingServer.frame_post_draw
+		var image: Image = get_viewport().get_texture().get_image()
+		image.save_png(_dir.path_join("ficha_" + shot + ".png"))
+		print("SHOT ficha_", shot)
+
+	func _ficha_desierto() -> void:
+		var got: Array = await _ficha_mission(Fronts.Id.AFRICA, Fronts.Faction.ALLIES, 1, Weather.Kind.CLOUDS, 1)
+		var enemy: Tank = _ficha_enemy(got[2], 30.0, 5.0)
+		await _ficha_hit(got[0], got[2], enemy, "1_desierto")
+
+	func _ficha_caza() -> void:
+		var got: Array = await _ficha_mission(Fronts.Id.NORMANDY, Fronts.Faction.ALLIES, 0, Weather.Kind.SUNNY, 1)
+		var player: Tank = got[2]
+		var strafe: Strafe = Strafe.launch(got[0], player.global_position, true)
+		# El tanque mira hacia donde viene el caza.
+		player.look_at(player.global_position - strafe.direction, Vector3.UP)
+		var wait: float = Strafe.WARNING + (Strafe.LENGTH * 0.5 + Strafe.LEAD - 48.0) / Strafe.SPEED
+		await get_tree().create_timer(wait).timeout
+		await _snap_png("2_caza")
+
+	func _ficha_derribo() -> void:
+		var got: Array = await _ficha_mission(Fronts.Id.KURSK, Fronts.Faction.ALLIES, 2, Weather.Kind.CLOUDS, 1)
+		var player: Tank = got[2]
+		var fwd: Vector3 = -player.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		var right: Vector3 = fwd.cross(Vector3.UP)
+		# Un Stuka cruzando por delante, alcanzado por la antiaérea.
+		var plane: SkyWar.SkyPlane = SkyWar.make_plane(Fronts.Id.KURSK, Fronts.Faction.AXIS, ["JU 87 STUKA", "attack", 1.0])
+		got[0].add_child(plane)
+		plane.global_position = player.global_position + fwd * 95.0 - right * 55.0 + Vector3.UP * 42.0
+		plane.velocity = right * 62.0 + fwd * 8.0
+		plane.look_at(plane.global_position + plane.velocity, Vector3.UP)
+		var sky: Node = got[0]
+		for node in got[0].find_children("*", "SkyWar", true, false):
+			sky = node
+		await get_tree().create_timer(0.6).timeout
+		plane.shoot_down(sky)
+		await get_tree().create_timer(1.1).timeout
+		await _snap_png("3_derribo")
+
+	func _ficha_playa() -> void:
+		var got: Array = await _ficha_mission(Fronts.Id.NORMANDY, Fronts.Faction.AXIS, 0, Weather.Kind.SUNNY, 1, Vector3(0.0, 0.0, -124.0), Vector3.FORWARD)
+		var enemy: Tank = _ficha_enemy(got[2], 34.0, -7.0)
+		await _ficha_hit(got[0], got[2], enemy, "4_playa")
+
+	func _ficha_ciudad() -> void:
+		var got: Array = await _ficha_mission(Fronts.Id.NORMANDY, Fronts.Faction.AXIS, 5, Weather.Kind.SUNNY, 1, Vector3(0.0, 0.0, 48.0), Vector3.FORWARD)
+		var enemy: Tank = _ficha_enemy(got[2], 36.0, 4.0)
+		await _ficha_hit(got[0], got[2], enemy, "5_ciudad")
+
+	func _ficha_kursk() -> void:
+		var got: Array = await _ficha_mission(Fronts.Id.KURSK, Fronts.Faction.ALLIES, 0, Weather.Kind.RAIN, 1)
+		var enemy: Tank = _ficha_enemy(got[2], 30.0, -5.0)
+		await _ficha_hit(got[0], got[2], enemy, "6_kursk")
+
+	func _ficha_radar() -> void:
+		var got: Array = await _ficha_mission(Fronts.Id.NORMANDY, Fronts.Faction.ALLIES, 3, Weather.Kind.CLOUDS, 1)
+		var radar: Radar = null
+		for node in got[0].find_children("*", "Radar", true, false):
+			radar = node
+		var big: RadarScope = radar.toggle_scope()
+		if big != null:
+			big.tilt = 0.55
+			big.view_range = Radar.RANGE * 0.85
+		await get_tree().create_timer(1.5).timeout
+		await _snap_png("7_radar")
+		if radar.scope() != null:
+			radar.toggle_scope()
+
+	func _ficha_prismaticos() -> void:
+		var got: Array = await _ficha_mission(Fronts.Id.AFRICA, Fronts.Faction.AXIS, 0, Weather.Kind.SUNNY, 0)
+		var player: Tank = got[2]
+		var enemy: Tank = _ficha_enemy(player, 130.0, 6.0)
+		player.set_binoculars(true)
+		if enemy != null:
+			player.aim_lock = enemy
+		await get_tree().create_timer(1.2).timeout
+		await _snap_png("8_prismaticos")
+		player.set_binoculars(false)
+
 	func _store() -> void:
 		var old: Node = get_tree().current_scene
 		if old != null:
