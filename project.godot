@@ -66,6 +66,14 @@ surf_size={
 "type": "float",
 "value": 0.8
 }
+water_sky={
+"type": "color",
+"value": Color(0.66, 0.77, 0.88, 1)
+}
+water_sky_top={
+"type": "color",
+"value": Color(0.32, 0.48, 0.76, 1)
+}
 photo_brick={
 "type": "sampler2D",
 "value": ""

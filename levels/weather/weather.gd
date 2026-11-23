@@ -288,6 +288,10 @@ func _apply(top: Color, horizon: Color, light: Color, energy: float, fog: float,
 	sky_material.ground_horizon_color = fog_color
 	sky_material.ground_bottom_color = fog_color.darkened(0.2)
 	sky_material.sun_angle_max = 20.0
+	# Lo que refleja el agua del río (ver water.gdshader): el horizonte a lo lejos y, cerca, el
+	# cielo de más arriba, algo aclarado por las nubes.
+	RenderingServer.global_shader_parameter_set(&"water_sky", horizon.lerp(fog_color, 0.2))
+	RenderingServer.global_shader_parameter_set(&"water_sky_top", top.lerp(horizon, 0.3))
 	sun.light_color = light
 	sun.light_energy = energy
 	_sun_energy = energy

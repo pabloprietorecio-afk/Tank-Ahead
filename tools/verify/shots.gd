@@ -2317,7 +2317,7 @@ class Runner extends Node:
 					if OS.get_environment("REPASO_MISION") != "" and int(OS.get_environment("REPASO_MISION")) != mission:
 						continue
 					GameSettings.shadows = OS.get_environment("REPASO_SINSOMBRA") == ""
-					await _start_game(GameSession.Mode.STORY, front, faction, Weather.Kind.SUNNY, 1, mission)
+					await _start_game(GameSession.Mode.STORY, front, faction, int(OS.get_environment("REPASO_CLIMA")) if OS.get_environment("REPASO_CLIMA") != "" else Weather.Kind.SUNNY, 1, mission)
 					var arena: Node = get_tree().current_scene
 					arena.get_node("GameMode").set_process(false)
 					arena.get_node("GameMode").raid_interval = Vector2.ZERO
@@ -2356,7 +2356,7 @@ class Runner extends Node:
 		for level in levels.split(","):
 			GameSettings.scenery = int(level)
 			GameSession.debug_seed = 1234
-			await _start_game(GameSession.Mode.STORY, front, faction, Weather.Kind.SUNNY, 1, mission)
+			await _start_game(GameSession.Mode.STORY, front, faction, int(OS.get_environment("REPASO_CLIMA")) if OS.get_environment("REPASO_CLIMA") != "" else Weather.Kind.SUNNY, 1, mission)
 			var arena: Node = get_tree().current_scene
 			arena.get_node("GameMode").set_process(false)
 			arena.get_node("GameMode").raid_interval = Vector2.ZERO

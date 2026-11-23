@@ -16,6 +16,9 @@ uniform float frozen = 0.0;
 // Paisaje en MEDIO o ALTO (Scenery): agua lisa y oscura como un espejo, que refleja el cielo
 // (y en ALTO, la orilla y los árboles con las sondas de reflejo del río).
 uniform float mirror = 0.0;
+// Cielo que refleja el agua (Weather._apply): el del horizonte y el de más arriba.
+global uniform vec3 water_sky;
+global uniform vec3 water_sky_top;
 
 varying vec3 world_pos;
 
@@ -36,7 +39,7 @@ void fragment() {
 	float waves = w1 * 0.5 + w2 * 0.3 + w3 * 0.2;
 	float shore = smoothstep(1.0 - shallows, 1.0, across + (w1 - 0.5) * 0.15);
 	vec3 color = mix(deep_color, shallow_color, shore);
-	color *= 0.85 + waves * 0.3;
+	color *= 0.85 + waves * mix(0.3, 0.08, mirror);
 	// Espuma fina pegada a la orilla y rizos claros en la corriente.
 	float foam = smoothstep(0.9, 1.0, across + (w2 - 0.5) * 0.12) * 0.5;
 	float ripple = smoothstep(0.62, 0.7, w2 * 0.6 + w3 * 0.4) * (0.25 + shore * 0.5) * near;
@@ -64,7 +67,18 @@ void fragment() {
 		float fine = noise4(along * vec2(2.6, 1.1) + vec2(0.0, -t * 0.9)).a;
 		h = h * mix(1.0, 0.45, calm) + fine * 0.012 * calm;
 	}
-	ALBEDO = color;
+	// Reflejo del cielo según el ángulo (Fresnel, algo exagerado: el cielo es mucho más luminoso
+	// que la orilla, y es lo que hace que el agua se lea como agua y no como barro). Lo lejano
+	// refleja el horizonte y lo cercano el cielo de más arriba, más oscuro: ese degradado liso,
+	// apenas movido por las ondas, es lo que distingue el agua del suelo. Con hielo, nada.
+	vec3 n_view = normalize(NORMAL);
+	float facing = clamp(dot(n_view, normalize(VIEW)), 0.0, 1.0);
+	float fresnel = 0.04 + 0.96 * pow(1.0 - facing, 4.0);
+	vec3 bounce = (INV_VIEW_MATRIX * vec4(reflect(-normalize(VIEW), n_view), 0.0)).xyz;
+	vec3 sky = mix(water_sky, water_sky_top, smoothstep(0.03, 0.55, bounce.y));
+	float sheen = clamp(0.12 + fresnel * 2.0, 0.0, 0.9) * (1.0 - foam) * (1.0 - frozen) * mix(0.6, 1.0, mirror);
+	ALBEDO = color * (1.0 - sheen * 0.75);
+	EMISSION = sky * sheen * 0.8;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = spec;
