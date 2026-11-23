@@ -92,3 +92,9 @@
   el tramo en que el Sherman pasa más cerca, rehecho en bucle de 10 s a nivel constante con
   `tools/sound_gen/sherman_drive_loop.py`. Se distribuye con la misma licencia. (Entre la 0.1.115 y
   la 0.1.117 sonaba el carro del vídeo de la intro, `tools/sound_gen/intro_engine_loop.py`.)
+
+- Sirena antiaérea (`air_raid_siren.ogg`): «Air Raid Siren» de **cocaine** (Freesound 157463, **CC0**),
+  sirena de motor grabada en Bulgaria. Dos ciclos de subida y bajada (`tools/sound_gen/siren_and_whistle.py`).
+- Silbido de bomba que cae (`bomb_whistle.ogg`): el silbido de «Incoming Artillery» de **bendodge**
+  (Freesound 170991, **CC BY 3.0**, https://freesound.org/people/bendodge/sounds/170991/), cortado antes
+  de su explosión (`tools/sound_gen/siren_and_whistle.py`).

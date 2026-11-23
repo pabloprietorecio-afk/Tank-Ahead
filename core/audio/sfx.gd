@@ -41,6 +41,8 @@ const AA_TAIL := preload("res://assets/audio/aa_tail.ogg")
 ## La misma ráfaga oída de lejos (los antiaéreos ligeros del cielo de fondo), con el cuerpo
 ## realzado para que se oiga en el altavoz de un móvil (tools/sound_gen/distant_guns_phone.py).
 const AA_BURST_FAR := preload("res://assets/audio/aa_burst_far.ogg")
+## Silbido de una bomba que cae (baja de 2,5 kHz a 840 Hz en 2,6 s; acaba justo al estallar).
+const BOMB_WHISTLE := preload("res://assets/audio/bomb_whistle.ogg")
 
 
 ## La explosión tiene dos versiones; el ajuste del jugador elige cuál suena.

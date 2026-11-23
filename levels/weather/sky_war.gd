@@ -224,6 +224,10 @@ func _update_formation(formation: Dictionary, delta: float) -> void:
 		return
 	if along > 430.0 and is_instance_valid(formation["sound"]):
 		(formation["sound"] as FlybySound).fade_out()
+	if formation["bombs"] and along > -260.0 and not formation.get("siren", false):
+		# Los del pueblo oyen llegar a los bombarderos: suena la sirena (si no ha sonado hace poco).
+		formation["siren"] = true
+		AirRaidSiren.sound(self, false)
 	if formation["bombs"] and along > -60.0:
 		_bomb_run(formation, planes)
 	if not formation["flak"] or absf(along) > 330.0:

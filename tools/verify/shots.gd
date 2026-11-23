@@ -1297,6 +1297,14 @@ class Runner extends Node:
 		if not mix_ok:
 			bad += 1
 		print("AMETRALLA de 120 ataques aéreos: %d ametrallamientos y %d bombardeos: %s" % [lanes, raids, "bien" if mix_ok else "MAL"])
+		# Con bombardeo sobre el jugador suena la sirena del pueblo, pero solo una a la vez.
+		var sirens: int = 0
+		for node in get_tree().current_scene.get_children():
+			if node is AirRaidSiren and (node as AirRaidSiren).playing:
+				sirens += 1
+		if sirens != 1:
+			bad += 1
+		print("AMETRALLA sirena antiaérea sonando tras los bombardeos: %d (debe ser 1): %s" % [sirens, "bien" if sirens == 1 else "MAL"])
 		for node in get_tree().get_nodes_in_group(&"strafes") + get_tree().get_nodes_in_group(&"air_strikes"):
 			node.queue_free()
 		# 4) Supervivencia: desde la oleada 3.

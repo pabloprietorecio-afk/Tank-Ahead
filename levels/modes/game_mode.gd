@@ -289,6 +289,7 @@ func enemy_air_raid() -> void:
 		enemy_strafe()
 		return
 	AirStrike.launch(world, player.global_position, true)
+	AirRaidSiren.sound(world, true)
 	get_tree().call_group(&"voice", &"say", "raid", VoiceManager.Priority.CRITICAL)
 	message.emit(Loc.t("¡BOMBARDEO ENEMIGO! SAL DE LA ZONA ROJA"), true)
 

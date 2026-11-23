@@ -31,6 +31,8 @@ var _hit: Dictionary = {}
 var _offsets: Array[Vector2] = []
 var _released: int = 0
 var _heading: Vector3 = Vector3.FORWARD
+## Silbidos de bomba ya lanzados (suenan tres: la primera, la cuarta y la séptima).
+var _whistles: int = 0
 
 
 static func launch(host: Node, center: Vector3, enemy_strike: bool, by: Node = null) -> AirStrike:
@@ -88,6 +90,12 @@ func contains(point: Vector3) -> bool:
 
 func _process(delta: float) -> void:
 	_time += delta
+	# El silbido de las bombas que caen: acaba justo cuando estalla cada una de esas tres.
+	var whistle_len: float = Sfx.BOMB_WHISTLE.get_length()
+	while _whistles < 3 and _time >= warning_time - whistle_len + _whistles * 3 * 0.12:
+		var spot: Vector2 = _offsets[_whistles * 3]
+		_whistles += 1
+		Sfx.play_at(self, Sfx.BOMB_WHISTLE, global_position + Vector3(spot.x, 14.0, spot.y), 9.0, 1.0)
 	# Las bombas se ven caer un poco antes de que estalle cada una.
 	while _released < BOMBS and _time >= warning_time - FALL_TIME + _released * 0.12:
 		var offset: Vector2 = _offsets[_released]
