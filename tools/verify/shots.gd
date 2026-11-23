@@ -2390,6 +2390,11 @@ class Runner extends Node:
 			var eye: Vector3 = focus + Vector3(-along.x, 0.0, -along.y) * 38.0 + Vector3(along.y, 0.0, -along.x) * 9.0 + Vector3.UP * 4.0
 			_look(eye, focus + Vector3.UP * 1.0, 60.0)
 			await _snap(tag + "_rio")
+			if OS.get_environment("REALISMO_RIO_VIDEO") != "":
+				# Fotogramas seguidos para ver la corriente (se montan en un vídeo aparte).
+				for i in 48:
+					await get_tree().create_timer(0.083).timeout
+					await _snap(tag + "_rio_v%02d" % i)
 			_look(focus + Vector3(26.0, 9.0, 40.0), focus + Vector3(0.0, 2.0, 0.0), 60.0)
 			await _snap(tag + "_puente")
 			# Desde una orilla, a la altura de la torreta, hacia la otra: el reflejo de la orilla.

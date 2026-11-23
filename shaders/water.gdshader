@@ -56,6 +56,15 @@ void fragment() {
 		h *= 1.0 - frozen;
 	}
 	float spec = 0.35;
+	// La corriente: un oleaje suave que baja por el río (bandas que se alargan de orilla a orilla
+	// y avanzan con el agua), un picado fino más rápido y motas de espuma que se ve que flotan
+	// río abajo. Mueven el reflejo, que es lo que hace que el agua parezca viva.
+	float run = UV.y - t * 0.9;
+	vec2 q = vec2(along.x * 0.22, run * 0.34);
+	float swell = noise4(q).r * 0.6 + noise4(q * 2.3 + 7.0).g * 0.4;
+	// (Crestas alargadas de orilla a orilla: el picado de una corriente.)
+	float chop = noise4(vec2(along.x * 0.45, UV.y * 2.6 - t * 1.5) + 3.0).b * 0.6 + noise4(vec2(along.x * 1.1, UV.y * 5.2 - t * 1.9) + 9.0).a * 0.4;
+	float fleck = smoothstep(0.9, 0.96, noise4(vec2(along.x * 5.0, (UV.y - t * 1.05) * 5.0) + 11.0).a) * smoothstep(0.45, 0.7, noise4(vec2(along.x * 0.3, (UV.y - t * 1.05) * 0.3) + 5.0).r) * (1.0 - shore * 0.5) * near * (1.0 - frozen);
 	if (mirror > 0.0) {
 		// El agua de verdad apenas tiene color propio: casi todo lo que se ve es reflejo.
 		// Más clara en las orillas (se ve el fondo) y oscura en lo hondo.
@@ -63,10 +72,9 @@ void fragment() {
 		color = mix(color, color * mix(0.32, 0.75, shore) + vec3(0.0, 0.012, 0.01), calm);
 		rough = mix(rough, 0.06 + waves * 0.06 + ripple * 0.06 + shore * 0.04, clamp(calm, 0.0, 1.0));
 		spec = mix(spec, 0.6, calm);
-		// Ondulación fina que mueve el reflejo, sin romperlo.
-		float fine = noise4(along * vec2(2.6, 1.1) + vec2(0.0, -t * 0.9)).a;
-		h = h * mix(1.0, 0.45, calm) + fine * 0.012 * calm;
+		h = h * mix(1.0, 0.35, calm) + (swell * 0.04 + chop * 0.014) * calm;
 	}
+	color = mix(color, vec3(0.62, 0.62, 0.58), fleck * 0.45);
 	// Reflejo del cielo según el ángulo (Fresnel, algo exagerado: el cielo es mucho más luminoso
 	// que la orilla, y es lo que hace que el agua se lea como agua y no como barro). Lo lejano
 	// refleja el horizonte y lo cercano el cielo de más arriba, más oscuro: ese degradado liso,
@@ -76,9 +84,13 @@ void fragment() {
 	float fresnel = 0.04 + 0.96 * pow(1.0 - facing, 4.0);
 	vec3 bounce = (INV_VIEW_MATRIX * vec4(reflect(-normalize(VIEW), n_view), 0.0)).xyz;
 	vec3 sky = mix(water_sky, water_sky_top, smoothstep(0.03, 0.55, bounce.y));
-	float sheen = clamp(0.12 + fresnel * 2.0, 0.0, 0.9) * (1.0 - foam) * (1.0 - frozen) * mix(0.6, 1.0, mirror);
+	float sheen = clamp(0.12 + fresnel * 2.0, 0.0, 0.9) * (1.0 - foam) * (1.0 - frozen) * (1.0 - fleck) * mix(0.6, 1.0, mirror);
+	// El oleaje aclara y oscurece el reflejo a bandas que bajan con la corriente.
+	sheen *= 0.72 + (swell - 0.5) * 0.9 + (chop - 0.5) * 0.25 * near;
+	// Destellos: crestas del picado que pillan de lleno el cielo (más a lo lejos).
+	float glint = smoothstep(0.72, 0.82, chop * 0.7 + swell * 0.3) * clamp(fresnel * 2.5, 0.0, 1.0) * (1.0 - frozen);
 	ALBEDO = color * (1.0 - sheen * 0.75);
-	EMISSION = sky * sheen * 0.8;
+	EMISSION = sky * (sheen * 0.8 + glint * 0.6);
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = spec;
