@@ -1514,6 +1514,10 @@ static func bridge(span: float, width: float, style: int = 0) -> Node3D:
 	var deck := Ribbon.node(PackedVector2Array([Vector2(0.0, -span * 0.5), Vector2(0.0, span * 0.5)]), width * 0.5, Ribbon.Y_DECK,
 			Ribbon.strip(stone.darkened(0.1), stone.darkened(0.55), 1, width, 0.0) if style == 0 else Ribbon.strip(timber, timber.darkened(0.6), 6, width, 0.0))
 	root.add_child(deck)
+	# El tablero tiene grosor: el río corre hundido por debajo.
+	var slab := VectorMaterials.make_box(Vector3(width + 0.6, 0.7, span), stone.darkened(0.15) if style == 0 else timber.darkened(0.2), 2 if style == 0 else 5, 1.0)
+	slab.position.y = -0.2
+	root.add_child(slab)
 	for side in [-1.0, 1.0]:
 		var rail := _base(1.0, stone if style == 0 else timber, 1.0)
 		rail.indestructible = true

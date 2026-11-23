@@ -21,6 +21,13 @@ const WADI_DRAG: float = 0.9
 ## Media anchura del paso de un puente y de un vado (a lo largo del río).
 const BRIDGE_HALF: float = 7.0
 const FORD_HALF: float = 10.0
+## El río corre hundido en su cauce: el agua, tanto bajo el llano (m), y las orillas en talud de
+## tantos metros de ancho desde el borde del agua.
+const RIVER_SINK: float = 0.95
+const BANK_SLOPE: float = 2.4
+## Por dónde se recorta el suelo (desde el centro del río, además de su media anchura): dentro de
+## los taludes, para que su borde de arriba tape el corte.
+const CUT_MARGIN: float = 1.0
 
 static var _courses: Array[Course] = []
 
@@ -146,9 +153,27 @@ static func build(course: Course, front: int) -> Node3D:
 		root.add_child(Ribbon.node(course.points, course.half_width + 1.5, Ribbon.Y_BANK, Ribbon.strip(sand.darkened(0.12), sand.darkened(0.4), 5, width + 3.0, 0.9)))
 		return root
 	var mud: Color = Fronts.ground_colors(front)[2].darkened(0.15)
-	# Con el paisaje detallado la hierba llega casi al agua: solo una franja de barro, más comida.
-	var bank: float = 1.3 if Scenery.detailed() else 2.2
-	root.add_child(Ribbon.node(course.points, course.half_width + bank, Ribbon.Y_BANK, Ribbon.strip(mud, mud.darkened(0.5), 2, width + bank * 2.0, 1.0 if Scenery.detailed() else 0.8)))
+	var river: bool = course.kind == Kind.RIVER
+	if river:
+		# El río va hundido en su cauce, con las orillas en talud de tierra mojada que bajan
+		# hasta el agua (el suelo de encima se recorta: ver cut_ground). En los vados el cauce
+		# sube en rampa hasta el llano, por donde cruzan los tanques.
+		var bank_look: ShaderMaterial = Ribbon.strip(mud, mud.darkened(0.55), 2, BANK_SLOPE * 2.0, 0.0)
+		for span: Array in _dry_spans(course):
+			var stretch: PackedVector2Array = _slice(course.points, span[0], span[1])
+			if stretch.size() < 2:
+				continue
+			for side: float in [-1.0, 1.0]:
+				root.add_child(_slope(stretch, course.half_width - 0.4, course.half_width + BANK_SLOPE, -RIVER_SINK - 0.25, 0.03, side, bank_look))
+		for crossing in course.crossings:
+			if crossing["bridge"]:
+				continue
+			for end: float in [-1.0, 1.0]:
+				root.add_child(_ramp(course, crossing, end, bank_look))
+	else:
+		# Con el paisaje detallado la hierba llega casi al agua: solo una franja de barro, más comida.
+		var bank: float = 1.3 if Scenery.detailed() else 2.2
+		root.add_child(Ribbon.node(course.points, course.half_width + bank, Ribbon.Y_BANK, Ribbon.strip(mud, mud.darkened(0.5), 2, width + bank * 2.0, 1.0 if Scenery.detailed() else 0.8)))
 	var water := ShaderMaterial.new()
 	water.shader = load("res://shaders/water.gdshader")
 	water.set_shader_parameter("noise_tex", VectorMaterials.noise())
@@ -161,7 +186,7 @@ static func build(course: Course, front: int) -> Node3D:
 		water.set_shader_parameter("flow", 1.8)
 	if Scenery.detailed():
 		water.set_shader_parameter("mirror", 1.0)
-	var surface: MeshInstance3D = Ribbon.node(course.points, course.half_width, Ribbon.Y_WATER, water)
+	var surface: MeshInstance3D = Ribbon.node(course.points, course.half_width + (0.2 if river else 0.0), -RIVER_SINK if river else Ribbon.Y_WATER, water)
 	surface.add_to_group(&"water_surfaces")
 	root.add_child(surface)
 	if Scenery.high():
@@ -217,6 +242,139 @@ static func build(course: Course, front: int) -> Node3D:
 			var to: Vector2 = a.lerp(b, (span[1] - marks[i - 1]) / length)
 			root.add_child(_barrier(from, to, course.half_width))
 	return root
+
+
+## Tramos del río (en metros desde su comienzo) que no son vado: ahí va hundido.
+static func _dry_spans(course: Course) -> Array:
+	var total: float = Ribbon.lengths(course.points)[course.points.size() - 1]
+	var spans: Array = [[0.0, total]]
+	for crossing in course.crossings:
+		if crossing["bridge"]:
+			continue
+		var low: float = crossing["distance"] - crossing["half"]
+		var high: float = crossing["distance"] + crossing["half"]
+		var cut: Array = []
+		for span: Array in spans:
+			if high <= span[0] or low >= span[1]:
+				cut.append(span)
+				continue
+			if low > span[0]:
+				cut.append([span[0], low])
+			if high < span[1]:
+				cut.append([high, span[1]])
+		spans = cut
+	return spans
+
+
+## Trozo de la línea entre `from` y `to` metros de su comienzo (con un punto cada pocos metros).
+static func _slice(points: PackedVector2Array, from: float, to: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var marks: PackedFloat32Array = Ribbon.lengths(points)
+	out.append(Ribbon.point_at(points, from))
+	for i in points.size():
+		if marks[i] > from and marks[i] < to:
+			out.append(points[i])
+	out.append(Ribbon.point_at(points, to))
+	return out
+
+
+## Talud de una orilla a lo largo de `points`, del lado `side` (+1 izquierda, -1 derecha): de
+## `inner` m del centro a la altura `y_in` hasta `outer` m a `y_out`. UV.x de 0,5 (agua) a 1 (llano),
+## como la mitad de una cinta de barro (ground_strip, patrón 2: más oscuro y mojado junto al agua).
+static func _slope(points: PackedVector2Array, inner: float, outer: float, y_in: float, y_out: float, side: float, look: Material) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var run: float = 0.0
+	var count: int = points.size()
+	for i in count:
+		var before: Vector2 = points[maxi(i - 1, 0)]
+		var after: Vector2 = points[mini(i + 1, count - 1)]
+		var dir: Vector2 = (after - before).normalized()
+		var normal_side := Vector2(-dir.y, dir.x) * side
+		if i > 0:
+			run += points[i - 1].distance_to(points[i])
+		var low: Vector2 = points[i] + normal_side * inner
+		var high: Vector2 = points[i] + normal_side * outer
+		tool.set_uv(Vector2(0.5, run))
+		tool.add_vertex(Vector3(low.x, y_in, low.y))
+		tool.set_uv(Vector2(1.0, run))
+		tool.add_vertex(Vector3(high.x, y_out, high.y))
+	for i in count - 1:
+		var a: int = i * 2
+		# Caras hacia arriba (hacia el agua y el cielo), según el lado.
+		var quad: Array = [a, a + 2, a + 1, a + 1, a + 2, a + 3] if side > 0.0 else [a, a + 1, a + 2, a + 2, a + 1, a + 3]
+		for index: int in quad:
+			tool.add_index(index)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+## Rampa del cauce que sube al vado: de lado a lado del río, desde el agua (a 3 m del vado) hasta
+## el llano en el borde del vado. `end` -1 es la entrada aguas arriba y +1 la de aguas abajo.
+static func _ramp(course: Course, crossing: Dictionary, end: float, look: Material) -> MeshInstance3D:
+	var edge: float = crossing["distance"] + end * crossing["half"]
+	var foot: float = edge + end * 3.0
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var reach: float = course.half_width + BANK_SLOPE
+	var rows: Array = [[foot, -RIVER_SINK - 0.25], [edge, 0.03]]
+	for row: Array in rows:
+		var at: Vector2 = Ribbon.point_at(course.points, row[0])
+		var dir: Vector2 = Ribbon.direction_at(course.points, row[0])
+		var across := Vector2(-dir.y, dir.x)
+		for side: float in [-1.0, 1.0]:
+			var p: Vector2 = at + across * side * reach
+			tool.set_uv(Vector2(0.5 + side * 0.5, row[0]))
+			tool.add_vertex(Vector3(p.x, row[1], p.y))
+	var quad: Array = [0, 2, 1, 1, 2, 3] if end > 0.0 else [0, 1, 2, 1, 3, 2]
+	for index: int in quad:
+		tool.add_index(index)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+## Recorta el suelo (VectorMaterials.ground) por el cauce de los ríos hundidos, fuera de los vados,
+## con una máscara de 2 m por píxel. Sin ríos, el suelo de siempre (sin recorte).
+static func cut_ground(material: ShaderMaterial) -> void:
+	var rivers: Array[Course] = []
+	var bounds := Rect2()
+	for course in _courses:
+		if course.kind == Kind.RIVER:
+			bounds = course.bounds if rivers.is_empty() else bounds.merge(course.bounds)
+			rivers.append(course)
+	if rivers.is_empty():
+		material.shader = load("res://shaders/grid_ground.gdshader")
+		return
+	material.shader = load("res://shaders/grid_ground_cut.gdshader")
+	var step: float = 2.0
+	bounds = bounds.grow(8.0)
+	var cells := Vector2i(int(ceil(bounds.size.x / step)), int(ceil(bounds.size.y / step)))
+	var image := Image.create(cells.x, cells.y, false, Image.FORMAT_L8)
+	for course in rivers:
+		var radius: float = (course.half_width + CUT_MARGIN) / step
+		for span: Array in _dry_spans(course):
+			var stretch: PackedVector2Array = _slice(course.points, span[0], span[1])
+			for k in range(1, stretch.size()):
+				var a: Vector2 = stretch[k - 1]
+				var b: Vector2 = stretch[k]
+				var steps: int = maxi(int(a.distance_to(b) / step), 1)
+				for t in steps + 1:
+					var c: Vector2 = (a.lerp(b, float(t) / steps) - bounds.position) / step
+					for j in range(maxi(int(c.y - radius), 0), mini(int(c.y + radius) + 1, cells.y)):
+						for i in range(maxi(int(c.x - radius), 0), mini(int(c.x + radius) + 1, cells.x)):
+							if Vector2(i + 0.5, j + 0.5).distance_to(c) <= radius:
+								image.set_pixel(i, j, Color.WHITE)
+	material.set_shader_parameter("river_mask", ImageTexture.create_from_image(image))
+	material.set_shader_parameter("mask_origin", bounds.position)
+	material.set_shader_parameter("mask_size", Vector2(cells) * step)
 
 
 ## Paisaje en ALTO: sondas de reflejo a lo largo del cauce, cada ~70 m, que fotografían una vez

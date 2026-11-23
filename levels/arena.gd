@@ -204,6 +204,8 @@ func _build_environment() -> void:
 
 func _build_ground() -> void:
 	var material: ShaderMaterial = VectorMaterials.ground()
+	# (Sin ríos todavía: el suelo entero, sin el recorte de otra partida.)
+	Water.cut_ground(material)
 	var colors: Array[Color] = Fronts.ground_colors(GameSession.front)
 	material.set_shader_parameter("grass", colors[0])
 	material.set_shader_parameter("dry_grass", colors[1])
@@ -926,6 +928,8 @@ func _build_water(kind: String, through: Vector2) -> Vector2:
 		for item: Array in list:
 			course.add_crossing(_course_distance(course.points, clampf(item[0], -172.0, 172.0), ew), item[1])
 	add_child(Water.build(course, front))
+	# El río va hundido: el suelo se recorta por su cauce.
+	Water.cut_ground(VectorMaterials.ground())
 	# El valle del río sigue más allá del muro: las montañas de fuera que le caen encima se quitan.
 	for entry: Array in _far_mountains:
 		var mountain: Node3D = entry[0]
