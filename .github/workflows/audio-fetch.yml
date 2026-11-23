@@ -7,6 +7,16 @@ on:
     branches: [audio]
     paths: ["tools/audio_fetch/**", ".github/workflows/audio-fetch.yml"]
   workflow_dispatch:
+    inputs:
+      job:
+        description: "fetch (descargar las elegidas) o discover (buscar candidatas)"
+        default: fetch
+      queries:
+        description: "discover: búsquedas separadas por ;"
+        default: ""
+      types:
+        description: "discover: audio, video o «audio video»"
+        default: audio
 
 permissions:
   contents: write
@@ -17,32 +27,31 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Buscar candidatos (consultas de tools/audio_fetch/queries.txt)
+      - name: Buscar candidatas en Wikimedia Commons
+        if: ${{ inputs.job == 'discover' }}
+        env:
+          QUERIES: ${{ inputs.queries }}
+          AUDIO_TYPES: ${{ inputs.types }}
         run: |
-          if [ -s tools/audio_fetch/queries.txt ]; then
-            mapfile -t QUERIES < tools/audio_fetch/queries.txt
-            python3 tools/audio_fetch/discover.py "${QUERIES[@]}" || true
-          fi
-      - name: Descargar y convertir
+          export AUDIO_QUERIES="$(echo "$QUERIES" | tr ';' '\n')"
+          python3 tools/audio_fetch/discover.py
+      - name: Descargar, convertir y transcribir
+        if: ${{ inputs.job != 'discover' }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q faster-whisper || true
           git clone -q --depth 1 --branch audio-raw "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" audio_raw || mkdir -p audio_raw
           rm -rf audio_raw/.git
           grep -v "NO DESCARGADO" audio_raw/README.txt > keep.txt || true
           mv keep.txt audio_raw/README.txt
-          python3 tools/audio_fetch/fetch.py download
+          python3 tools/audio_fetch/fetch.py
           ls -la audio_raw
-      - name: Publicar las descargas en la rama audio-raw
-        run: &publish |
-          rm -rf publish && cp -r audio_raw publish && cd publish
+      - name: Publicar en la rama audio-raw
+        if: ${{ always() && inputs.job != 'discover' }}
+        run: |
+          cd audio_raw
           git init -q
           git checkout -q -b audio-raw
           git add -A
           git -c user.name="audio" -c user.email="audio@users.noreply.github.com" commit -q -m "Grabaciones descargadas de Wikimedia Commons"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" audio-raw
-      - name: Transcribir las de voz
-        run: |
-          pip install -q faster-whisper numpy
-          python3 tools/audio_fetch/fetch.py transcribe
-      - name: Publicar las transcripciones
-        run: *publish
