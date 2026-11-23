@@ -20,6 +20,7 @@ uniform float tint = 0.0;
 uniform float photo = 0.0;
 uniform sampler2D dirt_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_detail : filter_linear_mipmap_anisotropic, repeat_enable;
+global uniform sampler2D photo_stone;
 
 varying vec3 world_pos;
 
@@ -50,17 +51,32 @@ void fragment() {
 		color = mix(color, color * 1.4, pebble * 0.4);
 		h -= rut * 0.05;
 	} else if (pattern == 1) {
-		// Adoquines en hiladas trabadas.
+		// Adoquines en hiladas trabadas: cada piedra algo distinta de tamaño y de tono, con la
+		// cara abombada y gastada, juntas de tierra y, con el paisaje detallado, grano de piedra.
 		vec2 q = vec2(UV.x * width, UV.y) * 2.6;
 		float row = floor(q.y);
-		q.x += mod(row, 2.0) * 0.5;
+		q.x += mod(row, 2.0) * 0.5 + (hash(vec2(row, 7.0)) - 0.5) * 0.3;
+		vec2 cell = floor(q);
 		vec2 f = fract(q);
-		float joint = max(1.0 - smoothstep(0.0, 0.1, min(f.x, 1.0 - f.x)), 1.0 - smoothstep(0.0, 0.1, min(f.y, 1.0 - f.y))) * near;
-		float id = hash(floor(q));
-		color = base_color * (0.7 + id * 0.4 + (fine.r - 0.5) * 0.15);
-		color = mix(color, detail_color, joint * 0.8);
-		h = (1.0 - joint) * 0.03;
-		rough = 0.8;
+		float id = hash(cell);
+		float id2 = hash(cell + 17.3);
+		// Borde redondeado y algo torcido de cada piedra.
+		vec2 wob = (vec2(noise4(p * 7.0).r, noise4(p * 7.0 + 5.0).g) - 0.5) * 0.12;
+		vec2 d = min(f + wob, 1.0 - f - wob);
+		float inset = min(d.x, d.y);
+		float joint = (1.0 - smoothstep(0.02, 0.1 + id2 * 0.04, inset)) * near;
+		float dome = smoothstep(0.0, 0.35, inset);
+		vec3 stone = mix(vec3(1.0, 0.94, 0.84), vec3(0.88, 0.86, 0.84), id2) * (0.62 + id * 0.45);
+		color = base_color * stone * (0.9 + (fine.r - 0.5) * 0.2);
+		if (photo > 0.0) {
+			vec3 ph = texture(photo_stone, (p + vec2(id, id2) * 3.0) * 0.6).rgb * 2.0;
+			color *= mix(vec3(1.0), vec3(dot(ph, vec3(0.333))), photo * detail_fade(VERTEX, 30.0, 140.0));
+		}
+		// Caras pulidas por el paso de las ruedas, juntas oscuras con tierra.
+		color *= 0.82 + dome * 0.22;
+		color = mix(color, detail_color * vec3(0.9, 0.82, 0.7), joint * 0.85);
+		h = dome * 0.035 * (1.0 - joint);
+		rough = mix(0.84, 0.97, joint);
 	} else if (pattern == 2) {
 		// Barro: más oscuro y húmedo hacia el agua.
 		float damp = 1.0 - smoothstep(0.35, 0.95, across);

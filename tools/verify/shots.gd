@@ -209,6 +209,8 @@ class Runner extends Node:
 			await _front_shots()
 		if only.contains("realismo"):
 			await _realism_shots()
+		if only.contains("repaso"):
+			await _review_shots()
 		if only.contains("intro"):
 			await _intro()
 		if only.contains("barcos"):
@@ -2290,6 +2292,47 @@ class Runner extends Node:
 			hud.visible = true
 		GameSession.debug_weather = -1
 
+	## Repaso de todas las misiones con el paisaje en ALTO: desde el sitio del jugador hacia el
+	## centro del campo y en picado desde lo alto. REPASO_SOLO = «bando_frente» (p. ej. «0_2»).
+	func _review_shots() -> void:
+		GameSettings.ensure_loaded()
+		var saved: int = GameSettings.scenery
+		GameSettings.scenery = 2 if OS.get_environment("REPASO_PAISAJE") == "" else int(OS.get_environment("REPASO_PAISAJE"))
+		var solo: String = OS.get_environment("REPASO_SOLO")
+		for faction in [Fronts.Faction.ALLIES, Fronts.Faction.AXIS]:
+			for front in [Fronts.Id.NORMANDY, Fronts.Id.AFRICA, Fronts.Id.KURSK]:
+				if solo != "" and solo != "%d_%d" % [faction, front]:
+					continue
+				GameSession.faction = faction
+				GameSession.front_choice = front
+				for mission in GameSession.missions().size():
+					if OS.get_environment("REPASO_MISION") != "" and int(OS.get_environment("REPASO_MISION")) != mission:
+						continue
+					GameSettings.shadows = OS.get_environment("REPASO_SINSOMBRA") == ""
+					await _start_game(GameSession.Mode.STORY, front, faction, Weather.Kind.SUNNY, 1, mission)
+					var arena: Node = get_tree().current_scene
+					arena.get_node("GameMode").set_process(false)
+					arena.get_node("GameMode").raid_interval = Vector2.ZERO
+					var hud: CanvasLayer = arena._hud.get_parent()
+					hud.visible = false
+					await get_tree().create_timer(1.0).timeout
+					var player: Node3D = arena.get_node("GameMode").player
+					var camera := Camera3D.new()
+					camera.far = 2800.0
+					arena.add_child(camera)
+					_camera = camera
+					var at: Vector3 = player.global_position
+					var toward: Vector3 = (Vector3(0.0, 0.0, 0.0) - at)
+					toward.y = 0.0
+					toward = toward.normalized() if toward.length() > 5.0 else Vector3.FORWARD
+					var tag: String = "repaso_%d_%d_%d" % [faction, front, mission]
+					_look(at + Vector3.UP * 3.2 - toward * 4.0, at + toward * 60.0 + Vector3.UP * 1.0, 62.0)
+					await _snap(tag + "_suelo")
+					_look(at + toward * 40.0 + Vector3(0.0, 55.0, 0.0) - toward * 70.0, at + toward * 90.0, 60.0)
+					await _snap(tag + "_alto")
+					hud.visible = true
+		GameSettings.scenery = saved
+
 	## Paisaje en BAJO y en ALTO (Scenery): árboles de cerca, el río con su puente y una vista
 	## amplia, desde la altura de la cámara del tanque. REALISMO_PAISAJE = «0,2» elige los niveles
 	## y REALISMO_MISION = «bando_frente_misión» la partida (de serie, El puente en Normandía).
@@ -2407,6 +2450,23 @@ class Runner extends Node:
 				await _snap(tag + "_trigo_cerca")
 				_look(wheat.global_position + Vector3(fsize.x * 1.4, 14.0, fsize.y * 1.6), wheat.global_position, 55.0)
 				await _snap(tag + "_trigo_lejos")
+			# Bidones junto a una ruina, y un campo de girasoles si lo hay.
+			var drums: Destructible = null
+			for prop in arena.find_children("*", "Destructible", true, false):
+				if (prop as Destructible).blast_radius > 0.0 and maxf(absf(prop.global_position.x), absf(prop.global_position.z)) < 185.0:
+					drums = prop
+					break
+			if drums != null:
+				var d: Vector3 = drums.global_position
+				_look(d + Vector3(5.5, 2.4, 6.5), d + Vector3(0.0, 0.8, -1.5), 60.0)
+				await _snap(tag + "_bidones")
+			for node in get_tree().get_nodes_in_group(&"crop_fields"):
+				if node.name == "Girasoles":
+					var fs: Vector2 = node.get_meta(&"size")
+					var fc: Vector3 = (node as Node3D).global_position
+					_look(fc + Vector3(fs.x * 0.5 + 4.0, 2.6, fs.y * 0.5 + 4.0), fc + Vector3(-fs.x * 0.1, 1.2, 0.0), 60.0)
+					await _snap(tag + "_girasoles")
+					break
 			# La playa: la ola llegando, subiendo por la arena y retirándose.
 			var beach_dir: Vector2 = arena._beach_dir
 			if beach_dir != Vector2.ZERO:

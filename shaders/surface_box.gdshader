@@ -29,17 +29,27 @@ global uniform sampler2D photo_concrete;
 global uniform sampler2D photo_plaster;
 global uniform sampler2D photo_wood;
 global uniform sampler2D photo_soil;
+global uniform sampler2D photo_metal;
+global uniform sampler2D photo_rust;
+global uniform sampler2D photo_rust_mask;
 
 varying vec3 local_pos;
 varying vec3 local_normal;
 varying float world_y;
 varying float node_seed;
+// Tramos de un mismo muro (ruinas): desplazamiento del tramo dentro del muro, para que el aparejo
+// y la foto sigan de un tramo al siguiente sin costuras, y sin la arista entre tramos (x).
+uniform vec3 uv_shift = vec3(0.0);
+uniform float seam_edges = 1.0;
+varying vec3 pat_pos;
 
 void vertex() {
 	local_pos = VERTEX;
+	pat_pos = VERTEX + uv_shift;
 	local_normal = NORMAL;
 	world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
-	node_seed = fract(sin(dot(NODE_POSITION_WORLD.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	vec3 seed_at = NODE_POSITION_WORLD - (MODEL_MATRIX * vec4(uv_shift, 0.0)).xyz;
+	node_seed = fract(sin(dot(seed_at.xz, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
 // Ladrillos o sillares: devuelve (junta, identificador de pieza).
@@ -54,6 +64,7 @@ vec2 bricks(vec2 uv, float row_h, float len, out vec2 f) {
 
 void fragment() {
 	vec3 d = half_size - abs(local_pos);
+	d.x = mix(1000.0, d.x, seam_edges);
 	float smallest = min(d.x, min(d.y, d.z));
 	float largest = max(d.x, max(d.y, d.z));
 	float second = d.x + d.y + d.z - smallest - largest;
@@ -62,11 +73,11 @@ void fragment() {
 	vec3 n = abs(local_normal);
 	bool top_face = n.y > 0.5;
 	bool side_face = n.x > 0.5;
-	vec2 uv = top_face ? local_pos.xz : (side_face ? local_pos.zy : local_pos.xy);
+	vec2 uv = top_face ? pat_pos.xz : (side_face ? pat_pos.zy : pat_pos.xy);
 	vec2 face_half = top_face ? half_size.xz : (side_face ? half_size.zy : half_size.xy);
 	float ps = pattern_scale;
 
-	vec4 nz = noise4(uv * 0.9 / ps + local_pos.yx * 0.31);
+	vec4 nz = noise4(uv * 0.9 / ps + pat_pos.yx * 0.31);
 	float grime = nz.r * 0.6 + noise4(uv * 2.7 / ps + 4.0).g * 0.4;
 	vec4 fine = noise4(uv * 9.0 + 1.7);
 	float h = 0.0;
@@ -271,6 +282,17 @@ void fragment() {
 			grain = texture(photo_plaster, puv / 3.0).rgb * 2.0;
 		} else if (pattern == 10) {
 			grain = mix(vec3(1.0), texture(photo_soil, puv * 0.5).rgb * 2.0, 0.6);
+		} else if (pattern == 4 || pattern == 6) {
+			// Planchas de acero y chapa: pintura gastada y óxido de verdad donde se come la pintura
+			// (más abajo, donde corre el agua).
+			vec2 muv = puv / 1.6;
+			grain = mix(vec3(1.0), texture(photo_metal, muv).rgb * 2.0, 0.8);
+			float eaten = texture(photo_rust_mask, muv * 0.7 + 0.2).r;
+			float wet_foot = 1.0 - smoothstep(0.0, 1.5, world_y);
+			float rust_f = smoothstep(0.5, 0.8, eaten + wet_foot * 0.2 + (node_seed - 0.5) * 0.3) * (top_face ? 0.6 : 1.0);
+			color = mix(color, texture(photo_rust, muv * 1.2).rgb * 0.8, rust_f * close);
+			rough = mix(rough, 0.95, rust_f * close);
+			metal = mix(metal, 0.0, rust_f * close);
 		}
 		color *= mix(vec3(1.0), grain, close);
 		h += (dot(grain, vec3(0.33)) - 1.0) * 0.02 * close;

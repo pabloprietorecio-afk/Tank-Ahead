@@ -74,7 +74,7 @@ static func ground_colors(front: int) -> Array[Color]:
 			# Estepa de julio: pasto pajizo sobre tierra negra (chernozem).
 			return [Color(0.36, 0.36, 0.15), Color(0.6, 0.52, 0.25), Color(0.2, 0.16, 0.12), Color(0.36, 0.33, 0.28)]
 		_:
-			return [Color(0.18, 0.3, 0.1), Color(0.28, 0.35, 0.14), Color(0.28, 0.22, 0.14), Color(0.4, 0.4, 0.38)]
+			return [Color(0.18, 0.3, 0.1), Color(0.28, 0.35, 0.14), Color(0.28, 0.22, 0.14), Color(0.42, 0.38, 0.32)]
 
 
 ## Climas posibles (Weather.Kind) al sortear. Los repetidos salen más a menudo: más de la mitad

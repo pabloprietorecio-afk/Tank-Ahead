@@ -46,8 +46,13 @@ void fragment() {
 	vec4 micro = noise4(p * 9.0 + 5.0);
 
 	float dry_f = smoothstep(0.35, 0.7, medium);
-	float dirt_f = smoothstep(0.52, 0.7, large + (mid.r - 0.5) * 0.25);
-	float gravel_f = smoothstep(0.74, 0.86, fbm(p * 0.03 + 40.0) + (mid.g - 0.5) * 0.2) * 0.85;
+	// El borde de las calvas con ruido girado y a dos escalas: con el ruido de rejilla a secas los
+	// contornos salían en escalones, como pixelados.
+	vec2 pr = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p;
+	float edge_n = noise4(pr * 0.43 + 7.0).r * 0.55 + noise4(vec2(pr.y, -pr.x) * 1.13 + 3.0).g * 0.3 + noise4(pr * 2.9 + 1.0).b * 0.15;
+	float edge_m = noise4(vec2(pr.y, -pr.x) * 0.47 + 17.0).a * 0.6 + noise4(pr * 1.21 + 9.0).r * 0.4;
+	float dirt_f = smoothstep(0.52, 0.7, large + (edge_n - 0.5) * 0.3);
+	float gravel_f = smoothstep(0.74, 0.86, fbm(p * 0.03 + 40.0) + (edge_m - 0.5) * 0.22) * 0.85;
 
 	// Hierba: matas y briznas.
 	float tuft = smoothstep(0.35, 0.75, mid.b * 0.6 + fine.r * 0.4);
@@ -85,7 +90,14 @@ void fragment() {
 	float pebble = smoothstep(0.8, 0.92, noise4(p * 19.0 + 5.0).g) * near;
 	soil = mix(soil, gravel * 0.95, pebble * 0.45);
 	// Grava.
+	// Grava: piedra suelta con algo de tierra, cantos mayores con su sombra y matas que la rompen
+	// (con el paisaje detallado, para que no parezca un charco gris).
 	vec3 stones = gravel * (0.65 + fine.g * 0.4 + micro.b * 0.3 * near);
+	if (photo > 0.0) {
+		float cobble = smoothstep(0.55, 0.8, noise4(p * 3.2 + 9.0).b);
+		stones = mix(stones, dirt * (0.8 + mid.a * 0.3), 0.3) * (0.86 + cobble * 0.3 * near);
+		gravel_f *= mix(0.5, 1.0, smoothstep(0.3, 0.62, mid.a + (fine.r - 0.5) * 0.3));
+	}
 
 	float photo_h = 0.0;
 	vec3 beach_grain = vec3(1.0);
@@ -102,6 +114,8 @@ void fragment() {
 		// En el desierto no hay hierba: la arena toma el grano de la tierra, suave.
 		if (biome == 1) {
 			grass_d = mix(vec3(1.0), vec3(dot(dirt_d, vec3(0.333))), 0.45);
+			// Y la tierra del desierto, sin el matiz de la foto (que la ponía rosada).
+			dirt_d = vec3(dot(dirt_d, vec3(0.333)));
 		}
 		turf *= grass_d;
 		// La arena de la playa, con el claroscuro de la tierra (sin su matiz).

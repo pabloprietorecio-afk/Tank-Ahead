@@ -326,6 +326,8 @@ static func rock(radius: float) -> Destructible:
 
 
 static func barrel() -> Destructible:
+	if Scenery.detailed():
+		return _drums()
 	var prop := _base(6.0, Color(1.0, 0.6, 0.2), 1.8)
 	prop.blast_radius = 12.0
 	prop.blast_damage = 60.0
@@ -343,8 +345,98 @@ static func barrel() -> Destructible:
 	return prop
 
 
+## Bidones de combustible (paisaje MEDIO o ALTO): un grupo de tres a cinco bidones de 200 litros,
+## de pie, alguno tumbado y alguno encima de otro, con sus aros de rodadura y sus bordes, la
+## pintura de época (gris, oliva, arena o el rojo de la gasolina) comida por el óxido. Revientan
+## como el bidón de siempre.
+static func _drums() -> Destructible:
+	var prop := _base(6.0, Color(1.0, 0.6, 0.2), 1.8)
+	prop.blast_radius = 12.0
+	prop.blast_damage = 60.0
+	prop.burns = 14.0
+	var paints: Array[Color] = [Color(0.3, 0.32, 0.3), Color(0.3, 0.32, 0.2), Color(0.42, 0.38, 0.28), Color(0.36, 0.17, 0.12), Color(0.22, 0.24, 0.27), Color(0.26, 0.28, 0.18)]
+	var paint: Color = paints.pick_random()
+	var look: Material = VectorMaterials.textured(paint, paint.darkened(0.55), 4, 0.5)
+	var count: int = randi_range(3, 5)
+	var spots: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.74, 0.12), Vector2(-0.38, 0.66), Vector2(0.4, -0.68), Vector2(-0.76, -0.2)]
+	var lying: int = randi() % count if randf() < 0.6 else -1
+	for i in count:
+		var drum := MeshInstance3D.new()
+		drum.mesh = _drum_mesh()
+		drum.material_override = look if randf() < 0.7 else VectorMaterials.textured(paints.pick_random(), paint.darkened(0.55), 4, 0.5)
+		var at := Vector3(spots[i].x, 0.0, spots[i].y)
+		if i == lying:
+			# Tumbado y algo apartado, rodado.
+			drum.rotation = Vector3(0.0, randf() * TAU, PI * 0.5)
+			drum.position = at * 1.5 + Vector3(0.0, 0.34, 0.0)
+		else:
+			drum.rotation.y = randf() * TAU
+			drum.rotation.z = randf_range(-0.04, 0.04)
+			drum.position = at + Vector3(0.0, 0.5, 0.0)
+		prop.add_child(drum)
+	if count >= 4 and randf() < 0.5:
+		# Uno encima de otros dos.
+		var top := MeshInstance3D.new()
+		top.mesh = _drum_mesh()
+		top.material_override = look
+		top.position = Vector3(0.36, 1.5, 0.06)
+		top.rotation.y = randf() * TAU
+		prop.add_child(top)
+	_add_box_shape(prop, Vector3(2.2, 1.3, 2.2), Vector3(0.0, 0.65, 0.0))
+	return prop
+
+
+## Bidón de 200 l algo mayor que el real (para que se lea desde el tanque): cuerpo, dos aros de
+## rodadura y los bordes de arriba y abajo, en una malla; mide 1 m de alto y está centrado.
+static func _drum_mesh() -> ArrayMesh:
+	if not _meshes.has("drum"):
+		var body := CylinderMesh.new()
+		body.top_radius = 0.33
+		body.bottom_radius = 0.33
+		body.height = 1.0
+		body.radial_segments = 16
+		body.rings = 1
+		var hoop := CylinderMesh.new()
+		hoop.top_radius = 0.35
+		hoop.bottom_radius = 0.35
+		hoop.height = 0.04
+		hoop.radial_segments = 16
+		hoop.rings = 1
+		var rim := CylinderMesh.new()
+		rim.top_radius = 0.34
+		rim.bottom_radius = 0.34
+		rim.height = 0.035
+		rim.radial_segments = 16
+		rim.rings = 1
+		var cap := CylinderMesh.new()
+		cap.top_radius = 0.05
+		cap.bottom_radius = 0.05
+		cap.height = 0.03
+		cap.radial_segments = 8
+		_meshes["drum"] = _merge([
+			[body, Transform3D()],
+			[hoop, Transform3D(Basis(), Vector3(0.0, 0.17, 0.0))],
+			[hoop, Transform3D(Basis(), Vector3(0.0, -0.17, 0.0))],
+			[rim, Transform3D(Basis(), Vector3(0.0, 0.49, 0.0))],
+			[rim, Transform3D(Basis(), Vector3(0.0, -0.49, 0.0))],
+			[cap, Transform3D(Basis(), Vector3(0.18, 0.51, 0.0))],
+		])
+	return _meshes["drum"]
+
+
+## Tramo de un muro hecho de varias cajas (ruinas): el aparejo sigue de un tramo al de al lado y
+## no se marca la arista vertical entre ellos (ver surface_box.gdshader).
+static func _wall_segment(block: MeshInstance3D) -> void:
+	var look: ShaderMaterial = block.material_override.duplicate()
+	look.set_shader_parameter(&"uv_shift", block.position)
+	look.set_shader_parameter(&"seam_edges", 0.0)
+	block.material_override = look
+
+
 ## Muro en ruinas: tramos de ladrillo de alturas irregulares.
 static func ruin(length: float) -> Destructible:
+	if Scenery.detailed():
+		return _ruin_detailed(length)
 	var prop := _base(70.0, Color(0.6, 0.55, 0.45), 2.0)
 	var pieces: int = 5
 	var piece_length: float = length / pieces
@@ -363,6 +455,81 @@ static func ruin(length: float) -> Destructible:
 		var size := Vector3(randf_range(0.4, 1.1), randf_range(0.25, 0.6), randf_range(0.4, 0.9))
 		var chunk := _decor(prop, size, Vector3(randf_range(-length * 0.5, length * 0.5), size.y * 0.35, randf_range(0.7, 2.2) * (1.0 if i % 2 == 0 else -1.0)), BRICK.darkened(randf_range(0.1, 0.4)), 2, 0.9)
 		chunk.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-0.4, 0.4))
+	_add_box_shape(prop, Vector3(length, 3.0, 0.8), Vector3(0.0, 1.5, 0.0))
+	return prop
+
+
+## Lo que queda de una casa (paisaje MEDIO o ALTO): un solo muro, todo de ladrillo o todo de piedra,
+## grueso, con el remate mellado (alto en la esquina que aguanta y cayendo hacia el otro lado), el
+## hueco de una ventana con su dintel, restos de enlucido tiznado por una cara, una viga quemada
+## apoyada y un montón de cascotes al pie.
+static func _ruin_detailed(length: float) -> Destructible:
+	var brick: bool = randf() < 0.65
+	# Ladrillo viejo, apagado por el polvo y el humo (no el rojo de una casa nueva).
+	var wall_color: Color = Color(0.5, 0.33, 0.26).darkened(randf_range(0.0, 0.12)) if brick else Color(0.62, 0.58, 0.5)
+	var pattern: int = 2
+	var prop := _base(70.0, wall_color, 2.0)
+	var thick: float = 0.55
+	var high_end: float = -1.0 if randf() < 0.5 else 1.0
+	var window_at: float = randf_range(-0.25, 0.25) * length
+	var x: float = -length * 0.5
+	var pieces: Array = []
+	while x < length * 0.5 - 0.05:
+		var w: float = minf(randf_range(0.55, 1.1), length * 0.5 - x)
+		var mid: float = x + w * 0.5
+		var t: float = (mid / length + 0.5) if high_end > 0.0 else (0.5 - mid / length)
+		var tall: float = lerpf(0.9, 4.6, pow(t, 0.8)) + randf_range(-0.75, 0.75) + sin(mid * 2.3) * 0.35
+		pieces.append([mid, w, maxf(tall, 0.5)])
+		x += w
+	for piece: Array in pieces:
+		var mid: float = piece[0]
+		var w: float = piece[1]
+		var tall: float = piece[2]
+		if absf(mid - window_at) < 0.6 and tall > 2.6:
+			# Hueco de ventana: el antepecho abajo y el dintel arriba.
+			var sill := VectorMaterials.make_box(Vector3(w, 1.0, thick), wall_color, pattern, 1.0)
+			sill.position = Vector3(mid, 0.5, 0.0)
+			_wall_segment(sill)
+			prop.add_child(sill)
+			var head := VectorMaterials.make_box(Vector3(w, tall - 2.4, thick), wall_color, pattern, 1.0)
+			head.position = Vector3(mid, 2.4 + (tall - 2.4) * 0.5, 0.0)
+			_wall_segment(head)
+			prop.add_child(head)
+			_decor(prop, Vector3(w + 0.3, 0.2, thick + 0.06), Vector3(mid, 2.3, 0.0), Color(0.3, 0.22, 0.15), 5, 0.4)
+			continue
+		var block := VectorMaterials.make_box(Vector3(w, tall, thick), wall_color, pattern, 1.0)
+		block.position = Vector3(mid, tall * 0.5, 0.0)
+		_wall_segment(block)
+		prop.add_child(block)
+	# Enlucido que queda por la cara de dentro, más claro, desconchado y tiznado.
+	var bits: Array = []
+	var soot: Color = Fx.CHARRED * 1.4
+	for piece: Array in pieces:
+		if piece[2] > 1.4 and randf() < 0.7:
+			var h: float = piece[2] * randf_range(0.45, 0.85)
+			var plaster := VectorMaterials.make_box(Vector3(piece[1] * randf_range(0.7, 1.0), h, 0.04), Color(0.6, 0.56, 0.48), 9, 1.2)
+			plaster.position = Vector3(piece[0], h * 0.5, -thick * 0.5 - 0.02)
+			plaster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			prop.add_child(plaster)
+			# Tiznón de humo encima.
+			bits.append([Transform3D(Basis.from_scale(Vector3(piece[1] * 0.9, 0.8, 0.05)), Vector3(piece[0], h + 0.2, -thick * 0.5 - 0.03)), soot])
+	# Ladrillos sueltos que quedan sobre lo alto de cada tramo: la línea de rotura no es recta.
+	for piece: Array in pieces:
+		for k in randi_range(1, 3):
+			var size := Vector3(randf_range(0.2, 0.42), randf_range(0.08, 0.2), thick * randf_range(0.5, 0.95))
+			var turn := Basis.from_euler(Vector3(0.0, randf_range(-0.2, 0.2), randf_range(-0.35, 0.35))) * Basis.from_scale(size)
+			bits.append([Transform3D(turn, Vector3(piece[0] + randf_range(-0.4, 0.4) * piece[1], piece[2] + size.y * 0.3, randf_range(-0.05, 0.05))), wall_color.darkened(randf_range(0.0, 0.25)).srgb_to_linear()])
+	# Viga quemada apoyada en el muro y cascotes al pie, más del lado que se derrumbó.
+	bits.append([Transform3D(Basis(Vector3.RIGHT, 0.9) * Basis(Vector3.UP, randf_range(-0.3, 0.3)) * Basis.from_scale(Vector3(0.22, 0.22, 3.6)), Vector3(-high_end * length * 0.15, 1.2, -1.2)), Fx.CHARRED * 2.0])
+	for i in 34:
+		var size := Vector3(randf_range(0.18, 0.62), randf_range(0.1, 0.36), randf_range(0.16, 0.5))
+		var along: float = randf_range(-0.5, 0.5) * length - high_end * randf_range(0.0, 0.25) * length
+		var side: float = randf_range(0.35, 2.4) * (1.0 if i % 3 != 0 else -1.0)
+		var turn := Basis.from_euler(Vector3(randf_range(-0.5, 0.5), randf() * TAU, randf_range(-0.5, 0.5))) * Basis.from_scale(size)
+		var tone: Color = (wall_color if i % 5 != 0 else Color(0.52, 0.49, 0.43)).darkened(randf_range(0.1, 0.4))
+		bits.append([Transform3D(turn, Vector3(along, size.y * 0.35, side)), tone.srgb_to_linear()])
+	prop.add_child(Remains.pile(bits))
+	BuildingDamage.mark(prop, Vector3(length, 4.6, thick), wall_color, pattern)
 	_add_box_shape(prop, Vector3(length, 3.0, 0.8), Vector3(0.0, 1.5, 0.0))
 	return prop
 
@@ -676,11 +843,57 @@ static func hedgehog() -> Destructible:
 
 ## Parapeto de sacos terreros.
 static func sandbags(length: float) -> Destructible:
+	if Scenery.detailed():
+		return _sandbags_detailed(length)
 	var prop := _base(60.0, Color(0.65, 0.58, 0.42), 0.8)
 	for row in 3:
 		var bags := VectorMaterials.make_box(Vector3(length - row * 0.5, 0.45, 1.0 - row * 0.15), Color(0.62, 0.55, 0.4), 10, 0.9)
 		bags.position.y = 0.22 + row * 0.44
 		prop.add_child(bags)
+	_add_box_shape(prop, Vector3(length, 1.35, 1.0), Vector3(0.0, 0.67, 0.0))
+	return prop
+
+
+## Parapeto de sacos de verdad (paisaje detallado): sacos de arpillera rellenos, abombados y algo
+## caídos, a soga en hiladas trabadas, dos de fondo y estrechándose hacia arriba; alguno torcido.
+static func _sandbags_detailed(length: float) -> Destructible:
+	var prop := _base(60.0, Color(0.65, 0.58, 0.42), 0.8)
+	var key: String = "sacos%d" % roundi(length * 2.0)
+	if not _meshes.has(key):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 900 + roundi(length * 2.0)
+		var bag := SphereMesh.new()
+		bag.radius = 0.5
+		bag.height = 1.0
+		bag.radial_segments = 10
+		bag.rings = 4
+		var parts: Array = []
+		var rows: int = 5
+		var bag_len: float = 0.66
+		for row in rows:
+			var run: float = length - row * 0.32
+			var count: int = maxi(int(run / (bag_len * 0.92)), 1)
+			var step: float = run / count
+			var depth: float = 0.95 - row * 0.12
+			var y: float = 0.13 + row * 0.25
+			var offset: float = (step * 0.5) if row % 2 == 1 else 0.0
+			for side in 2:
+				var z: float = (depth * 0.25) * (1.0 if side == 0 else -1.0)
+				for i in count:
+					var x: float = -run * 0.5 + step * (i + 0.5) + offset * (0.5 if i < count - 1 else 0.0)
+					var size := Vector3(step * 1.08, rng.randf_range(0.27, 0.32), depth * 0.55)
+					var basis := Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)) * Basis(Vector3.FORWARD, rng.randf_range(-0.05, 0.05))
+					parts.append([bag, Transform3D(basis.scaled(size), Vector3(x, y + rng.randf_range(-0.02, 0.02), z + rng.randf_range(-0.03, 0.03)))])
+		# Un par de sacos sueltos al pie, caídos de lo alto.
+		for i in 2:
+			var x: float = rng.randf_range(-length * 0.45, length * 0.45)
+			parts.append([bag, Transform3D(Basis(Vector3.UP, rng.randf_range(-1.0, 1.0)).scaled(Vector3(0.66, 0.24, 0.5)), Vector3(x, 0.11, (0.85 if i == 0 else -0.85)))])
+		_meshes[key] = _merge(parts)
+	var wall := MeshInstance3D.new()
+	wall.mesh = _meshes[key]
+	var burlap: Color = [Color(0.6, 0.52, 0.36), Color(0.55, 0.5, 0.38), Color(0.5, 0.44, 0.32)].pick_random()
+	wall.material_override = VectorMaterials.textured(burlap, Color(0.3, 0.24, 0.16), 10, 1.0)
+	prop.add_child(wall)
 	_add_box_shape(prop, Vector3(length, 1.35, 1.0), Vector3(0.0, 0.67, 0.0))
 	return prop
 
@@ -700,9 +913,19 @@ static func supply_depot() -> Destructible:
 	drum_mesh.bottom_radius = 0.45
 	drum_mesh.height = 1.2
 	drum_mesh.radial_segments = 8
+	var rusty: Material = VectorMaterials.textured(Color(0.3, 0.33, 0.22), Color(0.14, 0.15, 0.1), 4, 0.5) if Scenery.detailed() else null
 	for i in 8:
-		var drum := VectorMaterials.make_outlined(drum_mesh, Color(0.25, 0.3, 0.2), Color(0.12, 0.12, 0.1), 4, 0.5)
-		drum.position = Vector3(-2.2 + (i % 4) * 1.0, 0.6, 1.0 + (i / 4) * 1.0)
+		var drum: MeshInstance3D
+		if rusty:
+			# Bidones de 200 l de verdad, con aros y óxido, algo descolocados.
+			drum = MeshInstance3D.new()
+			drum.mesh = _drum_mesh()
+			drum.material_override = rusty
+			drum.scale = Vector3.ONE * 1.2
+			drum.rotation.y = randf() * TAU
+		else:
+			drum = VectorMaterials.make_outlined(drum_mesh, Color(0.25, 0.3, 0.2), Color(0.12, 0.12, 0.1), 4, 0.5)
+		drum.position = Vector3(-2.2 + (i % 4) * 1.0 + randf_range(-0.06, 0.06), 0.6, 1.0 + (i / 4) * 1.0 + randf_range(-0.06, 0.06))
 		prop.add_child(drum)
 	var tarp := VectorMaterials.make_box(Vector3(6.0, 0.1, 6.5), Color(0.3, 0.32, 0.22), 6, 0.4)
 	tarp.position.y = 3.0

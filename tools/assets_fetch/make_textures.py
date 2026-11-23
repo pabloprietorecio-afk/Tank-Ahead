@@ -307,6 +307,93 @@ def grass_atlas(name: str, cell: int = 256, seed: int = 41) -> None:
     print(name, "color medio", mean / 255.0)
 
 
+def sunflower_atlas(name: str, cell: int = 256, seed: int = 53) -> None:
+    """Cuatro girasoles (2x2) de cuerpo entero: tallo, hojas grandes acorazonadas y la cabeza vista
+    de tres cuartos, con su corona de pétalos amarillos y el disco pardo de pipas. Dibujados; el
+    verde de las hojas sale de la foto Leaf001."""
+    from PIL import ImageDraw
+    rng = random.Random(seed)
+    scale = 4
+    big = cell * scale
+    leaf = raw("Leaf001", "Color").convert("RGB")
+    lw, lh = leaf.size
+    swatch = leaf.crop((int(lw * 0.12), int(lh * 0.25), int(lw * 0.38), int(lh * 0.75))).resize((big, big), Image.LANCZOS)
+    atlas = Image.new("RGBA", (cell * 2, cell * 2), (0, 0, 0, 0))
+    for k in range(4):
+        layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        mask = Image.new("L", (big, big), 0)
+        dm = ImageDraw.Draw(mask)
+        cx = big * 0.5 + rng.uniform(-0.05, 0.05) * big
+        top = big * rng.uniform(0.2, 0.26)
+        lean = rng.uniform(-0.06, 0.06) * big
+        # Tallo.
+        stalk = [(cx + lean * (1 - t / 10) ** 2, big - 1 - (big - top) * t / 10) for t in range(11)]
+        dm.line(stalk, fill=255, width=int(7 * scale))
+        # Hojas: grandes, acorazonadas y algo caídas, alternas; más grandes abajo.
+        # (Muchas y anchas, que es lo que de verdad se ve de un girasolar: un muro de hojas.)
+        for j in range(9):
+            t = 0.04 + j * 0.075
+            sx, sy = stalk[min(int(t * 10 + 0.5), 9)]
+            sy += rng.uniform(-0.02, 0.02) * big
+            side = -1 if j % 2 else 1
+            length = big * (0.44 - j * 0.026) * rng.uniform(0.9, 1.1)
+            droop = rng.uniform(0.25, 0.6)
+            pts = []
+            for q in range(13):
+                u = q / 12  # de la base a la punta por un borde y vuelta por el otro
+                along = u * length
+                width = math.sin(min(u * 1.15, 1.0) * math.pi) * length * 0.5 * (1.0 - u * 0.25)
+                pts.append((sx + side * along, sy + along * droop * u - width * 0.5))
+            for q in range(12, -1, -1):
+                u = q / 12
+                along = u * length
+                width = math.sin(min(u * 1.15, 1.0) * math.pi) * length * 0.5 * (1.0 - u * 0.25)
+                pts.append((sx + side * along, sy + along * droop * u + width * 0.5))
+            dm.polygon(pts, fill=255)
+        green = Image.composite(swatch, Image.new("RGB", (big, big)), mask)
+        # Las de abajo, a la sombra de las de arriba, más oscuras.
+        ramp = np.linspace(1.08, 0.62, big, dtype=np.float32)[:, None, None]
+        arr = np.asarray(green, dtype=np.float32) * np.array([0.74, 0.88, 0.62]) * ramp
+        layer = Image.fromarray(np.concatenate([np.clip(arr, 0, 255), np.asarray(mask, dtype=np.float32)[..., None]], axis=2).astype(np.uint8), "RGBA")
+        d = ImageDraw.Draw(layer)
+        # Cabeza: pétalos alargados y en punta alrededor de un disco elíptico (de tres cuartos).
+        hx, hy = stalk[-1][0] + rng.uniform(-0.02, 0.02) * big, top - big * 0.02
+        rx, ry = big * 0.16, big * 0.12
+        for ring in range(2):
+            for pidx in range(30):
+                a = (pidx + ring * 0.5) / 30 * math.tau + rng.uniform(-0.04, 0.04)
+                ca, sa = math.cos(a), math.sin(a)
+                base_x, base_y = hx + ca * rx * 0.92, hy + sa * ry * 0.92
+                reach = rng.uniform(1.55, 1.85) - ring * 0.12
+                tip_x, tip_y = hx + ca * rx * reach, hy + sa * ry * reach
+                wx, wy = -sa * rx * 0.1, ca * ry * 0.1
+                midx, midy = (base_x + tip_x) / 2, (base_y + tip_y) / 2
+                tone = rng.uniform(0.82, 1.0) * (0.9 if ring == 0 else 1.0)
+                col = (int(240 * tone), int(rng.uniform(170, 200) * tone), int(rng.uniform(15, 40)), 255)
+                d.polygon([(base_x - wx, base_y - wy), (midx - wx * 1.3, midy - wy * 1.3), (tip_x, tip_y), (midx + wx * 1.3, midy + wy * 1.3), (base_x + wx, base_y + wy)], fill=col)
+        d.ellipse((hx - rx, hy - ry, hx + rx, hy + ry), fill=(96, 62, 26, 255))
+        for sidx in range(170):
+            a = rng.uniform(0, math.tau)
+            r = math.sqrt(rng.random())
+            px, py = hx + math.cos(a) * rx * r * 0.93, hy + math.sin(a) * ry * r * 0.93
+            c = int(rng.uniform(45, 110) * (1.0 - r * 0.3))
+            d.ellipse((px - 2 * scale, py - 2 * scale, px + 2 * scale, py + 2 * scale), fill=(int(c * 1.1), int(c * 0.72), int(c * 0.3), 255))
+        small = layer.resize((cell, cell), Image.LANCZOS)
+        a = np.asarray(small.getchannel("A")).copy()
+        a[:3, :] = 0
+        a[:, :3] = 0
+        a[:, -3:] = 0
+        small.putalpha(Image.fromarray(a))
+        atlas.paste(small, ((k % 2) * cell, (k // 2) * cell))
+    arr = np.asarray(atlas, dtype=np.float32)
+    solid = arr[..., 3] > 128
+    mean = arr[solid][:, :3].mean(axis=0)
+    bleed = np.asarray(atlas.filter(ImageFilter.MaxFilter(5)), dtype=np.float32)
+    rgb = np.where(arr[..., 3:4] > 8, arr[..., :3], np.where(bleed[..., 3:4] > 8, bleed[..., :3], mean))
+    Image.fromarray(np.concatenate([rgb, arr[..., 3:4]], axis=2).astype(np.uint8), "RGBA").save(os.path.join(OUT, name))
+    print(name)
+
+
 def palm_frond(name: str, w: int = 256, h: int = 1024, seed: int = 11) -> None:
     """Hoja de palmera: raquis en el centro (de abajo arriba) y foliolos estrechos a los dos
     lados, que se acortan hacia la punta. El color de cada foliolo sale de la foto Leaf001."""
@@ -363,6 +450,7 @@ palm_frond("palm_frond.png")
 wheat_atlas("wheat_atlas.png")
 pine_atlas("pine_atlas.png")
 grass_atlas("grass_atlas.png")
+sunflower_atlas("sunflower_atlas.png")
 # Objetos del escenario (surface_box y textured_fill): detalle a mezclar con su color de siempre.
 detail("Bricks085", "photo_brick.jpg", 512, 1.0)
 detail("Bricks113A", "photo_stone.jpg", 512, 1.0)
@@ -372,6 +460,14 @@ detail("Planks012", "photo_wood.jpg", 512, 1.0)
 detail("Rock030", "photo_rock.jpg", 512, 1.2)
 detail("RoofingTiles006", "photo_roof.jpg", 512, 1.0)
 detail("RoofingTiles001", "photo_slate.jpg", 512, 1.0)
+# Metal pintado y óxido (bidones, chapas): grano de pintura gastada, color de óxido de verdad y una
+# máscara de dónde se ha comido la pintura (de PaintedMetal006: verde = pintura, pardo = óxido).
+detail("Metal021", "photo_metal.jpg", 512, 1.0)
+color("Rust009", "photo_rust.jpg", 512)
+painted = np.asarray(raw("PaintedMetal006", "Color").convert("RGB").resize((512, 512), Image.LANCZOS), dtype=np.float32) / 255.0
+rust_mask = np.clip((painted[..., 0] - painted[..., 1]) / 0.18 + 0.45, 0.0, 1.0)
+Image.fromarray((rust_mask * 255.0).astype(np.uint8)).save(os.path.join(OUT, "photo_rust_mask.jpg"), quality=92)
+print("photo_rust_mask.jpg")
 # Espuma de mar: solo su luminancia (blanco = espuma), con contraste.
 foam = raw("Foam002", "Color").convert("L").resize((512, 512), Image.LANCZOS)
 f = np.asarray(foam, dtype=np.float32) / 255.0
@@ -382,6 +478,6 @@ with open(os.path.join(OUT, "LICENSE.txt"), "w") as f:
     f.write(
         "Texturas hechas a partir de fotos de ambientCG (https://ambientcg.com): Grass004, Ground003,\n"
         "Gravel022, Bark001, Leaf001, Bricks085, Bricks113A, Concrete034, Plaster007, Planks012, Rock030,\n"
-        "RoofingTiles006, RoofingTiles001 y Foam002. Licencia CC0 1.0 Universal (dominio público): no exige créditos.\n"
+        "RoofingTiles006, RoofingTiles001, Foam002, Metal021, Rust009 y PaintedMetal006. Licencia CC0 1.0 Universal (dominio público): no exige créditos.\n"
         "Las genera tools/assets_fetch/make_textures.py.\n"
     )

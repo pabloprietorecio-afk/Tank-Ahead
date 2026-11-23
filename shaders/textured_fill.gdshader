@@ -38,6 +38,10 @@ global uniform sampler2D photo_rock;
 global uniform sampler2D photo_roof;
 global uniform sampler2D photo_slate;
 global uniform sampler2D photo_wood;
+global uniform sampler2D photo_metal;
+global uniform sampler2D photo_rust;
+global uniform sampler2D photo_rust_mask;
+global uniform sampler2D photo_soil;
 
 varying vec3 lp;
 varying vec3 ln;
@@ -197,7 +201,8 @@ void fragment() {
 		float steep = 1.0 - smoothstep(0.76, 0.93, n.y + (nz.r - 0.5) * 0.14 + (broad - 0.5) * 0.16);
 		float strata = groove(p.y * 2.2 + nz.g * 1.2, 0.08) * lod;
 		vec3 rock = detail_color * 1.9 * (0.75 + nz.b * 0.4);
-		rock = mix(rock, rock * 0.72, strata);
+		// Con el paisaje detallado los estratos los pone la foto de la roca (abajo), no rayas.
+		rock = mix(rock, rock * 0.72, strata * (1.0 - scenery_photo * 0.85));
 		vec3 veg = painted * (0.5 + broad * 0.7 + nz.r * 0.2 + fine.r * 0.1);
 		veg = mix(veg, veg * vec3(1.15, 1.05, 0.7), smoothstep(0.55, 0.8, nz.a));
 		color = mix(veg, rock, steep);
@@ -209,8 +214,61 @@ void fragment() {
 		color = painted * (0.75 + fold * 0.22 + weave * 0.12);
 		h = fold * 0.02;
 		rough = 1.0;
+	} else if (pattern == 10) {
+		// Arpillera: trama cruzada de hilo grueso, cada saco de un tono (por el sol y la tierra
+		// con que se llenó), arrugas hacia las costuras y barro en la parte de abajo.
+		vec3 m = lp * obj_scale;
+		float warp = sin((m.x + m.z) * 95.0) * 0.5 + 0.5;
+		float weft = sin(m.y * 95.0 + (m.x - m.z) * 20.0) * 0.5 + 0.5;
+		float weave = mix(0.5, warp * weft + (1.0 - warp) * (1.0 - weft), detail_fade(VERTEX, 8.0, 30.0));
+		float tone = noise4(m.xz * 1.3 + m.y * 2.0 + 8.0).r;
+		float crease = smoothstep(0.55, 0.9, noise4(m.xz * 6.0 + m.y * 5.0).g);
+		color = painted * (0.72 + tone * 0.38) * (0.86 + weave * 0.2) * (1.0 - crease * 0.18);
+		color = mix(color, detail_color, smoothstep(0.5, 0.0, m.y) * 0.5);
+		h = weave * 0.006 - crease * 0.015;
+		rough = 1.0;
 	}
 
+	// (El bronce, como la campana, no se oxida así.)
+	if (scenery_photo > 0.0 && pattern == 4 && !(base_color.r > 0.6 && base_color.g > 0.35)) {
+		// Chapa pintada (bidones): grano de pintura gastada y, donde la máscara lo dice, el óxido
+		// de verdad comiéndose la pintura; más en los aros y abajo, donde se acumula el agua.
+		float close = scenery_photo * detail_fade(VERTEX, 50.0, 200.0);
+		vec3 m = lp * obj_scale;
+		vec2 wrap = vec2(around * 0.33 * max(obj_scale.x, 0.3), m.y) / 0.9 + node_seed * 3.0;
+		vec3 grain = texture(photo_metal, wrap).rgb * 2.0;
+		float eaten = texture(photo_rust_mask, wrap * 0.8 + 0.3).r;
+		float low = 1.0 - smoothstep(-0.5, 0.1, lp.y);
+		float hoop_rust = groove(p.y * 2.5, 0.12);
+		float eaten2 = texture(photo_rust_mask, wrap * 2.1 + 0.7).r;
+		float rust_f = smoothstep(0.5, 0.8, eaten * 0.55 + eaten2 * 0.45 + low * 0.35 + hoop_rust * 0.12 + (node_seed - 0.5) * 0.3);
+		// Chorretones de óxido que bajan desde los aros.
+		float streak = smoothstep(0.7, 0.9, noise4(vec2(around * 7.0, lp.y * 0.8)).r) * (1.0 - smoothstep(-0.2, 0.4, lp.y)) * 0.5;
+		rust_f = max(rust_f, streak);
+		// Óxido pardo de verdad (no naranja): el claroscuro de la foto sobre un pardo rojizo apagado.
+		float rust_l = dot(texture(photo_rust, wrap * 1.3).rgb, vec3(0.333));
+		vec3 rust_col = vec3(0.4, 0.22, 0.12) * (0.45 + rust_l * 1.1);
+		// Pintura vieja: comida por el sol (más apagada) y con el grano de la chapa.
+		vec3 faded = mix(painted, vec3(dot(painted, vec3(0.333))), 0.35) * 0.9;
+		vec3 base = faded * mix(vec3(1.0), grain, 0.8) * (0.85 + nz.r * 0.2);
+		color = mix(color, mix(base, rust_col, rust_f), close);
+		rough = mix(rough, mix(0.55, 0.95, rust_f), close);
+		metal = mix(metal, metal * (1.0 - rust_f), close);
+		h += (rust_f * (texture(photo_rust, wrap * 3.0).r - 0.4) * 0.02) * close;
+	}
+	if (scenery_photo > 0.0 && pattern == 7) {
+		// Taludes y laderas: terrones de la foto de tierra en lo llano y roca de verdad (en tres
+		// proyecciones) en lo empinado; solo el claroscuro, el color es el del frente.
+		float close = scenery_photo * detail_fade(VERTEX, 50.0, 220.0);
+		vec3 m = lp * obj_scale;
+		vec3 w = pow(abs(n), vec3(4.0));
+		w /= w.x + w.y + w.z;
+		float rock_l = dot(texture(photo_rock, m.zy / 4.0).rgb * w.x + texture(photo_rock, m.xz / 4.0).rgb * w.y + texture(photo_rock, m.xy / 4.0).rgb * w.z, vec3(0.666));
+		float soil_l = dot(texture(photo_soil, m.xz / 2.6).rgb, vec3(0.666));
+		float steep_l = 1.0 - smoothstep(0.7, 0.92, n.y);
+		color *= mix(1.0, mix(soil_l, rock_l, steep_l), close);
+		h += (mix(soil_l, rock_l, steep_l) - 1.0) * 0.05 * close;
+	}
 	if (scenery_photo > 0.0 && (pattern == 3 || pattern == 5 || pattern == 6)) {
 		float close = scenery_photo * detail_fade(VERTEX, 60.0, 240.0);
 		vec3 m = lp * obj_scale;
@@ -230,6 +288,11 @@ void fragment() {
 			vec3 tiles = slate ? texture(photo_slate, vec2(run, slope) / 2.2).rgb * 2.0 : texture(photo_roof, vec2(run, slope) / 2.4).rgb * 2.0;
 			color = mix(color, painted * (0.9 + nz.r * 0.2) * tiles * mix(1.0, 0.85, lp.y + 0.5), close * 0.85);
 			h = mix(h, (dot(tiles, vec3(0.33)) - 0.6) * 0.03, close);
+		} else if (base_color.r > 0.45 && base_color.g > 0.35 && base_color.b < 0.3) {
+			// Paja (almiares, tejados de paja): hebras finas en vez de vetas de madera.
+			float straw = noise4(vec2((m.x + m.z) * 14.0, m.y * 1.6)).r * 0.6 + noise4(vec2((m.x - m.z) * 33.0, m.y * 3.0)).g * 0.4;
+			color *= mix(1.0, 0.72 + straw * 0.5, close);
+			h += straw * 0.02 * close;
 		} else {
 			vec3 wood = texture(photo_wood, (m.xy + m.zy) / 1.6).rgb * 2.0;
 			color *= mix(vec3(1.0), mix(vec3(1.0), wood, 0.7), close);

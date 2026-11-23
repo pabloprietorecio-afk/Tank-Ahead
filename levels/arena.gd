@@ -1118,7 +1118,7 @@ func _build_town(origin: Vector2, kind: String, rail_ew: bool, rail_line: float)
 			_road(lane - along * 56.0, lane + along * 56.0, 3.4, 1 if style == 0 else 0, Color(0.43, 0.42, 0.4) if style == 0 else Fronts.ground_colors(front)[2].lightened(0.1))
 	# Calles, plaza y caminos que salen del pueblo.
 	var cobbles: bool = style == 0
-	var paving: Color = Color(0.43, 0.42, 0.4) if cobbles else Fronts.ground_colors(front)[2].lightened(0.1)
+	var paving: Color = Color(0.44, 0.41, 0.37) if cobbles else Fronts.ground_colors(front)[2].lightened(0.1)
 	_road(origin - along * (main_half + 8.0), origin + along * (main_half + 8.0), street_half - 0.3, 1 if cobbles else 0, paving)
 	_road(origin - across * (cross_half + 8.0), origin + across * (cross_half + 8.0), street_half - 0.3, 1 if cobbles else 0, paving)
 	_road(origin - along * square, origin + along * square, square, 1 if cobbles else 0, paving)

@@ -27,7 +27,7 @@
   ecualización) y se distribuyen con la misma licencia CC BY-SA 3.0:
   - `engine_idle.wav`: «Sherman tank, rijden, stationair en stoppen» (ralentí de un Sherman).
   - `engine_tank.wav`: «Sherman tank, rijden en manoeuvreren» (Sherman pasando de cerca).
-  - `engine_drive.wav` y `engine_heavy.wav`: «Centurion tank, starten, rijden en stoppen»
+  - `engine_heavy.wav`: «Centurion tank, starten, rijden en stoppen»
     (grabado a bordo de un Centurion, motor Rolls-Royce Meteor, el mismo del Cromwell).
 - Motores de avión (grabaciones reales, Wikimedia Commons), adaptados igual y con la misma licencia:
   - `plane_fighter.wav`: «RR Merlin 66-266» de Peter Ellis, **CC BY-SA 3.0** (motor Rolls-Royce
@@ -81,3 +81,10 @@
 - Voces en español de tripulación y radio: Kokoro TTS (Apache 2.0), voces «em_alex» y «em_santa»,
   con efecto de radio añadido.
 - Voces en inglés de tripulación, radio y tutorial (`assets/voice_en`): Kokoro TTS (Apache 2.0), voces «am_michael» y «bm_george», con el mismo efecto de radio.
+
+- Carro en marcha del tanque propio (`engine_drive.wav`): el sonido del carro avanzando al principio
+  del vídeo de introducción (`assets/video/intro.ogv`), generado con **PixVerse** junto con el vídeo.
+  Recortado, rehecho en bucle de 10 s y ecualizado con `tools/sound_gen/intro_engine_loop.py`.
+  **Mismo pendiente que el vídeo: confirmar que el plan de PixVerse permite el uso comercial**
+  (ver `assets/video/CREDITS.md`). El bucle anterior (Centurion, Beeld en Geluid, CC BY-SA 3.0)
+  sigue en el historial de git por si hubiera que volver a él.

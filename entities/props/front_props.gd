@@ -78,6 +78,8 @@ class Sails extends Node3D:
 ## Campo de girasoles: como el trigal, tapa el casco y la vista a ras de suelo sin frenar a
 ## nadie. Hileras verdes con las cabezas amarillas vueltas al sol.
 static func sunflower_field(size: Vector2) -> Node3D:
+	if Scenery.detailed():
+		return _sunflowers_detailed(size)
 	var key: String = "sunflower|%d|%d" % [roundi(size.x), roundi(size.y)]
 	if not PropFactory._meshes.has(key):
 		var row := BoxMesh.new()
@@ -111,6 +113,77 @@ static func sunflower_field(size: Vector2) -> Node3D:
 	field.set_meta(&"size", size)
 	# Como el trigal, se aplasta al paso de los tanques: tallos tumbados y las cabezas por el suelo.
 	CropTrample.attach(field, size, maxi(int(size.y / 1.3), 1), 0.45, [[stalk_look, 0.08, Color(0.24, 0.27, 0.12)], [head_look, 0.12, Color(0.5, 0.4, 0.12)]])
+	return field
+
+
+## Girasoles con el paisaje detallado: hileras de girasoles de cuerpo entero (tallo, muchas hojas
+## anchas y la cabeza con sus pétalos y su disco de pipas) sobre su caballón de tierra, que se
+## mecen con el viento y se tumban al paso de los tanques (wheat_cards.gdshader, atlas
+## `sunflower_atlas.png`). De lejos, donde ya no se dibujan las plantas, las hileras de siempre.
+static func _sunflowers_detailed(size: Vector2) -> Node3D:
+	var rows: int = maxi(int(size.y / 1.3), 1)
+	var key: String = "sunflower_d|%d|%d" % [roundi(size.x), roundi(size.y)]
+	var lines: Array = []
+	for i in rows:
+		var tall: float = 0.09 + 0.03 * absf(sin(i * 2.1))
+		lines.append([0.0, -size.y * 0.5 + (i + 0.5) * size.y / rows, size.x - 0.4, tall])
+	if not PropFactory._meshes.has(key):
+		# Solo el caballón de tierra de la hilera: lo que se ve son las plantas (hojas y cabezas),
+		# y entre hilera e hilera la tierra.
+		var row := BoxMesh.new()
+		row.size = Vector3(size.x - 1.4, 1.0, 0.9)
+		row.subdivide_width = maxi(int(size.x / PropFactory.CROP_SEGMENT) - 1, 0)
+		var stalks: Array = []
+		for line: Array in lines:
+			stalks.append([row, Transform3D(Basis.from_scale(Vector3(1.0, line[3], 1.0)), Vector3(0.0, line[3] * 0.5, line[1]))])
+		PropFactory._meshes[key] = PropFactory._merge(stalks)
+	var field := Node3D.new()
+	field.name = "Girasoles"
+	var green := MeshInstance3D.new()
+	green.mesh = PropFactory._meshes[key]
+	var stalk_look: ShaderMaterial = VectorMaterials.crop(Color(0.24, 0.19, 0.13), Color(0.16, 0.18, 0.08), 2, 0.5, 0.01)
+	green.material_override = stalk_look
+	green.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	field.add_child(green)
+	var plants := MeshInstance3D.new()
+	plants.name = "Plantas"
+	# Cada planta sale del suelo de la hilera (hundida en la masa) y la cabeza asoma por encima.
+	var ground_rows: Array = []
+	for line: Array in lines:
+		ground_rows.append([line[0], line[1], line[2], 0.0])
+	plants.mesh = Scenery.wheat_cards_mesh(ground_rows, roundi(size.x * 17.0 + size.y), Vector2(0.3, 0.42), Vector2(1.75, 2.1), Vector2(0.0, 0.05), Vector2(0.5, 0.62))
+	var plant_look: ShaderMaterial = Scenery.wheat_material(Color(1.0, 1.0, 1.0), "sunflower_atlas.png", 0.1)
+	plants.material_override = plant_look
+	plants.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plants.visibility_range_end = 170.0
+	plants.visibility_range_end_margin = 20.0
+	plants.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	plants.extra_cull_margin = 2.0
+	field.add_child(plants)
+	var far_key: String = "sunflower_far|%d|%d" % [roundi(size.x), roundi(size.y)]
+	if not PropFactory._meshes.has(far_key):
+		var far_row := BoxMesh.new()
+		far_row.size = Vector3(size.x - 0.6, 1.0, 1.1)
+		var masses: Array = []
+		var tops: Array = []
+		for line: Array in lines:
+			masses.append([far_row, Transform3D(Basis.from_scale(Vector3(1.0, 1.6, 1.0)), Vector3(0.0, 0.8, line[1]))])
+			tops.append([far_row, Transform3D(Basis.from_scale(Vector3(1.0, 0.3, 0.9)), Vector3(0.0, 1.85, line[1]))])
+		PropFactory._meshes[far_key] = PropFactory._merge(masses)
+		PropFactory._meshes[far_key + "|heads"] = PropFactory._merge(tops)
+	for part in 2:
+		var far := MeshInstance3D.new()
+		far.name = "Lejos" if part == 0 else "LejosCabezas"
+		far.mesh = PropFactory._meshes[far_key + ("" if part == 0 else "|heads")]
+		far.material_override = VectorMaterials.crop(Color(0.16, 0.26, 0.08), Color(0.1, 0.17, 0.05), 2, 0.5, 0.01) if part == 0 else VectorMaterials.crop(Color(0.86, 0.68, 0.12), Color(0.36, 0.24, 0.08), 3, 1.6, 0.01)
+		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		far.visibility_range_begin = 160.0
+		far.visibility_range_begin_margin = 20.0
+		far.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		field.add_child(far)
+	field.add_to_group(&"crop_fields")
+	field.set_meta(&"size", size)
+	CropTrample.attach(field, size, rows, 1.25, [[stalk_look, 0.08, Color(0.24, 0.27, 0.12)], [plant_look, 0.1, Color(0.5, 0.4, 0.12)]])
 	return field
 
 

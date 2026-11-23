@@ -24,7 +24,8 @@ static func apply_globals() -> void:
 		return
 	for pair in [["photo_brick", "photo_brick.jpg"], ["photo_stone", "photo_stone.jpg"], ["photo_concrete", "photo_concrete.jpg"],
 			["photo_plaster", "photo_plaster.jpg"], ["photo_wood", "photo_wood.jpg"], ["photo_rock", "photo_rock.jpg"],
-			["photo_roof", "photo_roof.jpg"], ["photo_slate", "photo_slate.jpg"], ["photo_soil", "ground_dirt.jpg"], ["photo_foam", "photo_foam.jpg"]]:
+			["photo_roof", "photo_roof.jpg"], ["photo_slate", "photo_slate.jpg"], ["photo_soil", "ground_dirt.jpg"], ["photo_foam", "photo_foam.jpg"],
+			["photo_metal", "photo_metal.jpg"], ["photo_rust", "photo_rust.jpg"], ["photo_rust_mask", "photo_rust_mask.jpg"]]:
 		RenderingServer.global_shader_parameter_set(StringName(pair[0]), texture(pair[1]))
 
 
@@ -187,7 +188,7 @@ static func palm_crown_mesh(variant: int, fronds: int = 16) -> ArrayMesh:
 ## Espigas de un trigal (paisaje MEDIO o ALTO): `rows` son las hileras como [x de su centro,
 ## z, largo, alto de la masa]. Tarjetas a lo largo de cada hilera, con su pie algo hundido en la
 ## masa; el shader la gira hacia la cámara (wheat_cards.gdshader). Una cada ~0,35 m.
-static func wheat_cards_mesh(rows: Array, seed_value: int) -> ArrayMesh:
+static func wheat_cards_mesh(rows: Array, seed_value: int, spacing := Vector2(0.28, 0.42), tall_range := Vector2(0.7, 0.9), sink := Vector2(0.3, 0.45), half_range := Vector2(0.3, 0.4)) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var st := SurfaceTool.new()
@@ -198,9 +199,9 @@ static func wheat_cards_mesh(rows: Array, seed_value: int) -> ArrayMesh:
 		var x1: float = row[0] + row[2] * 0.5 - 0.3
 		var x: float = x0
 		while x <= x1:
-			var base := Vector3(x + rng.randf_range(-0.12, 0.12), row[3] - rng.randf_range(0.3, 0.45), row[1] + rng.randf_range(-0.3, 0.3))
-			var tall: float = rng.randf_range(0.7, 0.9)
-			var half: float = rng.randf_range(0.3, 0.4)
+			var base := Vector3(x + rng.randf_range(-0.12, 0.12), row[3] - rng.randf_range(sink.x, sink.y), row[1] + rng.randf_range(-0.3, 0.3))
+			var tall: float = rng.randf_range(tall_range.x, tall_range.y)
+			var half: float = rng.randf_range(half_range.x, half_range.y)
 			var cell: int = rng.randi() % 4
 			var uv0 := Vector2(cell % 2, cell / 2) * 0.5
 			var corners: Array = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
@@ -211,15 +212,16 @@ static func wheat_cards_mesh(rows: Array, seed_value: int) -> ArrayMesh:
 				st.set_uv2(Vector2(c[1], c[0]))
 				st.set_normal(Vector3.UP)
 				st.add_vertex(base + Vector3(0.0, tall * c[1], 0.0))
-			x += rng.randf_range(0.28, 0.42)
+			x += rng.randf_range(spacing.x, spacing.y)
 	return st.commit()
 
 
-static func wheat_material(tint: Color) -> ShaderMaterial:
+static func wheat_material(tint: Color, atlas: String = "wheat_atlas.png", bend: float = 0.22) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/wheat_cards.gdshader")
 	mat.set_shader_parameter("noise_tex", VectorMaterials.noise())
-	mat.set_shader_parameter("atlas", texture("wheat_atlas.png"))
+	mat.set_shader_parameter("atlas", texture(atlas))
+	mat.set_shader_parameter("wind_bend", bend)
 	mat.set_shader_parameter("tint", tint)
 	return mat
 
