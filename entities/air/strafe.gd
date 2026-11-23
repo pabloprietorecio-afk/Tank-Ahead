@@ -18,9 +18,21 @@ const SPEED: float = 85.0
 ## Blindaje que quita una pasada a quien pilla dentro. La ametralladora de un caza rara vez
 ## acababa con un carro: castiga, no mata.
 const DAMAGE: float = 30.0
-## Altura (m) desde la que empieza a bajar y a la que hace la pasada.
+## Altura (m) desde la que empieza a bajar.
 const START_HEIGHT: float = 95.0
-const PASS_HEIGHT: float = 24.0
+## Altura del caza sobre el suelo en la pasada: a ras, un par de metros por encima de la torreta
+## de un carro (el centro del avión; la panza va un metro más abajo). Sigue las lomas.
+const PASS_CLEARANCE: float = 5.5
+## Lo que deja por encima de árboles, casas y demás obstáculos del pasillo: salta sobre ellos.
+const OBSTACLE_CLEARANCE: float = 3.5
+## Media envergadura con margen: lo que mira a cada lado del rumbo para no rozar nada.
+const HALF_SPAN: float = 7.0
+## Pendientes máximas (m de altura por m de avance) para subir antes de un obstáculo y volver a
+## bajar después: un caza a 300 km/h no salta en vertical.
+const CLIMB_SLOPE: float = 0.32
+const SINK_SLOPE: float = 0.22
+## Paso (m) del perfil de alturas a lo largo del rumbo.
+const PROFILE_STEP: float = 2.0
 ## Las balas caen por delante del morro.
 const LEAD: float = 42.0
 const SEGMENTS: int = 34
@@ -46,6 +58,9 @@ var _plane: SkyWar.SkyPlane
 var _sound: FlybySound
 var _guns: AudioStreamPlayer3D
 var _material: ShaderMaterial
+## Altura del caza en la pasada a lo largo del rumbo (ver _build_profile), desde _profile_start.
+var _profile := PackedFloat32Array()
+var _profile_start: float = 0.0
 var _strip: MeshInstance3D
 var _hit: Dictionary = {}
 var _front: float = -INF
@@ -127,7 +142,105 @@ func _build() -> void:
 	_guns.volume_db = 12.0
 	_guns.pitch_scale = 1.12
 	_plane.add_child(_guns)
+	_build_profile()
 	_place_plane()
+
+
+## Alturas de la pasada a ras de suelo: PASS_CLEARANCE sobre el terreno (mirando también a los
+## lados, por las alas) y OBSTACLE_CLEARANCE sobre lo que haya en el camino (por la caja de lo que
+## se ve de cada objeto). Luego se suaviza: sube con tiempo antes de un obstáculo y no se deja caer
+## de golpe después.
+func _build_profile() -> void:
+	_profile_start = _plane_along(WARNING) - 120.0
+	var finish: float = LENGTH * 0.5 + 60.0
+	var count: int = int(ceil((finish - _profile_start) / PROFILE_STEP)) + 1
+	var floor_height := PackedFloat32Array()
+	floor_height.resize(count)
+	for i in count:
+		var point: Vector3 = global_position + direction * (_profile_start + i * PROFILE_STEP)
+		var ground: float = -INF
+		for side: float in [-1.0, 0.0, 1.0]:
+			var at: Vector3 = point + _right * side * HALF_SPAN
+			ground = maxf(ground, Terrain.height(at.x, at.z))
+		floor_height[i] = ground + PASS_CLEARANCE
+	var scene: Node = get_tree().current_scene
+	if scene != null:
+		for node in scene.find_children("*", "Destructible", true, false):
+			var prop := node as Destructible
+			if prop == null or prop.is_destroyed:
+				continue
+			var offset: Vector3 = prop.global_position - global_position
+			var s: float = offset.dot(direction)
+			if s < _profile_start - 40.0 or s > finish + 40.0 or absf(offset.dot(_right)) > HALF_SPAN + 40.0:
+				continue
+			var box: AABB = _visual_box(prop)
+			if box.size == Vector3.ZERO:
+				continue
+			# La planta de la caja, a lo largo y a lo ancho del rumbo.
+			var lo_s: float = INF
+			var hi_s: float = -INF
+			var lo_r: float = INF
+			var hi_r: float = -INF
+			for k in 8:
+				var corner: Vector3 = box.get_endpoint(k) - global_position
+				lo_s = minf(lo_s, corner.dot(direction))
+				hi_s = maxf(hi_s, corner.dot(direction))
+				lo_r = minf(lo_r, corner.dot(_right))
+				hi_r = maxf(hi_r, corner.dot(_right))
+			if lo_r > HALF_SPAN or hi_r < -HALF_SPAN:
+				continue
+			var top: float = box.end.y + OBSTACLE_CLEARANCE
+			var first: int = clampi(int(floor((lo_s - _profile_start) / PROFILE_STEP)), 0, count - 1)
+			var last: int = clampi(int(ceil((hi_s - _profile_start) / PROFILE_STEP)), 0, count - 1)
+			for i in range(first, last + 1):
+				floor_height[i] = maxf(floor_height[i], top)
+	# Envolvente: a cada punto le basta la altura que piden los de delante (subiendo a CLIMB_SLOPE)
+	# y los de detrás (bajando a SINK_SLOPE).
+	_profile.resize(count)
+	var reach_ahead: int = int(40.0 / (CLIMB_SLOPE * PROFILE_STEP)) + 1
+	var reach_behind: int = int(40.0 / (SINK_SLOPE * PROFILE_STEP)) + 1
+	for i in count:
+		var height: float = floor_height[i]
+		for k in range(1, reach_ahead):
+			if i + k >= count:
+				break
+			height = maxf(height, floor_height[i + k] - k * PROFILE_STEP * CLIMB_SLOPE)
+		for k in range(1, reach_behind):
+			if i - k < 0:
+				break
+			height = maxf(height, floor_height[i - k] - k * PROFILE_STEP * SINK_SLOPE)
+		_profile[i] = height
+	# Y un suavizado corto, para que el morro no dé tirones al cambiar de pendiente.
+	for pass_index in 2:
+		var smooth := _profile.duplicate()
+		for i in range(1, count - 1):
+			smooth[i] = maxf(_profile[i], (_profile[i - 1] + _profile[i] * 2.0 + _profile[i + 1]) * 0.25)
+		_profile = smooth
+
+
+## Caja (en el mundo) de lo que se ve de un objeto.
+static func _visual_box(prop: Node3D) -> AABB:
+	var box := AABB()
+	var first: bool = true
+	for node in prop.find_children("*", "VisualInstance3D", true, false):
+		var visual := node as VisualInstance3D
+		if not visual.visible or visual is Decal or visual is GPUParticles3D or visual is CPUParticles3D:
+			continue
+		var part: AABB = visual.global_transform * visual.get_aabb()
+		if part.size == Vector3.ZERO:
+			continue
+		box = part if first else box.merge(part)
+		first = false
+	return box
+
+
+## Altura de la pasada a la distancia `s` a lo largo del rumbo.
+func _pass_height(s: float) -> float:
+	if _profile.is_empty():
+		return Terrain.height(global_position.x, global_position.z) + PASS_CLEARANCE
+	var f: float = clampf((s - _profile_start) / PROFILE_STEP, 0.0, _profile.size() - 1.0)
+	var i: int = mini(int(f), _profile.size() - 2)
+	return lerpf(_profile[i], _profile[i + 1], f - i)
 
 
 ## El pasillo, pegado al terreno: una tira partida a lo largo que sigue las lomas.
@@ -166,23 +279,28 @@ func _plane_along(time: float) -> float:
 
 
 func _place_plane() -> void:
+	var height: float = _height_at(_time)
+	# La pendiente, de la altura un instante después: el morro mira hacia donde va.
+	var climb: float = (_height_at(_time + 0.05) - height) / 0.05
 	var s: float = _plane_along(_time)
-	var height: float = PASS_HEIGHT
-	var climb: float = 0.0
-	if _time < WARNING:
-		# Baja en picado suave hasta la altura de la pasada.
-		var t: float = _time / WARNING
-		height = lerpf(START_HEIGHT, PASS_HEIGHT, t * t * (3.0 - 2.0 * t))
-		climb = (PASS_HEIGHT - START_HEIGHT) * 6.0 * t * (1.0 - t) / WARNING
-	else:
-		# Acabada la pasada, tira de la palanca y se va hacia arriba.
-		var after: float = maxf(s + LEAD - LENGTH * 0.5, 0.0) / SPEED
-		height = PASS_HEIGHT + 14.0 * after * after
-		climb = 28.0 * after
 	var velocity: Vector3 = direction * SPEED + Vector3.UP * climb
 	_plane.global_position = global_position + direction * s + Vector3.UP * height
 	_plane.look_at(_plane.global_position + velocity, Vector3.UP)
 	_sound.source_velocity = velocity
+
+
+## Altura del caza en el instante `time`: baja en picado suave desde lo alto hasta ponerse a ras
+## de suelo al empezar a disparar, barre el pasillo siguiendo el perfil y, acabada la pasada, tira
+## de la palanca y se va hacia arriba.
+func _height_at(time: float) -> float:
+	var s: float = _plane_along(time)
+	var low: float = _pass_height(s)
+	if time < WARNING:
+		var t: float = time / WARNING
+		var high: float = Terrain.height(global_position.x, global_position.z) + START_HEIGHT
+		return lerpf(high, low, t * t * (3.0 - 2.0 * t))
+	var after: float = maxf(s + LEAD - LENGTH * 0.5, 0.0) / SPEED
+	return low + 14.0 * after * after
 
 
 func _process(delta: float) -> void:
