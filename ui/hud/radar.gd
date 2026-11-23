@@ -2,7 +2,8 @@ class_name Radar
 extends Control
 ## Radar circular. Arriba = hacia donde mira la torreta (la vista del jugador).
 ## Dibuja tanques (enemigos por nivel de amenaza, aliados en azul) y marcas de misión sobre el
-## mapa táctico del campo, en tenue (TacticalMap). Al tocarlo se abre el mapa grande (BattleMap).
+## mapa táctico del campo, en tenue (TacticalMap). Al tocarlo se abre en grande (RadarScope), sin
+## parar la partida; otro toque lo cierra.
 
 const RADIUS: float = 90.0
 const RANGE: float = 200.0
@@ -15,6 +16,9 @@ var _time: float = 0.0
 var _map_layer: ColorRect
 var _map_material: ShaderMaterial
 var _map_ready: bool = false
+## Controles táctiles (el radar grande les quita sus toques) y el radar grande abierto.
+var touch: TouchControls
+var _scope: RadarScope
 
 
 func _ready() -> void:
@@ -53,7 +57,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Un toque en el radar abre el mapa grande (con el juego en pausa).
+## Un toque en el radar lo abre en grande o, si ya lo está, lo cierra.
 func _input(event: InputEvent) -> void:
 	var at := Vector2(-1.0, -1.0)
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
@@ -66,14 +70,20 @@ func _input(event: InputEvent) -> void:
 	if at.distance_to(c) > RADIUS:
 		return
 	get_viewport().set_input_as_handled()
-	open_map()
+	toggle_scope()
 
 
-func open_map() -> BattleMap:
-	var map := BattleMap.new()
-	map.player = player
-	get_parent().add_child(map)
-	return map
+## Abre el radar en grande (o lo cierra si ya está abierto). Devuelve el abierto, o null.
+func toggle_scope() -> RadarScope:
+	if is_instance_valid(_scope):
+		_scope.close()
+		_scope = null
+		return null
+	_scope = RadarScope.new()
+	_scope.player = player
+	_scope.touch = touch
+	get_parent().add_child(_scope)
+	return _scope
 
 
 func _draw() -> void:
@@ -122,11 +132,13 @@ func _to_radar(c: Vector2, offset: Vector3, yaw: float) -> Vector2:
 
 ## Dibuja en `canvas` las marcas de misión (banderas, objetivos, pasos, zonas de bombardeo...).
 ## `to_screen` pasa un punto del mundo a la pantalla y `px_per_m` son píxeles por metro.
-static func draw_marks(canvas: CanvasItem, tree: SceneTree, to_screen: Callable, px_per_m: float, time: float) -> void:
+static func draw_marks(canvas: CanvasItem, tree: SceneTree, to_screen: Callable, px_per_m: float, time: float, keep: Callable = Callable()) -> void:
 	# Marcas de misión (banderas, objetivos): cuadrados.
 	for node in tree.get_nodes_in_group(&"radar_marks"):
 		var mark := node as Node3D
 		if mark == null or not mark.is_visible_in_tree():
+			continue
+		if keep.is_valid() and not keep.call(mark.global_position):
 			continue
 		var pos: Vector2 = to_screen.call(mark.global_position)
 		var mark_color: Color = mark.get_meta("radar_color", Color.WHITE)
@@ -171,7 +183,7 @@ static func draw_marks(canvas: CanvasItem, tree: SceneTree, to_screen: Callable,
 
 ## Dibuja los demás tanques (enemigos por nivel de amenaza, aliados en azul). Con
 ## `hide_far_enemies` no salen los enemigos fuera del alcance del radar.
-static func draw_tanks(canvas: CanvasItem, tree: SceneTree, player: Tank, to_screen: Callable, hide_far_enemies: bool) -> void:
+static func draw_tanks(canvas: CanvasItem, tree: SceneTree, player: Tank, to_screen: Callable, hide_far_enemies: bool, keep: Callable = Callable()) -> void:
 	for node in tree.get_nodes_in_group(&"tanks"):
 		var other := node as Tank
 		if other == null or other == player or other.is_destroyed:
@@ -180,6 +192,8 @@ static func draw_tanks(canvas: CanvasItem, tree: SceneTree, player: Tank, to_scr
 		var out_of_range: bool = Vector2(offset.x, offset.z).length() > RANGE
 		var hostile: bool = player.is_hostile_to(other)
 		if hide_far_enemies and hostile and out_of_range:
+			continue
+		if keep.is_valid() and not keep.call(other.global_position):
 			continue
 		var pos: Vector2 = to_screen.call(other.global_position)
 		var base: Color = other.stats.color if hostile else Color(0.35, 0.65, 1.0)

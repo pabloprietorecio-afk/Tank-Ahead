@@ -2343,7 +2343,7 @@ class Runner extends Node:
 					hud.visible = true
 		GameSettings.scenery = saved
 
-	## Mapa táctico: el radar con el mapa debajo y el mapa grande al tocarlo, en las misiones de
+	## Mapa táctico: el radar con el mapa debajo y el radar en grande al tocarlo, en las misiones de
 	## MAPA_MISIONES («bando_frente_misión» separadas por comas; de serie, Colombelles).
 	func _tactical_map() -> void:
 		GameSettings.ensure_loaded()
@@ -2370,16 +2370,21 @@ class Runner extends Node:
 				bad += 1
 			await _snap("mapa_radar_" + pick)
 			var radar: Radar = arena.find_children("*", "Radar", true, false)[0]
-			var big: BattleMap = radar.open_map()
+			var scope: RadarScope = radar.toggle_scope()
 			await _frames(3)
-			var paused: bool = get_tree().paused
+			var running: bool = not get_tree().paused
 			await _snap("mapa_grande_" + pick)
-			big.close()
+			scope.tilt = 0.75
+			scope.view_range = 120.0
+			scope.pan = Vector2(20.0, -30.0)
+			await _frames(3)
+			await _snap("mapa_grande_inclinado_" + pick)
+			radar.toggle_scope()
 			await _frames(2)
-			var resumed: bool = not get_tree().paused
-			if not paused or not resumed:
+			var closed: bool = not is_instance_valid(scope)
+			if not running or not closed:
 				bad += 1
-			print("MAPA %s: pausa al abrir %s, sigue al cerrar %s" % [pick, "sí" if paused else "NO", "sí" if resumed else "NO"])
+			print("MAPA %s: la partida sigue con el radar grande %s, se cierra %s" % [pick, "sí" if running else "NO", "sí" if closed else "NO"])
 		print("MAPA RESULT fallos: %d" % bad)
 
 	## Paisaje en BAJO y en ALTO (Scenery): árboles de cerca, el río con su puente y una vista

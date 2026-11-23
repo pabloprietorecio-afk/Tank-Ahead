@@ -71,3 +71,4 @@ strafe_n|Chasseur ennemi venant du nord ! Sortez de sa ligne de tir !
 strafe_e|Chasseur ennemi venant de l'este ! Sortez de sa ligne de tir !
 strafe_s|Chasseur ennemi venant du sud ! Sortez de sa ligne de tir !
 strafe_w|Chasseur ennemi venant de l'ouest ! Sortez de sa ligne de tir !
+radar_report|Rapport radar.

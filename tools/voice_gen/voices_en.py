@@ -45,6 +45,7 @@ LINES = {
     "pickup": (CREW, "Supplies collected."),
     "radar_1": (CREW, "Contact! Enemy tanks on the radar."),
     "radar_2": (CREW, "Radar shows hostiles ahead. Stay sharp."),
+    "radar_report": (CREW, "Radar report."),
     "strafe_n": (RADIO, "Enemy fighter from the north! Get out of its line of fire!"),
     "strafe_e": (RADIO, "Enemy fighter from the east! Get out of its line of fire!"),
     "strafe_s": (RADIO, "Enemy fighter from the south! Get out of its line of fire!"),

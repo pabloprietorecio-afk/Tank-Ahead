@@ -21,6 +21,8 @@ const EVENTS: Dictionary = {
 	"mission_start": ["mission_start"],
 	"missile": ["missile"],
 	"radar": ["radar_1", "radar_2"],
+	# Al abrir el radar en grande.
+	"radar_report": ["radar_report"],
 	"kill": ["kill_1", "kill_2", "kill_3"],
 	"objective": ["objective"],
 	"mission_win": ["mission_win"],
@@ -49,7 +51,7 @@ const EVENTS: Dictionary = {
 }
 ## Segundos mínimos entre dos veces el mismo evento.
 const COOLDOWNS: Dictionary = {
-	"kill": 3.0, "hit": 6.0, "radar": 25.0, "locked": 8.0, "pickup": 4.0, "bonus": 4.0,
+	"kill": 3.0, "hit": 6.0, "radar": 25.0, "radar_report": 2.0, "locked": 8.0, "pickup": 4.0, "bonus": 4.0,
 	"reinforcements": 40.0, "shot_down": 1.5, "armor_low": 20.0, "cease_fire": 4.0, "objective": 2.0,
 	"follow_on": 1.0, "follow_off": 1.0, "focus_fire": 1.0, "focus_none": 4.0,
 }

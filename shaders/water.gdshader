@@ -6,8 +6,9 @@ render_mode cull_back;
 // Agua de río o arroyo: una cinta a ras de suelo. UV.x va de 0 a 1 de orilla a orilla y UV.y
 // son metros a lo largo (la corriente baja por ahí). Más clara y con espuma en las orillas y
 // en los vados; oscura en el centro. Con `frozen` es hielo con nieve encima.
-uniform vec3 deep_color : source_color = vec3(0.09, 0.15, 0.15);
-uniform vec3 shallow_color : source_color = vec3(0.24, 0.3, 0.24);
+// Azul marino apagado, con algo de verde en lo somero.
+uniform vec3 deep_color : source_color = vec3(0.07, 0.11, 0.19);
+uniform vec3 shallow_color : source_color = vec3(0.17, 0.22, 0.25);
 uniform float width = 14.0;
 uniform float flow = 1.2;
 // Qué parte de la anchura es fondo somero (1 = todo vadeable).
@@ -75,6 +76,9 @@ void fragment() {
 		h = h * mix(1.0, 0.35, calm) + (swell * 0.04 + chop * 0.014) * calm;
 	}
 	color = mix(color, vec3(0.62, 0.62, 0.58), fleck * 0.45);
+	// Trazas de limo pardo arrastradas por la corriente, largas y lentas, más cerca de las orillas.
+	float silt = smoothstep(0.64, 0.8, noise4(vec2(along.x * 0.32, UV.y * 0.055 - t * 0.04) + 21.0).r * 0.7 + noise4(vec2(along.x * 0.9, UV.y * 0.16 - t * 0.07) + 2.0).g * 0.3) * (0.55 + shore * 0.45) * (1.0 - frozen);
+	color = mix(color, vec3(0.22, 0.15, 0.09), silt * 0.5);
 	// Reflejo del cielo según el ángulo (Fresnel, algo exagerado: el cielo es mucho más luminoso
 	// que la orilla, y es lo que hace que el agua se lea como agua y no como barro). Lo lejano
 	// refleja el horizonte y lo cercano el cielo de más arriba, más oscuro: ese degradado liso,
@@ -89,8 +93,12 @@ void fragment() {
 	sheen *= 0.72 + (swell - 0.5) * 0.9 + (chop - 0.5) * 0.25 * near;
 	// Destellos: crestas del picado que pillan de lleno el cielo (más a lo lejos).
 	float glint = smoothstep(0.72, 0.82, chop * 0.7 + swell * 0.3) * clamp(fresnel * 2.5, 0.0, 1.0) * (1.0 - frozen);
-	ALBEDO = color * (1.0 - sheen * 0.75);
-	EMISSION = sky * (sheen * 1.0 + glint * 0.6);
+	// El reflejo, teñido del azul marino del agua (apagado: el agua se lee azul, no del color del
+	// cielo que tenga encima) y más flojo donde hay limo.
+	vec3 tinted = mix(sky, vec3(0.2, 0.31, 0.5), 0.6);
+	sheen *= 1.0 - silt * 0.6;
+	ALBEDO = color * (1.0 - sheen * 0.5);
+	EMISSION = tinted * sheen * 0.8 + sky * glint * 0.5;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = spec;

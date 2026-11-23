@@ -71,3 +71,4 @@ strafe_n|Caccia nemico da nord! Fuori dalla sua linea di tiro!
 strafe_e|Caccia nemico da est! Fuori dalla sua linea di tiro!
 strafe_s|Caccia nemico da sud! Fuori dalla sua linea di tiro!
 strafe_w|Caccia nemico da ovest! Fuori dalla sua linea di tiro!
+radar_report|Rapporto radar.

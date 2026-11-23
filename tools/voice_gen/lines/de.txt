@@ -71,3 +71,4 @@ strafe_n|Feindlicher Jäger aus Norden! Raus aus seiner Schusslinie!
 strafe_e|Feindlicher Jäger aus Osten! Raus aus seiner Schusslinie!
 strafe_s|Feindlicher Jäger aus Süden! Raus aus seiner Schusslinie!
 strafe_w|Feindlicher Jäger aus Westen! Raus aus seiner Schusslinie!
+radar_report|Radarbericht.

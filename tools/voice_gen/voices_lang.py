@@ -5,7 +5,7 @@ Uso:
     pip install kokoro-onnx soundfile        # y ffmpeg en el sistema (japonés: pip install "misaki[ja]")
     python3 tools/voice_gen/voices_lang.py MODELO.onnx VOCES.bin CODIGO [id ...]
 
-CODIGO es el del idioma (fr, it, ja, pt, hi...). Los textos están en lines/<codigo>.txt (una
+CODIGO es el del idioma (es, fr, it, ja, pt, hi...; es escribe en assets/voice). Los textos están en lines/<codigo>.txt (una
 línea «id|texto»; los ids de la tripulación son los de VoiceManager.EVENTS y los del tutorial,
 tut_<id> de STEPS). Escribe assets/voice_<codigo>/<id>.ogg y assets/voice_<codigo>/tutorial/tut_<id>.ogg
 con el mismo efecto de radio que el resto de voces. Si falta un clip, el juego usa el español.
@@ -17,6 +17,7 @@ import tempfile
 
 # código -> (voz de tripulación, voz de radio); cada voz es (nombre en Kokoro, idioma de fonemas).
 VOICES = {
+    "es": (("em_alex", "es"), ("em_santa", "es")),
     "fr": (("ff_siwis", "fr-fr"), ("ff_siwis", "fr-fr")),
     "it": (("im_nicola", "it"), ("if_sara", "it")),
     "ja": (("jm_kumo", "ja"), ("jf_alpha", "ja")),
@@ -27,7 +28,7 @@ SPEED = {"ja": 1.0, "hi": 1.0}
 # Eventos que dice la tripulación dentro del tanque; el resto, la radio de la base.
 CREW = {
     "armor_low", "bonus", "cease_fire", "hit_1", "hit_2", "kill_1", "kill_2", "kill_3", "locked",
-    "missile", "pickup", "radar_1", "radar_2", "shot_down_1", "shot_down_2",
+    "missile", "pickup", "radar_1", "radar_2", "radar_report", "shot_down_1", "shot_down_2",
     "follow_on", "follow_off", "focus_fire", "focus_none",
 }
 
@@ -68,7 +69,8 @@ def main() -> int:
         from misaki import ja
         g2p = ja.JAG2P()
     wanted = sys.argv[4:] or list(lines)
-    root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "voice_" + code)
+    # (El español es el idioma de base: sus voces van en assets/voice.)
+    root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "voice" if code == "es" else "voice_" + code)
     os.makedirs(os.path.join(root, "tutorial"), exist_ok=True)
     failed = []
     for key in wanted:
