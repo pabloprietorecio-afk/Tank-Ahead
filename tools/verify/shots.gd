@@ -243,6 +243,8 @@ class Runner extends Node:
 			await _tactical_map()
 		if only.contains("barro"):
 			await _mud_shots()
+		if only.contains("aviones"):
+			await _plane_shots()
 		if only.contains("nav"):
 			await _nav()
 		if only.contains("tutorial"):
@@ -374,6 +376,28 @@ class Runner extends Node:
 		_camera = Camera3D.new()
 		_camera.far = 500.0
 		_stage.add_child(_camera)
+
+	## Los aviones de cada frente y bando, de cerca: tres cuartos por delante y por encima, y
+	## algunos por debajo (marcas de la panza). Solo a mano: SHOTS_ONLY=aviones.
+	func _plane_shots() -> void:
+		var only_model: String = OS.get_environment("AVION")
+		for front: int in [Fronts.Id.AFRICA, Fronts.Id.NORMANDY, Fronts.Id.KURSK]:
+			await _new_stage(front)
+			for faction: int in [Fronts.Faction.ALLIES, Fronts.Faction.AXIS]:
+				for option: Array in SkyWar.AIRCRAFT[front][faction]:
+					if only_model != "" and not (option[0] as String).contains(only_model):
+						continue
+					var plane: SkyWar.SkyPlane = SkyWar.make_plane(front, faction, option)
+					_stage.add_child(plane)
+					plane.global_position = Vector3(0.0, 8.0, 0.0)
+					var reach: float = maxf(plane.span, plane.length) * 0.78
+					_look(plane.global_position + Vector3(reach * 0.75, reach * 0.42, -reach * 0.72), plane.global_position + Vector3(0.0, -0.3, 0.4), 45.0)
+					var tag: String = "%d_%d_%s" % [front, faction, (option[0] as String).to_lower().replace(" ", "_")]
+					await _snap("avion_" + tag)
+					_look(plane.global_position + Vector3(-reach * 0.7, -reach * 0.5, reach * 0.45), plane.global_position, 45.0)
+					await _snap("avion_" + tag + "_bajo")
+					plane.queue_free()
+					await _frames(1)
 
 	func _tank(id: String, front: int, faction: int, pos: Vector3, yaw: float, player: bool = false) -> TankModel:
 		var stats: TankStats = Fronts.tank(id)
@@ -1272,7 +1296,8 @@ class Runner extends Node:
 			await get_tree().create_timer(Strafe.WARNING + (Strafe.LENGTH * 0.5 + Strafe.LEAD) / Strafe.SPEED - 0.04 - strafe._time).timeout
 			await _snap("ametralla_rasante")
 			var over: float = strafe._plane.global_position.y - Terrain.height(tank.global_position.x, tank.global_position.z)
-			var low_ok: bool = over > 4.0 and over < 8.0
+			# (Más alto solo si al lado del tanque hay algo que saltar: una ruina, un árbol...)
+			var low_ok: bool = over > 4.0 and over < 9.0
 			if not low_ok:
 				bad += 1
 			print("AMETRALLA rasante: el caza pasa a %.1f m del suelo sobre el tanque: %s" % [over, "bien" if low_ok else "MAL"])

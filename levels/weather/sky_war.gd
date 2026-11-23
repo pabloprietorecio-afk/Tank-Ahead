@@ -166,7 +166,7 @@ func launch(faction: int = -1, choice: int = -1, flak: bool = true, doomed: int 
 	for i in count:
 		var plane := SkyPlane.new()
 		add_child(plane)
-		plane.build(model[0], spec, paint[0], paint[1], faction)
+		plane.build(model[0], front, paint[0], faction)
 		# Formación en cuña: el jefe delante y los demás escalonados a los lados.
 		var rank: int = (i + 1) / 2
 		var side: float = -1.0 if i % 2 == 1 else 1.0
@@ -369,7 +369,7 @@ static func pick_model(battle_front: int, faction: int, wanted: Array[String]) -
 static func make_plane(battle_front: int, faction: int, model: Array) -> SkyPlane:
 	var plane := SkyPlane.new()
 	var paint: Array = PAINT[faction][battle_front]
-	plane.build(model[0], TYPES[model[1]], paint[0], paint[1], faction)
+	plane.build(model[0], battle_front, paint[0], faction)
 	return plane
 
 
@@ -540,76 +540,18 @@ class SkyPlane extends Node3D:
 	var span: float = 11.0
 	var length: float = 9.5
 
-	func build(model_name: String, spec: Dictionary, top: Color, belly: Color, faction: int) -> void:
+	## El modelo de verdad del aparato (PlaneModel): medidas reales, pintura de su bando en ese
+	## frente y la hélice girando.
+	func build(model_name: String, battle_front: int, top: Color, faction: int) -> void:
 		model = model_name
+		var spec: Dictionary = PlaneModel.spec_of(model_name)
 		span = spec["span"]
 		_span = span
 		length = spec["length"]
 		top_color = top
-		var top_mat: ShaderMaterial = VectorMaterials.textured(top, top.darkened(0.35), 4, 0.5)
-		var fuselage := MeshInstance3D.new()
-		var body := CylinderMesh.new()
-		body.top_radius = length * 0.035
-		body.bottom_radius = length * 0.075
-		body.height = length
-		body.radial_segments = 10
-		fuselage.mesh = body
-		fuselage.material_override = top_mat
-		fuselage.rotation.x = PI * 0.5
-		add_child(fuselage)
-		var chord: float = span * (0.2 if spec["engines"] == 1 else 0.16)
-		# El Stuka se reconoce por su ala en gaviota invertida y su tren fijo carenado.
-		var gull: bool = model_name.contains("STUKA")
-		for side in [-1.0, 1.0]:
-			var wing := VectorMaterials.make_box(Vector3(span * 0.5, length * 0.02, chord), top, 4, 1.2)
-			wing.position = Vector3(side * span * 0.25, -length * 0.02, -length * 0.08)
-			wing.rotation.z = side * (0.09 if not gull else 0.2)
-			add_child(wing)
-			var under := VectorMaterials.make_box(Vector3(span * 0.5, 0.05, chord * 0.98), belly, 0, 1.0)
-			under.position = wing.position + Vector3(0.0, -length * 0.012, 0.0)
-			under.rotation.z = wing.rotation.z
-			add_child(under)
-			if gull:
-				var leg := VectorMaterials.make_box(Vector3(0.45, 1.5, 1.4), top.darkened(0.2), 4, 0.6)
-				leg.position = Vector3(side * span * 0.16, -1.1, -length * 0.1)
-				add_child(leg)
-			# Insignia en el ala: estrella o escarapela aliada, cruz alemana (un simple distintivo).
-			var mark := VectorMaterials.make_box(Vector3(chord * 0.45, 0.04, chord * 0.45), Color(0.9, 0.9, 0.88) if faction == Fronts.Faction.ALLIES else Color(0.08, 0.08, 0.08))
-			mark.position = Vector3(side * span * 0.36, length * 0.02 + side * 0.0, -length * 0.08)
-			mark.rotation.z = wing.rotation.z
-			add_child(mark)
-		var tail := VectorMaterials.make_box(Vector3(span * 0.32, length * 0.015, chord * 0.55), top, 4, 1.0)
-		tail.position = Vector3(0.0, length * 0.03, length * 0.45)
-		add_child(tail)
-		var fin := VectorMaterials.make_box(Vector3(length * 0.015, length * 0.16, chord * 0.6), top, 4, 1.0)
-		fin.position = Vector3(0.0, length * 0.1, length * 0.45)
-		add_child(fin)
-		var canopy := VectorMaterials.make_box(Vector3(length * 0.07, length * 0.05, length * 0.16), Color(0.3, 0.42, 0.5), 1, 0.5)
-		canopy.position = Vector3(0.0, length * 0.07, -length * 0.12)
-		add_child(canopy)
-		var engine_x: Array[float] = [0.0]
-		if spec["engines"] == 2:
-			engine_x = [-span * 0.17, span * 0.17]
-		elif spec["engines"] == 4:
-			engine_x = [-span * 0.3, -span * 0.14, span * 0.14, span * 0.3]
-		for x in engine_x:
-			var nose_z: float = -length * 0.5 if spec["engines"] == 1 else -length * 0.22
-			if spec["engines"] > 1:
-				var nacelle := MeshInstance3D.new()
-				var cyl := CylinderMesh.new()
-				cyl.top_radius = length * 0.03
-				cyl.bottom_radius = length * 0.035
-				cyl.height = length * 0.24
-				cyl.radial_segments = 8
-				nacelle.mesh = cyl
-				nacelle.material_override = top_mat
-				nacelle.rotation.x = PI * 0.5
-				nacelle.position = Vector3(x, -length * 0.02, nose_z + length * 0.1)
-				add_child(nacelle)
-			var prop := Node3D.new()
-			prop.position = Vector3(x, 0.0 if spec["engines"] == 1 else -length * 0.02, nose_z - 0.1)
-			add_child(prop)
-			prop.add_child(VectorMaterials.make_box(Vector3(length * 0.3, 0.14, 0.05), Color(0.12, 0.12, 0.12)))
+		var made: Array = PlaneModel.create(model_name, battle_front, faction)
+		add_child(made[0])
+		for prop: Node3D in made[1]:
 			_props.append(prop)
 
 	## Dónde tocaría el suelo si le dieran ahora mismo.
