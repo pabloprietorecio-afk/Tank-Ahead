@@ -7,12 +7,19 @@ de 0,6 s y los encadena en otro orden con fundidos de igual potencia (así el bu
 se oye la repetición de 4 s), cierra el bucle fundiendo el final con el principio, quita lo que
 hay por debajo de 25 Hz, rebaja 6 dB el retumbo de 55 Hz (que un móvil no da y solo quita margen) y lo deja al nivel del bucle anterior contando solo lo que pasa de 150 Hz
 (lo que da un altavoz de móvil): -15 dBFS RMS en esa banda, con el pico por debajo de -0,3 dBFS.
+
+Después se le quitan los silbidos finos que trae entre 1,4 y 4 kHz (tonos que suben y bajan, un
+resto de la generación del vídeo): cada punto del espectro se recorta a la mediana de lo que
+tiene alrededor (±300 Hz, ±0,15 s), con el bucle repetido tres veces para que el cierre no se
+note.
 """
 import subprocess
 import sys
 import wave
 
 import numpy as np
+from scipy.ndimage import median_filter
+from scipy.signal import istft, stft
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 SR = 22050
@@ -52,6 +59,16 @@ loop = out[:n_out].copy()
 # Cierre del bucle: lo que sobra tras el final se funde sobre el principio.
 tail = out[n_out:n_out + fade]
 loop[:fade] = loop[:fade] * fade_in + tail * fade_out
+
+# Fuera los silbidos (en el bucle repetido tres veces, y se queda con la copia del medio).
+tiled = np.concatenate([loop, loop, loop])
+fr, _, z = stft(tiled, SR, nperseg=1024, noverlap=768)
+mag, phase = np.abs(z), np.angle(z)
+floor = median_filter(mag, size=(int(round(600.0 / (fr[1] - fr[0]))) | 1, 27), mode="nearest")
+weight = (np.clip((fr - 1400.0) / 200.0, 0.0, 1.0) * np.clip((4200.0 - fr) / 200.0, 0.0, 1.0))[:, None]
+mag = mag * (1.0 - weight) + np.minimum(mag, floor * 0.95) * weight
+_, tiled = istft(mag * np.exp(1j * phase), SR, nperseg=1024, noverlap=768)
+loop = tiled[n_out:2 * n_out].copy()
 
 spec = np.fft.rfft(loop)
 spec[np.fft.rfftfreq(len(loop), 1.0 / SR) < 150.0] = 0.0

@@ -420,7 +420,8 @@ func distant_guns() -> void:
 func distant_report(away: Vector3) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var ear: Vector3 = camera.global_position if camera != null else Vector3.ZERO
-	Sfx.play_at(self, Sfx.DISTANT_GUNS.pick_random(), ear + away * 260.0, 8.0, randf_range(0.88, 1.06))
+	# (Más cerca y más fuerte que antes: en el altavoz del móvil apenas se oía.)
+	Sfx.play_at(self, Sfx.DISTANT_GUNS.pick_random(), ear + away * 200.0, 12.0, randf_range(0.88, 1.06))
 
 
 ## Salva de cohetes desde detrás del horizonte (Katiusha, Nebelwerfer): una ristra de estelas

@@ -9,7 +9,9 @@
 - Cañones lejanos del duelo de artillería del horizonte (`distant_gun_1.ogg` a `distant_gun_4.ogg`):
   cuatro disparos de «Cannon shots» de **Andykub** (Freesound 415293, **CC0**): cañonazos de una
   exhibición aérea grabados de lejos, desde una ventana, con un micrófono de condensador de
-  membrana grande. Recorte de 1,4 s y compresión ligera. Casi todo son graves.
+  membrana grande. Recorte de 1,4 s y compresión ligera. Casi todo eran graves, que un móvil no
+  da: desde la 0.1.117 llevan los armónicos del retumbo y el cuerpo del estampido realzados
+  (`tools/sound_gen/distant_guns_phone.py`).
 - Explosiones (la de siempre) e impactos: mezclas propias a partir de sonidos de **Kenney** (www.kenney.nl),
   packs *Sci-Fi Sounds*, *Impact Sounds* y *Desert Shooter Pack*, con licencia
   **CC0 1.0 (dominio público)**. Obtenidos de la copia de github.com/series-ai/jam-ready-assets.
