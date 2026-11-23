@@ -38,6 +38,9 @@ const SPLASH := preload("res://assets/audio/splash.ogg")
 const AA_BURST := preload("res://assets/audio/aa_burst.ogg")
 const AA_FIRE := preload("res://assets/audio/aa_fire.wav")
 const AA_TAIL := preload("res://assets/audio/aa_tail.ogg")
+## La misma ráfaga oída de lejos (los antiaéreos ligeros del cielo de fondo), con el cuerpo
+## realzado para que se oiga en el altavoz de un móvil (tools/sound_gen/distant_guns_phone.py).
+const AA_BURST_FAR := preload("res://assets/audio/aa_burst_far.ogg")
 
 
 ## La explosión tiene dos versiones; el ajuste del jugador elige cuál suena.

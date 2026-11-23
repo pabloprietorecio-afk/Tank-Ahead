@@ -46,6 +46,8 @@
   de Kobel (Wikimedia Commons, **CC BY-SA 3.0**), vídeo de un ejercicio de tiro de la antiaérea suiza
   (la ficha no dice el modelo del cañón; cadencia medida, unos 17 disparos por segundo). Recorte, bucle
   del tramo central y cola; misma licencia. La grabación satura en los disparos.
+  `aa_burst_far.ogg` es la misma ráfaga oída de lejos (los antiaéreos del cielo de fondo), con el
+  cuerpo realzado para el altavoz de un móvil (`tools/sound_gen/distant_guns_phone.py`).
 - Chapuzón de un proyectil en el agua (`splash.ogg`): «Rock Splash» de Fission9 (Freesound 583348,
   **CC0**): una piedra de 3 a 5 kg cayendo a un arroyo.
 - Ambiente de cada frente (bucles hechos con `tools/sound_gen/field_sounds.py`, que elige el tramo más
@@ -85,9 +87,8 @@
   con efecto de radio añadido.
 - Voces en inglés de tripulación, radio y tutorial (`assets/voice_en`): Kokoro TTS (Apache 2.0), voces «am_michael» y «bm_george», con el mismo efecto de radio.
 
-- Carro en marcha del tanque propio (`engine_drive.wav`): el sonido del carro avanzando al principio
-  del vídeo de introducción (`assets/video/intro.ogv`), generado con **PixVerse** junto con el vídeo.
-  Recortado, rehecho en bucle de 10 s y ecualizado con `tools/sound_gen/intro_engine_loop.py`.
-  **Mismo pendiente que el vídeo: confirmar que el plan de PixVerse permite el uso comercial**
-  (ver `assets/video/CREDITS.md`). El bucle anterior (Centurion, Beeld en Geluid, CC BY-SA 3.0)
-  sigue en el historial de git por si hubiera que volver a él.
+- Carro en marcha del tanque propio (`engine_drive.wav`, desde la 0.1.118): «Sherman tank, met grote
+  snelheid rijden» (Wikimedia Commons, **CC BY-SA 3.0**, Nederlands Instituut voor Beeld en Geluid):
+  el tramo en que el Sherman pasa más cerca, rehecho en bucle de 10 s a nivel constante con
+  `tools/sound_gen/sherman_drive_loop.py`. Se distribuye con la misma licencia. (Entre la 0.1.115 y
+  la 0.1.117 sonaba el carro del vídeo de la intro, `tools/sound_gen/intro_engine_loop.py`.)

@@ -380,6 +380,7 @@ func _fire_tracers(formation: Dictionary, planes: Array, delta: float) -> void:
 		formation["burst_left"] = randi_range(4, 9)
 		formation["burst_gun"] = randi() % 2
 		formation["burst_due"] = 0.0
+		_burst_report(formation["guns"][formation["burst_gun"]])
 	formation["burst_due"] -= delta
 	if formation["burst_due"] > 0.0:
 		return
@@ -395,6 +396,23 @@ func _fire_tracers(formation: Dictionary, planes: Array, delta: float) -> void:
 		color = TRACER_SOVIET if front == Fronts.Id.KURSK else TRACER_ALLIES
 	var from: Vector3 = gun + Vector3.UP * 2.0
 	Fx.on(self).tracer(from, (aim - from).normalized() * TRACER_SPEED, color)
+
+
+## El tableteo de una ráfaga antiaérea: llega con el retraso del sonido (343 m/s) y, como el
+## cañón está fuera del campo, suena desde su dirección a una distancia que aún se oye.
+func _burst_report(gun: Vector3) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var ear: Vector3 = camera.global_position
+	var offset: Vector3 = gun - ear
+	offset.y = 0.0
+	var distance: float = offset.length()
+	var away: Vector3 = offset / maxf(distance, 1.0)
+	get_tree().create_timer(distance / 343.0).timeout.connect(func() -> void:
+		if is_inside_tree():
+			var near: Vector3 = get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() != null else ear
+			Sfx.play_at(self, Sfx.AA_BURST_FAR, near + away * clampf(distance * 0.5, 90.0, 220.0), 9.0, randf_range(0.95, 1.12)))
 
 
 ## Duelo de artillería más allá del horizonte: una salva de fogonazos que encienden desde abajo

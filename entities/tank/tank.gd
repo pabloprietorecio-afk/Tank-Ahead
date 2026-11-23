@@ -329,8 +329,8 @@ func refresh_highlight() -> void:
 
 
 ## Motor: grabaciones de tanques de verdad. En el tanque propio suenan dos bucles que se funden
-## según el acelerador: el ralentí (un Sherman parado) y el carro en marcha, motor y orugas (el
-## del principio del vídeo de la intro). Los demás tanques usan una grabación desde fuera y se
+## según el acelerador: el ralentí (un Sherman parado) y el carro en marcha, motor y orugas (un
+## Sherman pasando a toda velocidad, de cerca). Los demás tanques usan una grabación desde fuera y se
 ## oyen según la distancia, así que se les oye llegar. El tono solo se mueve un poco: una
 ## grabación real muy estirada deja de sonar real.
 func _build_sound() -> void:
@@ -365,8 +365,7 @@ func _update_sound(delta: float) -> void:
 		return
 	var drive: float = smoothstep(0.02, 0.45, _engine_level)
 	_engine_sound.pitch_scale = _engine_pitch * (0.9 + 0.2 * _engine_level)
-	# (El bucle en marcha, el del vídeo de la intro, lleva su fuerza en los graves: 3 dB más.)
-	_engine_sound.volume_db = lerpf(-45.0, -4.0, sqrt(drive))
+	_engine_sound.volume_db = lerpf(-45.0, -7.0, sqrt(drive))
 	_idle_sound.pitch_scale = _engine_pitch * (1.0 + 0.12 * _engine_level)
 	# El ralentí va bajo: con el tanque parado se oye el campo (pájaros, viento, oleaje). En
 	# marcha el motor lo tapa, como en un carro de verdad.
