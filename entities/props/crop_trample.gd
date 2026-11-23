@@ -6,6 +6,7 @@ extends Node
 ## de segundo estampa en él la huella de los tanques que hay dentro; el material del cultivo
 ## (`textured_fill.gdshader`) lee el mapa, baja las hileras donde está pisado y les cambia el color.
 ## El cambio se hace debajo del casco, así que no se ve el momento en que se tumban.
+## Las explosiones (`blast_at`) tumban un círculo de borde irregular y las grandes queman el centro.
 
 ## Lado de cada celda del mapa (m).
 const CELL: float = 0.5
@@ -22,6 +23,11 @@ var _cells: Vector2i
 var _data: PackedByteArray
 var _image: Image
 var _texture: ImageTexture
+## Lo quemado por explosiones (otra imagen igual; solo se crea si algo estalla en el campo).
+var _scorch_data: PackedByteArray
+var _scorch_image: Image
+var _scorch_texture: ImageTexture
+var _materials: Array[ShaderMaterial] = []
 var _due: float = 0.0
 ## Última posición estampada de cada tanque (por id de instancia), en el plano del campo.
 var _last: Dictionary = {}
@@ -47,6 +53,7 @@ static func attach(field: Node3D, field_size: Vector2, rows: int, row_width: flo
 		material.set_shader_parameter("trample_color", look[2])
 		material.set_shader_parameter("trample_rows", float(rows))
 		material.set_shader_parameter("trample_spread", field_size.y / rows / row_width * 1.03)
+		trample._materials.append(material)
 	field.add_child(trample)
 	return trample
 
@@ -111,3 +118,50 @@ func crushed_at(at: Vector2) -> float:
 ## Parte del campo aplastada (0..1).
 func crushed_share() -> float:
 	return _data.count(255) / float(maxi(_data.size(), 1))
+
+
+## Una explosión en `point` (global) tumba el cultivo de todos los campos en un círculo de radio
+## `radius` (de borde irregular) y, si `burn`, deja quemado el centro.
+static func blast_at(tree: SceneTree, point: Vector3, radius: float, burn: bool) -> void:
+	for node: Node in tree.get_nodes_in_group(&"crop_fields"):
+		var trample := node.get_node_or_null(^"Pisadas") as CropTrample
+		if trample != null:
+			trample.blast(trample._field.to_local(point), radius, burn)
+
+
+func blast(local: Vector3, radius: float, burn: bool) -> void:
+	var center := Vector2(local.x, local.z)
+	if absf(local.y) > radius + 3.0 or absf(center.x) > size.x * 0.5 + radius or absf(center.y) > size.y * 0.5 + radius:
+		return
+	if burn and _scorch_image == null:
+		_scorch_data.resize(_cells.x * _cells.y)
+		_scorch_image = Image.create_from_data(_cells.x, _cells.y, false, Image.FORMAT_R8, _scorch_data)
+		_scorch_texture = ImageTexture.create_from_image(_scorch_image)
+		for material in _materials:
+			material.set_shader_parameter("scorch", _scorch_texture)
+	# Borde comido: el radio cambia con el ángulo (cinco lóbulos al azar).
+	var lobes: Array[float] = []
+	for i in 5:
+		lobes.append(randf_range(0.75, 1.2))
+	var turn: float = randf() * TAU
+	var from := Vector2i(((center - Vector2.ONE * radius * 1.25 + size * 0.5) / CELL).floor()).clamp(Vector2i.ZERO, _cells - Vector2i.ONE)
+	var to := Vector2i(((center + Vector2.ONE * radius * 1.25 + size * 0.5) / CELL).floor()).clamp(Vector2i.ZERO, _cells - Vector2i.ONE)
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			var offset: Vector2 = (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL - size * 0.5 - center
+			var angle: float = fposmod(offset.angle() + turn, TAU) / TAU * 5.0
+			var k: int = int(angle)
+			var reach: float = radius * lerpf(lobes[k % 5], lobes[(k + 1) % 5], angle - k)
+			var d: float = offset.length() / maxf(reach, 0.01)
+			if d > 1.0:
+				continue
+			var index: int = y * _cells.x + x
+			_data[index] = 255
+			if burn:
+				var black: int = int(clampf((1.0 - d) * 2.2, 0.0, 1.0) * 255.0)
+				_scorch_data[index] = maxi(_scorch_data[index], black)
+	_image.set_data(_cells.x, _cells.y, false, Image.FORMAT_R8, _data)
+	_texture.update(_image)
+	if burn:
+		_scorch_image.set_data(_cells.x, _cells.y, false, Image.FORMAT_R8, _scorch_data)
+		_scorch_texture.update(_scorch_image)

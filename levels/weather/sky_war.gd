@@ -829,6 +829,7 @@ class BombBlast extends Node3D:
 		var fx := Fx.on(self)
 		fx.sky_flash(global_position + Vector3.UP * 12.0, Color(1.0, 0.62, 0.3), randf_range(1.5, 2.3), randf_range(240.0, 330.0), randf_range(0.25, 0.4))
 		fx.explosion(global_position, 4.5)
+		CropTrample.blast_at(get_tree(), global_position, 11.0, true)
 		for i in 7:
 			# Surtidor de tierra y humo, grande para que se vea desde el campo.
 			var up := Vector3(randf_range(-3.0, 3.0), randf_range(9.0, 22.0), randf_range(-3.0, 3.0))

@@ -32,6 +32,8 @@ uniform vec3 trample_color : source_color = vec3(0.5, 0.42, 0.25);
 // tumbada tape la calle entre hileras y lo pisado se vea como una franja entera).
 uniform float trample_rows = 0.0;
 uniform float trample_spread = 1.0;
+// Lo quemado por explosiones (CropTrample.blast_at), mismo mapa que lo pisado.
+uniform sampler2D scorch : filter_linear, repeat_disable, hint_default_black;
 // Paisaje en MEDIO o ALTO (Scenery.apply_globals): grano de fotos CC0 en rocas, tejados y madera.
 global uniform float scenery_photo;
 global uniform sampler2D photo_rock;
@@ -47,6 +49,7 @@ varying vec3 lp;
 varying vec3 ln;
 varying float node_seed;
 varying float crushed;
+varying float burnt;
 // Escala del objeto (las mallas van en espacio unidad y se escalan): para medir en metros.
 varying vec3 obj_scale;
 
@@ -59,8 +62,10 @@ void vertex() {
 		VERTEX *= 1.0 + (bulge - 0.5) * lumpiness;
 	}
 	crushed = 0.0;
+	burnt = 0.0;
 	if (trample_size.x > 0.0) {
 		crushed = textureLod(trample, VERTEX.xz / trample_size + 0.5, 0.0).r;
+		burnt = textureLod(scorch, VERTEX.xz / trample_size + 0.5, 0.0).r;
 		VERTEX.y *= mix(1.0, trample_height, crushed);
 		if (trample_rows > 0.0) {
 			float row = (floor((VERTEX.z / trample_size.y + 0.5) * trample_rows) + 0.5) / trample_rows - 0.5;
@@ -300,6 +305,8 @@ void fragment() {
 	}
 	// Lo aplastado: paja tumbada, más apagada y con vetas.
 	color = mix(color, trample_color * (0.75 + fine.r * 0.5), crushed * 0.9);
+	// Quemado: paja carbonizada, negra con pavesas grises.
+	color = mix(color, vec3(0.05, 0.045, 0.04) * (0.6 + fine.g * 1.4), burnt * 0.95);
 	vec3 no_glow = vec3(0.0);
 	apply_damage(lp * obj_scale, fine.r, color, rough, h, no_glow);
 	ALBEDO = color;

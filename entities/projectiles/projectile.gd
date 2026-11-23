@@ -165,6 +165,8 @@ func _impact(collider: Object, point: Vector3, normal: Vector3) -> void:
 	elif (normal.y > 0.6 and point.y < 1.0) or (collider is Node and (collider as Node).is_in_group(&"terrain")):
 		# En el llano o en la ladera de una loma: surtidor de tierra.
 		fx.shell_ground(point, power)
+		# Si cae en un trigal o en los girasoles, tumba un corro alrededor.
+		CropTrample.blast_at(get_tree(), point, 1.0 + power * 0.8, false)
 	else:
 		fx.shell_solid(point, normal, WALL_COLOR, power)
 	Sfx.play_at(self, Sfx.HIT, point, 2.0)

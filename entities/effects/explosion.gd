@@ -17,6 +17,9 @@ static func spawn(host: Node, point: Vector3, strength: float = 1.0, color: Colo
 			fx.pop(point, strength / 0.4)
 	else:
 		fx.explosion(point, strength)
+	# Los cultivos de alrededor se tumban (y con las grandes se queman).
+	if host.is_inside_tree():
+		CropTrample.blast_at(host.get_tree(), point, 1.2 + strength * 2.6, strength >= 0.8)
 	if not silent:
 		if strength < 0.8:
 			Sfx.play_at(host, Sfx.HIT, point, 2.0)

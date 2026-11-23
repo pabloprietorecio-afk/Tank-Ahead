@@ -2450,6 +2450,12 @@ class Runner extends Node:
 				await _snap(tag + "_trigo_cerca")
 				_look(wheat.global_position + Vector3(fsize.x * 1.4, 14.0, fsize.y * 1.6), wheat.global_position, 55.0)
 				await _snap(tag + "_trigo_lejos")
+				# Una bomba y un cañonazo en el trigal: tumbado y quemado alrededor.
+				Explosion.spawn(wheat, wheat.global_position + Vector3(fsize.x * 0.2, 0.5, -fsize.y * 0.1), 2.0)
+				CropTrample.blast_at(get_tree(), wheat.global_position + Vector3(-fsize.x * 0.25, 0.0, -fsize.y * 0.2), 1.8, false)
+				await get_tree().create_timer(5.0).timeout
+				_look(wheat.global_position + Vector3(fsize.x * 0.7, 11.0, fsize.y * 0.9), wheat.global_position, 55.0)
+				await _snap(tag + "_trigo_bomba")
 			# Bidones junto a una ruina, y un campo de girasoles si lo hay.
 			var drums: Destructible = null
 			for prop in arena.find_children("*", "Destructible", true, false):
