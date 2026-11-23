@@ -366,14 +366,12 @@ func _build_pause_and_history() -> void:
 		half.custom_minimum_size.x = 0.0
 		graphics_row.add_child(half)
 
-	# Botón HISTORIA junto a la ficha del objetivo fijado.
+	# Botón HISTORIA (libro) con un objetivo fijado: en la columna de la izquierda, debajo del
+	# micrófono (o del último botón de esa columna que se vea; ver _place_history).
 	_history_button = HudIcon.create(HudIcon.Kind.HISTORY)
-	_history_button.custom_minimum_size = Vector2(64.0, 64.0)
-	_history_button.set_anchors_preset(Control.PRESET_CENTER)
-	_history_button.offset_left = 150.0
-	_history_button.offset_right = 214.0
-	_history_button.offset_top = -108.0
-	_history_button.offset_bottom = -44.0
+	_history_button.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_history_button.offset_left = 26.0
+	_history_button.offset_right = 106.0
 	_history_button.visible = false
 	_history_button.pressed.connect(_show_history)
 	add_child(_history_button)
@@ -812,6 +810,7 @@ func _process(delta: float) -> void:
 	_focus_button.visible = commands
 	_follow_button.active = director.follow_me
 	_mic_button.visible = commands and voice_orders.available() and not get_tree().paused
+	_place_history()
 	# Rojo y latiendo mientras espera una orden; en verde si está siempre abierto.
 	# Rojo solo cuando el reconocedor ya oye; mientras se prepara, ámbar (hablar antes de tiempo
 	# era la causa de que se perdiera el principio de la orden).
@@ -1158,3 +1157,14 @@ func _draw_raid_warning(center: Vector2) -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.0, 0.0, 0.12 * pulse), true)
 		draw_string(font, Vector2(0.0, center.y - 120.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Color(1.0, 0.25, 0.2, pulse))
 		return
+
+
+## El libro de la historia va bajo el último botón visible de la columna izquierda (órdenes a los
+## aliados y micrófono), y arriba del todo si no se ve ninguno: sin huecos entre botones.
+func _place_history() -> void:
+	var top: float = -104.0
+	for button: Control in [_follow_button, _focus_button, _mic_button]:
+		if button.visible:
+			top = button.offset_bottom + 32.0
+	_history_button.offset_top = top + 4.0
+	_history_button.offset_bottom = top + 84.0

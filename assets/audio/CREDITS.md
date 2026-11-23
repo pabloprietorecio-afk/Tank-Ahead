@@ -87,11 +87,13 @@
   con efecto de radio añadido.
 - Voces en inglés de tripulación, radio y tutorial (`assets/voice_en`): Kokoro TTS (Apache 2.0), voces «am_michael» y «bm_george», con el mismo efecto de radio.
 
-- Carro en marcha del tanque propio (`engine_drive.wav`, desde la 0.1.118): «Sherman tank, met grote
-  snelheid rijden» (Wikimedia Commons, **CC BY-SA 3.0**, Nederlands Instituut voor Beeld en Geluid):
-  el tramo en que el Sherman pasa más cerca, rehecho en bucle de 10 s a nivel constante con
-  `tools/sound_gen/sherman_drive_loop.py`. Se distribuye con la misma licencia. (Entre la 0.1.115 y
-  la 0.1.117 sonaba el carro del vídeo de la intro, `tools/sound_gen/intro_engine_loop.py`.)
+- Carro en marcha del tanque propio (`engine_drive.wav`): el sonido del carro avanzando al principio
+  del vídeo de introducción (`assets/video/intro.ogv`), generado con **PixVerse** junto con el vídeo.
+  Recortado, rehecho en bucle de 10 s, sin el silbido y ecualizado con `tools/sound_gen/intro_engine_loop.py`.
+  **Mismo pendiente que el vídeo: confirmar que el plan de PixVerse permite el uso comercial**
+  (ver `assets/video/CREDITS.md`). Entre la 0.1.118 y la 0.1.130 sonó un Sherman de verdad («Sherman
+  tank, met grote snelheid rijden», Beeld en Geluid, CC BY-SA 3.0, `tools/sound_gen/sherman_drive_loop.py`);
+  se quitó porque en el móvil sonaba peor. Sigue en el historial de git.
 
 - Sirena antiaérea (`air_raid_siren.ogg`): «Air Raid Siren» de **cocaine** (Freesound 157463, **CC0**),
   sirena de motor grabada en Bulgaria. Dos ciclos de subida y bajada (`tools/sound_gen/siren_and_whistle.py`).

@@ -2376,6 +2376,12 @@ class Runner extends Node:
 				# El HUD con iconos: normal y con los prismáticos (misil y avión a la vista).
 				camera.queue_free()
 				player.camera.make_current()
+				# Con un tanque fijado (aún no hay enemigos), para ver la mira tachada y el libro de la historia.
+				for other in get_tree().get_nodes_in_group(&"tanks"):
+					if not other.is_player:
+						player.aim_lock = other
+						break
+				arena.get_node("PlayerInputSource").process_mode = Node.PROCESS_MODE_DISABLED
 				await _frames(3)
 				await _snap("hud_iconos")
 				player.set_binoculars(true)
