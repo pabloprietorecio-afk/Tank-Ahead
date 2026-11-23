@@ -601,8 +601,9 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 24)
 	box.add_child(info)
-	# Anuncio intersticial: al pasar a la siguiente partida tras ganar una misión de la historia o
-	# al acabar una de supervivencia. Nunca tras perder en la historia ni antes de la pantalla premium.
+	# Anuncio intersticial: al salir de la pantalla final tras ganar una misión de la historia
+	# (siguiente misión, jugar otra vez o menú) o al acabar una de supervivencia. Nunca tras perder
+	# en la historia ni antes de la pantalla premium.
 	var story_win: bool = victory and director is StoryMode
 	var ad_after: bool = story_win or director is SurvivalMode
 	if story_win:
@@ -655,9 +656,10 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 				_to_menu())
 		box.add_child(stay)
 	var menu := _button(Loc.t("MENÚ PRINCIPAL"))
-	# En supervivencia el anuncio sale también al volver al menú (es el final de la partida).
+	# El anuncio sale también al volver al menú (tras ganar en la historia o al acabar una de
+	# supervivencia): si no, saliendo al menú y eligiendo allí la misión siguiente no habría nunca.
 	menu.pressed.connect(func() -> void:
-		_with_ad(_to_menu, director is SurvivalMode))
+		_with_ad(_to_menu, ad_after))
 	box.add_child(menu)
 	# Deja ver la escena unos instantes antes de mostrar el panel.
 	get_tree().create_timer(1.2).timeout.connect(_show_end_panel)

@@ -1,8 +1,8 @@
 extends Node
 ## Anuncios (Google AdMob), autoload «Ads».
 ##
-## - Intersticial: al terminar una misión de la historia (en «Siguiente misión» y «Jugar otra vez») y
-##   al acabar una partida de supervivencia. Nunca durante el combate, ni tras perder en la historia.
+## - Intersticial: al terminar una misión de la historia (en «Siguiente misión», «Jugar otra vez» y
+##   «Menú principal») y al acabar una partida de supervivencia. Nunca durante el combate, ni tras perder en la historia.
 ## - Recompensado: en la pantalla premium, para jugar una misión de pago una vez.
 ## - Nada de esto se muestra si el jugador es Premium o si no hay consentimiento (UMP).
 ##
