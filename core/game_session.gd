@@ -1,9 +1,9 @@
 class_name GameSession
 ## Elecciones del menú (modo, bando, frente, misión) y progreso de la campaña.
 
-enum Mode { SURVIVAL, CTF, STORY, TUTORIAL }
+enum Mode { SURVIVAL, CTF, STORY, TUTORIAL, ONLINE }
 
-const MODE_NAMES: Array[String] = ["SUPERVIVENCIA", "CAPTURA LA BANDERA", "HISTORIA", "TUTORIAL"]
+const MODE_NAMES: Array[String] = ["SUPERVIVENCIA", "CAPTURA LA BANDERA", "HISTORIA", "TUTORIAL", "ONLINE (PRUEBA)"]
 const PROGRESS_PATH: String = "user://progress.cfg"
 
 static var mode: int = Mode.SURVIVAL
@@ -28,6 +28,8 @@ static var debug_layout: String = ""
 ## Costa en supervivencia y captura la bandera: "" la sortea, "none" nunca, o el lado del mar
 ## ("n", "s", "e", "w"). Las pruebas la fijan.
 static var debug_coast: String = ""
+## Online (prueba): semilla del mapa de la sala, la misma en todos los móviles (la da el servidor).
+static var online_seed: int = 0
 ## Tanque elegido para repetir una misión ya superada (premium); "" = el de serie del frente.
 static var tank_choice: String = ""
 

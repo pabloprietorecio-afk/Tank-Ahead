@@ -577,6 +577,30 @@ Workflow `build-aab.yml` (Actions > *Build AAB (Google Play)* > *Run workflow*, 
    es **permanente** en cuanto se sube el primer AAB.
 5. Los textos de la ficha (incluido el aviso de voces IA, obligatorio por la licencia de Supertonic) están en `store/`.
 
+## Online (prueba, rama `online`)
+Primer paso del modo online: medir el retraso real y ver si se juega bien antes de construir el modo de verdad.
+MENÚ → «ONLINE (PRUEBA)»: uno **crea una sala** (elige bando y frente; sale un código de cuatro letras) y el otro
+**se une con el código**. Aliados contra alemanes, sin fin: bajas, muertes y reaparición a los 5 s. «CREAR CON BOT DE
+PRUEBA» mete en la sala un bot del servidor (da vueltas en el centro, atraviesa el decorado y dispara de vez en
+cuando) para probar la conexión sin tener rival.
+
+- **Servidor** (`server/`, Cloudflare Workers): un Durable Object por sala que reenvía por WebSocket lo de cada
+  jugador a los demás y contesta al ping. No simula la partida. Lo despliega `.github/workflows/server.yml` con los
+  secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` (los de A Chess Way). Pruebas: `node --test test.mjs`
+  (arranca el servidor en local con `wrangler dev`, o usa el desplegado con `SERVIDOR=https://…`).
+- **Juego**: `core/online/net_client.gd` (conexión, ping cada segundo) y `levels/modes/online_mode.gd`. Cada móvil
+  manda su tanque 15 veces por segundo y sus disparos; **decide él si sus proyectiles dan** y avisa al otro, que se
+  resta el blindaje. Los tanques de los demás se pintan 120 ms en el pasado interpolando entre estados (suaves
+  aunque los mensajes lleguen a golpes); sus disparos se ven y rompen el decorado, pero no dañan tanques.
+- **Mismo campo**: el servidor sortea la semilla de la sala y de ella salen el trazado, el clima y el decorado.
+  En el recuadro de objetivos sale «✔ MISMO MAPA» si la huella del campo (posición de todo lo que estorba) coincide;
+  si no, «MAPA DISTINTO». Comprobado que sale igual con el paisaje en BAJO y en ALTO.
+- **Medidas en pantalla**: ping al servidor (último, media y máximo de los últimos 20), con cuánto retraso ves a
+  cada rival y qué parte de sus mensajes se pierde.
+- Sin aviación, premios, misiles ni bombardeos. Los textos nuevos solo están en español.
+- **Prueba sin pantalla**: `tools/verify/online_check.tscn` (dos copias del juego en la misma sala: una se acerca
+  y dispara, la otra mira; o una sola con `ONLINE_BOT=1`). Ver las variables en el propio script.
+
 ## Comprobación
 `verify.yml` se lanza a mano (Actions → Verify → Run workflow, o `gh workflow run verify.yml --ref RAMA`); ya no corre en cada push porque gastaba casi la mitad de los minutos de Actions del plan gratuito. Las mismas pruebas se pasan antes de subir con `SHOTS_ONLY="…" godot --headless --path . res://tools/verify/shots.tscn`. Prueba las misiones nuevas, la navegación de los tanques aliados, su formación al seguir al jugador (recta, giros, media vuelta, marcha atrás, en campo abierto y entre casas) y el tutorial completo
 (un jugador automático hace la acción correcta en cada lección) sin gráficos, y guarda capturas y registros en la rama `verify-shots`.

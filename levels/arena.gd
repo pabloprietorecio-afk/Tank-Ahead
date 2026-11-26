@@ -28,9 +28,13 @@ var _spawn_point: Vector2
 
 func _ready() -> void:
 	_rng.randomize()
-	if GameSession.debug_seed != 0:
-		_rng.seed = GameSession.debug_seed
-		seed(GameSession.debug_seed)
+	var map_seed: int = GameSession.debug_seed
+	if map_seed == 0 and GameSession.mode == GameSession.Mode.ONLINE:
+		# Online: todos los móviles de la sala montan el mismo campo.
+		map_seed = GameSession.online_seed
+	if map_seed != 0:
+		_rng.seed = map_seed
+		seed(map_seed)
 	Engine.time_scale = 1.0
 	Terrain.clear()
 	Water.clear()
@@ -163,6 +167,8 @@ func _create_mode() -> GameMode:
 			return StoryMode.new()
 		GameSession.Mode.TUTORIAL:
 			return TutorialMode.new()
+		GameSession.Mode.ONLINE:
+			return OnlineMode.new()
 		_:
 			return SurvivalMode.new()
 

@@ -404,6 +404,7 @@ func _page_mode() -> void:
 	_button(Loc.t("CAPTURA LA BANDERA — 4 contra 4"), func() -> void: _choose_mode(GameSession.Mode.CTF), true, TINT_PLAY)
 	var best: int = GameSession.best_wave()
 	_button(Loc.t("SUPERVIVENCIA — oleadas sin fin%s") % (Loc.t("  (récord: oleada %d)") % best if best > 0 else ""), func() -> void: _choose_mode(GameSession.Mode.SURVIVAL), true, TINT_PLAY)
+	_button(Loc.t("ONLINE (PRUEBA) — contra otro móvil"), _page_online, true, TINT_PLAY)
 	_group_gap()
 	_button(Loc.t("%sTUTORIAL — aprende a manejar el tanque") % ("✔ " if GameSession.tutorial_completed() else ""), _play_tutorial, true, TINT_TUTORIAL)
 	_group_gap()
@@ -605,6 +606,8 @@ func _choose_front(front: int) -> void:
 	GameSession.front_choice = front
 	if GameSession.mode == GameSession.Mode.STORY:
 		_page_missions()
+	elif GameSession.mode == GameSession.Mode.ONLINE:
+		_page_online_create()
 	else:
 		_page_start()
 
@@ -798,6 +801,72 @@ func _page_briefing(index: int) -> void:
 	else:
 		tank_note.free()
 	_footer(_page_missions, Loc.t("▶ COMENZAR"), _play)
+
+
+## Online (prueba): crear una sala (se elige bando y frente) o entrar en la de otro con su código.
+func _page_online() -> void:
+	NetClient.leave()
+	GameSession.mode = GameSession.Mode.ONLINE
+	_clear(Loc.t("ONLINE (PRUEBA)"))
+	var note := _label(Loc.t("Prueba de conexión: aliados contra alemanes, sin fin. Uno crea la sala y pasa el código; el otro entra con él. Sin nadie con quien jugar, crea una sala con el bot de prueba."), 22, Color(0.85, 0.9, 0.85))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(760.0, 0.0)
+	_content.add_child(note)
+	_button(Loc.t("CREAR SALA"), _page_faction, true, TINT_PLAY)
+	_button(Loc.t("UNIRSE CON UN CÓDIGO"), _page_online_join, true, TINT_PLAY)
+	_back(_page_mode)
+
+
+func _page_online_create() -> void:
+	var front: int = GameSession.front_choice
+	_clear("%s — %s" % [Loc.t("ONLINE (PRUEBA)"), Loc.t(Fronts.NAMES[front])])
+	var code: String = NetClient.random_code()
+	_content.add_child(_label(Loc.t("CÓDIGO DE LA SALA"), 22, Color(0.85, 0.9, 0.85)))
+	_content.add_child(_label(code, 64, Color(1.0, 0.85, 0.1)))
+	_content.add_child(_label(Loc.t("Pásaselo a tu rival: entra con «UNIRSE CON UN CÓDIGO»"), 20, Color(0.85, 0.9, 0.85)))
+	_button(Loc.t("▶ CREAR Y ENTRAR"), _online_connect.bind(code, false), true, TINT_PLAY)
+	_button(Loc.t("▶ CREAR CON BOT DE PRUEBA"), _online_connect.bind(code, true), true, TINT_PLAY)
+	_back(_page_front)
+
+
+func _page_online_join() -> void:
+	_clear(Loc.t("UNIRSE CON UN CÓDIGO"))
+	var field := LineEdit.new()
+	field.placeholder_text = Loc.t("CÓDIGO")
+	field.max_length = 8
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.custom_minimum_size = Vector2(360.0, 84.0)
+	field.add_theme_font_size_override("font_size", 48)
+	field.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
+	_content.add_child(field)
+	var enter: Button = _button(Loc.t("▶ ENTRAR"), func() -> void:
+		var code: String = NetClient.clean_code(field.text)
+		if code.length() >= 3:
+			_online_connect(code, false), true, TINT_PLAY)
+	field.text_submitted.connect(func(_text: String) -> void: enter.pressed.emit())
+	_back(_page_online)
+	field.grab_focus.call_deferred()
+
+
+## Conecta con la sala y, en cuanto el servidor dice qué partida es (frente, bando y semilla), entra.
+func _online_connect(code: String, bot: bool) -> void:
+	_clear(Loc.t("SALA %s") % code)
+	var status := _label(Loc.t("CONECTANDO CON EL SERVIDOR..."), 26, Color(0.85, 0.9, 0.85))
+	_content.add_child(status)
+	_back(_page_online)
+	var client: NetClient = NetClient.join(get_tree(), code, GameSession.front_choice, GameSession.faction, bot)
+	client.joined.connect(func(hello: Dictionary) -> void:
+		GameSession.mode = GameSession.Mode.ONLINE
+		GameSession.front_choice = clampi(int(hello.get("frente", 0)), 0, 2)
+		GameSession.faction = clampi(int(hello.get("bando", 0)), 0, 1)
+		GameSession.online_seed = int(hello.get("semilla", 1))
+		GameSession.tank_choice = ""
+		_play())
+	client.failed.connect(func(reason: String) -> void:
+		if is_instance_valid(status):
+			status.text = reason
+			status.add_theme_color_override("font_color", Color(1.0, 0.5, 0.4)))
 
 
 func _play() -> void:

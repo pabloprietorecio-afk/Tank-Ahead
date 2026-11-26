@@ -1,0 +1,57 @@
+name: Servidor online
+
+# Despliega el servidor de partidas online (server/) en Cloudflare Workers: un Durable Object por sala.
+# Secretos del repositorio (Settings → Secrets and variables → Actions), los mismos que usa A Chess Way:
+#   CLOUDFLARE_API_TOKEN  · token de Cloudflare con la plantilla «Edit Cloudflare Workers»
+#   CLOUDFLARE_ACCOUNT_ID · el «Account ID» de Cloudflare
+# Antes, sus pruebas con el servidor en local; después, las mismas contra el desplegado.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, online]
+    paths: ["server/**", ".github/workflows/server.yml"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pruebas en local
+        run: |
+          npm install --no-audit --no-fund
+          node --test test.mjs
+      - name: Comprobar los secretos
+        id: secrets
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$T" ] || [ -z "$A" ]; then
+            echo "::warning::Faltan CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID: no se despliega."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Desplegar en Cloudflare
+        if: steps.secrets.outputs.ok == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: server
+          wranglerVersion: "4"
+      - name: Pruebas contra el servidor desplegado
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          SERVIDOR: https://atankstory-online.pablo-prieto-recio.workers.dev
+        run: |
+          sleep 5
+          curl -s -m 20 "$SERVIDOR/"; echo
+          node --test test.mjs

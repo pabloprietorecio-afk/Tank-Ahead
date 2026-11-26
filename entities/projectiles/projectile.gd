@@ -28,6 +28,9 @@ var velocity: Vector3 = Vector3.ZERO
 var damage: float = 0.0
 var shooter: Node = null
 var team: int = 0
+## Online: proyectil de otro jugador que solo se ve. Rompe el decorado como cualquier otro (así el campo queda
+## igual en todos los móviles), pero no daña tanques: el impacto lo decide el móvil de quien disparó.
+var net_ghost: bool = false
 
 var _ignore: Array[RID] = []
 var _life: float = LIFETIME
@@ -79,6 +82,7 @@ static func _build_tracer_mesh() -> ArrayMesh:
 
 func launch(origin: Vector3, new_velocity: Vector3, new_damage: float, owner_node: Node, ignore: Array[RID], new_team: int) -> void:
 	_released = false
+	net_ghost = false
 	_life = LIFETIME
 	visible = true
 	set_physics_process(true)
@@ -149,8 +153,12 @@ func _advance(to: Vector3, delta: float) -> void:
 func _impact(collider: Object, point: Vector3, normal: Vector3) -> void:
 	var fx: Fx = Fx.on(self)
 	var power: float = clampf(sqrt(damage / 25.0), 0.8, 1.6)
+	# Quien disparó puede haber desaparecido con el proyectil en vuelo (online: el otro jugador se ha ido).
+	if not is_instance_valid(shooter):
+		shooter = null
 	if collider is Hurtbox:
-		(collider as Hurtbox).take_hit(damage, shooter, point)
+		if not net_ghost:
+			(collider as Hurtbox).take_hit(damage, shooter, point)
 		# La zona de impacto envuelve al vehículo con holgura: las chispas saltan del blindaje.
 		fx.shell_armor(point + velocity.normalized() * 0.3, normal, power)
 	elif collider.has_method("take_hit"):
