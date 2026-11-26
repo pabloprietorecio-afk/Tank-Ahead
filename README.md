@@ -586,7 +586,9 @@ cuando) para probar la conexión sin tener rival.
 
 - **Servidor** (`server/`, Cloudflare Workers): un Durable Object por sala que reenvía por WebSocket lo de cada
   jugador a los demás y contesta al ping. No simula la partida. Lo despliega `.github/workflows/server.yml` con los
-  secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` (los de A Chess Way). Pruebas: `node --test test.mjs`
+  secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` (los de A Chess Way). Mientras Tank-Ahead no tenga esos
+  secretos, se despliega desde la rama `tanques-online` de Chesssome- (copia de `server/`, flujo `tanques-online.yml`):
+  lo que se cambie aquí hay que copiarlo allí. Desplegado en `wss://atankstory-online.pablo-prieto-recio.workers.dev`. Pruebas: `node --test test.mjs`
   (arranca el servidor en local con `wrangler dev`, o usa el desplegado con `SERVIDOR=https://…`).
 - **Juego**: `core/online/net_client.gd` (conexión, ping cada segundo) y `levels/modes/online_mode.gd`. Cada móvil
   manda su tanque 15 veces por segundo y sus disparos; **decide él si sus proyectiles dan** y avisa al otro, que se
