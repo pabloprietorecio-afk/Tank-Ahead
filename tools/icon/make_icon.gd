@@ -2,7 +2,7 @@ extends Node
 ## Dibuja el icono del juego (el carro de la pantalla de carga) y guarda todo lo que piden Android
 ## y Google Play. Uso:
 ##   ICON_OUT=/ruta ICON_STYLE=atardecer godot --path . res://tools/icon/make_icon.tscn
-## ICON_STYLE: «atardecer» (por defecto) o «carga» (ver icon_art.gd). Saca:
+## ICON_STYLE: «atardecer_carga» (por defecto), «atardecer», «atardecer_blanco» o «carga» (ver icon_art.gd). Saca:
 ##   foreground_432.png  capa delantera del icono adaptable (el carro, fondo transparente)
 ##   background_432.png  capa de fondo del icono adaptable
 ##   monochrome_432.png  silueta blanca para los iconos temáticos (Android 13+)
@@ -15,7 +15,7 @@ const SIDE: int = 1296
 
 func _ready() -> void:
 	var out: String = OS.get_environment("ICON_OUT")
-	var style: String = OS.get_environment("ICON_STYLE") if OS.get_environment("ICON_STYLE") != "" else "atardecer"
+	var style: String = OS.get_environment("ICON_STYLE") if OS.get_environment("ICON_STYLE") != "" else "atardecer_carga"
 	var back: Image = await _render(["backdrop"], style)
 	var front: Image = await _render(["tank"], style)
 	var whole: Image = await _render(["backdrop", "tank"], style)
