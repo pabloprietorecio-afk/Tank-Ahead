@@ -3310,6 +3310,9 @@ class Runner extends Node:
 		var hud: Hud = got[1]
 		hud.show_objectives = false
 		hud.queue_redraw()
+		# PROMO_NOHUD=1: sin interfaz (para el gráfico destacado).
+		if OS.get_environment("PROMO_NOHUD") != "":
+			hud.get_parent().visible = false
 		var player: Tank = got[2]
 		if player != null:
 			player.health.invulnerable = true
