@@ -74,10 +74,11 @@ static var weather: int = -1
 ## Explosiones con una grabación real (prueba). Apagado, suena la de siempre.
 static var real_explosions: bool = true
 
-## Versión de PC: calidad gráfica (0 baja, 1 media, 2 alta; ver PcGraphics), sensibilidad del
-## ratón (multiplica el giro), eje vertical invertido y pantalla completa.
-const PC_QUALITY_NAMES: Array[String] = ["BAJA", "MEDIA", "ALTA"]
+## Versión de PC: calidad gráfica (0 mínima, 1 baja, 2 media, 3 alta; ver PcGraphics; sin
+## guardar, la elige PcBuild según la tarjeta gráfica), sensibilidad del ratón (multiplica el
+## giro), eje vertical invertido y pantalla completa.
 static var pc_quality: int = 1
+static var pc_quality_set: bool = false
 static var mouse_sensitivity: float = 1.0
 static var invert_y: bool = false
 static var fullscreen: bool = true
@@ -119,7 +120,10 @@ static func ensure_loaded() -> void:
 		auto_recenter = cfg.get_value("controls", "auto_recenter", auto_recenter)
 		language = str(cfg.get_value("game", "language", language))
 		voice_always_open = bool(cfg.get_value("controls", "voice_always_open", voice_always_open))
-		pc_quality = clampi(int(cfg.get_value("pc", "quality", pc_quality)), 0, 2)
+		# Hasta pc-0.1.2 había tres calidades (clave «quality»): se ignoran y se vuelve a elegir
+		# según la tarjeta gráfica.
+		pc_quality_set = cfg.has_section_key("pc", "quality2")
+		pc_quality = clampi(int(cfg.get_value("pc", "quality2", pc_quality)), 0, 3)
 		mouse_sensitivity = clampf(float(cfg.get_value("pc", "mouse_sensitivity", mouse_sensitivity)), 0.2, 3.0)
 		invert_y = bool(cfg.get_value("pc", "invert_y", invert_y))
 		fullscreen = bool(cfg.get_value("pc", "fullscreen", fullscreen))
@@ -156,7 +160,8 @@ static func save() -> void:
 	cfg.set_value("controls", "auto_recenter", auto_recenter)
 	cfg.set_value("game", "language", language)
 	cfg.set_value("controls", "voice_always_open", voice_always_open)
-	cfg.set_value("pc", "quality", pc_quality)
+	if pc_quality_set:
+		cfg.set_value("pc", "quality2", pc_quality)
 	cfg.set_value("pc", "mouse_sensitivity", mouse_sensitivity)
 	cfg.set_value("pc", "invert_y", invert_y)
 	cfg.set_value("pc", "fullscreen", fullscreen)

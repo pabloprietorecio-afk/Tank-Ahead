@@ -25,6 +25,47 @@ static func graphics() -> bool:
 	return _graphics == 1
 
 
+## Al arrancar: elige la calidad la primera vez (MÍNIMA con gráficos integrados, MEDIA con tarjeta
+## gráfica) y, si el renderizador de ahora no es el que pide la calidad, lo deja escrito en
+## override.cfg y vuelve a abrir el juego (una sola vez). Devuelve true si se está reabriendo.
+static func ensure_renderer(tree: SceneTree) -> bool:
+	if not active() or DisplayServer.get_name() == "headless":
+		return false
+	GameSettings.ensure_loaded()
+	if not GameSettings.pc_quality_set:
+		var kind: int = RenderingServer.get_video_adapter_type()
+		var weak: bool = kind == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or kind == RenderingDevice.DEVICE_TYPE_CPU or kind == RenderingDevice.DEVICE_TYPE_OTHER
+		GameSettings.pc_quality = 0 if weak else 2
+		GameSettings.pc_quality_set = true
+		GameSettings.save()
+		print("PC: tarjeta gráfica %s (%s): calidad %s" % [RenderingServer.get_video_adapter_name(), kind, PcGraphics.NAMES[GameSettings.pc_quality]])
+	var wanted: String = PcGraphics.renderer_for(GameSettings.pc_quality)
+	if wanted == RenderingServer.get_current_rendering_method():
+		return false
+	write_renderer(wanted)
+	if "--relaunched" in OS.get_cmdline_user_args():
+		# Ya se reabrió y sigue sin cambiar (por ejemplo, el renderizador no está disponible):
+		# se sigue con el que hay.
+		return false
+	var pid: int = OS.create_process(OS.get_executable_path(), ["--rendering-method", wanted, "--", "--relaunched"])
+	if pid <= 0:
+		return false
+	tree.quit()
+	return true
+
+
+## Deja escrito el renderizador para el próximo arranque (override.cfg junto al ejecutable).
+static func write_renderer(method: String) -> bool:
+	if OS.has_feature("editor"):
+		return false
+	var path: String = OS.get_executable_path().get_base_dir().path_join("override.cfg")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string("; Lo escribe A Tank Story al cambiar la CALIDAD PC (mínima y baja usan el renderizador\n; del móvil, más ligero). Se puede borrar: el juego lo vuelve a crear.\n[rendering]\n\nrenderer/rendering_method=\"%s\"\nrenderer/rendering_method.desktop_build=\"%s\"\n" % [method, method])
+	return true
+
+
 ## Aplica la pantalla completa o la ventana guardadas.
 static func apply_window() -> void:
 	if not active() or DisplayServer.get_name() == "headless":

@@ -104,7 +104,7 @@ jobs:
       - name: Importar recursos
         run: godot --headless --import 2>&1 | tee import.log || true
 
-      - name: Capturas de las batallas (PC alta, PC baja y móvil)
+      - name: Capturas de las batallas (PC alta, PC mínima y móvil)
         env:
           SHOTS_ONLY: "arena"
         run: |
@@ -116,8 +116,8 @@ jobs:
             cp shots_out/*.jpg shots_out/*.png "out/$3/" 2>/dev/null || true
             grep -E "SCRIPT ERROR|Parse Error" "out/run-$3.log" | head -20 || true
           }
-          run forward_plus "--pc-graphics --pc-quality=2" pc_alta
-          run forward_plus "--pc-graphics --pc-quality=0" pc_baja
+          run forward_plus "--pc-graphics --pc-quality=3" pc_alta
+          run mobile "--pc-graphics --pc-quality=0" pc_minima
           run mobile "" movil
           ls -R out | head -60
 

@@ -401,11 +401,16 @@ func _build_pause_and_history() -> void:
 func _build_pc_options(options: VBoxContainer) -> void:
 	var quality := _menu_button("", 18, Vector2(0.0, MENU_ROW_HEIGHT))
 	var refresh_quality: Callable = func() -> void:
-		quality.text = Loc.t("CALIDAD PC: %s") % Loc.t(GameSettings.PC_QUALITY_NAMES[GameSettings.pc_quality])
+		quality.text = Loc.t("CALIDAD PC: %s") % Loc.t(PcGraphics.NAMES[GameSettings.pc_quality])
+		# Entre MÍNIMA/BAJA y MEDIA/ALTA cambia el renderizador: eso solo al volver a abrir el juego.
+		if PcGraphics.needs_restart():
+			quality.text += "\n" + Loc.t("al reabrir el juego")
 	quality.pressed.connect(func() -> void:
-		# ALTA → MEDIA → BAJA → ALTA, como los efectos.
-		GameSettings.pc_quality = (GameSettings.pc_quality + 2) % 3
+		# ALTA → MEDIA → BAJA → MÍNIMA → ALTA, como los efectos.
+		GameSettings.pc_quality = (GameSettings.pc_quality + PcGraphics.LEVELS - 1) % PcGraphics.LEVELS
+		GameSettings.pc_quality_set = true
 		GameSettings.save()
+		PcBuild.write_renderer(PcGraphics.renderer_for(GameSettings.pc_quality))
 		PcGraphics.apply_scene(get_tree())
 		refresh_quality.call())
 	refresh_quality.call()

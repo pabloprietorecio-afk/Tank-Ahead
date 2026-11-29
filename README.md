@@ -618,7 +618,10 @@ tres batallas con el renderizador de PC y con el de móvil (rama `pc-shots-out`)
   completo (`Premium.is_premium()`). Android sigue con el renderizador «mobile» y sin cambios.
 - `ui/desktop/desktop_controls.gd`: teclado, ratón y mando; escribe en los mismos campos que los
   controles táctiles, así que apuntado, movimiento fácil y batería antiaérea funcionan igual.
-- `core/pc_graphics.gd`: calidad BAJA / MEDIA / ALTA (resolución con FSR, SSAO, SSIL, sombras,
-  suavizado), en el menú de pausa junto a pantalla completa, ratón y eje invertido.
+- `core/pc_graphics.gd`: calidad MÍNIMA / BAJA (renderizador «mobile», a 60 % y 85 % con FSR) y
+  MEDIA / ALTA (Forward+ con SSAO, SSIL, sombras y suavizado), en el menú de pausa junto a
+  pantalla completa, ratón y eje invertido. La primera vez se elige según la tarjeta gráfica
+  (integrada → MÍNIMA). El renderizador se guarda en `override.cfg` junto al ejecutable y, si no
+  coincide al arrancar, el juego se reabre solo una vez (`PcBuild.ensure_renderer`).
 - Para probarla en el editor o en Linux: `godot -- --desktop`; solo los gráficos, `-- --pc-graphics`.
 - Pendiente: textos de las opciones nuevas en los otros idiomas y un tutorial con teclas.

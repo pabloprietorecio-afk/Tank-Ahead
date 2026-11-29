@@ -45,7 +45,10 @@ const SWALLOW_MS: int = 350
 func _ready() -> void:
 	GameSettings.ensure_loaded()
 	AudioSetup.ensure()
-	# Versión de PC: pantalla completa (o ventana) y calidad gráfica guardadas.
+	# Versión de PC: renderizador de la calidad elegida (si no es el de ahora, el juego se reabre
+	# solo), pantalla completa (o ventana) y calidad gráfica guardadas.
+	if PcBuild.ensure_renderer(get_tree()):
+		return
 	PcBuild.apply_window()
 	PcGraphics.apply_viewport(get_viewport())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
