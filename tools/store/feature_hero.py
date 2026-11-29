@@ -16,6 +16,19 @@ px = np.asarray(base)[:, :, ::-1].copy(); mk = np.zeros(px.shape[:2], np.uint8)
 cv2.circle(mk, (551, 176), 40, 255, -1); px = cv2.inpaint(px, mk, 12, cv2.INPAINT_TELEA)
 base = Image.fromarray(px[:, :, ::-1])
 
+# Columna de humo detrás de la explosión, que se dobla hacia la izquierda con el viento.
+smoke = Image.new("L", (W, H), 0); sd = ImageDraw.Draw(smoke)
+srng = np.random.default_rng(7)
+for i in range(70):
+    t = i / 69.0
+    x = 1810 - t * 260 + srng.uniform(-40, 40); y = 450 - t * 420
+    r = 50 + t * 110 + srng.uniform(-15, 15)
+    sd.ellipse((x - r, y - r * 0.8, x + r, y + r * 0.8), fill=int(235 * (1.0 - t * 0.45)))
+base = Image.composite(Image.new("RGB", (W, H), (34, 22, 22)), base, smoke.filter(ImageFilter.GaussianBlur(30)))
+# Lo que arde en el suelo: una franja oscura de restos en el horizonte bajo la bola de fuego.
+wreck = Image.new("L", (W, H), 0)
+ImageDraw.Draw(wreck).ellipse((1650, 455, 1990, 505), fill=210)
+base = Image.composite(Image.new("RGB", (W, H), (30, 16, 10)), base, wreck.filter(ImageFilter.GaussianBlur(10)))
 # Explosión (de la toma del asalto), solo su luz, a la derecha.
 boom = Image.open(SHOTS + "promo_1_asalto_d.png").convert("RGB").crop((940, 330, 1300, 560)).resize((560, 358), Image.LANCZOS)
 bmask = boom.convert("L").point(lambda v: max(0, min(255, (v - 190) * 5))).filter(ImageFilter.GaussianBlur(6))
