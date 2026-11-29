@@ -151,7 +151,29 @@ func _process(delta: float) -> void:
 		_tilt(pad_tilt * PAD_TILT_SPEED * delta, false)
 
 
+## Diagnóstico (temporal): dónde cae cada clic y qué control hay debajo, en el registro
+## user://logs/godot.log.
+func _input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var vp: Viewport = get_viewport()
+	var hovered: Control = vp.gui_get_hovered_control()
+	print("PCDBG clic pressed=%s pos=%s global=%s vp_mouse=%s hovered=%s ds_mouse=%s win_pos=%s win_size=%s window.size=%s visible_rect=%s final=%s mode=%s paused=%s" % [
+		mb.pressed, mb.position, mb.global_position, vp.get_mouse_position(),
+		hovered.get_path() if hovered != null else "-",
+		DisplayServer.mouse_get_position(), DisplayServer.window_get_position(), DisplayServer.window_get_size(),
+		get_window().size, vp.get_visible_rect(), get_window().get_final_transform(), Input.mouse_mode, get_tree().paused])
+	_dbg_after = mb.pressed
+
+
+var _dbg_after: bool = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _dbg_after and event is InputEventMouseButton:
+		_dbg_after = false
+		print("PCDBG el clic no lo usó ningún control de la interfaz")
 	if event.is_action_pressed(&"pc_fullscreen"):
 		PcBuild.toggle_fullscreen()
 		return
