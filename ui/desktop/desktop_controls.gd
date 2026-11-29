@@ -31,6 +31,11 @@ var tank: Tank
 
 var _mouse_fire: bool = false
 var _hint_shown: bool = false
+## El ratón se acaba de devolver al centro de la ventana: el movimiento que coincida con ese
+## salto (en píxeles de pantalla) se descarta. Caduca a los pocos cuadros.
+var _warp_pending: bool = false
+var _warp_jump: Vector2 = Vector2.ZERO
+var _warp_frames: int = 0
 
 
 func _ready() -> void:
@@ -39,10 +44,13 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	register_actions()
 	touch.desktop = true
+	# Cada movimiento del ratón por separado, para poder descartar el salto al recentrarlo.
+	Input.use_accumulated_input = false
 
 
 func _exit_tree() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Input.use_accumulated_input = true
 
 
 func _notification(what: int) -> void:
@@ -110,12 +118,17 @@ func _process(delta: float) -> void:
 	if touch == null or hud == null:
 		return
 	var playing: bool = _playing()
-	# El ratón se captura mientras se juega y se suelta con los menús (para poder pulsarlos).
-	var wanted: int = Input.MOUSE_MODE_CAPTURED if playing else Input.MOUSE_MODE_VISIBLE
+	# Mientras se juega el ratón se oculta y no sale de la ventana; con los menús se suelta.
+	# No se usa el modo «capturado» de Godot: en Windows, al soltarlo, la ventana no vuelve a
+	# saber que el ratón está encima y los botones de los menús no responden a los clics
+	# (pasaba en la pausa). Con «confinado y oculto» se devuelve el ratón al centro a mano.
+	var wanted: int = Input.MOUSE_MODE_CONFINED_HIDDEN if playing else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != wanted:
 		Input.mouse_mode = wanted
 		if not playing:
 			_mouse_fire = false
+	if playing:
+		_recenter_mouse()
 	if not playing:
 		touch.move_vector = Vector2.ZERO
 		touch.fire_held = false
@@ -149,7 +162,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _playing():
 		return
 	if event is InputEventMouseMotion:
-		var motion: Vector2 = (event as InputEventMouseMotion).relative
+		var mm: InputEventMouseMotion = event
+		if _warp_pending and mm.screen_relative.distance_to(_warp_jump) < _warp_jump.length() * 0.3 + 4.0:
+			# El salto de devolver el ratón al centro, no un giro del jugador.
+			_warp_pending = false
+			return
+		var motion: Vector2 = mm.relative
 		if GameSettings.invert_y:
 			motion.y = -motion.y
 		touch.add_look(motion * GameSettings.mouse_sensitivity)
@@ -193,6 +211,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		_tilt(WHEEL_TILT_STEP)
 	elif event.is_action_pressed(&"pc_tilt_down"):
 		_tilt(-WHEEL_TILT_STEP)
+
+
+## Con el ratón oculto y confinado, si se aleja del centro de la ventana se devuelve allí, para
+## que nunca llegue al borde (donde dejaría de moverse y la torreta de girar).
+func _recenter_mouse() -> void:
+	if _warp_pending:
+		_warp_frames += 1
+		if _warp_frames > 4:
+			_warp_pending = false
+		return
+	if DisplayServer.get_name() == "headless" or not get_window().has_focus():
+		return
+	var window_size := Vector2(DisplayServer.window_get_size())
+	var center: Vector2 = window_size * 0.5
+	var at := Vector2(DisplayServer.mouse_get_position() - DisplayServer.window_get_position())
+	if at.distance_to(center) > minf(window_size.x, window_size.y) * 0.25:
+		Input.warp_mouse(center)
+		_warp_jump = center - at
+		_warp_frames = 0
+		_warp_pending = true
 
 
 ## «Localizar objetivo», como la orden de voz: fija el enemigo a la vista más cercano.

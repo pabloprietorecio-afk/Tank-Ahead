@@ -42,7 +42,7 @@ jobs:
           mv tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}/
 
       - name: Poner versión en el proyecto
-        run: sed -i "s/^config\/version=.*/config\/version=\"${VERSION_NAME}\"/" project.godot
+        run: sed -i "s/^config\/version=.*/config\/version=\"${BASE_VERSION}.${{ github.run_number }}-pc\"/" project.godot
 
       - name: Importar recursos
         run: godot --headless --import 2>&1 | tee import.log || true
