@@ -113,7 +113,7 @@ jobs:
             rm -rf shots_out
             timeout 1500 xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --audio-driver Dummy --rendering-driver vulkan --rendering-method "$1" --resolution 1920x1080 res://tools/verify/shots.tscn -- $2 2>&1 | tee "out/run-$3.log" || true
             mkdir -p "out/$3"
-            cp shots_out/*.png "out/$3/" 2>/dev/null || true
+            cp shots_out/*.jpg shots_out/*.png "out/$3/" 2>/dev/null || true
             grep -E "SCRIPT ERROR|Parse Error" "out/run-$3.log" | head -20 || true
           }
           run forward_plus "--pc-graphics --pc-quality=2" pc_alta
