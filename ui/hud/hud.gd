@@ -481,11 +481,12 @@ func _show_controls() -> void:
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.add_theme_font_size_override("font_size", 30)
 		box.add_child(title)
-		box.add_child(ControlsPanel.new())
-		var back := _button(Loc.t("◀ VOLVER"), 24)
-		back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var panel := ControlsPanel.new()
+		box.add_child(panel)
+		var back := _button(Loc.t("◀ VOLVER"), 20)
+		back.custom_minimum_size = Vector2(180.0, 46.0)
 		back.pressed.connect(_close_controls)
-		box.add_child(back)
+		panel.footer.add_child(back)
 	_pause_panel.visible = false
 	move_child(_controls_panel, -1)
 	_controls_panel.visible = true

@@ -575,8 +575,13 @@ func _page_controls() -> void:
 	panel.font_size = 17
 	panel.label_width = 190.0
 	panel.key_width = 100.0
+	panel.row_height = 30.0
 	_content.add_child(panel)
-	_back(_page_mode)
+	# VOLVER en la misma fila que RESTABLECER, para que la página quepa entera.
+	var back: Button = _button(Loc.t("◀ VOLVER"), _page_mode, true, TINT_BACK)
+	back.add_theme_font_size_override("font_size", 18)
+	back.custom_minimum_size = Vector2(180.0, 38.0)
+	back.reparent(panel.footer)
 
 
 ## Fichas históricas de todos los vehículos del juego.

@@ -8,6 +8,9 @@ extends VBoxContainer
 var font_size: int = 20
 var key_width: float = 130.0
 var label_width: float = 250.0
+var row_height: float = 38.0
+## Fila de abajo: RESTABLECER y, si quien lo pone quiere, su botón VOLVER al lado.
+var footer: HBoxContainer
 
 var _buttons: Dictionary = {}
 var _waiting: StringName = &""
@@ -16,12 +19,12 @@ var _note: Label
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 8)
 	PcControls.ensure_loaded()
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
 	add_child(grid)
 	for entry: Array in PcControls.ACTIONS:
 		var label := Label.new()
@@ -31,7 +34,7 @@ func _ready() -> void:
 		label.add_theme_font_size_override("font_size", font_size)
 		grid.add_child(label)
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(key_width, 38.0)
+		button.custom_minimum_size = Vector2(key_width, row_height)
 		button.add_theme_font_size_override("font_size", font_size)
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(_wait_for.bind(entry[0]))
@@ -44,21 +47,25 @@ func _ready() -> void:
 	_note.add_theme_font_size_override("font_size", font_size - 2)
 	_note.add_theme_color_override("font_color", Color(0.82, 0.84, 0.78))
 	add_child(_note)
+	footer = HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	footer.add_theme_constant_override("separation", 12)
+	add_child(footer)
 	var reset := Button.new()
-	reset.text = Loc.t("RESTABLECER LAS TECLAS DE ENTRADA")
+	reset.text = Loc.t("RESTABLECER TECLAS")
 	reset.add_theme_font_size_override("font_size", font_size)
+	reset.custom_minimum_size = Vector2(0.0, row_height + 8.0)
 	reset.focus_mode = Control.FOCUS_NONE
-	reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	reset.pressed.connect(func() -> void:
 		_waiting = &""
 		PcControls.reset()
 		_refresh(Loc.t("Teclas de entrada restablecidas.")))
-	add_child(reset)
+	footer.add_child(reset)
 	_refresh("")
 
 
 func _default_note() -> String:
-	return Loc.t("Pulsa una acción y luego la tecla nueva (Esc cancela). El ratón también mueve la torreta; clic izquierdo dispara y clic derecho, prismáticos. Esc pausa y F11 pantalla completa.")
+	return Loc.t("Pulsa una tecla de la lista y luego la nueva (Esc cancela). Ratón: torreta, clic dispara, clic derecho prismáticos.")
 
 
 func _refresh(note: String) -> void:
