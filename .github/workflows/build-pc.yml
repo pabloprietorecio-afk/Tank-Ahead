@@ -1,0 +1,127 @@
+name: Build PC
+
+# Versión de PC (Windows y Linux) desde la rama «pc». No toca la compilación de Android.
+# Cada compilación sube su número y se publica como versión previa «pc-v0.1.N» en Releases.
+# Lanzado a mano, además saca capturas de las tres batallas con el renderizador de PC (Forward+)
+# y con el de móvil, para compararlas; quedan en la rama «pc-shots-out».
+on:
+  push:
+    branches: [pc]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_CHANNEL: "stable"
+  BASE_VERSION: "0.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión (sube sola en cada compilación)
+        run: echo "VERSION_NAME=pc-${BASE_VERSION}.${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Instalar Godot y plantillas de exportación
+        run: |
+          BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-${GODOT_CHANNEL}"
+          curl -fsSL -o godot.zip "$BASE/Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$BASE/Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_export_templates.tpz"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_linux.x86_64" /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}
+          unzip -q templates.tpz -d tpl
+          mv tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}/
+
+      - name: Poner versión en el proyecto
+        run: sed -i "s/^config\/version=.*/config\/version=\"${VERSION_NAME}\"/" project.godot
+
+      - name: Importar recursos
+        run: godot --headless --import 2>&1 | tee import.log || true
+
+      - name: Exportar Windows y Linux
+        run: |
+          mkdir -p build/win build/linux
+          godot --headless --export-release "Windows Desktop" "build/win/ATankStory.exe" 2>&1 | tee export-win.log
+          godot --headless --export-release "Linux" "build/linux/ATankStory.x86_64" 2>&1 | tee export-linux.log
+          ls -la build/win build/linux
+          test -s build/win/ATankStory.exe
+          test -s build/linux/ATankStory.x86_64
+
+      - name: Comprobar que arranca (Linux, sin pantalla)
+        run: |
+          timeout 60 build/linux/ATankStory.x86_64 --headless --quit-after 300 2>&1 | tee boot.log || true
+          if grep -E "SCRIPT ERROR|Parse Error" boot.log; then
+            echo "::error title=Errores al arrancar::La versión de PC da errores de script al arrancar"
+            exit 1
+          fi
+
+      - name: Empaquetar
+        run: |
+          cp store/LEEME_PC.txt build/win/LEEME.txt
+          cp store/LEEME_PC.txt build/linux/LEEME.txt
+          chmod +x build/linux/ATankStory.x86_64
+          (cd build/win && zip -q -r "../ATankStory-${VERSION_NAME}-windows.zip" .)
+          (cd build/linux && tar -czf "../ATankStory-${VERSION_NAME}-linux.tar.gz" .)
+          ls -la build
+
+      - name: Publicar en Releases (versión previa)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${VERSION_NAME}" \
+            "build/ATankStory-${VERSION_NAME}-windows.zip" \
+            "build/ATankStory-${VERSION_NAME}-linux.tar.gz" \
+            --prerelease --target "${GITHUB_SHA}" \
+            --title "A Tank Story PC ${VERSION_NAME}" \
+            --notes "Versión de prueba para PC (rama pc), commit ${GITHUB_SHA::7}. Windows: descomprime el zip y abre ATankStory.exe."
+
+  # Solo a mano (Actions → Build PC → Run workflow), para no gastar minutos en cada subida.
+  shots:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Godot y renderizador por software
+        run: |
+          BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-${GODOT_CHANNEL}"
+          curl -fsSL -o godot.zip "$BASE/Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_linux.x86_64" /usr/local/bin/godot
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+
+      - name: Importar recursos
+        run: godot --headless --import 2>&1 | tee import.log || true
+
+      - name: Capturas de las batallas (PC alta, PC baja y móvil)
+        env:
+          SHOTS_ONLY: "arena"
+        run: |
+          mkdir -p out
+          run() {
+            rm -rf shots_out
+            timeout 1500 xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --audio-driver Dummy --rendering-driver vulkan --rendering-method "$1" --resolution 1920x1080 res://tools/verify/shots.tscn -- $2 2>&1 | tee "out/run-$3.log" || true
+            mkdir -p "out/$3"
+            cp shots_out/*.png "out/$3/" 2>/dev/null || true
+            grep -E "SCRIPT ERROR|Parse Error" "out/run-$3.log" | head -20 || true
+          }
+          run forward_plus "--pc-graphics --pc-quality=2" pc_alta
+          run forward_plus "--pc-graphics --pc-quality=0" pc_baja
+          run mobile "" movil
+          ls -R out | head -60
+
+      - name: Publicar en la rama pc-shots-out
+        run: |
+          cd out
+          git init -q -b pc-shots-out
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Capturas PC frente a móvil"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pc-shots-out

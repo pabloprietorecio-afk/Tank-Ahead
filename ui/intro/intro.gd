@@ -45,6 +45,9 @@ const SWALLOW_MS: int = 350
 func _ready() -> void:
 	GameSettings.ensure_loaded()
 	AudioSetup.ensure()
+	# Versión de PC: pantalla completa (o ventana) y calidad gráfica guardadas.
+	PcBuild.apply_window()
+	PcGraphics.apply_viewport(get_viewport())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

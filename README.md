@@ -607,3 +607,18 @@ cuentan, la primera vez, sus misiones, el tutorial y su récord. La chapa del me
 (`ui/rank_panel.gd`, divisa en `ui/rank_badge.gd`) enseña la graduación y la barra hasta la
 siguiente; al tocarla sale el escalafón. Al ascender, aviso encima del panel de fin de partida
 (o del resumen del tutorial) y la radio da la enhorabuena (`promotion`). Prueba: `rangos`.
+
+## Versión de PC (rama `pc`)
+Prueba para Windows y Linux con el mismo proyecto. `build-pc.yml` exporta en cada push a `pc` y
+publica una versión previa `v pc-0.1.N` en Releases; lanzado a mano, saca además capturas de las
+tres batallas con el renderizador de PC y con el de móvil (rama `pc-shots-out`).
+
+- Las exportaciones de escritorio llevan la etiqueta `desktop_build` (`PcBuild.active()`): usan
+  Forward+ (`rendering_method.desktop_build`), pantalla completa, sin anuncios y con el juego
+  completo (`Premium.is_premium()`). Android sigue con el renderizador «mobile» y sin cambios.
+- `ui/desktop/desktop_controls.gd`: teclado, ratón y mando; escribe en los mismos campos que los
+  controles táctiles, así que apuntado, movimiento fácil y batería antiaérea funcionan igual.
+- `core/pc_graphics.gd`: calidad BAJA / MEDIA / ALTA (resolución con FSR, SSAO, SSIL, sombras,
+  suavizado), en el menú de pausa junto a pantalla completa, ratón y eje invertido.
+- Para probarla en el editor o en Linux: `godot -- --desktop`; solo los gráficos, `-- --pc-graphics`.
+- Pendiente: textos de las opciones nuevas en los otros idiomas y un tutorial con teclas.

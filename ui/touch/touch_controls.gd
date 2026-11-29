@@ -21,6 +21,13 @@ var fire_enabled: bool = true:
 			fire_held = false
 		queue_redraw()
 
+## Versión de PC: teclado, ratón y mando (DesktopControls) llevan el tanque; no se pintan el
+## joystick ni el botón FIRE.
+var desktop: bool = false:
+	set(value):
+		desktop = value
+		queue_redraw()
+
 ## Controles de la interfaz (botones, paneles) cuyos toques no se usan para conducir ni apuntar.
 var exclusions: Array[Control] = []
 
@@ -42,6 +49,11 @@ func consume_look_delta() -> Vector2:
 	var value: Vector2 = _look_delta
 	_look_delta = Vector2.ZERO
 	return value
+
+
+## Suma un giro de la torreta (en píxeles de arrastre): ratón y palanca del mando en PC.
+func add_look(delta: Vector2) -> void:
+	_look_delta += delta
 
 
 func _screen_size() -> Vector2:
@@ -112,6 +124,8 @@ func _on_drag(index: int, pos: Vector2, relative: Vector2) -> void:
 
 
 func _draw() -> void:
+	if desktop:
+		return
 	var green := Color(0.2, 1.0, 0.33, 0.8)
 	var dim := Color(0.2, 1.0, 0.33, 0.35)
 	if _stick_id != -1:

@@ -74,6 +74,14 @@ static var weather: int = -1
 ## Explosiones con una grabación real (prueba). Apagado, suena la de siempre.
 static var real_explosions: bool = true
 
+## Versión de PC: calidad gráfica (0 baja, 1 media, 2 alta; ver PcGraphics), sensibilidad del
+## ratón (multiplica el giro), eje vertical invertido y pantalla completa.
+const PC_QUALITY_NAMES: Array[String] = ["BAJA", "MEDIA", "ALTA"]
+static var pc_quality: int = 1
+static var mouse_sensitivity: float = 1.0
+static var invert_y: bool = false
+static var fullscreen: bool = true
+
 ## Idioma del juego: "es" (por defecto) o "en".
 static var language: String = "es"
 
@@ -111,6 +119,10 @@ static func ensure_loaded() -> void:
 		auto_recenter = cfg.get_value("controls", "auto_recenter", auto_recenter)
 		language = str(cfg.get_value("game", "language", language))
 		voice_always_open = bool(cfg.get_value("controls", "voice_always_open", voice_always_open))
+		pc_quality = clampi(int(cfg.get_value("pc", "quality", pc_quality)), 0, 2)
+		mouse_sensitivity = clampf(float(cfg.get_value("pc", "mouse_sensitivity", mouse_sensitivity)), 0.2, 3.0)
+		invert_y = bool(cfg.get_value("pc", "invert_y", invert_y))
+		fullscreen = bool(cfg.get_value("pc", "fullscreen", fullscreen))
 		# Ajustes guardados con los valores de entrada antiguos: se ponen una vez las ayudas que
 		# ahora vienen activadas; quien las quite después, las conserva quitadas.
 		if int(cfg.get_value("game", "defaults_version", 1)) < 2:
@@ -144,6 +156,10 @@ static func save() -> void:
 	cfg.set_value("controls", "auto_recenter", auto_recenter)
 	cfg.set_value("game", "language", language)
 	cfg.set_value("controls", "voice_always_open", voice_always_open)
+	cfg.set_value("pc", "quality", pc_quality)
+	cfg.set_value("pc", "mouse_sensitivity", mouse_sensitivity)
+	cfg.set_value("pc", "invert_y", invert_y)
+	cfg.set_value("pc", "fullscreen", fullscreen)
 	cfg.set_value("game", "defaults_version", DEFAULTS_VERSION)
 	cfg.save(PATH)
 

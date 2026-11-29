@@ -1,0 +1,26 @@
+A TANK STORY — VERSIÓN DE PRUEBA PARA PC
+
+Windows: abre ATankStory.exe. Si Windows avisa de que la aplicación no es de confianza
+(no está firmada), pulsa «Más información» y «Ejecutar de todas formas».
+Linux: ejecuta ./ATankStory.x86_64
+
+TECLADO Y RATÓN
+  W A S D o flechas ... mover el tanque
+  Ratón ............... girar la torreta
+  Clic izquierdo / Espacio ... disparar
+  Clic derecho / B .... prismáticos
+  C ................... cambiar de cámara
+  Rueda / Re Pág, Av Pág ... picado de la cámara exterior
+  F ................... localizar objetivo   R ... soltarlo
+  M ................... misil               G ... bombardeo
+  1 / Q ............... «todos conmigo»     2 / E ... «atacar a mi objetivo»
+  Tab ................. radar en grande
+  Esc / P ............. pausa y opciones    F11 ... pantalla completa o ventana
+
+MANDO
+  Palanca izquierda mover, derecha torreta, gatillo derecho disparar, izquierdo prismáticos,
+  Y cámara, X localizar, B soltar, LB y RB órdenes, cruceta arriba misil, abajo bombardeo,
+  izquierda y derecha picado, Select radar, Start pausa.
+
+En la pausa: CALIDAD PC (ALTA, MEDIA, BAJA), pantalla completa, sensibilidad del ratón y eje
+vertical invertido. Si va lento, prueba la calidad BAJA (dibuja a 3/4 de resolución con FSR).

@@ -200,6 +200,10 @@ func _build_environment() -> void:
 	_sun.shadow_blur = 1.2
 	_sun.light_angular_distance = 0.8
 	add_child(_sun)
+	# Versión de PC: oclusión ambiental, sombras más finas y lejanas, suavizado (PcGraphics).
+	PcGraphics.apply_environment(_env)
+	PcGraphics.apply_sun(_sun)
+	PcGraphics.apply_viewport(get_viewport())
 
 
 func _build_ground() -> void:
@@ -1308,5 +1312,15 @@ func _build_ui() -> void:
 	_hud.input_source = input_source
 	_hud.weather = get_node("Weather")
 	layer.add_child(_hud)
+	# Versión de PC: teclado, ratón y mando.
+	if PcBuild.active():
+		var desktop := DesktopControls.new()
+		desktop.touch = touch
+		desktop.hud = _hud
+		desktop.radar = radar
+		desktop.input_source = input_source
+		desktop.director = _mode
+		desktop.tank = _player
+		add_child(desktop)
 	_mode.bind_ui(_hud, touch, radar, input_source)
 

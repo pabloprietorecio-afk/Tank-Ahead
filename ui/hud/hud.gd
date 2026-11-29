@@ -373,6 +373,8 @@ func _build_pause_and_history() -> void:
 		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		half.custom_minimum_size.x = 0.0
 		graphics_row.add_child(half)
+	if PcBuild.active():
+		_build_pc_options(options)
 
 	# Botón HISTORIA (libro) con un objetivo fijado: en la columna de la izquierda, debajo del
 	# micrófono (o del último botón de esa columna que se vea; ver _place_history).
@@ -393,6 +395,76 @@ func _build_pause_and_history() -> void:
 	if touch != null:
 		touch.exclusions.append_array([_pause_panel, _history_button, _history_panel, _end_panel])
 	_build_arsenal()
+
+
+## Versión de PC: calidad gráfica, pantalla completa, sensibilidad del ratón y eje invertido.
+func _build_pc_options(options: VBoxContainer) -> void:
+	var quality := _menu_button("", 18, Vector2(0.0, MENU_ROW_HEIGHT))
+	var refresh_quality: Callable = func() -> void:
+		quality.text = Loc.t("CALIDAD PC: %s") % Loc.t(GameSettings.PC_QUALITY_NAMES[GameSettings.pc_quality])
+	quality.pressed.connect(func() -> void:
+		# ALTA → MEDIA → BAJA → ALTA, como los efectos.
+		GameSettings.pc_quality = (GameSettings.pc_quality + 2) % 3
+		GameSettings.save()
+		PcGraphics.apply_scene(get_tree())
+		refresh_quality.call())
+	refresh_quality.call()
+	var window := _menu_button("", 18, Vector2(0.0, MENU_ROW_HEIGHT))
+	var refresh_window: Callable = func() -> void:
+		window.text = Loc.t("PANTALLA COMPLETA") if GameSettings.fullscreen else Loc.t("EN VENTANA")
+	window.pressed.connect(func() -> void:
+		PcBuild.toggle_fullscreen()
+		refresh_window.call())
+	refresh_window.call()
+	var mouse := _menu_button("", 18, Vector2(0.0, MENU_ROW_HEIGHT))
+	var refresh_mouse: Callable = func() -> void:
+		mouse.text = Loc.t("RATÓN: %d %%") % roundi(GameSettings.mouse_sensitivity * 100.0)
+	mouse.pressed.connect(func() -> void:
+		# 50 % → 75 % → 100 % → 125 % → 150 % → 200 % → 50 %.
+		var steps: Array[float] = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+		var at: int = steps.find(GameSettings.mouse_sensitivity)
+		GameSettings.mouse_sensitivity = steps[(at + 1) % steps.size()]
+		GameSettings.save()
+		refresh_mouse.call())
+	refresh_mouse.call()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	options.add_child(row)
+	for part: Button in [quality, window, mouse]:
+		part.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		part.custom_minimum_size.x = 0.0
+		row.add_child(part)
+	options.add_child(_make_toggle(Loc.t("Invertir el eje vertical (ratón y mando)"), GameSettings.invert_y, func(on: bool) -> void:
+		GameSettings.invert_y = on
+		GameSettings.save()))
+
+
+## Versión de PC: Esc abre o cierra el menú de opciones.
+func toggle_pause() -> void:
+	if _history_panel.visible:
+		_close_history()
+		return
+	_set_paused(not get_tree().paused)
+
+
+## ¿Hay un menú o panel delante (para soltar el ratón)?
+func menu_open() -> bool:
+	return get_tree().paused or _pause_panel.visible or _end_panel.visible or _history_panel.visible
+
+
+## Versión de PC: pulsa un botón del HUD desde el teclado o el mando (si se ve y está activo).
+func press_control(key: String) -> bool:
+	var button: BaseButton = controls.get(key) as BaseButton
+	if button == null or not button.is_visible_in_tree() or button.disabled:
+		return false
+	button.pressed.emit()
+	return true
+
+
+## Versión de PC: un aviso en el centro de arriba, como los del juego.
+func show_note(text: String) -> void:
+	_show_message(text, false)
 
 
 var _zoom_button: HudIcon
