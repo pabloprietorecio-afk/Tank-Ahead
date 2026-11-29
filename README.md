@@ -610,7 +610,7 @@ siguiente; al tocarla sale el escalafón. Al ascender, aviso encima del panel de
 
 ## Versión de PC (rama `pc`)
 Prueba para Windows y Linux con el mismo proyecto. `build-pc.yml` exporta en cada push a `pc` y
-publica una versión previa `v pc-0.1.N` en Releases; lanzado a mano, saca además capturas de las
+publica una versión previa `pc-v0.1.N` en Releases; lanzado a mano, saca además capturas de las
 tres batallas con el renderizador de PC y con el de móvil (rama `pc-shots-out`).
 
 - Las exportaciones de escritorio llevan la etiqueta `desktop_build` (`PcBuild.active()`): usan

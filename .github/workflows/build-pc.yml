@@ -1,7 +1,7 @@
 name: Build PC
 
 # Versión de PC (Windows y Linux) desde la rama «pc». No toca la compilación de Android.
-# Cada compilación sube su número y se publica como versión previa «pc-v0.1.N» en Releases.
+# Cada push sube el número y se publica como versión previa «pc-v0.1.N» en Releases.
 # Lanzado a mano, además saca capturas de las tres batallas con el renderizador de PC (Forward+)
 # y con el de móvil, para compararlas; quedan en la rama «pc-shots-out».
 on:
@@ -19,13 +19,16 @@ env:
 
 jobs:
   build:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
       - name: Versión (sube sola en cada compilación)
-        run: echo "VERSION_NAME=pc-${BASE_VERSION}.${{ github.run_number }}" >> "$GITHUB_ENV"
+        run: |
+          echo "VERSION_NAME=pc-${BASE_VERSION}.${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "TAG=pc-v${BASE_VERSION}.${{ github.run_number }}" >> "$GITHUB_ENV"
 
       - name: Instalar Godot y plantillas de exportación
         run: |
@@ -74,7 +77,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${VERSION_NAME}" \
+          gh release create "${TAG}" \
             "build/ATankStory-${VERSION_NAME}-windows.zip" \
             "build/ATankStory-${VERSION_NAME}-linux.tar.gz" \
             --prerelease --target "${GITHUB_SHA}" \
