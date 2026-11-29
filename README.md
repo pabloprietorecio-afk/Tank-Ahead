@@ -616,6 +616,9 @@ tres batallas con el renderizador de PC y con el de móvil (rama `pc-shots-out`)
 - Las exportaciones de escritorio llevan la etiqueta `desktop_build` (`PcBuild.active()`): usan
   Forward+ (`rendering_method.desktop_build`), pantalla completa, sin anuncios y con el juego
   completo (`Premium.is_premium()`). Android sigue con el renderizador «mobile» y sin cambios.
+- `core/pc_controls.gd` y `ui/desktop/controls_panel.gd`: teclas cambiables (una por acción, se
+  intercambian si chocan), en CONTROLES del menú principal y de la pausa; de entrada flechas para
+  mover, W A S Z para la torreta y espacio para disparar (`user://controls.cfg`).
 - `ui/desktop/desktop_controls.gd`: teclado, ratón y mando; escribe en los mismos campos que los
   controles táctiles, así que apuntado, movimiento fácil y batería antiaérea funcionan igual.
 - `core/pc_graphics.gd`: calidad MÍNIMA / BAJA (renderizador «mobile», a 60 % y 85 % con FSR) y

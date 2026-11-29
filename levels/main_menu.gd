@@ -408,6 +408,8 @@ func _page_mode() -> void:
 	_button(Loc.t("%sTUTORIAL — aprende a manejar el tanque") % ("✔ " if GameSession.tutorial_completed() else ""), _play_tutorial, true, TINT_TUTORIAL)
 	_group_gap()
 	_button(Loc.t("OPCIONES — dificultad, sonido y ayudas"), _page_audio, true, TINT_OPTIONS)
+	if PcBuild.active():
+		_button(Loc.t("CONTROLES — teclado y ratón"), _page_controls, true, TINT_OPTIONS)
 	_group_gap()
 	_button(Loc.t("VEHÍCULOS — fichas históricas"), _page_vehicles, true, TINT_HISTORY)
 
@@ -564,6 +566,17 @@ func _page_audio() -> void:
 	back.reparent(footer)
 	back.add_theme_font_size_override("font_size", 22)
 	back.custom_minimum_size = Vector2(210.0, 56.0)
+
+
+## Versión de PC: teclas cambiables (ControlsPanel).
+func _page_controls() -> void:
+	_clear(Loc.t("CONTROLES"))
+	var panel := ControlsPanel.new()
+	panel.font_size = 17
+	panel.label_width = 190.0
+	panel.key_width = 100.0
+	_content.add_child(panel)
+	_back(_page_mode)
 
 
 ## Fichas históricas de todos los vehículos del juego.

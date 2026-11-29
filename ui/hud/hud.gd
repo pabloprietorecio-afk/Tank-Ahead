@@ -285,6 +285,11 @@ func _build_pause_and_history() -> void:
 		move_child(_history_panel, -1)
 		_history_panel.visible = true)
 	actions.add_child(vehicles)
+	if PcBuild.active():
+		# Versión de PC: teclas cambiables (ControlsPanel), en su propio panel.
+		var keys := _menu_button(Loc.t("CONTROLES"), 30, action_size)
+		keys.pressed.connect(_show_controls)
+		actions.add_child(keys)
 	var restart := _menu_button(Loc.t("REINICIAR"), 30, action_size)
 	restart.pressed.connect(_restart)
 	actions.add_child(restart)
@@ -445,17 +450,51 @@ func _build_pc_options(options: VBoxContainer) -> void:
 		GameSettings.save()))
 
 
-## Versión de PC: Esc abre o cierra el menú de opciones.
+## Versión de PC: Esc abre o cierra el menú de opciones (o vuelve a él desde CONTROLES).
 func toggle_pause() -> void:
 	if _history_panel.visible:
 		_close_history()
+		return
+	if _controls_panel != null and _controls_panel.visible:
+		_close_controls()
 		return
 	_set_paused(not get_tree().paused)
 
 
 ## ¿Hay un menú o panel delante (para soltar el ratón)?
 func menu_open() -> bool:
-	return get_tree().paused or _pause_panel.visible or _end_panel.visible or _history_panel.visible
+	return get_tree().paused or _pause_panel.visible or _end_panel.visible or _history_panel.visible or (_controls_panel != null and _controls_panel.visible)
+
+
+var _controls_panel: PanelContainer
+
+
+## Versión de PC: panel CONTROLES (se abre desde el menú de pausa y vuelve a él).
+func _show_controls() -> void:
+	if _controls_panel == null:
+		_controls_panel = _centered_panel()
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 12)
+		_controls_panel.add_child(box)
+		var title := Label.new()
+		title.text = Loc.t("CONTROLES — TECLADO Y RATÓN")
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_size_override("font_size", 30)
+		box.add_child(title)
+		box.add_child(ControlsPanel.new())
+		var back := _button(Loc.t("◀ VOLVER"), 24)
+		back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		back.pressed.connect(_close_controls)
+		box.add_child(back)
+	_pause_panel.visible = false
+	move_child(_controls_panel, -1)
+	_controls_panel.visible = true
+
+
+func _close_controls() -> void:
+	_controls_panel.visible = false
+	move_child(_pause_panel, -1)
+	_pause_panel.visible = true
 
 
 ## Versión de PC: pulsa un botón del HUD desde el teclado o el mando (si se ve y está activo).

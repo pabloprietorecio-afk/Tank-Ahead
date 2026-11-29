@@ -6,10 +6,9 @@ extends Node
 ## (`move_vector`, `fire_held` y el arrastre de la torreta), así que el apuntado, el movimiento
 ## fácil, la ayuda de apuntado y la batería antiaérea funcionan igual que en el móvil.
 ##
-## Teclado y ratón: WASD o flechas para mover, ratón para la torreta, clic izquierdo o espacio
-## para disparar, clic derecho o B para los prismáticos, C cámara, rueda para el picado, F
-## localizar objetivo, R liberarlo, M misil, G bombardeo, 1 y 2 órdenes a los aliados, Tab radar,
-## Esc pausa, F11 pantalla completa.
+## Teclado y ratón: las teclas se cambian en CONTROLES (PcControls; de entrada flechas para mover,
+## W A S Z para la torreta y espacio para disparar). El ratón también mueve la torreta, clic
+## izquierdo dispara, clic derecho prismáticos y la rueda el picado. Esc pausa, F11 pantalla completa.
 ## Mando: palanca izquierda mover, derecha torreta, gatillo derecho disparar, izquierdo
 ## prismáticos, Y cámara, X localizar, B liberar, LB y RB órdenes, cruceta arriba misil, abajo
 ## bombardeo e izquierda/derecha picado, Select radar, Start pausa.
@@ -18,6 +17,8 @@ extends Node
 ## (con la sensibilidad del dedo, unos 2,4 rad/s).
 const STICK_LOOK_SPEED: float = 600.0
 const STICK_DEADZONE: float = 0.18
+## Giro de la torreta con las teclas, en «píxeles de arrastre» por segundo (unos 1,8 rad/s).
+const KEY_LOOK_SPEED: float = 450.0
 ## Picado de la cámara exterior por paso de la rueda y por segundo con la cruceta.
 const WHEEL_TILT_STEP: float = 0.06
 const PAD_TILT_SPEED: float = 0.6
@@ -61,17 +62,12 @@ func _notification(what: int) -> void:
 
 ## Acciones del teclado y del mando (se añaden una vez; el ratón se lee aparte).
 static func register_actions() -> void:
-	if InputMap.has_action(&"pc_forward"):
+	if InputMap.has_action(&"pc_pause"):
+		PcControls.apply()
 		return
-	var keys: Dictionary = {
-		&"pc_forward": [KEY_W, KEY_UP], &"pc_back": [KEY_S, KEY_DOWN],
-		&"pc_left": [KEY_A, KEY_LEFT], &"pc_right": [KEY_D, KEY_RIGHT],
-		&"pc_fire": [KEY_SPACE], &"pc_zoom": [KEY_B], &"pc_camera": [KEY_C, KEY_V],
-		&"pc_locate": [KEY_F], &"pc_release": [KEY_R], &"pc_missile": [KEY_M, KEY_3],
-		&"pc_strike": [KEY_G, KEY_4], &"pc_follow": [KEY_1, KEY_Q], &"pc_attack": [KEY_2, KEY_E],
-		&"pc_radar": [KEY_TAB], &"pc_pause": [KEY_ESCAPE, KEY_P], &"pc_fullscreen": [KEY_F11],
-		&"pc_tilt_up": [KEY_PAGEUP], &"pc_tilt_down": [KEY_PAGEDOWN],
-	}
+	# Teclado: las teclas cambiables (PcControls) y las fijas (Esc pausa, F11 pantalla completa).
+	PcControls.apply()
+	var keys: Dictionary = {&"pc_pause": [KEY_ESCAPE], &"pc_fullscreen": [KEY_F11]}
 	var buttons: Dictionary = {
 		&"pc_camera": [JOY_BUTTON_Y], &"pc_locate": [JOY_BUTTON_X], &"pc_release": [JOY_BUTTON_B],
 		&"pc_follow": [JOY_BUTTON_LEFT_SHOULDER], &"pc_attack": [JOY_BUTTON_RIGHT_SHOULDER],
@@ -135,9 +131,15 @@ func _process(delta: float) -> void:
 		return
 	if not _hint_shown:
 		_hint_shown = true
-		hud.show_note(Loc.t("WASD MOVER · RATÓN APUNTAR · CLIC DISPARAR · ESC PAUSA"))
+		hud.show_note(PcControls.hint())
 	touch.move_vector = Input.get_vector(&"pc_left", &"pc_right", &"pc_back", &"pc_forward")
 	touch.fire_held = touch.fire_enabled and (_mouse_fire or Input.is_action_pressed(&"pc_fire") or Input.get_action_strength(&"pc_fire_pad") > 0.5)
+	# Torreta con las teclas (de entrada W A S Z).
+	var turret_keys: Vector2 = Input.get_vector(&"pc_turret_left", &"pc_turret_right", &"pc_turret_up", &"pc_turret_down")
+	if turret_keys != Vector2.ZERO:
+		if GameSettings.invert_y:
+			turret_keys.y = -turret_keys.y
+		touch.add_look(turret_keys * KEY_LOOK_SPEED * GameSettings.mouse_sensitivity * delta)
 	var stick: Vector2 = Input.get_vector(&"pc_look_left", &"pc_look_right", &"pc_look_up", &"pc_look_down")
 	if stick != Vector2.ZERO:
 		# Curva: un toque suave apunta fino; a fondo, gira deprisa.
@@ -149,25 +151,6 @@ func _process(delta: float) -> void:
 	var pad_tilt: float = float(Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_LEFT))
 	if pad_tilt != 0.0:
 		_tilt(pad_tilt * PAD_TILT_SPEED * delta, false)
-
-
-## Diagnóstico (temporal): cada clic con el menú abierto, al registro (printerr se escribe ya).
-func _input(event: InputEvent) -> void:
-	var mb := event as InputEventMouseButton
-	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
-		return
-	var vp: Viewport = get_viewport()
-	var w: Window = get_window()
-	var hovered: Control = vp.gui_get_hovered_control()
-	printerr("PCDBG pos=%s global=%s vp_mouse=%s ds_mouse=%s hovered=%s | w.size=%s ds_size=%s ds_pos=%s mode=%s content=%s scale_factor=%s screen_scale=%s visible=%s final=%s paused=%s mm=%s" % [
-		mb.position, mb.global_position, vp.get_mouse_position(), DisplayServer.mouse_get_position(),
-		(hovered.name + ":" + str(hovered.get_global_rect())) if hovered != null else "-",
-		w.size, DisplayServer.window_get_size(), DisplayServer.window_get_position(), w.mode,
-		w.content_scale_size, w.content_scale_factor, DisplayServer.screen_get_scale(),
-		vp.get_visible_rect(), w.get_final_transform(), get_tree().paused, Input.mouse_mode])
-	var toggle: Control = hud.toggles.get("aim_assist") as Control
-	if toggle != null:
-		printerr("PCDBG toggle aim_assist rect=%s" % toggle.get_global_rect())
 
 
 func _unhandled_input(event: InputEvent) -> void:
