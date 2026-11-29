@@ -42,16 +42,26 @@ static func ensure_renderer(tree: SceneTree) -> bool:
 	var wanted: String = PcGraphics.renderer_for(GameSettings.pc_quality)
 	if wanted == RenderingServer.get_current_rendering_method():
 		return false
-	write_renderer(wanted)
-	if "--relaunched" in OS.get_cmdline_user_args():
-		# Ya se reabrió y sigue sin cambiar (por ejemplo, el renderizador no está disponible):
-		# se sigue con el que hay.
+	if not write_renderer(wanted):
 		return false
-	var pid: int = OS.create_process(OS.get_executable_path(), ["--rendering-method", wanted, "--", "--relaunched"])
-	if pid <= 0:
+	# Para no reabrirlo en bucle si override.cfg no hiciera efecto: como mucho una vez por minuto.
+	var cfg := ConfigFile.new()
+	cfg.load(RELAUNCH_PATH)
+	var last: int = int(cfg.get_value("pc", "relaunched_at", 0))
+	var now: int = int(Time.get_unix_time_from_system())
+	if now - last < 60:
+		return false
+	cfg.set_value("pc", "relaunched_at", now)
+	cfg.save(RELAUNCH_PATH)
+	# Se abre como si se hiciera doble clic (con OS.create_process la ventana nueva salía oculta
+	# en Windows). override.cfg ya dice qué renderizador usar.
+	if OS.shell_open(OS.get_executable_path()) != OK:
 		return false
 	tree.quit()
 	return true
+
+
+const RELAUNCH_PATH: String = "user://pc_relaunch.cfg"
 
 
 ## Deja escrito el renderizador para el próximo arranque (override.cfg junto al ejecutable).
