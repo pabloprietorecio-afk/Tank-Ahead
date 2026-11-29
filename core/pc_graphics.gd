@@ -3,8 +3,8 @@ extends RefCounted
 ## Perfil gráfico de la versión de PC. En el móvil no hace nada.
 ##
 ## MÍNIMA y BAJA usan el renderizador del móvil («mobile»), que es el que mejor va en ordenadores
-## sin tarjeta gráfica (gráficos integrados): MÍNIMA dibuja a 6/10 de resolución y BAJA a 85 %,
-## reescaladas con FSR. MEDIA y ALTA usan el de PC (Forward+): oclusión ambiental (SSAO), sombras
+## sin tarjeta gráfica (gráficos integrados): MÍNIMA dibuja a 6/10 de resolución y BAJA a 85 %
+## (reescalado bilineal: FSR solo va con Forward+). MEDIA y ALTA usan el de PC (Forward+): oclusión ambiental (SSAO), sombras
 ## más finas y lejanas y suavizado; ALTA añade luz rebotada (SSIL), 4 tramos de sombra y MSAA 4x.
 ##
 ## El renderizador solo se puede elegir al arrancar: se guarda en override.cfg, junto al
@@ -47,7 +47,8 @@ static func apply_viewport(viewport: Viewport) -> void:
 	if not PcBuild.graphics() or viewport == null:
 		return
 	var q: int = quality()
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if SCALE[q] < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+	# FSR solo existe con el renderizador de PC; con el del móvil, reescalado bilineal.
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if SCALE[q] < 1.0 and _forward() else Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale = SCALE[q]
 	viewport.msaa_3d = Viewport.MSAA_4X if q == 3 else Viewport.MSAA_2X if q == 2 else Viewport.MSAA_DISABLED
 	if _forward():

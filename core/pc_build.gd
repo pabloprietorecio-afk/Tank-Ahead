@@ -76,20 +76,17 @@ static func write_renderer(method: String) -> bool:
 	return true
 
 
-## Aplica la pantalla completa o la ventana guardadas.
-static func apply_window() -> void:
+## Aplica la pantalla completa o la ventana guardadas. «En ventana» es la ventana maximizada:
+## antes se le daba un tamaño a mano con DisplayServer y, si Windows la dejaba más pequeña, la
+## interfaz creía que medía otra cosa y los clics de la mitad derecha caían fuera de su sitio.
+static func apply_window(tree: SceneTree = null) -> void:
 	if not active() or DisplayServer.get_name() == "headless":
 		return
 	GameSettings.ensure_loaded()
-	var mode: int = DisplayServer.WINDOW_MODE_FULLSCREEN if GameSettings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-	if DisplayServer.window_get_mode() != mode:
-		DisplayServer.window_set_mode(mode)
-		if mode == DisplayServer.WINDOW_MODE_WINDOWED:
-			# Ventana de 1600x900 (o lo que quepa) centrada en la pantalla.
-			var screen: Rect2i = DisplayServer.screen_get_usable_rect()
-			var size := Vector2i(mini(1600, screen.size.x - 80), mini(900, screen.size.y - 80))
-			DisplayServer.window_set_size(size)
-			DisplayServer.window_set_position(screen.position + (screen.size - size) / 2)
+	var window: Window = tree.root if tree != null else (Engine.get_main_loop() as SceneTree).root
+	var mode: int = Window.MODE_FULLSCREEN if GameSettings.fullscreen else Window.MODE_MAXIMIZED
+	if window.mode != mode:
+		window.mode = mode
 
 
 static func toggle_fullscreen() -> void:
