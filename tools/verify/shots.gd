@@ -265,6 +265,8 @@ class Runner extends Node:
 			await _ranks()
 		if only.contains("ficha"):
 			await _ficha()
+		if only.contains("promo"):
+			await _promo()
 		if only.contains("storecover"):
 			await _store_cover()
 		elif only.contains("store"):
@@ -3279,6 +3281,222 @@ class Runner extends Node:
 		await get_tree().create_timer(1.2).timeout
 		await _snap_png("8_prismaticos")
 		player.set_binoculars(false)
+
+	## Capturas «espectaculares» para la ficha de Google Play (1920x1080, PNG): partidas de verdad con
+	## su interfaz, en el instante de la acción, varias tomas por escena (sufijos _a, _b...) para
+	## elegir la mejor. PROMO_SOLO=asalto,caza... repite solo algunas; PROMO_LANG fija el idioma
+	## del HUD. Conviene lanzarlo con --fixed-fps 30 para que el tiempo del juego avance igual
+	## aunque el renderizador vaya despacio. Los rótulos se ponen después (tools/store/captions.py).
+	func _promo() -> void:
+		var lang: String = OS.get_environment("PROMO_LANG")
+		GameSettings.ensure_loaded()
+		Loc.apply(lang if lang != "" else "es")
+		GameSettings.effects = 2
+		GameSettings.scenery = 2
+		GameSettings.shadows = true
+		GameSession.mark_tutorial("offered")
+		GameSession.skip_intro = true
+		Fx.governor = false
+		var solo: String = OS.get_environment("PROMO_SOLO")
+		for scene: String in ["asalto", "caza", "derribo", "bombardeo", "barcos", "ciudad", "kursk", "desierto", "galeria"]:
+			if solo != "" and not solo.split(",").has(scene):
+				continue
+			await call("_promo_" + scene)
+			Engine.time_scale = 1.0
+
+	func _promo_start(front: int, faction: int, mission: int, weather: int, at: Variant = null, facing: Vector3 = Vector3.FORWARD) -> Array:
+		_promo_draft(true)
+		var got: Array = await _ficha_mission(front, faction, mission, weather, 1, at, facing)
+		var hud: Hud = got[1]
+		hud.show_objectives = false
+		hud.queue_redraw()
+		# PROMO_NOHUD=1: sin interfaz (para el gráfico destacado).
+		if OS.get_environment("PROMO_NOHUD") != "":
+			hud.get_parent().visible = false
+		var player: Tank = got[2]
+		if player != null:
+			player.health.invulnerable = true
+		return got
+
+	## Mientras se espera, el 3D se pinta a muy baja resolución (con el renderizador por software
+	## cada imagen a 1920x1080 tarda segundos); en las tomas, a resolución completa.
+	func _promo_draft(on: bool) -> void:
+		get_viewport().scaling_3d_scale = 0.2 if on else 1.0
+
+	## Tomas a cámara lenta: `times` son segundos de juego desde ahora.
+	func _promo_takes(shot: String, times: Array, slow: float = 0.3) -> void:
+		_promo_draft(false)
+		Engine.time_scale = slow
+		var elapsed: float = 0.0
+		var letters: String = "abcdefghijkl"
+		for i in times.size():
+			var wait: float = float(times[i]) - elapsed
+			if wait > 0.0:
+				await get_tree().create_timer(wait).timeout
+			elapsed = float(times[i])
+			await _promo_png("%s_%s" % [shot, letters[i]])
+		Engine.time_scale = 1.0
+		_promo_draft(true)
+
+	func _promo_png(shot: String) -> void:
+		if DisplayServer.get_name() == "headless":
+			return
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(_dir.path_join("promo_" + shot + ".png"))
+		print("SHOT promo_", shot)
+
+	## El jugador dispara y el enemigo `enemy` revienta.
+	func _promo_kill(arena: Node, player: Tank, enemy: Tank, size: float = 2.0) -> void:
+		player.weapon.fire()
+		if enemy != null:
+			var at: Vector3 = enemy.global_position + Vector3(0.0, 1.2, 0.0)
+			get_tree().create_timer(0.06).timeout.connect(func() -> void: Fx.on(arena).tank_blast(at, size))
+
+	func _promo_asalto() -> void:
+		var got: Array = await _promo_start(Fronts.Id.NORMANDY, Fronts.Faction.ALLIES, 1, Weather.Kind.CLEAR)
+		var enemy: Tank = _ficha_enemy(got[2], 22.0, 4.0)
+		await get_tree().create_timer(0.8).timeout
+		_promo_kill(got[0], got[2], enemy)
+		await _promo_takes("1_asalto", [0.02, 0.12, 0.22, 0.35, 0.55])
+
+	func _promo_caza() -> void:
+		var got: Array = await _promo_start(Fronts.Id.NORMANDY, Fronts.Faction.ALLIES, 0, Weather.Kind.CLEAR)
+		var player: Tank = got[2]
+		# El caza viene por detrás, pasa rozando la torreta y se aleja por delante disparando: se
+		# elige el lado del que viene según hacia dónde mira la cámara, y la torreta se alinea.
+		var ahead: Vector3 = -get_viewport().get_camera_3d().global_basis.z
+		ahead.y = 0.0
+		var side: int = 0
+		var best: float = -2.0
+		for i in Strafe.FROM.size():
+			var along: float = (-Strafe.FROM[i]).dot(ahead.normalized())
+			if along > best:
+				best = along
+				side = i
+		var strafe: Strafe = Strafe.launch(got[0], player.global_position, true, side)
+		player.turret_controller.aim_at(player.global_position + strafe.direction * 150.0 + Vector3.UP * 2.0)
+		var wait: float = Strafe.WARNING + (Strafe.LENGTH * 0.5 + Strafe.LEAD) / Strafe.SPEED + 0.05
+		await get_tree().create_timer(wait).timeout
+		await _promo_takes("2_caza", [0.0, 0.1, 0.2, 0.3, 0.45, 0.6], 0.5)
+
+	func _promo_derribo() -> void:
+		var got: Array = await _promo_start(Fronts.Id.KURSK, Fronts.Faction.ALLIES, 2, Weather.Kind.CLOUDS)
+		var player: Tank = got[2]
+		var fwd: Vector3 = -player.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		var right: Vector3 = fwd.cross(Vector3.UP)
+		var plane: SkyWar.SkyPlane = SkyWar.make_plane(Fronts.Id.KURSK, Fronts.Faction.AXIS, ["JU 87 STUKA", "attack", 1.0])
+		got[0].add_child(plane)
+		plane.global_position = player.global_position + fwd * 80.0 - right * 50.0 + Vector3.UP * 34.0
+		plane.velocity = right * 62.0 + fwd * 6.0
+		plane.look_at(plane.global_position + plane.velocity, Vector3.UP)
+		var sky: Node = got[0]
+		for node in got[0].find_children("*", "SkyWar", true, false):
+			sky = node
+		await get_tree().create_timer(0.5).timeout
+		plane.shoot_down(sky)
+		await _promo_takes("3_derribo", [0.6, 0.9, 1.2, 1.6, 2.1], 0.6)
+
+	func _promo_bombardeo() -> void:
+		var got: Array = await _promo_start(Fronts.Id.NORMANDY, Fronts.Faction.ALLIES, 2, Weather.Kind.SUNNY)
+		var player: Tank = got[2]
+		var fwd: Vector3 = -player.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		var enemy: Tank = _ficha_enemy(player, 42.0, 0.0)
+		var center: Vector3 = player.global_position + fwd * 44.0
+		AirStrike.launch(got[0], center, false, player)
+		var times: Array = []
+		for i in 10:
+			times.append(3.0 + i * 0.3)
+		await _promo_takes("4_bombardeo", times, 1.0)
+
+	func _promo_barcos() -> void:
+		var index: int = 0
+		var list: Array = Campaign.DATA[Fronts.Id.AFRICA][Fronts.Faction.AXIS]
+		for i in list.size():
+			if list[i]["type"] == "sink":
+				index = i
+		var got: Array = await _promo_start(Fronts.Id.AFRICA, Fronts.Faction.AXIS, index, Weather.Kind.CLEAR)
+		var mode: StoryMode = got[0].get_node("GameMode")
+		mode.raid_interval = Vector2.ZERO
+		var player: Tank = got[2]
+		var target: Ship = mode._fleet[0]
+		var spot := Vector3(target.global_position.x * 0.5, 0.0, -178.0)
+		player.global_position = Vector3(spot.x, Terrain.height(spot.x, spot.z) + 0.6, spot.z)
+		var look: Vector3 = target.global_position
+		look.y = player.global_position.y
+		player.look_at(look, Vector3.UP)
+		player.turret_controller.aim_at(target.global_position + Vector3.UP * 3.0)
+		await get_tree().create_timer(4.0).timeout
+		# Con los prismáticos, el barco llena la imagen.
+		player.set_binoculars(true)
+		await get_tree().create_timer(0.8).timeout
+		player.weapon.fire()
+		get_tree().create_timer(0.1).timeout.connect(func() -> void: target._destroy())
+		await _promo_takes("5_barcos", [0.15, 0.35, 0.6, 1.0, 1.6, 2.4], 0.5)
+		player.set_binoculars(false)
+
+	func _promo_ciudad() -> void:
+		var got: Array = await _promo_start(Fronts.Id.NORMANDY, Fronts.Faction.AXIS, 5, Weather.Kind.CLEAR, Vector3(0.0, 0.0, 48.0), Vector3.FORWARD)
+		var enemy: Tank = _ficha_enemy(got[2], 22.0, 3.0)
+		await get_tree().create_timer(0.8).timeout
+		_promo_kill(got[0], got[2], enemy)
+		await _promo_takes("6_ciudad", [0.02, 0.12, 0.22, 0.35, 0.55])
+
+	func _promo_kursk() -> void:
+		var got: Array = await _promo_start(Fronts.Id.KURSK, Fronts.Faction.AXIS, 0, Weather.Kind.RAIN)
+		var enemy: Tank = _ficha_enemy(got[2], 22.0, -4.0)
+		await get_tree().create_timer(0.8).timeout
+		_promo_kill(got[0], got[2], enemy)
+		await _promo_takes("7_kursk", [0.02, 0.12, 0.22, 0.35, 0.55])
+
+	## Desierto al atardecer con la cámara alta (picado), para variar el encuadre.
+	func _promo_desierto() -> void:
+		var got: Array = await _promo_start(Fronts.Id.AFRICA, Fronts.Faction.ALLIES, 1, Weather.Kind.CLEAR)
+		var player: Tank = got[2]
+		GameSettings.camera_tilt = 0.45
+		player.camera_tilt = 0.45
+		var enemy: Tank = _ficha_enemy(player, 26.0, 5.0)
+		await get_tree().create_timer(1.5).timeout
+		_promo_kill(got[0], player, enemy, 2.2)
+		await _promo_takes("6_desierto", [0.05, 0.15, 0.25, 0.38, 0.55])
+		GameSettings.camera_tilt = 0.0
+
+	## La galería de vehículos (desde la pausa de una partida), abierta en un carro famoso, en los
+	## diez idiomas: se cambia de idioma y se rehace la galería sin volver a cargar la partida.
+	## Saca promo_8_galeria_<idioma>.png.
+	func _promo_galeria() -> void:
+		var got: Array = await _promo_start(Fronts.Id.AFRICA, Fronts.Faction.AXIS, 1, Weather.Kind.CLEAR)
+		var hud: Hud = got[1]
+		var entries: Array[Dictionary] = VehicleGallery.entries()
+		var tank_id: String = OS.get_environment("PROMO_TANK") if OS.get_environment("PROMO_TANK") != "" else "tiger1"
+		var index: int = 0
+		for i in entries.size():
+			if entries[i]["id"] == tank_id:
+				index = i
+				break
+		hud._set_paused(true)
+		hud._history_from_menu = true
+		hud._pause_panel.visible = false
+		hud.move_child(hud._history_panel, -1)
+		hud._history_panel.visible = true
+		_promo_draft(false)
+		var saved: String = Loc.language
+		for lang: String in Loc.LANGUAGES:
+			Loc.apply(lang)
+			var old: VehicleGallery = hud._history_gallery
+			var gallery := VehicleGallery.new()
+			hud._history_panel.add_child(gallery)
+			hud._history_panel.remove_child(old)
+			old.queue_free()
+			hud._history_gallery = gallery
+			gallery.show_index(index)
+			await _frames(4)
+			await _promo_png("8_galeria_" + lang)
+		Loc.apply(saved)
+		hud._set_paused(false)
 
 	func _store() -> void:
 		var old: Node = get_tree().current_scene

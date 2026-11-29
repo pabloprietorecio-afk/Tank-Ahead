@@ -22,6 +22,8 @@ var input_source: PlayerInputSource
 var weather: Weather
 
 var _info: Label
+## Falso para no pintar la lista de objetivos (capturas de la ficha de la tienda).
+var show_objectives: bool = true
 var _message: Label
 var _end_panel: PanelContainer
 ## Hay una pausa publicitaria en curso (evita pulsar dos veces).
@@ -1125,6 +1127,8 @@ func _draw_flag_board() -> void:
 
 ## Lista de objetivos de la misión, bajo el texto de estado.
 func _draw_objectives() -> void:
+	if not show_objectives:
+		return
 	var lines: Array[String] = director.objective_lines()
 	if lines.is_empty():
 		return
