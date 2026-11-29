@@ -1,0 +1,34 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.335 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 21.1.8, 256 bits)
+
+VOZ RESULT fallos: 0 de 45
+SHOT arena_0_chase
+SHOT arena_0_player
+SHOT arena_0_high
+SHOT arena_0_outline
+SHOT options_menu
+SHOT options_vehicles
+SHOT zoom_buttons
+SHOT arena_0_view0
+SHOT arena_0_view1
+SHOT arena_0_view2
+SHOT arena_0_view3
+SHOT arena_1_chase
+SHOT arena_1_player
+SHOT arena_1_high
+SHOT arena_1_outline
+SHOT arena_1_view0
+SHOT arena_1_view1
+SHOT arena_1_view2
+SHOT arena_1_view3
+SHOT arena_2_chase
+SHOT arena_2_player
+SHOT arena_2_high
+SHOT arena_2_outline
+SHOT arena_2_view0
+SHOT arena_2_view1
+SHOT arena_2_view2
+SHOT arena_2_view3
+SHOTS DONE
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
