@@ -151,6 +151,25 @@ func _process(delta: float) -> void:
 		_tilt(pad_tilt * PAD_TILT_SPEED * delta, false)
 
 
+## Diagnóstico (temporal): cada clic con el menú abierto, al registro (printerr se escribe ya).
+func _input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
+		return
+	var vp: Viewport = get_viewport()
+	var w: Window = get_window()
+	var hovered: Control = vp.gui_get_hovered_control()
+	printerr("PCDBG pos=%s global=%s vp_mouse=%s ds_mouse=%s hovered=%s | w.size=%s ds_size=%s ds_pos=%s mode=%s content=%s scale_factor=%s screen_scale=%s visible=%s final=%s paused=%s mm=%s" % [
+		mb.position, mb.global_position, vp.get_mouse_position(), DisplayServer.mouse_get_position(),
+		(hovered.name + ":" + str(hovered.get_global_rect())) if hovered != null else "-",
+		w.size, DisplayServer.window_get_size(), DisplayServer.window_get_position(), w.mode,
+		w.content_scale_size, w.content_scale_factor, DisplayServer.screen_get_scale(),
+		vp.get_visible_rect(), w.get_final_transform(), get_tree().paused, Input.mouse_mode])
+	var toggle: Control = hud.toggles.get("aim_assist") as Control
+	if toggle != null:
+		printerr("PCDBG toggle aim_assist rect=%s" % toggle.get_global_rect())
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pc_fullscreen"):
 		PcBuild.toggle_fullscreen()
