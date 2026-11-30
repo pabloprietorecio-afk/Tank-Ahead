@@ -19,6 +19,8 @@ const STICK_LOOK_SPEED: float = 600.0
 const STICK_DEADZONE: float = 0.18
 ## Giro de la torreta con las teclas, en «píxeles de arrastre» por segundo (unos 1,8 rad/s).
 const KEY_LOOK_SPEED: float = 450.0
+## Inclinación del radar en grande por segundo con las teclas de picado.
+const SCOPE_TILT_SPEED: float = 1.2
 ## Picado de la cámara exterior por paso de la rueda y por segundo con la cruceta.
 const WHEEL_TILT_STEP: float = 0.06
 const PAD_TILT_SPEED: float = 0.6
@@ -147,7 +149,13 @@ func _process(delta: float) -> void:
 		if GameSettings.invert_y:
 			stick.y = -stick.y
 		touch.add_look(stick * STICK_LOOK_SPEED * GameSettings.mouse_sensitivity * delta)
-	# Picado con la cruceta: se mantiene pulsada (derecha, más picado; izquierda, más rasante).
+	# Con el radar en grande abierto, las teclas de picado inclinan el mapa (mantenidas).
+	var scope: RadarScope = radar.scope() if radar != null else null
+	if scope != null:
+		var lean: float = Input.get_action_strength(&"pc_tilt_up") - Input.get_action_strength(&"pc_tilt_down")
+		if lean != 0.0:
+			scope.tilt = clampf(scope.tilt + lean * SCOPE_TILT_SPEED * delta, 0.0, RadarScope.MAX_TILT)
+		# Picado con la cruceta: se mantiene pulsada (derecha, más picado; izquierda, más rasante).
 	var pad_tilt: float = float(Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_LEFT))
 	if pad_tilt != 0.0:
 		_tilt(pad_tilt * PAD_TILT_SPEED * delta, false)
@@ -184,10 +192,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					hud.press_control("zoom")
 			MOUSE_BUTTON_WHEEL_UP:
 				if button.pressed:
-					_tilt(WHEEL_TILT_STEP)
+					if not _zoom_scope(0.9):
+						_tilt(WHEEL_TILT_STEP)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if button.pressed:
-					_tilt(-WHEEL_TILT_STEP)
+					if not _zoom_scope(1.0 / 0.9):
+						_tilt(-WHEEL_TILT_STEP)
 		return
 	if event.is_action_pressed(&"pc_zoom") or event.is_action_pressed(&"pc_zoom_pad"):
 		hud.press_control("zoom")
@@ -209,9 +219,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			director.call_air_strike()
 	elif event.is_action_pressed(&"pc_radar") and radar != null:
 		radar.toggle_scope()
-	elif event.is_action_pressed(&"pc_tilt_up"):
+	elif event.is_action_pressed(&"pc_tilt_up") and _scope() == null:
 		_tilt(WHEEL_TILT_STEP)
-	elif event.is_action_pressed(&"pc_tilt_down"):
+	elif event.is_action_pressed(&"pc_tilt_down") and _scope() == null:
 		_tilt(-WHEEL_TILT_STEP)
 
 
@@ -233,6 +243,20 @@ func _recenter_mouse() -> void:
 		_warp_jump = center - at
 		_warp_frames = 0
 		_warp_pending = true
+
+
+func _scope() -> RadarScope:
+	return radar.scope() if radar != null else null
+
+
+## Con el radar en grande abierto, la rueda acerca o aleja el mapa (aunque el ratón, oculto, no
+## esté encima). Devuelve false si no está abierto.
+func _zoom_scope(factor: float) -> bool:
+	var scope: RadarScope = _scope()
+	if scope == null:
+		return false
+	scope.view_range = clampf(scope.view_range * factor, RadarScope.MIN_VIEW, Radar.RANGE)
+	return true
 
 
 ## «Localizar objetivo», como la orden de voz: fija el enemigo a la vista más cercano.

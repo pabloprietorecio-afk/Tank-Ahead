@@ -412,7 +412,7 @@ func _physics_process(delta: float) -> void:
 		_hint_timer = 0.0
 		_hint_on = not _hint_on
 		var data: Dictionary = STEPS[lesson_id()][step]
-		overlay.set_instruction(Loc.t(data["hint"]) if _hint_on else Loc.t(data["text"]))
+		overlay.set_instruction(_step_text(data, "hint" if _hint_on else "text"))
 		# La locución se repite una sola vez, con la primera pista.
 		if not _hint_spoken:
 			_hint_spoken = true
@@ -435,15 +435,27 @@ func _enter_step(new_step: int) -> void:
 	_hint_on = false
 	_hint_spoken = false
 	var data: Dictionary = STEPS[lesson_id()][step]
-	overlay.set_instruction(Loc.t(data["text"]))
+	overlay.set_instruction(_step_text(data, "text"))
 	var show: Array[String] = []
-	show.assign(data["show"])
+	for key: String in data["show"]:
+		if not (PcBuild.active() and key in TutorialPcTexts.HIDDEN_HIGHLIGHTS):
+			show.append(key)
 	overlay.highlights = show
 	_speak(data["id"])
 
 
 ## Locución pregenerada de la instrucción; si no existe el audio, queda solo el texto.
+## Texto de un paso: en PC, la versión con teclas si la hay (TutorialPcTexts).
+func _step_text(data: Dictionary, which: String) -> String:
+	if PcBuild.active() and TutorialPcTexts.has(data["id"]):
+		return TutorialPcTexts.get_text(data["id"], which)
+	return Loc.t(data[which])
+
+
 func _speak(id: String) -> void:
+	# En PC no suenan las locuciones que hablan del joystick o del dedo.
+	if PcBuild.active() and TutorialPcTexts.mutes_voice(id):
+		return
 	var path: String = "%s/tutorial/tut_%s.ogg" % [Loc.voice_dir(), id]
 	if not ResourceLoader.exists(path):
 		return
