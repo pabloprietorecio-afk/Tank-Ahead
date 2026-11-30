@@ -627,4 +627,17 @@ tres batallas con el renderizador de PC y con el de móvil (rama `pc-shots-out`)
   (integrada → MÍNIMA). El renderizador se guarda en `override.cfg` junto al ejecutable y, si no
   coincide al arrancar, el juego se reabre solo una vez (`PcBuild.ensure_renderer`).
 - Para probarla en el editor o en Linux: `godot -- --desktop`; solo los gráficos, `-- --pc-graphics`.
-- Pendiente: textos de las opciones nuevas en los otros idiomas y un tutorial con teclas.
+- Tutorial con teclas: `levels/modes/tutorial/tutorial_pc_texts.gd` cambia los pasos que hablan de
+  joystick, dedo o iconos táctiles por las teclas de quien juega (y calla esas locuciones). Los
+  textos de PC están traducidos a los 9 idiomas.
+- Tres versiones por compilación: completa; completa para Alemania (`germany_build`, sin los
+  cuatro extractos de discursos de Hitler de la radio del menú, que tampoco van en el paquete); y
+  demo (`demo_build` + `germany_build`: tres misiones por frente y botón a Steam). Pruebas:
+  `-- --desktop --demo --germany`.
+- `core/achievements.gd`: 11 logros (lista en `LIST`, identificadores `ACH_…` para darlos de alta
+  en Steamworks). Se guardan en `user://achievements.cfg` y se envían a Steam si existe el objeto
+  `Steam` (complemento GodotSteam, aún no incluido).
+- Al tener App ID de Steam: ponerlo en `PcBuild.STEAM_APP_ID` (activa el botón de la demo) y
+  añadir GodotSteam para los logros.
+- El .exe lleva icono, nombre «A Tank Story», versión y copyright (`modify_resources`); no está
+  firmado (hace falta un certificado de firma de código de pago).

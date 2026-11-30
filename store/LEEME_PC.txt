@@ -28,3 +28,9 @@ y eje vertical invertido. La primera vez el juego la elige solo: MÍNIMA si el o
 tarjeta gráfica (gráficos integrados) y MEDIA si la tiene. MÍNIMA y BAJA usan los gráficos del
 móvil, más ligeros; MEDIA y ALTA, los de PC. Pasar de unas a otras se aplica al reabrir el juego
 (se guarda en override.cfg, junto al .exe).
+
+VERSIONES
+  ATankStory-…-windows.zip ........... juego completo
+  ATankStory-…-alemania-windows.zip .. juego completo para Alemania (sin los discursos de
+                                        Hitler de la radio del menú)
+  ATankStory-…-demo-windows.zip ...... demo: las tres primeras misiones de cada frente
