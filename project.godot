@@ -12,6 +12,10 @@ run/main_scene="res://ui/intro/intro.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/version="0.0.0"
 
+[audio]
+
+general/default_playback_type.web=0
+
 [autoload]
 
 PremiumStore="*res://core/premium_store.gd"

@@ -14,6 +14,15 @@ const LANGUAGE_NAMES: Dictionary = {"es": "ESPAÑOL", "en": "ENGLISH", "fr": "FR
 const JAPANESE_FONT: String = "res://assets/fonts/NotoSansJP-Subset.otf"
 ## Noto Sans Devanagari (licencia OFL), para el hindi.
 const DEVANAGARI_FONT: String = "res://assets/fonts/NotoSansDevanagari-Medium.ttf"
+## En el navegador no hay fuentes del sistema a las que recurrir (en Android sí): símbolos de los
+## menús (◀ ▶ ★ ✔ ⚙ flechas…) y el candado, más japonés y devanagari siempre, para los nombres de
+## los idiomas en la pantalla de las banderas.
+const WEB_FALLBACKS: Array[String] = [
+	"res://assets/fonts/SymbolsSubset-DejaVuSans.ttf",
+	"res://assets/fonts/LockSubset-SourceSans3.ttf",
+	"res://assets/fonts/NotoSansJP-Subset.otf",
+	"res://assets/fonts/NotoSansDevanagari-Medium.ttf",
+]
 
 static var language: String = "es"
 static var _registered: bool = false
@@ -76,6 +85,11 @@ static func _update_font_fallbacks() -> void:
 				chain.append(existing)
 		if wanted != null:
 			chain.append(wanted)
+		if OS.has_feature("web"):
+			for path in WEB_FALLBACKS:
+				var extra: Font = _tight_font(path)
+				if not chain.has(extra):
+					chain.append(extra)
 		font.fallbacks = chain
 
 
