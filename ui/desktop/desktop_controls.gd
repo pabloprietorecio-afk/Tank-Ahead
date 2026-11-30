@@ -112,6 +112,9 @@ func _playing() -> bool:
 	return is_instance_valid(hud) and not hud.menu_open() and Loading.current == null
 
 
+var _web_locked: bool = false
+
+
 func _process(delta: float) -> void:
 	if touch == null or hud == null:
 		return
@@ -120,6 +123,18 @@ func _process(delta: float) -> void:
 	# No se usa el modo «capturado» de Godot: en Windows, al soltarlo, la ventana no vuelve a
 	# saber que el ratón está encima y los botones de los menús no responden a los clics
 	# (pasaba en la pausa). Con «confinado y oculto» se devuelve el ratón al centro a mano.
+	if PcBuild.web():
+		_web_mouse(playing)
+	else:
+		_desktop_mouse(playing)
+	if not playing:
+		touch.move_vector = Vector2.ZERO
+		touch.fire_held = false
+		return
+	_play_frame(delta)
+
+
+func _desktop_mouse(playing: bool) -> void:
 	var wanted: int = Input.MOUSE_MODE_CONFINED_HIDDEN if playing else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != wanted:
 		Input.mouse_mode = wanted
@@ -127,10 +142,26 @@ func _process(delta: float) -> void:
 			_mouse_fire = false
 	if playing:
 		_recenter_mouse()
+
+
+## En el navegador el ratón se bloquea con el «pointer lock» (modo capturado de Godot), que el
+## navegador solo concede tras un clic y suelta él mismo con Esc: si se pierde jugando, pausa.
+func _web_mouse(playing: bool) -> void:
 	if not playing:
-		touch.move_vector = Vector2.ZERO
-		touch.fire_held = false
+		if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_web_locked = false
+		_mouse_fire = false
 		return
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_web_locked = true
+	elif _web_locked:
+		_web_locked = false
+		_mouse_fire = false
+		hud.toggle_pause()
+
+
+func _play_frame(delta: float) -> void:
 	if not _hint_shown:
 		_hint_shown = true
 		hud.show_note(PcControls.hint())
@@ -171,6 +202,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not _playing():
 		return
+	if PcBuild.web() and event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event
 		if _warp_pending and mm.screen_relative.distance_to(_warp_jump) < _warp_jump.length() * 0.3 + 4.0:

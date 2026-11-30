@@ -442,6 +442,10 @@ func _build_pc_options(options: VBoxContainer) -> void:
 	options.add_child(row)
 	for part: Button in [quality, window, mouse]:
 		part.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# En el navegador no hay renderizadores que elegir y la pantalla completa la da el propio
+		# navegador (F11).
+		if PcBuild.web() and part != mouse:
+			part.visible = false
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		part.custom_minimum_size.x = 0.0
 		row.add_child(part)

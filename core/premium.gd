@@ -15,6 +15,9 @@ const PATH: String = "user://premium.cfg"
 
 
 static func is_premium() -> bool:
+	# Demo web: nunca (el juego completo está en Google Play).
+	if PcBuild.web_demo():
+		return false
 	# Versión de PC: el juego completo (se compra en Steam) lo tiene todo; la demo gratuita, las
 	# misiones gratis de siempre. En PC nunca hay anuncios ni compras dentro del juego.
 	if PcBuild.active():
@@ -43,6 +46,9 @@ static func debug_toggle_available() -> bool:
 
 ## ¿La misión (posición en la campaña, desde 0) es de las gratuitas?
 static func mission_is_free(index: int) -> bool:
+	# Demo web: solo la primera misión de Normandía con los Aliados.
+	if PcBuild.web_demo():
+		return index == 0 and GameSession.faction == Fronts.Faction.ALLIES and GameSession.front_choice == Fronts.Id.NORMANDY
 	return index < FREE_MISSIONS_PER_FRONT
 
 

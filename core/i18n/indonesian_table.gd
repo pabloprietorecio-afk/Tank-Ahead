@@ -642,6 +642,12 @@ const TABLE: Dictionary = {
 	# Demo de PC.
 	"Esta es la demo: las tres primeras misiones de cada frente. El juego completo tiene toda la campaña, repetir las misiones superadas con cualquier otro tanque y seguir en el campo de batalla tras la victoria.": "Ini adalah demo: tiga misi pertama dari setiap front. Game lengkap berisi seluruh kampanye, mengulang misi yang telah selesai dengan tank lain, dan tetap di medan perang setelah menang.",
 	"COMPRAR EL JUEGO COMPLETO EN STEAM": "BELI GAME LENGKAP DI STEAM",
+	# Demo web.
+	"▶ MISIÓN DE PRUEBA — %s": "▶ MISI PERCOBAAN — %s",
+	"★ JUEGO COMPLETO — GRATIS EN GOOGLE PLAY": "★ GAME LENGKAP — GRATIS DI GOOGLE PLAY",
+	"A TANK STORY EN GOOGLE PLAY": "A TANK STORY DI GOOGLE PLAY",
+	"Esta demo trae el tutorial y una misión. El juego completo es gratis en Google Play: 48 misiones con los Aliados y con Alemania en Normandía, el Norte de África y Kursk, captura la bandera 4 contra 4 y supervivencia por oleadas.": "Demo ini berisi tutorial dan satu misi. Game lengkapnya gratis di Google Play: 48 misi bersama Sekutu dan Jerman di Normandia, Afrika Utara, dan Kursk, rebut bendera 4 lawan 4, serta bertahan hidup per gelombang.",
+	"DESCARGAR EN GOOGLE PLAY": "DAPATKAN DI GOOGLE PLAY",
 }
 
 ## Textos que en español se repiten con otro sentido (ver Loc.tc).

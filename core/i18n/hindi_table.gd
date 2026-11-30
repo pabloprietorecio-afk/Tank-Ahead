@@ -642,6 +642,12 @@ const TABLE: Dictionary = {
 	# Demo de PC.
 	"Esta es la demo: las tres primeras misiones de cada frente. El juego completo tiene toda la campaña, repetir las misiones superadas con cualquier otro tanque y seguir en el campo de batalla tras la victoria.": "यह डेमो है: हर मोर्चे के पहले तीन मिशन। पूरे गेम में पूरा अभियान है, पूरे किए गए मिशन किसी और टैंक से दोबारा खेलना और जीत के बाद भी युद्धक्षेत्र में बने रहना।",
 	"COMPRAR EL JUEGO COMPLETO EN STEAM": "STEAM पर पूरा गेम खरीदें",
+	# Demo web.
+	"▶ MISIÓN DE PRUEBA — %s": "▶ परीक्षण मिशन — %s",
+	"★ JUEGO COMPLETO — GRATIS EN GOOGLE PLAY": "★ पूरा गेम — Google Play पर मुफ़्त",
+	"A TANK STORY EN GOOGLE PLAY": "Google Play पर A TANK STORY",
+	"Esta demo trae el tutorial y una misión. El juego completo es gratis en Google Play: 48 misiones con los Aliados y con Alemania en Normandía, el Norte de África y Kursk, captura la bandera 4 contra 4 y supervivencia por oleadas.": "इस डेमो में ट्यूटोरियल और एक मिशन है। पूरा गेम Google Play पर मुफ़्त है: मित्र राष्ट्रों और जर्मनी के साथ नॉरमैंडी, उत्तरी अफ़्रीका और कुर्स्क में 48 मिशन, 4 बनाम 4 झंडा कब्ज़ा और लहरों में जीवित रहना।",
+	"DESCARGAR EN GOOGLE PLAY": "Google Play पर पाएं",
 }
 
 ## Textos que en español se repiten con otro sentido (ver Loc.tc).

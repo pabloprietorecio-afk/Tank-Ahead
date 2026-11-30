@@ -15,10 +15,35 @@ static var _cached: int = -1
 static var _graphics: int = -1
 
 
+## Teclado y ratón: en la versión de PC y, en la web, en ordenadores sin pantalla táctil (en el
+## navegador del móvil, los controles táctiles de siempre).
 static func active() -> bool:
 	if _cached < 0:
-		_cached = 1 if OS.has_feature("desktop_build") or "--desktop" in OS.get_cmdline_user_args() else 0
+		var desktop: bool = OS.has_feature("desktop_build") or "--desktop" in OS.get_cmdline_user_args()
+		if web() and not DisplayServer.is_touchscreen_available():
+			desktop = true
+		_cached = 1 if desktop else 0
 	return _cached == 1
+
+
+## Versión para navegador (exportación «Web», renderizador Compatibility).
+static func web() -> bool:
+	return OS.has_feature("web") or "--web" in OS.get_cmdline_user_args()
+
+
+## Demo web publicitaria (etiqueta «web_demo»): solo el tutorial y una misión (la primera de
+## Normandía, con los Aliados); lo demás lleva a Google Play.
+static func web_demo() -> bool:
+	return OS.has_feature("web_demo") or "--web-demo" in OS.get_cmdline_user_args()
+
+
+## Ficha del juego en Google Play (la demo web lleva aquí). Mientras el juego esté en prueba
+## cerrada, la ficha no es pública.
+const PLAY_URL: String = "https://play.google.com/store/apps/details?id=com.pabloprieto.tankahead"
+
+
+static func open_play() -> void:
+	OS.shell_open(PLAY_URL)
 
 
 ## Demo gratuita de PC (exportación «Windows Demo»/«Linux Demo», etiqueta «demo_build»): las tres
@@ -45,7 +70,8 @@ static func open_store() -> void:
 ## `-- --pc-graphics` (capturas de comparación en GitHub, sin cambiar los controles).
 static func graphics() -> bool:
 	if _graphics < 0:
-		_graphics = 1 if active() or "--pc-graphics" in OS.get_cmdline_user_args() else 0
+		# En la web, el perfil del móvil (el de PC está pensado para Forward+ y Mobile).
+		_graphics = 1 if (active() and not web()) or "--pc-graphics" in OS.get_cmdline_user_args() else 0
 	return _graphics == 1
 
 
@@ -53,7 +79,7 @@ static func graphics() -> bool:
 ## gráfica) y, si el renderizador de ahora no es el que pide la calidad, lo deja escrito en
 ## override.cfg y vuelve a abrir el juego (una sola vez). Devuelve true si se está reabriendo.
 static func ensure_renderer(tree: SceneTree) -> bool:
-	if not active() or DisplayServer.get_name() == "headless":
+	if not active() or web() or DisplayServer.get_name() == "headless":
 		return false
 	GameSettings.ensure_loaded()
 	if not GameSettings.pc_quality_set:
@@ -104,7 +130,7 @@ static func write_renderer(method: String) -> bool:
 ## antes se le daba un tamaño a mano con DisplayServer y, si Windows la dejaba más pequeña, la
 ## interfaz creía que medía otra cosa y los clics de la mitad derecha caían fuera de su sitio.
 static func apply_window(tree: SceneTree = null) -> void:
-	if not active() or DisplayServer.get_name() == "headless":
+	if not active() or web() or DisplayServer.get_name() == "headless":
 		return
 	GameSettings.ensure_loaded()
 	var window: Window = tree.root if tree != null else (Engine.get_main_loop() as SceneTree).root

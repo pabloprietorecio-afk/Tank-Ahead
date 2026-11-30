@@ -1,0 +1,74 @@
+name: Build Web demo
+
+# Demo web publicitaria (tutorial y una misión) desde la rama «pc», publicada en GitHub Pages:
+# https://pabloprietorecio-afk.github.io/Tank-Ahead/
+# Exportación sin hilos (no necesita cabeceras especiales) y renderizador Compatibility (WebGL 2).
+on:
+  push:
+    branches: [pc]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-demo
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_CHANNEL: "stable"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Godot y la plantilla web
+        run: |
+          BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-${GODOT_CHANNEL}"
+          curl -fsSL -o godot.zip "$BASE/Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$BASE/Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_export_templates.tpz"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_linux.x86_64" /usr/local/bin/godot
+          DEST=~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}
+          mkdir -p "$DEST"
+          unzip -q templates.tpz 'templates/web*' 'templates/version.txt' -d tpl
+          mv tpl/templates/* "$DEST/"
+          ls -la "$DEST"
+
+      - name: Poner versión en el proyecto
+        run: sed -i "s/^config\/version=.*/config\/version=\"web-${{ github.run_number }}\"/" project.godot
+
+      - name: Importar recursos
+        run: godot --headless --import 2>&1 | tee import.log || true
+
+      - name: Exportar la demo web
+        run: |
+          mkdir -p build/web
+          godot --headless --export-release "Web" build/web/index.html 2>&1 | tee export.log
+          test -s build/web/index.pck
+          test -s build/web/index.wasm
+          ls -la build/web
+          echo "Tamaño total:"; du -sh build/web
+          echo "Comprimido (gzip, como lo sirve GitHub Pages):"
+          for f in build/web/index.pck build/web/index.wasm build/web/index.js; do echo "$f $(gzip -9 -c "$f" | wc -c)"; done
+
+      - name: Publicar en la rama gh-pages (GitHub Pages) y como zip en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/web
+          touch .nojekyll
+          zip -q -r ../ATankStory-web-demo.zip . -x .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Demo web ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages
+          cd ..
+          gh release create "web-v${{ github.run_number }}" ATankStory-web-demo.zip \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "Demo web ${{ github.run_number }}" \
+            --notes "Demo web (tutorial y una misión). Jugar: https://pabloprietorecio-afk.github.io/Tank-Ahead/ — el zip es para subirlo a itch.io (HTML)."

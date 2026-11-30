@@ -130,7 +130,9 @@ func _ready() -> void:
 	Ads.rewarded_result.connect(_on_rewarded_result)
 	var page: String = GameSession.menu_page
 	GameSession.menu_page = ""
-	if page == "story":
+	if page == "story" and PcBuild.web_demo():
+		_page_mode()
+	elif page == "story":
 		# Viene del final del tutorial: directo a la campaña (falta elegir bando y frente).
 		_choose_mode(GameSession.Mode.STORY)
 	elif page == "premium":
@@ -402,6 +404,9 @@ func _tank_picker(index: int, note: Label) -> Control:
 
 func _page_mode() -> void:
 	_clear(Loc.t("ELIGE MODO DE JUEGO"))
+	if PcBuild.web_demo():
+		_page_mode_web_demo()
+		return
 	# Jugables, tutorial, opciones y fichas históricas: cada grupo con su color.
 	_button(Loc.t("HISTORIA — campañas con misiones"), func() -> void: _choose_mode(GameSession.Mode.STORY), true, TINT_PLAY)
 	_button(Loc.t("CAPTURA LA BANDERA — 4 contra 4"), func() -> void: _choose_mode(GameSession.Mode.CTF), true, TINT_PLAY)
@@ -597,6 +602,23 @@ func _page_vehicles() -> void:
 	gallery.show_index(0)
 
 
+## Demo web: la primera misión de Normandía, el tutorial, las opciones y el juego completo en
+## Google Play.
+func _page_mode_web_demo() -> void:
+	_button(Loc.t("▶ MISIÓN DE PRUEBA — %s") % Loc.t(Fronts.NAMES[Fronts.Id.NORMANDY]), func() -> void:
+		GameSession.mode = GameSession.Mode.STORY
+		GameSession.faction = Fronts.Faction.ALLIES
+		GameSession.front_choice = Fronts.Id.NORMANDY
+		_page_briefing(0), true, TINT_PLAY)
+	_button(Loc.t("%sTUTORIAL — aprende a manejar el tanque") % ("✔ " if GameSession.tutorial_completed() else ""), _play_tutorial, true, TINT_TUTORIAL)
+	_group_gap()
+	_button(Loc.t("★ JUEGO COMPLETO — GRATIS EN GOOGLE PLAY"), _page_premium, true, TINT_PLAY)
+	_group_gap()
+	_button(Loc.t("OPCIONES — dificultad, sonido y ayudas"), _page_audio, true, TINT_OPTIONS)
+	if PcBuild.active():
+		_button(Loc.t("CONTROLES — teclado y ratón"), _page_controls, true, TINT_OPTIONS)
+
+
 func _choose_mode(mode: int) -> void:
 	GameSession.mode = mode
 	_page_faction()
@@ -656,7 +678,7 @@ func _page_missions() -> void:
 		var title: String = "%s%d. %s  ·  %s" % [mark, i + 1, Loc.t(mission["title"]), Loc.t(Fronts.NAMES[mission["front"]])]
 		# Las de premium se pueden tocar siempre: llevan a la pantalla que explica el nivel premium.
 		_button(title, _page_premium.bind(i) if premium_locked else _page_briefing.bind(i), unlocked or premium_locked)
-	_back(_page_front)
+	_back(_page_mode if PcBuild.web_demo() else _page_front)
 
 
 ## Pantalla del nivel premium (se llega al tocar una misión de pago o al acabar la anterior).
@@ -669,6 +691,9 @@ func _page_premium(index: int = -1) -> void:
 		return
 	_clear(Loc.t("NIVEL PREMIUM"))
 	_showing_premium = true
+	if PcBuild.web_demo():
+		_web_demo_premium()
+		return
 	if PcBuild.is_demo():
 		_demo_premium()
 		return
@@ -722,6 +747,17 @@ func _demo_premium() -> void:
 	_content.add_child(text)
 	_button(Loc.t("COMPRAR EL JUEGO COMPLETO EN STEAM"), PcBuild.open_store, PcBuild.STEAM_APP_ID > 0, TINT_PLAY)
 	_back(_page_missions)
+
+
+## Demo web: todo lo que no es la misión de prueba lleva aquí, a Google Play.
+func _web_demo_premium() -> void:
+	_subtitle.text = Loc.t("A TANK STORY EN GOOGLE PLAY")
+	var text := _label(Loc.t("Esta demo trae el tutorial y una misión. El juego completo es gratis en Google Play: 48 misiones con los Aliados y con Alemania en Normandía, el Norte de África y Kursk, captura la bandera 4 contra 4 y supervivencia por oleadas."), 26, Color(0.85, 0.9, 0.85))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(760.0, 0.0)
+	_content.add_child(text)
+	_button(Loc.t("DESCARGAR EN GOOGLE PLAY"), PcBuild.open_play, true, TINT_PLAY)
+	_back(_page_mode)
 
 
 func _on_title_input(event: InputEvent) -> void:

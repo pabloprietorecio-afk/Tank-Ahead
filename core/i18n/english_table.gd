@@ -640,6 +640,12 @@ const TABLE: Dictionary = {
 	# Demo de PC.
 	"Esta es la demo: las tres primeras misiones de cada frente. El juego completo tiene toda la campaña, repetir las misiones superadas con cualquier otro tanque y seguir en el campo de batalla tras la victoria.": "This is the demo: the first three missions of each front. The full game has the whole campaign, replaying completed missions with any other tank and staying on the battlefield after victory.",
 	"COMPRAR EL JUEGO COMPLETO EN STEAM": "BUY THE FULL GAME ON STEAM",
+	# Demo web.
+	"▶ MISIÓN DE PRUEBA — %s": "▶ TRIAL MISSION — %s",
+	"★ JUEGO COMPLETO — GRATIS EN GOOGLE PLAY": "★ FULL GAME — FREE ON GOOGLE PLAY",
+	"A TANK STORY EN GOOGLE PLAY": "A TANK STORY ON GOOGLE PLAY",
+	"Esta demo trae el tutorial y una misión. El juego completo es gratis en Google Play: 48 misiones con los Aliados y con Alemania en Normandía, el Norte de África y Kursk, captura la bandera 4 contra 4 y supervivencia por oleadas.": "This demo includes the tutorial and one mission. The full game is free on Google Play: 48 missions with the Allies and with Germany in Normandy, North Africa and Kursk, 4-vs-4 capture the flag and wave survival.",
+	"DESCARGAR EN GOOGLE PLAY": "GET IT ON GOOGLE PLAY",
 }
 
 ## Mismo texto en español con otro sentido: contexto → {texto: inglés}.

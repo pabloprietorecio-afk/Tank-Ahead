@@ -38,6 +38,7 @@ locale/fallback="es"
 
 renderer/rendering_method="mobile"
 renderer/rendering_method.desktop_build="forward_plus"
+renderer/rendering_method.web="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 anti_aliasing/quality/msaa_3d=1
