@@ -7,6 +7,10 @@ extends RefCounted
 ## se hacen en Linux en GitHub, y esas deben seguir viendo el juego de móvil. Para probar la
 ## versión de PC desde el editor o en esas máquinas: `godot -- --desktop`.
 
+## Número de A Tank Story en Steam (Steamworks → App ID). Mientras sea 0 no hay página a la que
+## mandar desde la demo.
+const STEAM_APP_ID: int = 0
+
 static var _cached: int = -1
 static var _graphics: int = -1
 
@@ -15,6 +19,26 @@ static func active() -> bool:
 	if _cached < 0:
 		_cached = 1 if OS.has_feature("desktop_build") or "--desktop" in OS.get_cmdline_user_args() else 0
 	return _cached == 1
+
+
+## Demo gratuita de PC (exportación «Windows Demo»/«Linux Demo», etiqueta «demo_build»): las tres
+## primeras misiones de cada frente, como el nivel gratis del móvil, y sin anuncios.
+static func is_demo() -> bool:
+	return active() and (OS.has_feature("demo_build") or "--demo" in OS.get_cmdline_user_args())
+
+
+## Versión para Alemania (y Austria) (exportaciones «… Alemania», etiqueta «germany_build»): sin los
+## cuatro extractos de discursos de Hitler de la radio del menú (radio_de_4 a radio_de_7, que
+## además no se meten en el paquete). Los distintivos del juego (la Balkenkreuz de los carros y
+## la bandera, estrellas, escarapelas) no son símbolos prohibidos y se quedan.
+static func germany() -> bool:
+	return OS.has_feature("germany_build") or "--germany" in OS.get_cmdline_user_args()
+
+
+## Abre la página del juego completo en Steam (en el cliente de Steam si está instalado).
+static func open_store() -> void:
+	if STEAM_APP_ID > 0:
+		OS.shell_open("https://store.steampowered.com/app/%d/" % STEAM_APP_ID)
 
 
 ## ¿Se usa el perfil gráfico de PC? En la versión de PC siempre; además, con

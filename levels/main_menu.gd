@@ -57,9 +57,11 @@ var _bulletins: Array = []
 var _radio_side: int = 0
 ## Grabaciones de época por bando (ver assets/audio/CREDITS.md). Aliados: Churchill,
 ## Eisenhower, Roosevelt, Chamberlain, la BBC y Levitán. Alemanes: cuatro partes militares
-## (locutados para el juego) y cuatro extractos de discursos de Hitler.
+## (locutados para el juego) y cuatro extractos de discursos de Hitler (radio_de_4 a 7, que no van
+## en la versión para Alemania: PcBuild.germany()).
 const ALLIED_CLIPS: int = 9
 const GERMAN_CLIPS: int = 8
+const GERMAN_CLIPS_CLEAN: int = 4
 ## Volumen de la radio de fondo por bando: unos 7 dB por debajo de la música.
 const RADIO_DB: Array[float] = [-4.0, -4.0]
 ## Cuánto aire de película antigua lleva el menú (1 entero, 0 nada).
@@ -170,7 +172,8 @@ func _build_film() -> void:
 func _start_audio() -> void:
 	AudioSetup.ensure()
 	add_child(AudioSetup.music_player("res://assets/music/menu_theme.ogg"))
-	for side in [["al", ALLIED_CLIPS], ["de", GERMAN_CLIPS]]:
+	var german: int = GERMAN_CLIPS_CLEAN if PcBuild.germany() else GERMAN_CLIPS
+	for side in [["al", ALLIED_CLIPS], ["de", german]]:
 		var list: Array[String] = []
 		for i in side[1]:
 			list.append("res://assets/radio/radio_%s_%d.ogg" % [side[0], i])
@@ -666,6 +669,9 @@ func _page_premium(index: int = -1) -> void:
 		return
 	_clear(Loc.t("NIVEL PREMIUM"))
 	_showing_premium = true
+	if PcBuild.is_demo():
+		_demo_premium()
+		return
 	var text := _label(Loc.t("Las tres primeras misiones de cada frente son gratuitas. Hazte Premium para jugar el resto de la campaña, repetir las misiones superadas con cualquier otro tanque, seguir en el campo de batalla tras la victoria y quitar los anuncios."), 26, Color(0.85, 0.9, 0.85))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(760.0, 0.0)
@@ -705,6 +711,16 @@ func _page_premium(index: int = -1) -> void:
 		_button("[PRUEBAS] Activar premium", func() -> void:
 			Premium.set_premium(true)
 			_page_missions())
+	_back(_page_missions)
+
+
+## Demo de PC: en vez de la compra de Google Play, el juego completo en Steam.
+func _demo_premium() -> void:
+	var text := _label(Loc.t("Esta es la demo: las tres primeras misiones de cada frente. El juego completo tiene toda la campaña, repetir las misiones superadas con cualquier otro tanque y seguir en el campo de batalla tras la victoria."), 26, Color(0.85, 0.9, 0.85))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(760.0, 0.0)
+	_content.add_child(text)
+	_button(Loc.t("COMPRAR EL JUEGO COMPLETO EN STEAM"), PcBuild.open_store, PcBuild.STEAM_APP_ID > 0, TINT_PLAY)
 	_back(_page_missions)
 
 

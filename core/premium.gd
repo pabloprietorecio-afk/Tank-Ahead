@@ -15,10 +15,10 @@ const PATH: String = "user://premium.cfg"
 
 
 static func is_premium() -> bool:
-	# Versión de PC de prueba: juego completo y sin anuncios (en Steam no hay Google Play; la
-	# demo gratuita será otra compilación).
+	# Versión de PC: el juego completo (se compra en Steam) lo tiene todo; la demo gratuita, las
+	# misiones gratis de siempre. En PC nunca hay anuncios ni compras dentro del juego.
 	if PcBuild.active():
-		return true
+		return not PcBuild.is_demo()
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
 	return cfg.get_value("premium", "active", false)

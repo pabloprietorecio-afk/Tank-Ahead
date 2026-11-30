@@ -639,6 +639,9 @@ const TABLE: Dictionary = {
 	"PULSA {follow} UNA VEZ": "{follow} を1回押す",
 	"TODOS AL OBJETIVO: APUNTA AL TANQUE ENEMIGO\nY PULSA {attack}": "全員目標へ:敵戦車を狙い\n{attack} を押す",
 	"PON LA MIRA SOBRE EL TANQUE ENEMIGO\nY PULSA {attack}": "照準を敵戦車に合わせ\n{attack} を押す",
+	# Demo de PC.
+	"Esta es la demo: las tres primeras misiones de cada frente. El juego completo tiene toda la campaña, repetir las misiones superadas con cualquier otro tanque y seguir en el campo de batalla tras la victoria.": "これはデモです：各戦線の最初の3つのミッションをプレイできます。フルバージョンでは全キャンペーン、クリアしたミッションを別の戦車で再プレイ、勝利後も戦場に残ることができます。",
+	"COMPRAR EL JUEGO COMPLETO EN STEAM": "Steamでフルバージョンを手に入れる",
 }
 
 ## Textos que en español se repiten con otro sentido (ver Loc.tc).

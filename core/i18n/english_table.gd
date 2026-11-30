@@ -637,6 +637,9 @@ const TABLE: Dictionary = {
 	"PULSA {follow} UNA VEZ": "PRESS {follow} ONCE",
 	"TODOS AL OBJETIVO: APUNTA AL TANQUE ENEMIGO\nY PULSA {attack}": "ALL ON TARGET: AIM AT THE ENEMY TANK\nAND PRESS {attack}",
 	"PON LA MIRA SOBRE EL TANQUE ENEMIGO\nY PULSA {attack}": "PUT THE SIGHT ON THE ENEMY TANK\nAND PRESS {attack}",
+	# Demo de PC.
+	"Esta es la demo: las tres primeras misiones de cada frente. El juego completo tiene toda la campaña, repetir las misiones superadas con cualquier otro tanque y seguir en el campo de batalla tras la victoria.": "This is the demo: the first three missions of each front. The full game has the whole campaign, replaying completed missions with any other tank and staying on the battlefield after victory.",
+	"COMPRAR EL JUEGO COMPLETO EN STEAM": "BUY THE FULL GAME ON STEAM",
 }
 
 ## Mismo texto en español con otro sentido: contexto → {texto: inglés}.

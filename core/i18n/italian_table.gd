@@ -639,6 +639,9 @@ const TABLE: Dictionary = {
 	"PULSA {follow} UNA VEZ": "PREMI {follow} UNA VOLTA",
 	"TODOS AL OBJETIVO: APUNTA AL TANQUE ENEMIGO\nY PULSA {attack}": "TUTTI SUL BERSAGLIO: MIRA AL CARRO NEMICO\nE PREMI {attack}",
 	"PON LA MIRA SOBRE EL TANQUE ENEMIGO\nY PULSA {attack}": "METTI IL MIRINO SUL CARRO NEMICO\nE PREMI {attack}",
+	# Demo de PC.
+	"Esta es la demo: las tres primeras misiones de cada frente. El juego completo tiene toda la campaña, repetir las misiones superadas con cualquier otro tanque y seguir en el campo de batalla tras la victoria.": "Questa è la demo: le prime tre missioni di ogni fronte. Il gioco completo ha tutta la campagna, permette di rigiocare le missioni superate con qualsiasi altro carro e di restare sul campo di battaglia dopo la vittoria.",
+	"COMPRAR EL JUEGO COMPLETO EN STEAM": "COMPRA IL GIOCO COMPLETO SU STEAM",
 }
 
 ## Textos que en español se repiten con otro sentido (ver Loc.tc).

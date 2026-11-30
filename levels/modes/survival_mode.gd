@@ -318,6 +318,7 @@ func air_reward(where: Vector3) -> void:
 		return
 	score += 200
 	_air_kills += 1
+	Achievements.plane_downed()
 	get_tree().call_group(&"voice", &"say", "shot_down", VoiceManager.Priority.HIGH)
 	if _air_kills == AIR_GOAL:
 		strikes = maxi(strikes, 1)

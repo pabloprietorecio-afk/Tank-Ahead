@@ -639,6 +639,9 @@ const TABLE: Dictionary = {
 	"PULSA {follow} UNA VEZ": "НАЖМИ {follow} ОДИН РАЗ",
 	"TODOS AL OBJETIVO: APUNTA AL TANQUE ENEMIGO\nY PULSA {attack}": "ВСЕ НА ЦЕЛЬ: НАВЕДИСЬ НА ВРАЖЕСКИЙ ТАНК\nИ НАЖМИ {attack}",
 	"PON LA MIRA SOBRE EL TANQUE ENEMIGO\nY PULSA {attack}": "НАВЕДИ ПРИЦЕЛ НА ВРАЖЕСКИЙ ТАНК\nИ НАЖМИ {attack}",
+	# Demo de PC.
+	"Esta es la demo: las tres primeras misiones de cada frente. El juego completo tiene toda la campaña, repetir las misiones superadas con cualquier otro tanque y seguir en el campo de batalla tras la victoria.": "Это демоверсия: первые три миссии каждого фронта. В полной версии — вся кампания, повтор пройденных миссий на любом другом танке и возможность остаться на поле боя после победы.",
+	"COMPRAR EL JUEGO COMPLETO EN STEAM": "КУПИТЬ ПОЛНУЮ ВЕРСИЮ В STEAM",
 }
 
 ## Textos que en español se repiten con otro sentido (ver Loc.tc).
