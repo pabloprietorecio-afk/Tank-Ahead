@@ -708,7 +708,7 @@ func _on_title_input(event: InputEvent) -> void:
 ## de carga (cuadros pintados y los que tardaron de más), que en un móvil no se puede medir de
 ## otro modo.
 func _diagnostics() -> String:
-	var text: String = Ads.debug_status()
+	var text: String = Ads.debug_status() + "\n" + PremiumStore.debug_status()
 	if Loading.last_report != "":
 		text += "\nÚltima carga: " + Loading.last_report
 	var heard: PackedStringArray = VoiceOrders.recent()

@@ -22,6 +22,10 @@ var message: String = ""
 var _client: BillingClient
 var _details_ready: bool = false
 var _restoring: bool = false
+## Última respuesta de Google Play, para el diagnóstico oculto del menú.
+var _last_details: String = "sin respuesta"
+var _last_purchases: String = "sin respuesta"
+var _last_connect: String = "sin intento"
 
 
 func _ready() -> void:
@@ -84,7 +88,15 @@ func _connect() -> void:
 	_client.start_connection()
 
 
+## Texto del diagnóstico oculto (cinco toques en el título del menú): qué contesta Google Play.
+func debug_status() -> String:
+	if _client == null:
+		return "Compras: sin plugin o fuera de Android"
+	return "Compras: estado %d · producto «%s» %s\n  conexión: %s\n  detalles: %s\n  compras: %s" % [state, PRODUCT_ID, "LISTO" if _details_ready else "NO DISPONIBLE", _last_connect, _last_details, _last_purchases]
+
+
 func _on_connected() -> void:
+	_last_connect = "conectado"
 	_set_state(State.READY)
 	_client.query_purchases(BillingClient.ProductType.INAPP)
 	_client.query_product_details(PackedStringArray([PRODUCT_ID]), BillingClient.ProductType.INAPP)
@@ -95,7 +107,8 @@ func _on_disconnected() -> void:
 	_set_state(State.UNAVAILABLE)
 
 
-func _on_connect_error(_code: int, _debug: String) -> void:
+func _on_connect_error(code: int, debug: String) -> void:
+	_last_connect = "error %d %s" % [code, debug]
 	_details_ready = false
 	_set_state(State.UNAVAILABLE)
 	if _restoring:
@@ -105,6 +118,7 @@ func _on_connect_error(_code: int, _debug: String) -> void:
 
 func _on_product_details(response: Dictionary) -> void:
 	_details_ready = false
+	_last_details = "código %s · %d productos · %s · sin encontrar: %s" % [response.get("response_code", "?"), (response.get("product_details", []) as Array).size(), response.get("debug_message", ""), response.get("unfetched_product_list", [])]
 	if response.get("response_code", -1) == BillingClient.BillingResponseCode.OK:
 		for details in response.get("product_details", []):
 			if details.get("product_id", "") != PRODUCT_ID:
@@ -117,6 +131,7 @@ func _on_product_details(response: Dictionary) -> void:
 
 
 func _on_purchases_queried(response: Dictionary) -> void:
+	_last_purchases = "código %s · %d compras · %s" % [response.get("response_code", "?"), (response.get("purchases", []) as Array).size(), response.get("debug_message", "")]
 	if state == State.BUSY:
 		_set_state(State.READY)
 	if response.get("response_code", -1) != BillingClient.BillingResponseCode.OK:
