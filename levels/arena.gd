@@ -296,6 +296,11 @@ func _build_walls(sea_side: String = "") -> void:
 			# no se pinta) para no empeñarse en cruzar el límite: va en la capa de las barreras
 			# que solo tocan los tanques.
 			_add_boundary(edge.position + Vector3(0.0, 2.0, 0.0), along + Vector3(0.0, 4.0, 0.0), Tank.LAYER_WATER)
+	# Desierto: el límite se ve y se toca, una cresta de dunas altas y empinadas que cierra el campo.
+	if Backdrop.open_border(GameSession.front):
+		for key: String in Backdrop.SIDES:
+			if key != sea_side:
+				add_child(_desert_rim(Backdrop.SIDES[key]))
 
 
 ## Seto del bocage a lo largo de un borde: talud de tierra y, encima, la maraña de espino y
@@ -1310,3 +1315,62 @@ func _build_ui() -> void:
 	layer.add_child(_hud)
 	_mode.bind_ui(_hud, touch, radar, input_source)
 
+
+
+## Cresta de dunas que cierra un lado del campo del desierto (`dir` apunta hacia fuera). Arranca en
+## el muro invisible con una cara empinada y sube a 4-10 m, para que el tanque la vea y no
+## intente pasar; por fuera baja suave hasta el llano. Es de verdad: choca con los tanques y para
+## los disparos (capa del mundo). No se hace en el lado del mar, que lo cierra la playa.
+func _desert_rim(dir: Vector2) -> StaticBody3D:
+	var tangent := Vector2(-dir.y, dir.x)
+	# (metros hacia fuera desde el borde del campo, fracción de la altura de la cresta).
+	var profile: Array[Vector2] = [Vector2(-1.0, 0.0), Vector2(0.4, 0.5), Vector2(2.5, 0.88), Vector2(6.0, 1.0), Vector2(16.0, 0.72), Vector2(32.0, 0.3), Vector2(52.0, 0.0)]
+	var phase_a: float = _rng.randf() * TAU
+	var phase_b: float = _rng.randf() * TAU
+	var step: float = 5.0
+	var reach: float = ARENA_HALF + 60.0
+	var count: int = int(reach * 2.0 / step)
+	var row: int = profile.size()
+	var verts := PackedVector3Array()
+	for i in count + 1:
+		var along: float = -reach + i * step
+		# Altura y ondulación de la cresta a lo largo del lado.
+		var crest: float = 7.0 + 2.6 * sin(along * 0.037 + phase_a) + 1.1 * sin(along * 0.113 + phase_b)
+		var wobble: float = 1.6 * sin(along * 0.071 + phase_b)
+		for point: Vector2 in profile:
+			var out: float = ARENA_HALF + point.x + (wobble * point.y if point.x > 0.0 else 0.0)
+			var flat: Vector2 = dir * out + tangent * along
+			verts.append(Vector3(flat.x, crest * point.y - (Terrain.SINK if point.y == 0.0 else 0.0), flat.y))
+	# Las caras tienen que mirar hacia arriba (en Godot, giro de las agujas visto desde encima): se
+	# comprueba con un cuadrilátero de la subida y, si salen al revés, se invierte el orden.
+	var flip: bool = (verts[2] - verts[1]).cross(verts[2 + row] - verts[1]).y > 0.0
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector3 in verts:
+		tool.add_vertex(v)
+	for i in count:
+		for j in row - 1:
+			var a: int = i * row + j
+			var b: int = a + 1
+			var c: int = a + row + 1
+			var d: int = a + row
+			var quad: Array[int] = [a, b, c, a, c, d]
+			if flip:
+				quad = [a, c, b, a, d, c]
+			for index: int in quad:
+				tool.add_index(index)
+	tool.generate_normals()
+	var mesh: ArrayMesh = tool.commit()
+	var body := StaticBody3D.new()
+	body.name = "CrestaDeDunas"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.material_override = VectorMaterials.ground()
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(visual)
+	var shape := CollisionShape3D.new()
+	shape.shape = mesh.create_trimesh_shape()
+	body.add_child(shape)
+	return body
