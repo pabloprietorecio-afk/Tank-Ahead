@@ -1,8 +1,9 @@
 extends Node
 ## Anuncios (Google AdMob), autoload «Ads».
 ##
-## - Intersticial: al terminar una misión de la historia (en «Siguiente misión», «Jugar otra vez» y
-##   «Menú principal») y al acabar una partida de supervivencia. Nunca durante el combate, ni tras perder en la historia.
+## - Intersticial: antes de empezar una misión de la historia («COMENZAR»), al terminar una misión de la
+##   historia (en «Siguiente misión», «Jugar otra vez» y «Menú principal») y al acabar una partida de
+##   supervivencia. Nunca durante el combate, ni tras perder en la historia, ni al reintentar.
 ## - Recompensado: en la pantalla premium, para jugar una misión de pago una vez.
 ## - Nada de esto se muestra si el jugador es Premium o si no hay consentimiento (UMP).
 ##
@@ -23,6 +24,12 @@ const GRACE_ENDS: int = 2
 const ENDS_PER_AD: int = 2
 ## Y nunca antes de que pasen tantos milisegundos desde el último (o desde abrir el juego).
 const MIN_INTERVAL_MS: int = 180000
+## Antes de una misión de la historia (botón «COMENZAR»): ninguno en las primeras de la sesión (para no
+## recibir con un anuncio al jugador nuevo) y después uno por misión, siempre que hayan pasado tantos
+## milisegundos desde el último anuncio de cualquier tipo (así no salen dos seguidos al pasar de una
+## misión a la siguiente).
+const GRACE_STARTS: int = 2
+const MIN_INTERVAL_START_MS: int = 90000
 ## Si un anuncio no llega a abrirse en este tiempo, se sigue sin él.
 const SHOW_TIMEOUT_S: float = 4.0
 ## Reintentos de carga y de consentimiento: cada vez más espaciados, hasta RETRY_MAX_S, pero sin
@@ -46,6 +53,7 @@ var _menu_ok: bool = false
 
 var _admob: Admob
 var _ends: int = 0
+var _starts: int = 0
 var _since_ad: int = ENDS_PER_AD - 1
 var _last_ad_ms: int = 0
 var _after: Callable = Callable()
@@ -61,6 +69,8 @@ var _loading_r: bool = false
 var _grace: int = GRACE_ENDS
 var _per_ad: int = ENDS_PER_AD
 var _min_ms: int = MIN_INTERVAL_MS
+var _grace_starts: int = GRACE_STARTS
+var _min_start_ms: int = MIN_INTERVAL_START_MS
 ## Último error de anuncios (para el diagnóstico de las compilaciones de depuración).
 var _last_error: String = ""
 
@@ -72,6 +82,8 @@ func _ready() -> void:
 		_grace = 0
 		_per_ad = 1
 		_min_ms = 20000
+		_grace_starts = 0
+		_min_start_ms = 20000
 		_since_ad = _per_ad - 1
 	if not AdsConfig.usable() or OS.get_name() != "Android" or not Engine.has_singleton("AdmobPlugin"):
 		return
@@ -168,11 +180,29 @@ func interstitial_then(done: Callable) -> void:
 	var due: bool = false
 	if _ends > _grace:
 		_since_ad += 1
-		due = _since_ad >= _per_ad and _interstitial_ok()
+		due = _since_ad >= _per_ad and _interstitial_ok(_min_ms)
 	if not due:
 		done.call()
 		return
 	_since_ad = 0
+	_show_interstitial(done)
+
+
+## Antes de empezar una misión de la historia («COMENZAR»). Igual que `interstitial_then`: llama a
+## `done` una sola vez cuando acabe la pausa publicitaria, y ya si no toca anuncio. Los dos
+## primeros inicios de la sesión no llevan anuncio y, después, sale uno por misión si han pasado
+## MIN_INTERVAL_START_MS desde el último (el de «Siguiente misión» cuenta).
+func interstitial_before_mission(done: Callable) -> void:
+	_starts += 1
+	if _starts <= _grace_starts or not _interstitial_ok(_min_start_ms):
+		done.call()
+		return
+	# El anuncio de antes de la misión cuenta también para el ritmo de los de después.
+	_since_ad = 0
+	_show_interstitial(done)
+
+
+func _show_interstitial(done: Callable) -> void:
 	_after = done
 	_ad_open = false
 	_admob.show_interstitial_ad()
@@ -196,10 +226,10 @@ func show_rewarded() -> void:
 			_end_rewarded(false))
 
 
-func _interstitial_ok() -> bool:
+func _interstitial_ok(min_ms: int) -> bool:
 	if not active() or _ad_open or _after.is_valid():
 		return false
-	if Time.get_ticks_msec() - _last_ad_ms < _min_ms:
+	if Time.get_ticks_msec() - _last_ad_ms < min_ms:
 		return false
 	return _admob.is_interstitial_ad_loaded()
 
@@ -389,6 +419,8 @@ func _on_reward_earned(_info: AdInfo, _reward: RewardItem) -> void:
 
 
 func _on_rewarded_closed(_info: AdInfo) -> void:
+	# Tras un recompensado no sale un intersticial enseguida (p. ej. al pulsar COMENZAR).
+	_last_ad_ms = Time.get_ticks_msec()
 	_end_rewarded(_earned)
 
 

@@ -944,7 +944,11 @@ class Runner extends Node:
 		var calls: Array[int] = [0]
 		for i in 5:
 			Ads.interstitial_then(func() -> void: calls[0] += 1)
-		if calls[0] != 5 or Ads.active() or Ads.rewarded_offered():
+		# La pausa de antes de una misión también termina enseguida y una sola vez por llamada.
+		var starts: Array[int] = [0]
+		for i in 5:
+			Ads.interstitial_before_mission(func() -> void: starts[0] += 1)
+		if calls[0] != 5 or starts[0] != 5 or Ads.active() or Ads.rewarded_offered():
 			bad_ads += 1
 		print("ADS RESULT fallos de anuncios y desbloqueo: ", bad_ads)
 
