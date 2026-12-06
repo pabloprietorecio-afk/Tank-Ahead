@@ -532,9 +532,14 @@ Capturas: `SHOTS_ONLY=realismo REALISMO_DANOS=1 REALISMO_MISION=0_0_6` (`_casa_d
 
 ## Anuncios (AdMob)
 
-- Intersticial: al pasar a la siguiente partida tras ganar una misión de la historia y al acabar una de
-  supervivencia. Nunca durante el combate ni tras perder en la historia. Política: ninguno en los dos
-  primeros finales de la sesión, luego como mucho uno cada dos finales y siempre con 3 minutos de margen.
+- Intersticial: antes de empezar una misión de la historia (botón «COMENZAR» del parte de la misión), al
+  pasar a la siguiente partida tras ganar una misión de la historia y al acabar una de supervivencia.
+  Nunca durante el combate, ni tras perder en la historia, ni al reintentar, ni en el tutorial.
+  Política del final de partida: ninguno en los dos primeros finales de la sesión, luego como mucho uno
+  cada dos finales y siempre con 3 minutos de margen. Política de antes de la misión
+  (`Ads.interstitial_before_mission`): ninguno en las dos primeras misiones de la sesión y después uno por
+  misión, siempre que hayan pasado 90 s desde el último anuncio de cualquier tipo (intersticial o
+  recompensado), de modo que no salen dos seguidos al pasar de una misión a la siguiente.
 - Recompensado: en la pantalla premium, «Ver un anuncio y jugar esta misión» abre esa misión de pago una
   vez (hasta superarla). Solo se ofrece para la siguiente misión por jugar.
 - Premium quita todos los anuncios. Sin consentimiento (UMP) tampoco se piden; en las regiones que lo exigen

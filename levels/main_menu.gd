@@ -38,6 +38,8 @@ var _showing_premium: bool = false
 ## Anuncio recompensado en curso / terminado sin premio (pantalla premium).
 var _reward_busy: bool = false
 var _reward_failed: bool = false
+## Hay una pausa publicitaria en curso antes de empezar una misión (un solo toque en COMENZAR).
+var _start_ad_busy: bool = false
 var _center: MarginContainer
 var _title: Label
 var _subtitle: Label
@@ -797,7 +799,18 @@ func _page_briefing(index: int) -> void:
 		_content.add_child(tank_note)
 	else:
 		tank_note.free()
-	_footer(_page_missions, Loc.t("▶ COMENZAR"), _play)
+	_footer(_page_missions, Loc.t("▶ COMENZAR"), _play_mission)
+
+
+## COMENZAR de una misión de la historia: con la pausa publicitaria de antes de la misión, si toca
+## (ver Ads.interstitial_before_mission). Un solo toque. El tutorial y los demás modos no la llevan.
+func _play_mission() -> void:
+	if _start_ad_busy:
+		return
+	_start_ad_busy = true
+	Ads.interstitial_before_mission(func() -> void:
+		_start_ad_busy = false
+		_play())
 
 
 func _play() -> void:
