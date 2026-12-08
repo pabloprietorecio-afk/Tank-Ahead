@@ -538,6 +538,8 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh.call())
 	refresh.call()
+	var effects: Button
+	var scenery: Button
 	var auto_graphics: Button = _button("", func() -> void: pass)
 	auto_graphics.custom_minimum_size.y = 58.0
 	var refresh_auto_graphics: Callable = func() -> void:
@@ -546,9 +548,11 @@ func _page_audio() -> void:
 		GameSettings.graphics_auto = not GameSettings.graphics_auto
 		GameSettings.apply_graphics_profile()
 		GameSettings.save()
+		effects.disabled = GameSettings.graphics_auto
+		scenery.disabled = GameSettings.graphics_auto
 		refresh_auto_graphics.call())
 	refresh_auto_graphics.call()
-	var effects: Button = _button("", func() -> void: pass)
+	effects = _button("", func() -> void: pass)
 	var refresh_effects: Callable = func() -> void:
 		effects.text = Loc.t("EFECTOS GRÁFICOS: %s") % Loc.t(GameSettings.EFFECTS_NAMES[GameSettings.effects])
 	effects.pressed.connect(func() -> void:
@@ -561,7 +565,7 @@ func _page_audio() -> void:
 		refresh_effects.call())
 	refresh_effects.call()
 	# Detalle del paisaje (Scenery): ALTO → MEDIO → BAJO → ALTO.
-	var scenery: Button = _button("", func() -> void: pass)
+	scenery = _button("", func() -> void: pass)
 	var refresh_scenery: Callable = func() -> void:
 		scenery.text = Loc.t("PAISAJE: %s") % Loc.t(Scenery.NAMES[GameSettings.scenery])
 	scenery.pressed.connect(func() -> void:
@@ -569,6 +573,8 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh_scenery.call())
 	refresh_scenery.call()
+	effects.disabled = GameSettings.graphics_auto
+	scenery.disabled = GameSettings.graphics_auto
 	# Efectos y paisaje, uno al lado del otro (así la página cabe en pantallas bajas).
 	var graphics_row := HBoxContainer.new()
 	graphics_row.add_theme_constant_override("separation", ROW_GAP)
