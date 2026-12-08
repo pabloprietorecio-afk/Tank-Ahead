@@ -378,7 +378,11 @@ func _place(prop: Node3D, pos: Vector2, radius: float, yaw: float = 0.0) -> void
 ## Coloca varios objetos alrededor de un centro sin registrar obstáculos individuales. Con
 ## `burnt`, los dos primeros son árboles alcanzados por el fuego (y el primero sigue ardiendo).
 func _scatter(center: Vector2, count: int, spread: float, factory: Callable, burnt: Callable = Callable()) -> void:
-	for i in count:
+	# Los grupos decorativos se hacen menos densos en móviles modestos. Si hay
+	# árboles quemados, conservamos los dos primeros para mantener el aspecto del frente.
+	var density: float = [0.45, 0.72, 1.0][clampi(GameSettings.active_scenery, 0, 2)]
+	var reduced_count: int = maxi(2 if burnt.is_valid() else 1, roundi(count * density))
+	for i in reduced_count:
 		var prop: Node3D = burnt.call(i == 0) if burnt.is_valid() and i < 2 else factory.call()
 		var offset := Vector2(_rng.randf_range(-spread, spread), _rng.randf_range(-spread, spread))
 		prop.position = Vector3(center.x + offset.x, 0.0, center.y + offset.y)
@@ -654,7 +658,8 @@ func _scenery_africa() -> void:
 			_place(FrontProps.acacia(_rng.randf_range(4.0, 6.5)), pos, 1.0, _rng.randf() * TAU)
 	# Matorral: muchas matas, un solo dibujo. No se ponen en caminos ni dentro de nada.
 	var tufts := PackedVector3Array()
-	for i in 260:
+	var scrub_count: int = [90, 170, 260][clampi(GameSettings.active_scenery, 0, 2)]
+	for i in scrub_count:
 		await Loading.breathe()
 		var p := Vector2(_rng.randf_range(-ARENA_HALF + 6.0, ARENA_HALF - 6.0), _rng.randf_range(-ARENA_HALF + 6.0, ARENA_HALF - 6.0))
 		if _is_clear(Rect2(p - Vector2(0.8, 0.8), Vector2(1.6, 1.6))):
