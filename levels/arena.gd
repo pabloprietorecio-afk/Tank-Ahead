@@ -35,6 +35,8 @@ func _ready() -> void:
 	Terrain.clear()
 	Water.clear()
 	GameSettings.ensure_loaded()
+	GameSettings.apply_graphics_profile()
+	get_viewport().scaling_3d_scale = 1.0
 	Scenery.apply_globals()
 	AudioSetup.ensure()
 	GameSession.resolve_front()
@@ -193,7 +195,7 @@ func _build_environment() -> void:
 	_sun = DirectionalLight3D.new()
 	_sun.name = "Sun"
 	_sun.rotation = Vector3(deg_to_rad(-28.0), deg_to_rad(-35.0), 0.0)
-	_sun.shadow_enabled = GameSettings.shadows
+	_sun.shadow_enabled = GameSettings.active_shadows
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_sun.directional_shadow_max_distance = 130.0
 	_sun.directional_shadow_blend_splits = true
