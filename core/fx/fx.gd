@@ -534,10 +534,10 @@ func _govern(delta: float) -> void:
 	if not governor or Engine.time_scale < 0.99 or _clock < 8.0:
 		return
 	var fps: float = float(Engine.get_frames_per_second())
-	if fps < 50.0:
+	if fps < 55.0:
 		_slow_time += delta
 		_stable_time = 0.0
-	elif fps >= 58.0:
+	elif fps >= 59.0:
 		_stable_time += delta
 		_slow_time = maxf(_slow_time - delta * 0.5, 0.0)
 	else:
