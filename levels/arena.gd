@@ -381,7 +381,7 @@ func _scatter(center: Vector2, count: int, spread: float, factory: Callable, bur
 	# Los grupos decorativos se hacen menos densos en móviles modestos. Si hay
 	# árboles quemados, conservamos los dos primeros para mantener el aspecto del frente.
 	var density: float = [0.45, 0.72, 1.0][clampi(GameSettings.active_scenery, 0, 2)]
-	var reduced_count: int = maxi(2 if burnt.is_valid() else 1, roundi(count * density))
+	var reduced_count: int = mini(count, maxi(2 if burnt.is_valid() else 1, roundi(count * density)))
 	for i in reduced_count:
 		var prop: Node3D = burnt.call(i == 0) if burnt.is_valid() and i < 2 else factory.call()
 		var offset := Vector2(_rng.randf_range(-spread, spread), _rng.randf_range(-spread, spread))
