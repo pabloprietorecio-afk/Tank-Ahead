@@ -143,6 +143,15 @@ func _ready() -> void:
 		_page_tutorial_offer()
 	else:
 		_page_mode()
+	# La pantalla de carga se mantiene por encima del cambio de escena. Se retira solo cuando
+	# el menú ya ha construido su portada, sus controles y la primera página.
+	if Loading.current != null:
+		_finish_menu_loading.call_deferred()
+
+
+func _finish_menu_loading() -> void:
+	await Loading.close()
+	get_tree().paused = false
 
 
 ## El menú entero (portada en 3D, textos y botones) se ve como una película de guerra antigua,
