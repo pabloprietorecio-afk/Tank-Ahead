@@ -456,7 +456,7 @@ func _tank_picker(index: int, note: Label) -> Control:
 ## Los modos de combate se agrupan en JUGAR; las fichas históricas quedan como sección propia.
 func _page_mode() -> void:
 	_clear(Loc.t("MENÚ PRINCIPAL"))
-	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "⚔")
+	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "▶")
 	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "◎")
 	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_audio, TINT_OPTIONS, "⚙")
 	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "▣")
