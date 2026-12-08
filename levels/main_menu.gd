@@ -555,8 +555,9 @@ func _page_audio() -> void:
 		# ALTOS → MEDIOS → BAJOS → ALTOS.
 		GameSettings.effects = (GameSettings.effects + 2) % 3
 		GameSettings.save()
-		Fx.quality = GameSettings.effects
-		Fx.on(self).set_level(GameSettings.effects)
+		GameSettings.apply_graphics_profile()
+		if not GameSettings.graphics_auto:
+			Fx.on(self).set_level(GameSettings.active_effects)
 		refresh_effects.call())
 	refresh_effects.call()
 	# Detalle del paisaje (Scenery): ALTO → MEDIO → BAJO → ALTO.
