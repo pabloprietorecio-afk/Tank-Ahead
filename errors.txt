@@ -1,0 +1,6 @@
+logic.log:354:ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+logic.log:360:ERROR: 5 resources still in use at exit (run with --verbose for details).
+logic.log:362:ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+logic.log:363:ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+logic.log:364:ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+logic.log:365:ERROR: 4 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
