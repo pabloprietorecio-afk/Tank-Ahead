@@ -347,7 +347,7 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 ## Botón principal de portada: icono reconocible, jerarquía clara y relieve discreto.
 func _feature_button(title: String, detail: String, action: Callable, tint: Color, marker: String) -> Button:
 	var button := Button.new()
-	button.text = "  %s    %s\\n       %s" % [marker, title, detail]
+	button.text = "  %s    %s\n       %s" % [marker, title, detail]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size = Vector2(620.0, 86.0)
