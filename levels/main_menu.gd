@@ -65,7 +65,7 @@ const GERMAN_CLIPS: int = 8
 ## Volumen de la radio de fondo por bando: unos 7 dB por debajo de la música.
 const RADIO_DB: Array[float] = [-4.0, -4.0]
 ## Cuánto aire de película antigua lleva el menú (1 entero, 0 nada).
-const FILM_STRENGTH: float = 0.9
+const FILM_STRENGTH: float = 0.28
 
 
 func _ready() -> void:
@@ -79,7 +79,7 @@ func _ready() -> void:
 	# Portada en 3D detrás del menú y un velo oscuro para que se lea el texto.
 	add_child(CoverDiorama.new())
 	var veil := ColorRect.new()
-	veil.color = Color(0.0, 0.0, 0.0, 0.45)
+	veil.color = Color(0.0, 0.0, 0.0, 0.34)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	veil.offset_right = 720.0
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -159,10 +159,10 @@ func _build_film() -> void:
 	var film := ShaderMaterial.new()
 	film.shader = load("res://shaders/film_view.gdshader")
 	film.set_shader_parameter("strength", FILM_STRENGTH)
-	film.set_shader_parameter("contrast", 1.25)
-	film.set_shader_parameter("brightness", 0.07)
-	film.set_shader_parameter("grain", 0.055)
-	film.set_shader_parameter("weave_amount", 0.2)
+	film.set_shader_parameter("contrast", 1.08)
+	film.set_shader_parameter("brightness", 0.025)
+	film.set_shader_parameter("grain", 0.014)
+	film.set_shader_parameter("weave_amount", 0.04)
 	view.material = film
 	reel.add_child(view)
 
@@ -208,7 +208,7 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
-	label.add_theme_constant_override("outline_size", 6)
+	label.add_theme_constant_override("outline_size", 3)
 	return label
 
 
@@ -285,19 +285,41 @@ func _row_height(row: Array) -> float:
 
 ## Fila de la categoría `tint`: fondo y borde izquierdo del color, y letra clara del mismo tono.
 func _tint_button(button: Button, tint: Color) -> void:
-	var states := {"normal": 0.22, "hover": 0.34, "pressed": 0.45, "focus": 0.22, "disabled": 0.12}
+	# Superficie mate: el color identifica la sección sin convertir el botón en una chapa.
+	var states := {"normal": 0.0, "hover": 0.08, "pressed": 0.15, "focus": 0.05, "disabled": -0.08}
 	for state in states:
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(tint.r * 0.5, tint.g * 0.5, tint.b * 0.5, 0.35 + float(states[state]))
-		box.border_color = tint
-		box.border_width_left = 10
-		box.set_corner_radius_all(3)
-		box.content_margin_left = 16.0
-		box.content_margin_right = 16.0
+		var base := Color(0.055, 0.07, 0.065, 0.96)
+		box.bg_color = base.lerp(tint.darkened(0.55), 0.28 + float(states[state]))
+		box.border_color = tint.lightened(0.08 if state == "hover" else 0.0)
+		box.set_border_width_all(1)
+		box.border_width_left = 4
+		box.set_corner_radius_all(10)
+		box.content_margin_left = 20.0
+		box.content_margin_right = 18.0
+		box.content_margin_top = 8.0
+		box.content_margin_bottom = 8.0
 		button.add_theme_stylebox_override(state, box)
-	var text_color: Color = tint.lerp(Color.WHITE, 0.55)
+	var text_color: Color = tint.lerp(Color.WHITE, 0.72)
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(color_name, text_color)
+
+
+func _neutral_button(button: Button) -> void:
+	var states := {"normal": 0.0, "hover": 0.08, "pressed": 0.14, "focus": 0.05, "disabled": -0.08}
+	for state in states:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.075, 0.085, 0.08, 0.96 + float(states[state]) * 0.2)
+		box.border_color = Color(0.68, 0.68, 0.62, 0.34 if state != "hover" else 0.72)
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(10)
+		box.content_margin_left = 18.0
+		box.content_margin_right = 18.0
+		box.content_margin_top = 8.0
+		box.content_margin_bottom = 8.0
+		button.add_theme_stylebox_override(state, box)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(color_name, Color(0.94, 0.94, 0.9))
 
 
 ## Separación entre grupos de categorías.
@@ -312,6 +334,8 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 	button.text = text
 	if tint.a > 0.0:
 		_tint_button(button, tint)
+	else:
+		_neutral_button(button)
 	button.custom_minimum_size = Vector2(620.0, ROW_HEIGHT)
 	button.add_theme_font_size_override("font_size", 28)
 	button.disabled = not enabled
@@ -320,30 +344,27 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 	_content.add_child(button)
 	return button
 
-## Botón principal de portada: superficie amplia, relieve y estados visibles al pasar/pulsar.
+## Botón principal de portada: icono reconocible, jerarquía clara y relieve discreto.
 func _feature_button(title: String, detail: String, action: Callable, tint: Color, marker: String) -> Button:
 	var button := Button.new()
-	button.text = "%s   %s\n     %s" % [marker, title, detail]
+	button.text = "  %s    %s\\n       %s" % [marker, title, detail]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size = Vector2(620.0, 86.0)
 	button.add_theme_font_size_override("font_size", 26)
-	button.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
+	button.add_theme_color_override("font_color", Color(0.98, 0.97, 0.92))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.88, 0.64))
-	var states := {"normal": 0.0, "hover": 0.16, "pressed": 0.28, "focus": 0.12, "disabled": -0.08}
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.91, 0.72))
+	var states := {"normal": 0.0, "hover": 0.08, "pressed": 0.15, "focus": 0.05, "disabled": -0.08}
 	for state in states:
 		var style := StyleBoxFlat.new()
-		var base := Color(0.075, 0.09, 0.085, 0.96)
-		style.bg_color = base.lerp(tint, 0.20 + float(states[state]))
-		style.border_color = tint.lightened(0.12 if state == "hover" else 0.0)
-		style.set_border_width_all(2)
-		style.border_width_left = 10
-		style.set_corner_radius_all(7)
-		style.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
-		style.shadow_size = 8 if state != "pressed" else 2
-		style.shadow_offset = Vector2(0, 4 if state != "pressed" else 1)
-		style.content_margin_left = 22.0
+		var base := Color(0.055, 0.07, 0.065, 0.97)
+		style.bg_color = base.lerp(tint.darkened(0.45), 0.32 + float(states[state]))
+		style.border_color = tint.lightened(0.1 if state == "hover" else 0.0)
+		style.set_border_width_all(1)
+		style.border_width_left = 4
+		style.set_corner_radius_all(12)
+		style.content_margin_left = 18.0
 		style.content_margin_right = 18.0
 		style.content_margin_top = 8.0
 		style.content_margin_bottom = 8.0
@@ -435,10 +456,10 @@ func _tank_picker(index: int, note: Label) -> Control:
 ## Los modos de combate se agrupan en JUGAR; las fichas históricas quedan como sección propia.
 func _page_mode() -> void:
 	_clear(Loc.t("MENÚ PRINCIPAL"))
-	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "▶")
-	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "01")
-	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_audio, TINT_OPTIONS, "02")
-	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "03")
+	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "⚔")
+	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "◎")
+	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_audio, TINT_OPTIONS, "⚙")
+	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "▣")
 
 
 ## Selección de modo: segunda pantalla dentro de JUGAR.
