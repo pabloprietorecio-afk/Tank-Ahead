@@ -546,8 +546,6 @@ func _page_audio() -> void:
 		GameSettings.graphics_auto = not GameSettings.graphics_auto
 		GameSettings.apply_graphics_profile()
 		GameSettings.save()
-		effects.disabled = GameSettings.graphics_auto
-		scenery.disabled = GameSettings.graphics_auto
 		refresh_auto_graphics.call())
 	refresh_auto_graphics.call()
 	var effects: Button = _button("", func() -> void: pass)
@@ -570,9 +568,6 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh_scenery.call())
 	refresh_scenery.call()
-	# AUTO decide el perfil; los controles manuales quedan guardados y se reactivan al apagarlo.
-	effects.disabled = GameSettings.graphics_auto
-	scenery.disabled = GameSettings.graphics_auto
 	# Efectos y paisaje, uno al lado del otro (así la página cabe en pantallas bajas).
 	var graphics_row := HBoxContainer.new()
 	graphics_row.add_theme_constant_override("separation", ROW_GAP)
