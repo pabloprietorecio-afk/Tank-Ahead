@@ -621,6 +621,7 @@ static func palm(height: float) -> Destructible:
 	crown.position = Vector3(-sin(lean) * height * 0.5, height - 0.15, 0.0)
 	crown.rotation.y = randf() * TAU
 	crown.set_meta(&"foliage", true)
+	crown.add_to_group(&"adaptive_foliage")
 	prop.add_child(crown)
 	_add_box_shape(prop, Vector3(0.6, height, 0.6), Vector3(0.0, height * 0.5, 0.0))
 	return prop
