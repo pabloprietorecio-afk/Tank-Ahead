@@ -91,7 +91,7 @@ func _build() -> void:
 	if stats.traverse_limit_deg > 0.0:
 		turret.set_meta("traverse_limit", deg_to_rad(stats.traverse_limit_deg))
 
-	var key: String = "%s|%.3f|%s|%s|%.2f|%.2f|%.2f" % [stats.id, k, _player, stats.hull_proportions, stats.turret_scale, stats.barrel_length, stats.barrel_thickness]
+	var key: String = "%s|%.3f|%s|%s|%.2f|%.2f|%.2f|%d" % [stats.id, k, _player, stats.hull_proportions, stats.turret_scale, stats.barrel_length, stats.barrel_thickness, _detail_quality]
 	var meshes: Array = _cache.get(key, [])
 	if meshes.is_empty():
 		_g = MeshKit.new()
@@ -260,8 +260,8 @@ func _running_gear(side: float) -> void:
 					rollers = 3
 					interleaved = true
 				"panther":
-					count = 8
-					wheel_layers = 2 # Dos planos de ruedas intercaladas por lado.
+					count = 9
+					wheel_layers = 2 # 18 ruedas solapadas por lado.
 					rw = 0.32 * k
 					rollers = 0
 					interleaved = true
@@ -278,6 +278,7 @@ func _running_gear(side: float) -> void:
 					rollers = 0
 				"marder3":
 					count = 4
+					wheel_layers = 2
 					rw = 0.26 * k
 					rollers = 3
 				"stug3", "panzer3":
