@@ -59,7 +59,7 @@ The resource's model proportions now resolve to approximately 7.67 m length. The
 The model generator now has vehicle-specific running-gear layouts for:
 - Churchill: eleven small road wheels, narrower tracks and rear drive sprocket.
 - Tiger I: eight triple-wheel stations per side (24 road wheels).
-- Panther: eight paired/interleaved wheel stations.
+- Panther: nine paired/interleaved wheel stations (18 wheels per side).
 - Tiger II: nine paired/interleaved wheel stations.
 - Elefant: six paired stations.
 - Panzer IV: eight paired stations and four return rollers.
@@ -83,6 +83,8 @@ Godot's documentation recommends combining mesh LOD with visibility ranges/HLOD 
 
 References:
 - Churchill dimensions and track layout: https://www.britishmilitaryhistory.co.uk/wp-content/uploads/sites/124/2024/08/The-Assault-on-Brest-V3_1.pdf (Appendix B).
+- Tiger I early/late road-wheel arrangements and Tiger II wheel count: https://tankmuseum.org/article/tiger-wheels.
+- Panther suspension and 18 overlapping road wheels per side: https://tankmuseum.org/tank-nuts/tank-collection/panther/
 - Godot mesh LOD: https://docs.godotengine.org/en/4.6/tutorials/3d/mesh_lod.html
 - Godot visibility ranges / HLOD: https://docs.godotengine.org/en/4.6/tutorials/3d/visibility_ranges.html
 - Godot GPU optimization: https://docs.godotengine.org/en/latest/tutorials/performance/gpu_optimization.html
