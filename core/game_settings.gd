@@ -139,13 +139,15 @@ static func apply_graphics_profile() -> void:
 		var cores: int = OS.get_processor_count()
 		var compatibility: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 		if compatibility or cores <= 4:
-			active_effects = 1
+			# Perfil de rescate: los móviles modestos deben arrancar ya con una carga
+			# gráfica realmente contenida, no esperar a que caigan los FPS.
+			active_effects = 0
 			active_scenery = 0
 			active_shadows = false
 		elif cores <= 6:
 			active_effects = 1
 			active_scenery = 1
-			active_shadows = true
+			active_shadows = false
 		else:
 			active_effects = 2
 			active_scenery = 2
