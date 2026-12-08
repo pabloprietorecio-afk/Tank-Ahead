@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = "tiger1"
-history = "Tanque pesado alemán con el famoso cañón de 88 mm y blindaje grueso y vertical. Solo se fabricaron unos 1.350; combatió en Túnez, en Rusia y en Normandía."
+history = "Representación de un Tiger I de producción temprana (1943), con cañón de 8,8 cm KwK 36 L/56 y tren de rodaje de neumáticos de goma: 24 ruedas por lado en tres planos solapados. El Tiger I tardío podía llevar ruedas de acero y 16 por lado; esta ficha fija la configuración temprana para no mezclar ambas."
 display_name = "TIGER I"
 nation = "DE"
 color = Color(1, 0.5, 0.1, 1)
