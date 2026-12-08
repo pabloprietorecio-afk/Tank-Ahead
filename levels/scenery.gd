@@ -31,12 +31,12 @@ static func apply_globals() -> void:
 
 ## ¿Fotos y ramilletes? (MEDIO o ALTO)
 static func detailed() -> bool:
-	return GameSettings.scenery >= 1
+	return GameSettings.active_scenery >= 1
 
 
 ## ¿Reflejos del agua? (ALTO)
 static func high() -> bool:
-	return GameSettings.scenery >= 2
+	return GameSettings.active_scenery >= 2
 
 
 static func texture(name: String) -> Texture2D:
@@ -129,6 +129,7 @@ static func hedge_cards(rings: Array) -> MeshInstance3D:
 	leaves.material_override = leaf_material(Color(0.55, 0.66, 0.48), 0.012)
 	leaves.set_meta(&"foliage", true)
 	leaves.set_meta(&"leaf_cards", true)
+	leaves.add_to_group(&"adaptive_foliage")
 	return leaves
 
 
@@ -314,6 +315,7 @@ static func add_crown(prop: Node3D, core_mesh: Mesh, core_material: Material, le
 		core.rotation.y = yaw
 		core.scale = scale
 		core.set_meta(&"foliage", true)
+		core.add_to_group(&"adaptive_foliage")
 		prop.add_child(core)
 		return
 	var leaves := MeshInstance3D.new()
@@ -324,6 +326,7 @@ static func add_crown(prop: Node3D, core_mesh: Mesh, core_material: Material, le
 	leaves.rotation.y = yaw
 	leaves.set_meta(&"foliage", true)
 	leaves.set_meta(&"leaf_cards", true)
+	leaves.add_to_group(&"adaptive_foliage")
 	prop.add_child(leaves)
 
 

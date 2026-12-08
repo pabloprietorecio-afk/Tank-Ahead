@@ -26,9 +26,14 @@ static var shadows: bool = true
 const EFFECTS_NAMES: Array[String] = ["BAJOS", "MEDIOS", "ALTOS"]
 static var effects: int = 2
 
-## Detalle del paisaje (Scenery): 0 bajo (todo por código), 1 medio (fotos y ramilletes de
-## hojas), 2 alto (además, reflejos en el agua). Se aplica al empezar la siguiente partida.
+## Detalle del paisaje (Scenery): 0 bajo, 1 medio, 2 alto. Ajuste manual.
 static var scenery: int = 2
+## AUTO analiza la capacidad aproximada del móvil y adapta efectos, paisaje y sombras.
+static var graphics_auto: bool = true
+## Valores efectivos para la partida; no pisan las preferencias manuales guardadas.
+static var active_effects: int = 2
+static var active_scenery: int = 2
+static var active_shadows: bool = true
 
 ## Volúmenes (0..1). La música va bajita por defecto.
 static var music_volume: float = 0.3
@@ -96,6 +101,7 @@ static func ensure_loaded() -> void:
 			if not cfg.has_section_key("controls", "camera_tilt"):
 				camera_tilt = FAR_VIEW_TILT
 		shadows = cfg.get_value("graphics", "shadows", shadows)
+		graphics_auto = bool(cfg.get_value("graphics", "auto", graphics_auto))
 		effects = clampi(cfg.get_value("graphics", "effects", effects), 0, 2)
 		scenery = clampi(int(cfg.get_value("graphics", "scenery", scenery)), 0, 2)
 		music_volume = cfg.get_value("audio", "music", music_volume)
@@ -120,7 +126,34 @@ static func ensure_loaded() -> void:
 			highlight_objectives = true
 			save()
 	Loc.apply(language)
-	Fx.quality = effects
+	apply_graphics_profile()
+
+
+## Estima una categoría inicial sin hacer pruebas intrusivas. El regulador de Fx afina el
+## resultado durante la partida según los FPS reales. AUTO no modifica los valores manuales.
+static func apply_graphics_profile() -> void:
+	active_effects = effects
+	active_scenery = scenery
+	active_shadows = shadows
+	if graphics_auto:
+		var cores: int = OS.get_processor_count()
+		var compatibility: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+		if compatibility or cores <= 4:
+			# Perfil de rescate: los móviles modestos deben arrancar ya con una carga
+			# gráfica realmente contenida, no esperar a que caigan los FPS.
+			active_effects = 0
+			active_scenery = 0
+			active_shadows = false
+		elif cores <= 6:
+			active_effects = 1
+			active_scenery = 1
+			active_shadows = false
+		else:
+			active_effects = 2
+			active_scenery = 2
+			active_shadows = true
+	Fx.quality = active_effects
+	Fx.governor = graphics_auto
 
 
 static func save() -> void:
@@ -129,6 +162,7 @@ static func save() -> void:
 	cfg.set_value("controls", "camera_view", camera_view)
 	cfg.set_value("controls", "camera_tilt", camera_tilt)
 	cfg.set_value("graphics", "shadows", shadows)
+	cfg.set_value("graphics", "auto", graphics_auto)
 	cfg.set_value("graphics", "effects", effects)
 	cfg.set_value("graphics", "scenery", scenery)
 	cfg.set_value("audio", "music", music_volume)
