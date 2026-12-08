@@ -9,6 +9,7 @@ extends RefCounted
 enum { ARMOR, CAST, STEEL, TRACK, RUBBER, WOOD, CANVAS, LIGHT, DECAL, GLASS, MATTE }
 
 ## Transformación, color y tipo que se aplican a las piezas que se añadan a continuación.
+var display_detail: bool = false
 var xf := Transform3D.IDENTITY
 var color := Color.WHITE
 var kind: int = ARMOR
@@ -162,6 +163,8 @@ func face(pts: Array, hint: Vector3, tris: PackedInt32Array = PackedInt32Array()
 ## el centro de abajo, hacia fuera, hacia arriba y de vuelta al centro. `sx` y `sz` la
 ## achatan (torretas ovaladas). Con `flat` cada cara es una plancha (torretas soldadas).
 func lathe(profile: PackedVector2Array, segments: int, sx: float = 1.0, sz: float = 1.0, smooth: bool = false, flat: bool = false, turn: float = 0.0) -> void:
+	if display_detail and smooth and not flat:
+		segments *= 2
 	var count: int = profile.size()
 	var seg_normals: Array[Vector2] = []
 	for k in count - 1:
@@ -272,6 +275,16 @@ func belt(path: PackedVector2Array, width: float, x_center: float, thickness: fl
 		var ib: Vector2 = b - normals[j] * thickness
 		for x in [x0, x1]:
 			face([Vector3(x, a.y, a.x), Vector3(x, b.y, b.x), Vector3(x, ib.y, ib.x), Vector3(x, ia.y, ia.x)], Vector3(-1.0 if x == x0 else 1.0, 0.0, 0.0))
+		if display_detail:
+			var belt_transform := xf
+			var shoes: int = maxi(1, roundi(length / (width * 0.32)))
+			var normal: Vector2 = (normals[i] + normals[j]).normalized()
+			for shoe in shoes:
+				var pos := a.lerp(b, (shoe + 0.5) / shoes) + normal * thickness * 0.1
+				var angle := -atan2(b.y - a.y, b.x - a.x)
+				xf = belt_transform * Transform3D(Basis(Vector3.RIGHT, angle), Vector3(x_center, pos.y, pos.x))
+				box(Vector3(width * 0.94, thickness * 0.32, length / shoes * 0.32))
+			xf = belt_transform
 		run += length
 	kind = base_kind
 

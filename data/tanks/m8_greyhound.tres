@@ -37,3 +37,5 @@ turret_scale = 0.75
 open_top = true
 barrel_length = 0.6
 has_antenna = true
+turret_proportions = Vector3(0.89, 0.78, 0.83)
+turret_offset = -0.03

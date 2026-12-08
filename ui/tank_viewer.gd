@@ -1,8 +1,10 @@
 class_name TankViewer
 extends SubViewportContainer
-## Visor 3D de un tanque: el modelo gira despacio sobre un fondo neutro, con luz de estudio.
+## Visor 3D de un tanque: el modelo se gira con el dedo sobre un fondo neutro, con luz de estudio.
 ## Funciona aunque el juego esté en pausa.
 
+var _finger: int = -1
+var _mouse_dragging: bool = false
 var _holder: Node3D
 var _viewport: SubViewport
 
@@ -48,7 +50,7 @@ func _init() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 40.0
 	# Orientación calculada a mano: el visor aún no está en el árbol al crearse.
-	var eye := Vector3(0.0, 4.0, 10.0)
+	var eye := Vector3(7.0, 3.3, -7.3)
 	camera.transform = Transform3D(Basis.looking_at(Vector3(0.0, 1.2, 0.0) - eye, Vector3.UP), eye)
 	_viewport.add_child(camera)
 	_holder = Node3D.new()
@@ -60,11 +62,55 @@ func show_tank(stats: TankStats, paint: Dictionary) -> void:
 		child.queue_free()
 	var model_root := Node3D.new()
 	_holder.add_child(model_root)
-	# Ajusta la escala para que todos los modelos ocupen un tamaño parecido.
+	_holder.rotation.y = 0.0
+	_finger = -1
+	_mouse_dragging = false
+	if not stats.historical_model_path.is_empty():
+		var scene := load(stats.historical_model_path) as PackedScene
+		if scene:
+			var exhibit := scene.instantiate() as Node3D
+			if exhibit:
+				model_root.add_child(exhibit)
+				_fit_exhibit(model_root)
+				return
 	model_root.scale = Vector3.ONE / maxf(stats.body_scale, 0.8)
-	TankModel.build(model_root, stats, paint, false)
+	TankModel.build(model_root, stats, paint, false, true)
 
 
-func _process(delta: float) -> void:
-	if is_visible_in_tree():
-		_holder.rotation.y += delta * 0.5
+## Encuadra los modelos importados aunque usen otra escala u origen.
+func _fit_exhibit(root: Node3D) -> void:
+	var bounds := AABB()
+	var inverse := root.global_transform.affine_inverse()
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if part.mesh and part.is_visible_in_tree():
+			var box: AABB = (inverse * part.global_transform) * part.get_aabb()
+			bounds = bounds.merge(box) if bounds.has_surface() else box
+	var span := bounds.size[bounds.size.max_axis_index()]
+	if span > 0.0:
+		root.scale = Vector3.ONE * (6.2 / span)
+		var center := bounds.get_center()
+		root.position = -Vector3(center.x, bounds.position.y, center.z) * root.scale
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and _finger == -1:
+			_finger = event.index
+		elif not event.pressed and _finger == event.index:
+			_finger = -1
+	elif event is InputEventScreenDrag and event.index == _finger:
+		_rotate_model(event.relative.x)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_dragging = event.pressed
+	elif event is InputEventMouseMotion and _mouse_dragging:
+		_rotate_model(event.relative.x)
+	else:
+		return
+	accept_event()
+
+
+func _rotate_model(distance: float) -> void:
+	_holder.rotation.y += TAU * distance / maxf(size.x, 1.0)

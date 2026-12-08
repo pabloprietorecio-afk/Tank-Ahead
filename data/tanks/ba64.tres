@@ -37,3 +37,5 @@ sloped = true
 turret_scale = 0.6
 open_top = true
 barrel_length = 0.4
+turret_proportions = Vector3(0.72, 0.88, 0.73)
+turret_offset = -0.05

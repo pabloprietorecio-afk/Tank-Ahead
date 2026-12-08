@@ -42,6 +42,8 @@ var _reticle_set: bool = false
 ## Tras ganar, el jugador ha elegido seguir en el campo: el menú de fin de misión está cerrado y
 ## vuelve con el botón de pausa (o solo, si le destruyen el tanque).
 var _roaming: bool = false
+var _pause_categories: VBoxContainer
+var _pause_sections: Array[VBoxContainer] = []
 var _pause_panel: PanelContainer
 var _history_panel: PanelContainer
 var _history_button: HudIcon
@@ -254,6 +256,21 @@ func _build_pause_and_history() -> void:
 	options.add_theme_constant_override("separation", 4)
 	columns.add_child(options)
 
+	_pause_categories = VBoxContainer.new()
+	_pause_categories.add_theme_constant_override("separation", 10)
+	options.add_child(_pause_categories)
+	for caption: String in ["Dificultad y ayudas", "Sonido y voz", "Gráficos"]:
+		var button := _menu_button(Loc.t(caption), 28, Vector2(MENU_ACTION_WIDTH, MENU_ACTION_HEIGHT))
+		button.pressed.connect(_show_pause_section.bind(_pause_sections.size()))
+		_pause_categories.add_child(button)
+		var section := VBoxContainer.new()
+		section.add_theme_constant_override("separation", 6)
+		section.hide()
+		options.add_child(section)
+		_pause_sections.append(section)
+	var assists := _pause_sections[0]
+	var sound := _pause_sections[1]
+	var graphics := _pause_sections[2]
 	var action_size := Vector2(MENU_ACTION_WIDTH, MENU_ACTION_HEIGHT)
 	var resume := _menu_button(Loc.t("CONTINUAR"), 30, action_size)
 	resume.pressed.connect(func() -> void: _set_paused(false))
@@ -275,8 +292,8 @@ func _build_pause_and_history() -> void:
 		GameSettings.save()
 		refresh.call())
 	refresh.call()
-	actions.add_child(difficulty)
-	actions.add_child(_menu_hint)
+	assists.add_child(difficulty)
+	assists.add_child(_menu_hint)
 	var vehicles := _menu_button(Loc.t("HISTORIA: VEHÍCULOS DEL JUEGO"), 24, action_size)
 	vehicles.pressed.connect(func() -> void:
 		_history_from_menu = true
@@ -294,19 +311,19 @@ func _build_pause_and_history() -> void:
 	actions.add_child(menu)
 
 	_menu_sliders = VolumeSliders.create(2, 26, Vector2(220.0, 50.0))
-	options.add_child(_menu_sliders)
+	sound.add_child(_menu_sliders)
 	# Prueba: explosiones grabadas de verdad o las de siempre. Al cambiarlo suena una, para
 	# compararlas sin salir del menú.
-	options.add_child(_make_toggle(Loc.t("Explosiones reales (prueba)"), GameSettings.real_explosions, func(on: bool) -> void:
+	sound.add_child(_make_toggle(Loc.t("Explosiones reales (prueba)"), GameSettings.real_explosions, func(on: bool) -> void:
 		GameSettings.real_explosions = on
 		GameSettings.save()
 		Sfx.preview_explosion(self)))
-	options.add_child(_make_toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
+	assists.add_child(_make_toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
 		GameSettings.highlight_enemies = on
 		GameSettings.save()
 		for node in get_tree().get_nodes_in_group(&"tanks"):
 			(node as Tank).refresh_highlight()))
-	options.add_child(_make_toggle(Loc.t("Destacar objetivos (borde azul)"), GameSettings.highlight_objectives, func(on: bool) -> void:
+	assists.add_child(_make_toggle(Loc.t("Destacar objetivos (borde azul)"), GameSettings.highlight_objectives, func(on: bool) -> void:
 		GameSettings.highlight_objectives = on
 		GameSettings.save()
 		get_tree().call_group(&"objectives", &"refresh_highlight")
@@ -315,25 +332,25 @@ func _build_pause_and_history() -> void:
 	toggles["easy_drive"] = UiKit.feature(_make_toggle(Loc.t("Movimiento fácil (el tanque se alinea con el cañón)"), GameSettings.easy_drive, func(on: bool) -> void:
 		GameSettings.easy_drive = on
 		GameSettings.save()))
-	options.add_child(toggles["easy_drive"])
-	options.add_child(_make_toggle(Loc.t("Recentrar el cañón al frente (sin movimiento fácil)"), GameSettings.auto_recenter, func(on: bool) -> void:
+	assists.add_child(toggles["easy_drive"])
+	assists.add_child(_make_toggle(Loc.t("Recentrar el cañón al frente (sin movimiento fácil)"), GameSettings.auto_recenter, func(on: bool) -> void:
 		GameSettings.auto_recenter = on
 		GameSettings.save()))
 	toggles["aim_assist"] = UiKit.feature(_make_toggle(Loc.t("Apuntado automático (cerca del enemigo)"), GameSettings.aim_assist, func(on: bool) -> void:
 		GameSettings.aim_assist = on
 		GameSettings.save()))
-	options.add_child(toggles["aim_assist"])
+	assists.add_child(toggles["aim_assist"])
 	# Micrófono de órdenes siempre abierto (apagado, se pulsa antes de cada orden). En un móvil
 	# sin reconocimiento de voz no hay micrófono y el interruptor sale apagado y sin uso.
 	toggles["voice_open"] = UiKit.feature(_make_toggle(Loc.t("Micro siempre abierto"), voice_orders.always_open, func(on: bool) -> void:
 		voice_orders.set_always_open(on)))
 	(toggles["voice_open"] as CheckButton).disabled = not voice_orders.available()
 	UiKit.add_note(toggles["voice_open"], Loc.t("mejor con auriculares"), true)
-	options.add_child(toggles["voice_open"])
+	sound.add_child(toggles["voice_open"])
 	# Si Android niega el permiso de micrófono, el interruptor vuelve a como está el ajuste.
 	voice_orders.state_changed.connect(func() -> void:
 		(toggles["voice_open"] as CheckButton).set_pressed_no_signal(voice_orders.always_open))
-	options.add_child(_make_toggle(Loc.t("Sombras (desactivar si va lento)"), GameSettings.shadows, func(on: bool) -> void:
+	graphics.add_child(_make_toggle(Loc.t("Sombras (desactivar si va lento)"), GameSettings.shadows, func(on: bool) -> void:
 		GameSettings.shadows = on
 		GameSettings.save()
 		var sun := get_tree().current_scene.get_node_or_null("Sun") as DirectionalLight3D
@@ -367,12 +384,17 @@ func _build_pause_and_history() -> void:
 	refresh_scenery.call()
 	var graphics_row := HBoxContainer.new()
 	graphics_row.add_theme_constant_override("separation", 8)
-	options.add_child(graphics_row)
+	graphics.add_child(graphics_row)
 	for half: Button in [effects, scenery]:
 		half.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		half.custom_minimum_size.x = 0.0
 		graphics_row.add_child(half)
+
+	for section in _pause_sections:
+		var back := _menu_button(Loc.t("◀ VOLVER"), 24, Vector2(MENU_ACTION_WIDTH, MENU_ROW_HEIGHT))
+		back.pressed.connect(_show_pause_section.bind(-1))
+		section.add_child(back)
 
 	# Botón HISTORIA (libro) con un objetivo fijado: en la columna de la izquierda, debajo del
 	# micrófono (o del último botón de esa columna que se vea; ver _place_history).
@@ -525,6 +547,18 @@ func _place_mask() -> void:
 
 
 ## Abrir el menú de opciones pone el juego en pausa; cerrarlo lo reanuda.
+func _show_pause_section(index: int) -> void:
+	_pause_categories.visible = index < 0
+	for i in _pause_sections.size():
+		_pause_sections[i].visible = i == index
+	_fit_pause_menu()
+	_pause_panel.reset_size()
+
+
+func show_assist_settings() -> void:
+	_show_pause_section(0)
+
+
 func _set_paused(paused: bool) -> void:
 	if Loading.current != null:
 		return
@@ -537,6 +571,8 @@ func _set_paused(paused: bool) -> void:
 		_refresh_effects.call()
 	if paused:
 		_fit_pause_menu()
+	else:
+		_show_pause_section(-1)
 	move_child(_pause_panel, -1)
 	_pause_panel.visible = paused
 	_history_panel.visible = false

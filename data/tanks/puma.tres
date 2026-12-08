@@ -38,3 +38,5 @@ turret_scale = 0.75
 barrel_length = 0.9
 muzzle_brake = true
 has_antenna = true
+turret_proportions = Vector3(0.94, 0.85, 0.98)
+turret_offset = 0.015

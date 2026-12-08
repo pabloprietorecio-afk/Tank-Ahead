@@ -593,7 +593,7 @@ class Runner extends Node:
 		await _frames(4)
 		var menu: Control = get_tree().current_scene
 		menu.fit_height = 720.0
-		var pages: Array = [["modo", menu._page_mode], ["oferta del tutorial", menu._page_tutorial_offer], ["opciones", menu._page_audio], ["vehículos", menu._page_vehicles]]
+		var pages: Array = [["modo", menu._page_mode], ["oferta del tutorial", menu._page_tutorial_offer], ["opciones", menu._page_options], ["ayudas", menu._page_assists], ["sonido", menu._page_sound], ["gráficos", menu._page_graphics], ["vehículos", menu._page_vehicles]]
 		GameSession.mode = GameSession.Mode.STORY
 		pages.append(["bando", menu._page_faction])
 		for faction in [Fronts.Faction.ALLIES, Fronts.Faction.AXIS]:
@@ -710,7 +710,7 @@ class Runner extends Node:
 			menu._pick_language(code)
 			await _frames(3)
 			await _snap("flags_menu_" + code)
-			menu._page_audio()
+			menu._page_options()
 			await _frames(3)
 			await _snap("flags_opciones_" + code)
 			menu._page_mode()
@@ -1246,6 +1246,11 @@ class Runner extends Node:
 		if toggle != null:
 			toggle.set_pressed_no_signal(false)
 		hud._set_paused(true)
+		await _frames(2)
+		for button in hud._pause_categories.get_children():
+			if button.text == Loc.t("Sonido y voz"):
+				button.pressed.emit()
+				break
 		await _frames(2)
 		var shown: bool = toggle != null and toggle.is_visible_in_tree()
 		var root_before: int = get_tree().root.get_child_count()
@@ -3771,14 +3776,16 @@ class Runner extends Node:
 			await _frames(4)
 			var hud: Hud = get_tree().current_scene._hud
 			var line: String = ""
-			for screen in screens:
-				hud._fit_pause_menu(screen)
-				var needed: Vector2 = hud._pause_panel.get_combined_minimum_size()
-				var fits: bool = needed.x <= screen.x - Hud.MENU_MARGIN.x * 2.0 and needed.y <= screen.y - Hud.MENU_MARGIN.y * 2.0
-				if not fits:
-					bad += 1
-				smallest = minf(smallest, hud.menu_scale)
-				line += "  %dx%d: escala %.2f, ocupa %dx%d%s" % [roundi(screen.x), roundi(screen.y), hud.menu_scale, roundi(needed.x), roundi(needed.y), "" if fits else " NO CABE"]
+			for section in range(-1, hud._pause_sections.size()):
+				hud._show_pause_section(section)
+				for screen in screens:
+					hud._fit_pause_menu(screen)
+					var needed: Vector2 = hud._pause_panel.get_combined_minimum_size()
+					var fits: bool = needed.x <= screen.x - Hud.MENU_MARGIN.x * 2.0 and needed.y <= screen.y - Hud.MENU_MARGIN.y * 2.0
+					if not fits:
+						bad += 1
+					smallest = minf(smallest, hud.menu_scale)
+					line += "  %dx%d: escala %.2f, ocupa %dx%d%s" % [roundi(screen.x), roundi(screen.y), hud.menu_scale, roundi(needed.x), roundi(needed.y), "" if fits else " NO CABE"]
 			print("PAUSA %s%s" % [code, line])
 		GameSettings.set_language("es")
 		print("PAUSA RESULT menús de opciones que no caben en pantalla: %d (escala mínima %.2f)" % [bad, smallest])
@@ -4344,7 +4351,7 @@ class Runner extends Node:
 		menu._page_start()
 		await _frames(4)
 		await _snap("ui_inicio_supervivencia")
-		menu._page_audio()
+		menu._page_options()
 		await _frames(4)
 		await _snap("ui_opciones_menu")
 		_restore_progress(saved)
