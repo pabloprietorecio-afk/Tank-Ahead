@@ -184,6 +184,8 @@ class Runner extends Node:
 			await _flags()
 		if only.contains("fit"):
 			await _menu_fit()
+		if only.contains("galeria"):
+			await _gallery_detail()
 		if only.contains("story"):
 			_campaign()
 			await _story(Fronts.Faction.ALLIES, Fronts.Id.NORMANDY, 6)
@@ -724,6 +726,54 @@ class Runner extends Node:
 		var file := FileAccess.open(GameSession.PROGRESS_PATH, FileAccess.WRITE)
 		file.store_string(saved["progress"])
 		file.close()
+
+	func _gallery_detail() -> void:
+		var saved_size: Vector2i = get_window().size
+		get_window().size = Vector2i(1280, 576)
+		get_tree().change_scene_to_file("res://levels/main_menu.tscn")
+		await _frames(4)
+		var menu: Control = get_tree().current_scene
+		menu._page_vehicles()
+		await _frames(4)
+		var gallery: VehicleGallery = menu._content.get_child(0)
+		var viewer: TankViewer = gallery._viewer
+		var entries: Array[Dictionary] = VehicleGallery.entries()
+		var failures: int = 0 if entries.size() == 22 else 1
+		for i in entries.size():
+			var id: String = entries[i]["id"]
+			gallery.show_index(i)
+			await _frames(2)
+			var root: Node3D = viewer._holder.get_child(0)
+			var meshes: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+			var valid: bool = viewer._holder.get_child_count() == 1 and not meshes.is_empty() and root.scale.x > 0.0
+			if Fronts.tank(id).historical_model_path.is_empty():
+				for node in meshes:
+					var material := (node as MeshInstance3D).material_override as ShaderMaterial
+					valid = valid and material != null and material.shader.resource_path.ends_with("/historical_armor.gdshader")
+			if not valid:
+				failures += 1
+				print("GALERIA MAL ", id)
+			if id in ["m4_sherman", "puma", "stug3"]:
+				await _snap("ficha_historica_" + id + "_1280x576")
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = true
+		viewer._gui_input(touch)
+		var drag := InputEventScreenDrag.new()
+		drag.relative.x = viewer.size.x * 0.25
+		viewer._gui_input(drag)
+		if not is_equal_approx(viewer._holder.rotation.y, PI * 0.5):
+			failures += 1
+		touch.pressed = false
+		viewer._gui_input(touch)
+		var stage := Node3D.new()
+		add_child(stage)
+		var stats: TankStats = Fronts.tank("m4_sherman")
+		var armor: TankModel = TankModel.build(stage, stats, TankModel.plain_paint(Color.DARK_OLIVE_GREEN), true)
+		if not armor.material.shader.resource_path.ends_with("/armor.gdshader"):
+			failures += 1
+		stage.queue_free()
+		get_window().size = saved_size
+		print("GALERIA RESULT fallos: %d de %d fichas" % [failures, entries.size()])
 
 	func _menu() -> void:
 		if not GameSession.tutorial_offered():

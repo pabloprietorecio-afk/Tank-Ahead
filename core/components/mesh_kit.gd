@@ -57,10 +57,44 @@ func commit() -> ArrayMesh:
 ## Caja centrada en `center`.
 func box(size: Vector3, center: Vector3 = Vector3.ZERO) -> void:
 	var h: Vector3 = size * 0.5
+	if display_detail and kind in [ARMOR, CAST, STEEL] and size[size.min_axis_index()] > 0.01:
+		_beveled_box(h, center)
+		return
 	hexa([
 		center + Vector3(-h.x, -h.y, -h.z), center + Vector3(h.x, -h.y, -h.z), center + Vector3(h.x, -h.y, h.z), center + Vector3(-h.x, -h.y, h.z),
 		center + Vector3(-h.x, h.y, -h.z), center + Vector3(h.x, h.y, -h.z), center + Vector3(h.x, h.y, h.z), center + Vector3(-h.x, h.y, h.z),
 	])
+
+
+## Bisel de las piezas mecanizadas que se ven de cerca en la ficha histórica.
+func _beveled_box(half: Vector3, center: Vector3) -> void:
+	var bevel: float = minf(0.035, half[half.min_axis_index()] * 0.22)
+	var inner: Vector3 = half - Vector3.ONE * bevel
+	for axis in 3:
+		var u: int = (axis + 1) % 3
+		var v: int = (axis + 2) % 3
+		for side: int in [-1, 1]:
+			var normal := Vector3.ZERO
+			normal[axis] = side
+			var cap: Vector3 = center + normal * half[axis]
+			var du := Vector3.ZERO
+			var dv := Vector3.ZERO
+			du[u] = inner[u]
+			dv[v] = inner[v]
+			face([cap - du - dv, cap + du - dv, cap + du + dv, cap - du + dv], normal)
+			for edge: int in [-1, 1]:
+				var edge_normal: Vector3 = normal
+				edge_normal[u] = edge
+				var a: Vector3 = cap + du * edge
+				var b: Vector3 = a + (edge_normal - normal * 2.0) * bevel
+				face([a - dv, a + dv, b + dv, b - dv], edge_normal.normalized())
+				# Cada esquina la cierra una sola de las tres caras vecinas.
+				if axis == 0:
+					var extension: Vector3 = dv.normalized() * bevel
+					for tip: int in [-1, 1]:
+						var corner_normal: Vector3 = edge_normal
+						corner_normal[v] = tip
+						face([a + dv * tip, b + dv * tip, a + (dv + extension) * tip - normal * bevel], corner_normal.normalized())
 
 
 ## Tronco de pirámide: base `bottom` (ancho x, largo z) en y = 0 y tapa `top` a la altura

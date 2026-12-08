@@ -109,7 +109,8 @@ func _build() -> void:
 		if stats.id != "" and not _display_detail:
 			_cache[key] = meshes
 
-	material = VectorMaterials.armor(paint, k, Fronts.ground_colors(GameSession.front)[2])
+	var dust: Color = Color(0.27, 0.24, 0.20) if _display_detail else Fronts.ground_colors(GameSession.front)[2]
+	material = VectorMaterials.armor(paint, k, dust, _display_detail)
 	material.set_shader_parameter("paint_base", paint.get("base", Color(0.35, 0.38, 0.25)))
 	var parents: Array[Node3D] = [tank, turret, gun_pivot]
 	for i in 3:
@@ -727,7 +728,7 @@ func _turret_geometry() -> void:
 		_p(DARK_METAL, MeshKit.STEEL)
 		g.at(Vector3(0.0, 0.0, -ts.z * 0.2))
 		g.box(Vector3(0.26 * k, 0.26 * k, ts.z * 0.5))
-		if not _player:
+		if not _player and not _display_detail:
 			_crewman(Vector3(ts.x * 0.2, -h + 0.06 * k - 0.05 * k, ts.z * 0.1))
 			_crewman(Vector3(-ts.x * 0.22, -h + 0.06 * k - 0.12 * k, ts.z * 0.18))
 	elif stats.id == "churchill":
@@ -804,7 +805,7 @@ func _turret_geometry() -> void:
 			_p(PAINT_DARK, MeshKit.ARMOR)
 			g.at(hatch + Vector3(0.0, 0.02 * k, 0.0))
 			g.tube(0.25 * k, 0.25 * k, 0.04 * k, 10)
-		if not _player:
+		if not _player and not _display_detail:
 			# Comandante asomado, con la tapa de la escotilla abierta detrás.
 			_crewman(hatch + Vector3(0.0, (0.26 if stats.has_dome else 0.02) * k - 0.28 * k, 0.0))
 			_p(PAINT_DARK, MeshKit.ARMOR)
