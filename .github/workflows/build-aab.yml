@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [aab-setup]
+    branches: [aab-setup, feature/auto-adaptive-graphics]
     tags: ['aab-*']
 
 permissions:
@@ -49,7 +49,7 @@ jobs:
             MODE=prueba
           elif [ -z "$missing" ]; then
             MODE=firmado
-          elif [ "$IS_TAG" = "true" ]; then
+          elif [ "$IS_TAG" = "true" ] || [ "${GITHUB_REF}" = "refs/heads/feature/auto-adaptive-graphics" ]; then
             echo "::error title=Faltan secretos de firma::Crea en Settings > Secrets and variables > Actions:$missing"
             exit 1
           else
@@ -239,9 +239,18 @@ jobs:
           path: build/*.aab
           retention-days: 3
 
-      # Solo los AAB firmados con la clave real llegan a la release. Se conserva únicamente el último.
+      # La rama de pruebas internas conserva su AAB como artefacto y no toca la release de producción.
+      - name: Guardar AAB firmado para prueba interna
+        if: ${{ success() && env.MODE == 'firmado' && github.ref == 'refs/heads/feature/auto-adaptive-graphics' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATankStory-INTERNAL-${{ github.run_number }}
+          path: build/*.aab
+          retention-days: 14
+
+      # Solo las etiquetas aab-* publican en la release estable; las ramas nunca la reemplazan.
       - name: Publicar AAB firmado en la release aab-latest
-        if: ${{ success() && env.MODE == 'firmado' }}
+        if: ${{ success() && env.MODE == 'firmado' && startsWith(github.ref, 'refs/tags/aab-') }}
         run: |
           gh release view aab-latest >/dev/null 2>&1 || gh release create aab-latest --prerelease \
             --title "AAB más reciente (Google Play)" --notes "Última compilación firmada." --target "$GITHUB_SHA"
