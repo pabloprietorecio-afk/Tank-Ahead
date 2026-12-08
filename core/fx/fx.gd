@@ -555,9 +555,9 @@ func _apply_adaptive_stage(stage: int) -> void:
 	_adaptive_stage = clampi(stage, 0, 4)
 	# A partir de la segunda etapa se oculta el follaje decorativo (no los troncos,
 	# edificios ni colisiones). Es una reducción visible y barata de geometría.
-	for foliage: Node3D in get_tree().get_nodes_in_group(&"adaptive_foliage"):
-		if is_instance_valid(foliage):
-			foliage.visible = _adaptive_stage < 2
+	for item: Node in get_tree().get_nodes_in_group(&"adaptive_foliage"):
+		if item is Node3D:
+			(item as Node3D).visible = _adaptive_stage < 2
 	var target_effects: int = GameSettings.active_effects
 	if _adaptive_stage >= 1:
 		target_effects = mini(target_effects, 1)
