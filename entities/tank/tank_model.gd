@@ -241,7 +241,7 @@ func _running_gear(side: float) -> void:
 		idler = Vector2(-half_len + rf + th, track_h - rf - th)
 
 	# Estilo del tren de rodaje según nación y tamaño.
- 	var count: int = 6
+	var count: int = 6
 	var rw: float = 0.24 * k
 	var rollers: int = 3
 	var interleaved: bool = false
@@ -251,7 +251,7 @@ func _running_gear(side: float) -> void:
 			count = 5 if k < 1.4 else 6
 			rw = 0.36 * k if k < 1.2 else 0.3 * k
 			rollers = 0 if k < 1.2 else 3
- 		"DE":
+		"DE":
 			match stats.id:
 				"tiger1":
 					count = 8
@@ -286,6 +286,7 @@ func _running_gear(side: float) -> void:
 					rollers = 3
 				"panzer4":
 					count = 8
+					wheel_layers = 2
 					rw = 0.2 * k
 					rollers = 4
 				_:
@@ -298,7 +299,7 @@ func _running_gear(side: float) -> void:
 						count = 6
 						rw = 0.26 * k
 						rollers = 3
- 		"UK":
+		"UK":
 			if stats.id == "churchill":
 				count = 11
 				rw = 0.12 * k
@@ -334,7 +335,7 @@ func _running_gear(side: float) -> void:
 
 	# Ruedas de rodaje.
 	var wheel_x: float = track_x + side * (track_w * 0.5 - 0.11 * k)
- 	for i in count:
+	for i in count:
 		var z: float = lerpf(z_first, z_last, float(i) / float(count - 1))
 		var x: float = wheel_x
 		if interleaved and i % 2 == 1:
@@ -395,7 +396,7 @@ func _wheel(center: Vector3, radius: float, width: float, side: float, rubber: b
 	g.lathe(PackedVector2Array([
 		Vector2(radius * 0.84, w), Vector2(radius * 0.76, w * 0.55), Vector2(radius * 0.36, w * 0.45),
 		Vector2(radius * 0.3, w * 1.1), Vector2(radius * 0.14, w * 1.25), Vector2(0.0, w * 1.25),
- 	]), wheel_segments)
+	]), wheel_segments)
 
 
 func _sprocket(center: Vector3, radius: float, side: float, toothed: bool) -> void:
