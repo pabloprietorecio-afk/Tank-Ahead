@@ -40,3 +40,50 @@ The present TankModel uses a generic hull/track construction shared by multiple 
 - Low: preserve dimensions, silhouette, turret and gun; reduce small fittings, material complexity and distant wheel detail.
 
 All three tiers must depict the same historically correct vehicle.
+
+## Implemented first modelling pass (Churchill Mk VII and running gear)
+
+The in-game Churchill entry is now explicitly pinned to the **Churchill Mk VII, 75 mm gun tank** instead of blending generic Churchill marks.
+
+Dimension targets used by the procedural model:
+- Overall length: 7.67 m (25 ft 2 in).
+- Overall width including side louvres: 3.25 m (10 ft 8 in).
+- Width over tracks: approximately 2.74 m (9 ft 1 in).
+- Track width: approximately 0.56 m.
+- Overall height: approximately 2.49 m.
+- Eleven small road wheels per side.
+- Rear drive sprocket and front idler.
+
+The resource's model proportions now resolve to approximately 7.67 m length. The track envelope is independently constrained to approximately 2.74 m, while the side louvres define the 3.25 m overall width. This keeps the two width measurements separate. The model also uses the cast-turret profile and commander cupola associated with the selected late mark.
+
+The model generator now has vehicle-specific running-gear layouts for:
+- Churchill: eleven small road wheels, narrower tracks and rear drive sprocket.
+- Tiger I: eight triple-wheel stations per side (24 road wheels).
+- Panther: eight paired/interleaved wheel stations.
+- Tiger II: nine paired/interleaved wheel stations.
+- Elefant: six paired stations.
+- Panzer IV: eight paired stations and four return rollers.
+- Panzer III / StuG III: six stations.
+- Marder III: four stations.
+
+These are geometry-level improvements to the current procedural model, not a claim that every external fitting, weld, casting texture or production sub-variant has been fully recreated. Remaining work is to validate each vehicle against orthographic references and refine each named mark/production version individually.
+
+## Adaptive vehicle detail
+
+Vehicle detail follows the existing AUTO/manual scenery profile:
+- **High**: 16-segment road-wheel surfaces, 20-tooth drive sprocket geometry, and the full stowage/tool detail already authored by the model.
+- **Medium**: 12-segment wheels and 16-tooth sprocket geometry.
+- **Low**: 8-segment wheels, 12-tooth sprocket geometry, and optional stowage/tool micro-geometry omitted.
+
+The silhouette, hull dimensions, turret, gun, track envelope and historically defining wheel count remain unchanged at every quality level. This is intentionally separate from distance-based LOD: distance LOD can simplify a tank that occupies few screen pixels, while device quality controls the amount of geometry built for the session.
+
+## Performance implementation notes
+
+Godot's documentation recommends combining mesh LOD with visibility ranges/HLOD and using simpler distant materials where the visual difference is negligible. It also notes that mobile GPUs are particularly sensitive to concentrated small geometry and pixel/overdraw cost. Resolution scaling can reduce GPU load on devices that are GPU-bound, but should complement rather than replace geometry and effect settings.
+
+References:
+- Churchill dimensions and track layout: https://www.britishmilitaryhistory.co.uk/wp-content/uploads/sites/124/2024/08/The-Assault-on-Brest-V3_1.pdf (Appendix B).
+- Godot mesh LOD: https://docs.godotengine.org/en/4.6/tutorials/3d/mesh_lod.html
+- Godot visibility ranges / HLOD: https://docs.godotengine.org/en/4.6/tutorials/3d/visibility_ranges.html
+- Godot GPU optimization: https://docs.godotengine.org/en/latest/tutorials/performance/gpu_optimization.html
+- Godot resolution scaling: https://docs.godotengine.org/en/4.4/tutorials/3d/resolution_scaling.html
