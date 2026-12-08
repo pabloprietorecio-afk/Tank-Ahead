@@ -31,12 +31,12 @@ static func apply_globals() -> void:
 
 ## ¿Fotos y ramilletes? (MEDIO o ALTO)
 static func detailed() -> bool:
-	return GameSettings.scenery >= 1
+	return GameSettings.active_scenery >= 1
 
 
 ## ¿Reflejos del agua? (ALTO)
 static func high() -> bool:
-	return GameSettings.scenery >= 2
+	return GameSettings.active_scenery >= 2
 
 
 static func texture(name: String) -> Texture2D:
