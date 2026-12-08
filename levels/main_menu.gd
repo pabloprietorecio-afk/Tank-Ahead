@@ -538,6 +538,18 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh.call())
 	refresh.call()
+	var auto_graphics: Button = _button("", func() -> void: pass)
+	auto_graphics.custom_minimum_size.y = 58.0
+	var refresh_auto_graphics: Callable = func() -> void:
+		auto_graphics.text = Loc.t("GRÁFICOS AUTOMÁTICOS: %s") % Loc.t("ACTIVADOS" if GameSettings.graphics_auto else "DESACTIVADOS")
+	auto_graphics.pressed.connect(func() -> void:
+		GameSettings.graphics_auto = not GameSettings.graphics_auto
+		GameSettings.apply_graphics_profile()
+		GameSettings.save()
+		effects.disabled = GameSettings.graphics_auto
+		scenery.disabled = GameSettings.graphics_auto
+		refresh_auto_graphics.call())
+	refresh_auto_graphics.call()
 	var effects: Button = _button("", func() -> void: pass)
 	var refresh_effects: Callable = func() -> void:
 		effects.text = Loc.t("EFECTOS GRÁFICOS: %s") % Loc.t(GameSettings.EFFECTS_NAMES[GameSettings.effects])
@@ -558,11 +570,15 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh_scenery.call())
 	refresh_scenery.call()
+	# AUTO decide el perfil; los controles manuales quedan guardados y se reactivan al apagarlo.
+	effects.disabled = GameSettings.graphics_auto
+	scenery.disabled = GameSettings.graphics_auto
 	# Efectos y paisaje, uno al lado del otro (así la página cabe en pantallas bajas).
 	var graphics_row := HBoxContainer.new()
 	graphics_row.add_theme_constant_override("separation", ROW_GAP)
 	_content.add_child(graphics_row)
 	_content.move_child(graphics_row, effects.get_index())
+	_content.move_child(auto_graphics, effects.get_index())
 	for half: Button in [effects, scenery]:
 		half.reparent(graphics_row)
 		half.add_theme_font_size_override("font_size", 20)
