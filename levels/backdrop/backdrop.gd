@@ -268,7 +268,8 @@ func _tree_belt(point: Vector2, length: float, tone: Color, poplars: bool = fals
 	if poplars:
 		Skylines.poplars(b, _rng, Vector3(-length * 0.5, 0.0, 0.0), int(length / 7.0))
 	else:
-		var count: int = int(length / 6.5)
+		var density: float = [0.45, 0.72, 1.0][clampi(GameSettings.active_scenery, 0, 2)]
+		var count: int = maxi(1, roundi(length / 6.5 * density))
 		for i in count:
 			var size := Vector3(_rng.randf_range(9.0, 13.0), _rng.randf_range(9.0, 15.0), _rng.randf_range(9.0, 13.0))
 			b.ball(tone.lightened(_rng.randf() * 0.1), size, Vector3(-length * 0.5 + i * 6.5, size.y * 0.5, _rng.randf_range(-3.0, 3.0)))
