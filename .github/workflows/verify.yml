@@ -8,6 +8,8 @@ name: Verify
 # subida gastaba unos 900 minutos al mes de los 2.000 del plan gratuito. Las mismas pruebas se pasan
 # antes de subir, en el entorno de trabajo (ver README, «Comprobación»).
 on:
+  push:
+    branches: [feature/auto-adaptive-graphics]
   workflow_dispatch:
 
 permissions:
