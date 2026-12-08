@@ -17,6 +17,7 @@ const TINT_BACK := Color(0.86, 0.78, 0.56)
 const ROW_HEIGHT: float = 68.0
 const ROW_MIN: float = 54.0
 const ROW_GAP: int = 10
+const FEATURE_WIDTH: float = 720.0
 
 ## Órdenes por voz: aquí solo para el ajuste «micro siempre abierto» de las opciones (en el menú
 ## no escucha: eso es cosa de la partida).
@@ -81,7 +82,7 @@ func _ready() -> void:
 	var veil := ColorRect.new()
 	veil.color = Color(0.0, 0.0, 0.0, 0.34)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	veil.offset_right = 720.0
+	veil.offset_right = FEATURE_WIDTH + 100.0
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
 	var scroll := ScrollContainer.new()
@@ -359,7 +360,7 @@ func _feature_button(title: String, detail: String, action: Callable, tint: Colo
 	button.text = "  %s    %s\n       %s" % [marker, title, detail]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size = Vector2(620.0, 86.0)
+	button.custom_minimum_size = Vector2(FEATURE_WIDTH, 86.0)
 	button.add_theme_font_size_override("font_size", 26)
 	button.add_theme_color_override("font_color", Color(0.98, 0.97, 0.92))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)

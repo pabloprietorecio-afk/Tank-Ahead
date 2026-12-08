@@ -238,6 +238,9 @@ func _build_pause_and_history() -> void:
 	voice_orders = VoiceOrders.new()
 	add_child(voice_orders)
 	_pause_panel = _centered_panel()
+	_pause_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_pause_panel.resized.connect(_center_pause_panel)
+	resized.connect(_queue_pause_fit)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	_pause_panel.add_child(box)
@@ -551,8 +554,7 @@ func _show_pause_section(index: int) -> void:
 	_pause_categories.visible = index < 0
 	for i in _pause_sections.size():
 		_pause_sections[i].visible = i == index
-	_fit_pause_menu()
-	_pause_panel.reset_size()
+	_queue_pause_fit()
 
 
 func show_assist_settings() -> void:
@@ -569,12 +571,12 @@ func _set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 	if paused and _refresh_effects.is_valid():
 		_refresh_effects.call()
-	if paused:
-		_fit_pause_menu()
-	else:
-		_show_pause_section(-1)
 	move_child(_pause_panel, -1)
 	_pause_panel.visible = paused
+	if paused:
+		_queue_pause_fit()
+	else:
+		_show_pause_section(-1)
 	_history_panel.visible = false
 
 
@@ -595,6 +597,7 @@ func _close_history() -> void:
 		_history_from_menu = false
 		move_child(_pause_panel, -1)
 		_pause_panel.visible = true
+		_queue_pause_fit()
 	else:
 		get_tree().paused = false
 
@@ -724,17 +727,31 @@ func _make_toggle(text: String, value: bool, on_change: Callable) -> CheckButton
 	return toggle
 
 
-## Monta el menú de opciones a la mayor escala con la que cabe entero en la pantalla, sin
-## desplazarlo: prueba de la más grande a la más pequeña, con los cuatro volúmenes en una fila
-## (pantallas anchas) o en dos. `screen` es el tamaño de pantalla a usar (cero = el de verdad).
-func _fit_pause_menu(screen: Vector2 = Vector2.ZERO) -> void:
-	var room: Vector2 = (screen if screen != Vector2.ZERO else size) - MENU_MARGIN * 2.0
+func _queue_pause_fit() -> void:
+	if _pause_panel.visible:
+		_fit_pause_menu.call_deferred()
+
+
+func _center_pause_panel() -> void:
+	_pause_panel.position = ((size - _pause_panel.size) * 0.5).floor()
+
+
+## Ajusta la sección visible después de que sus contenedores actualicen los tamaños mínimos.
+## Prueba las escalas de mayor a menor, con los volúmenes en una fila o en dos.
+func _fit_pause_menu() -> void:
+	if not _pause_panel.visible:
+		return
+	var room: Vector2 = size - MENU_MARGIN * 2.0
 	for scale: float in MENU_SCALES:
 		for per_row: int in [4, 2]:
 			_apply_menu_scale(scale, per_row)
 			var needed: Vector2 = _pause_panel.get_combined_minimum_size()
 			if needed.x <= room.x and needed.y <= room.y:
+				_pause_panel.size = needed
+				_center_pause_panel()
 				return
+	_pause_panel.reset_size()
+	_center_pause_panel()
 
 
 func _apply_menu_scale(scale: float, sliders_per_row: int) -> void:
