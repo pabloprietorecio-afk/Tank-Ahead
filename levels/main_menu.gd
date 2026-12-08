@@ -320,6 +320,38 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 	_content.add_child(button)
 	return button
 
+## Botón principal de portada: superficie amplia, relieve y estados visibles al pasar/pulsar.
+func _feature_button(title: String, detail: String, action: Callable, tint: Color, marker: String) -> Button:
+	var button := Button.new()
+	button.text = "%s   %s\\n     %s" % [marker, title, detail]
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.custom_minimum_size = Vector2(620.0, 86.0)
+	button.add_theme_font_size_override("font_size", 26)
+	button.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.88, 0.64))
+	var states := {"normal": 0.0, "hover": 0.16, "pressed": 0.28, "focus": 0.12, "disabled": -0.08}
+	for state in states:
+		var style := StyleBoxFlat.new()
+		var base := Color(0.075, 0.09, 0.085, 0.96)
+		style.bg_color = base.lerp(tint, 0.20 + float(states[state]))
+		style.border_color = tint.lightened(0.12 if state == "hover" else 0.0)
+		style.set_border_width_all(2)
+		style.border_width_left = 10
+		style.set_corner_radius_all(7)
+		style.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
+		style.shadow_size = 8 if state != "pressed" else 2
+		style.shadow_offset = Vector2(0, 4 if state != "pressed" else 1)
+		style.content_margin_left = 22.0
+		style.content_margin_right = 18.0
+		style.content_margin_top = 8.0
+		style.content_margin_bottom = 8.0
+		button.add_theme_stylebox_override(state, style)
+	button.pressed.connect(action)
+	_content.add_child(button)
+	return button
+
 
 func _back(action: Callable) -> void:
 	var button := _button(Loc.t("◀ VOLVER"), action, true, TINT_BACK)
@@ -399,19 +431,24 @@ func _tank_picker(index: int, note: Label) -> Control:
 	return picker
 
 
+## Portada principal: cuatro destinos claros, grandes y con toda la superficie clicable.
+## Los modos de combate se agrupan en JUGAR; las fichas históricas quedan como sección propia.
 func _page_mode() -> void:
+	_clear(Loc.t("MENÚ PRINCIPAL"))
+	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "▶")
+	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "01")
+	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_audio, TINT_OPTIONS, "02")
+	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "03")
+
+
+## Selección de modo: segunda pantalla dentro de JUGAR.
+func _page_play() -> void:
 	_clear(Loc.t("ELIGE MODO DE JUEGO"))
-	# Jugables, tutorial, opciones y fichas históricas: cada grupo con su color.
 	_button(Loc.t("HISTORIA — campañas con misiones"), func() -> void: _choose_mode(GameSession.Mode.STORY), true, TINT_PLAY)
 	_button(Loc.t("CAPTURA LA BANDERA — 4 contra 4"), func() -> void: _choose_mode(GameSession.Mode.CTF), true, TINT_PLAY)
 	var best: int = GameSession.best_wave()
 	_button(Loc.t("SUPERVIVENCIA — oleadas sin fin%s") % (Loc.t("  (récord: oleada %d)") % best if best > 0 else ""), func() -> void: _choose_mode(GameSession.Mode.SURVIVAL), true, TINT_PLAY)
-	_group_gap()
-	_button(Loc.t("%sTUTORIAL — aprende a manejar el tanque") % ("✔ " if GameSession.tutorial_completed() else ""), _play_tutorial, true, TINT_TUTORIAL)
-	_group_gap()
-	_button(Loc.t("OPCIONES — dificultad, sonido y ayudas"), _page_audio, true, TINT_OPTIONS)
-	_group_gap()
-	_button(Loc.t("VEHÍCULOS — fichas históricas"), _page_vehicles, true, TINT_HISTORY)
+	_back(_page_mode)
 
 
 ## Primera vez que se abre el juego: se ofrece el tutorial (solo una vez).
@@ -587,7 +624,7 @@ func _page_faction() -> void:
 	_clear(Loc.t("%s — ELIGE BANDO") % Loc.t(GameSession.MODE_NAMES[GameSession.mode]))
 	_button(Loc.t("ALIADOS — Estados Unidos, Reino Unido y Unión Soviética"), func() -> void: _choose_faction(Fronts.Faction.ALLIES))
 	_button(Loc.t("ALEMANIA — Wehrmacht"), func() -> void: _choose_faction(Fronts.Faction.AXIS))
-	_back(_page_mode)
+	_back(_page_play)
 
 
 func _choose_faction(faction: int) -> void:
