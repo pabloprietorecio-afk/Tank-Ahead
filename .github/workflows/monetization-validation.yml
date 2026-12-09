@@ -33,6 +33,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Reutilizar dependencias y distribuciones de Gradle entre ejecuciones.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: Versión (sube sola en cada compilación)
         run: |
           echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
@@ -117,7 +122,22 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          godot --headless --export-debug "Android" "build/ATankStory-${VERSION_NAME}.apk"
+          set -o pipefail
+          APK="build/ATankStory-${VERSION_NAME}.apk"
+          # Reintentos acotados, solo si Maven limita las peticiones (HTTP 429).
+          for attempt in 1 2 3; do
+            rm -f "$APK"
+            if godot --headless --export-debug "Android" "$APK" 2>&1 | tee "build/export-${attempt}.log"; then
+              test -s "$APK"
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eiq 'status code 429|Too Many Requests|HTTP[^0-9]*429' "build/export-${attempt}.log"; then
+              exit 1
+            fi
+            echo "::warning::Maven ha limitado las peticiones. Reintento con espera progresiva."
+            sleep "$((90 * attempt))"
+          done
+          test -s "$APK"
           ls -la build
 
       - name: Comprobar que el APK lleva los plugins (anuncios y compras)
