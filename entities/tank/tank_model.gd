@@ -38,6 +38,8 @@ var deck: float
 var _display_detail: bool = false
 var _player: bool = false
 var _tracked: bool = true
+## 0 = ahorro, 1 = equilibrado, 2 = detalle completo. Sigue el perfil AUTO/manual.
+var _detail_quality: int = 2
 var _front: float
 var _rear: float
 var _hw: float
@@ -63,6 +65,8 @@ static func build(owner_tank: Node3D, tank_stats: TankStats, tank_paint: Diction
 	model.k = tank_stats.body_scale
 	model._player = is_player
 	model._display_detail = display_detail
+	GameSettings.ensure_loaded()
+	model._detail_quality = 2 if display_detail else clampi(GameSettings.active_scenery, 0, 2)
 	model._build()
 	return model
 
@@ -89,7 +93,7 @@ func _build() -> void:
 	if stats.traverse_limit_deg > 0.0:
 		turret.set_meta("traverse_limit", deg_to_rad(stats.traverse_limit_deg))
 
-	var key: String = "%s|%.3f|%s|%s|%.2f|%.2f|%.2f" % [stats.id, k, _player, stats.hull_proportions, stats.turret_scale, stats.barrel_length, stats.barrel_thickness]
+	var key: String = "%s|%.3f|%s|%s|%.2f|%.2f|%.2f|%d" % [stats.id, k, _player, stats.hull_proportions, stats.turret_scale, stats.barrel_length, stats.barrel_thickness, _detail_quality]
 	var meshes: Array = [] if _display_detail else _cache.get(key, [])
 	if meshes.is_empty():
 		_g = MeshKit.new()
@@ -144,7 +148,7 @@ func _layout() -> void:
 	_barrel = Vector3(BARREL_SIZE.x * stats.barrel_thickness, BARREL_SIZE.y * stats.barrel_thickness, BARREL_SIZE.z * stats.barrel_length) * k
 	if _tracked:
 		_mid = minf(0.93 * k, deck - 0.1 * k)
-		_out = _hw + 0.46 * k
+		_out = _hw + (0.22 if stats.id == "churchill" else 0.46) * k
 		_nose_y = lerpf(hull_bottom + 0.12 * k, _mid, 0.45)
 	else:
 		_mid = hull_bottom + hull_size.y * 0.45
@@ -300,19 +304,37 @@ func _churchill_hull() -> void:
 func _running_gear(side: float) -> void:
 	var g: MeshKit = _g
 	var th: float = 0.06 * k
-	var track_w: float = 0.6 * k
+	# Churchill Mk VII: oruga de 560 mm y tren de rodaje característico, más estrecho.
+	var track_w: float = (0.45 if stats.id == "churchill" else 0.6) * k
 	var track_x: float = side * (_hw + 0.2 * k)
-	var track_h: float = 0.85 * k
+	var track_h: float = (1.0 if stats.id == "churchill" else 0.85) * k
 	var half_len: float = hull_size.z * 0.51
 	var rf: float = 0.3 * k
 	var ri: float = 0.27 * k
 	var sprocket := Vector2(-half_len + rf + th, track_h - rf - th)
 	var idler := Vector2(half_len - ri - th, track_h - ri - th - 0.02 * k)
+	# El Churchill lleva la rueda motriz detrás y la tensora delante.
+	if stats.id == "churchill":
+		sprocket = Vector2(half_len - ri - th, track_h - ri - th - 0.02 * k)
+		idler = Vector2(-half_len + rf + th, track_h - rf - th)
 
 	var count: int = stats.road_wheels
 	var rw: float = stats.road_wheel_radius * k
 	var rollers: int = stats.return_rollers
 	var interleaved: bool = stats.interleaved_wheels
+	var wheel_layers: int = 1
+	match stats.id:
+		"tiger1":
+			wheel_layers = 3
+		"panther":
+			count = 9
+			wheel_layers = 2
+		"tiger2", "elefant", "marder3", "panzer4":
+			wheel_layers = 2
+		"churchill":
+			count = 11
+			rw = 0.12 * k
+			rollers = 0
 
 	var z_first: float = -half_len + rf + 0.6 * k
 	var z_last: float = half_len - ri - 0.55 * k
@@ -336,7 +358,10 @@ func _running_gear(side: float) -> void:
 		var x: float = wheel_x
 		if interleaved and i % 2 == 1:
 			x -= side * 0.13 * k
-		_wheel(Vector3(x, rw + th, z), rw, 0.16 * k, side, not (stats.nation == "SU" and k >= 1.2))
+		for layer in wheel_layers:
+			var layer_x: float = x + side * (float(layer) - float(wheel_layers - 1) * 0.5) * 0.16 * k
+			var layer_z: float = z + (0.045 * k if layer % 2 == 1 else 0.0)
+			_wheel(Vector3(layer_x, rw + th, layer_z), rw, 0.16 * k, side, not (stats.nation == "SU" and k >= 1.2))
 	# Bogies de los carros americanos y británicos pequeños: soporte entre cada par de ruedas.
 	if stats.id in ["m4_sherman", "m10_wolverine"]:
 		_p(PAINT_DARK, MeshKit.CAST)
@@ -381,14 +406,15 @@ func _running_gear(side: float) -> void:
 func _wheel(center: Vector3, radius: float, width: float, side: float, rubber: bool) -> void:
 	var g: MeshKit = _g
 	var w: float = width * 0.5
+	var wheel_segments: int = 16 if _detail_quality >= 2 else (12 if _detail_quality == 1 else 8)
 	g.at(center, Vector3(0.0, 0.0, -side * PI * 0.5))
 	_p(RUBBER if rubber else DARK_METAL, MeshKit.RUBBER if rubber else MeshKit.STEEL)
-	g.lathe(PackedVector2Array([Vector2(0.0, -w), Vector2(radius, -w), Vector2(radius, w), Vector2(radius * 0.84, w)]), 12)
+	g.lathe(PackedVector2Array([Vector2(0.0, -w), Vector2(radius, -w), Vector2(radius, w), Vector2(radius * 0.84, w) ]), wheel_segments)
 	_p(PAINT_DARK, MeshKit.CAST)
 	g.lathe(PackedVector2Array([
 		Vector2(radius * 0.84, w), Vector2(radius * 0.76, w * 0.55), Vector2(radius * 0.36, w * 0.45),
 		Vector2(radius * 0.3, w * 1.1), Vector2(radius * 0.14, w * 1.25), Vector2(0.0, w * 1.25),
-	]), 12)
+	]), wheel_segments)
 
 
 func _sprocket(center: Vector3, radius: float, side: float, toothed: bool) -> void:
@@ -398,7 +424,7 @@ func _sprocket(center: Vector3, radius: float, side: float, toothed: bool) -> vo
 	_p(DARK_METAL if toothed else PAINT_DARK, MeshKit.STEEL if toothed else MeshKit.CAST)
 	if toothed:
 		# Corona dentada: polígono con dientes alternos.
-		var teeth: int = 16
+		var teeth: int = 20 if _detail_quality >= 2 else (16 if _detail_quality == 1 else 12)
 		for i in teeth:
 			var a0: float = TAU * i / teeth
 			var a1: float = TAU * (i + 1) / teeth
@@ -505,6 +531,9 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 	var r: float = _rear
 	var slope := Vector3(-_glacis_angle, 0.0, 0.0)
 
+	if stats.id == "churchill":
+		_churchill_louvres(rear_top)
+
 	for side in [-1.0, 1.0]:
 		# Faros (delante) y pilotos rojos (detrás): dejan claro el frente y la cola.
 		var lamp := Vector3(side * (_out - 0.2 * k), _mid + 0.14 * k, zm - 0.02 * k)
@@ -576,65 +605,67 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 		_p(DARK_METAL, MeshKit.STEEL)
 		_tube_z(mount + Vector3(0.0, 0.0, -0.3 * k), 0.028 * k, 0.5 * k, 6)
 
-	# Eslabones de repuesto sobre el frontal.
-	_p(TRACK_METAL, MeshKit.STEEL)
-	for i in 5:
-		g.at(_glacis_point(0.32, 0.03 * k) + Vector3((i - 2) * 0.24 * k, 0.0, 0.0), slope)
-		g.box(Vector3(0.2 * k, 0.05 * k, 0.16 * k))
+	# Equipo y microdetalles: se omiten en AUTO bajo para ahorrar geometría.
+	if _detail_quality >= 1:
+		# Eslabones de repuesto sobre el frontal.
+		_p(TRACK_METAL, MeshKit.STEEL)
+		for i in 5:
+			g.at(_glacis_point(0.32, 0.03 * k) + Vector3((i - 2) * 0.24 * k, 0.0, 0.0), slope)
+			g.box(Vector3(0.2 * k, 0.05 * k, 0.16 * k))
 
-	# Herramientas: pala y palanca sobre el costado derecho, taco de madera a la izquierda.
-	var tool_y: float = deck + 0.035 * k
-	var tool_x: float = _top_half - 0.14 * k
-	_p(WOOD, MeshKit.WOOD)
-	_tube_z(Vector3(tool_x, tool_y, 0.2 * k), 0.022 * k, 1.0 * k, 5)
-	_p(DARK_METAL, MeshKit.STEEL)
-	g.at(Vector3(tool_x, tool_y, -0.42 * k))
-	g.box(Vector3(0.16 * k, 0.02 * k, 0.26 * k))
-	_tube_z(Vector3(tool_x - 0.1 * k, tool_y, 0.3 * k), 0.016 * k, 1.3 * k, 5)
-	_p(WOOD, MeshKit.WOOD)
-	g.at(Vector3(-tool_x, deck + 0.07 * k, -0.5 * k))
-	g.box(Vector3(0.22 * k, 0.14 * k, 0.4 * k))
+		# Herramientas: pala y palanca sobre el costado derecho, taco de madera a la izquierda.
+		var tool_y: float = deck + 0.035 * k
+		var tool_x: float = _top_half - 0.14 * k
+		_p(WOOD, MeshKit.WOOD)
+		_tube_z(Vector3(tool_x, tool_y, 0.2 * k), 0.022 * k, 1.0 * k, 5)
+		_p(DARK_METAL, MeshKit.STEEL)
+		g.at(Vector3(tool_x, tool_y, -0.42 * k))
+		g.box(Vector3(0.16 * k, 0.02 * k, 0.26 * k))
+		_tube_z(Vector3(tool_x - 0.1 * k, tool_y, 0.3 * k), 0.016 * k, 1.3 * k, 5)
+		_p(WOOD, MeshKit.WOOD)
+		g.at(Vector3(-tool_x, deck + 0.07 * k, -0.5 * k))
+		g.box(Vector3(0.22 * k, 0.14 * k, 0.4 * k))
 
-	# Cable de remolque enrollado a lo largo del costado izquierdo.
-	_p(DARK_METAL, MeshKit.STEEL)
-	_tube_z(Vector3(-tool_x, deck + 0.025 * k, 0.5 * k), 0.02 * k, 1.5 * k, 5)
+		# Cable de remolque enrollado a lo largo del costado izquierdo.
+		_p(DARK_METAL, MeshKit.STEEL)
+		_tube_z(Vector3(-tool_x, deck + 0.025 * k, 0.5 * k), 0.02 * k, 1.5 * k, 5)
 
-	# Equipo propio de cada ejército en la zaga.
-	var rear_y: float = deck
-	match stats.nation:
-		"SU":
-			# Depósitos exteriores de combustible y tronco para desatascar.
-			_p(PAINT_DARK, MeshKit.CAST)
-			for side in [-1.0, 1.0]:
-				_tube_z(Vector3(side * (_top_half - 0.04 * k), rear_y + 0.12 * k, r - 0.85 * k), 0.17 * k, 0.75 * k, 10)
-			_p(DARK_METAL, MeshKit.STEEL)
-			for side in [-1.0, 1.0]:
-				for band in [-0.25, 0.25]:
-					_tube_z(Vector3(side * (_top_half - 0.04 * k), rear_y + 0.12 * k, r - 0.85 * k + band * k), 0.178 * k, 0.04 * k, 10)
-			_p(WOOD, MeshKit.WOOD)
-			_tube_z(Vector3(_top_half + 0.05 * k, rear_y - 0.03 * k, -0.2 * k), 0.1 * k, hull_size.z * 0.4, 8)
-		"DE":
-			# Bidones de combustible y gato.
-			_p(Color(0.36, 0.34, 0.29), MeshKit.MATTE)
-			for side in [-1.0, 1.0]:
-				_jerrycan(Vector3(side * (_top_half - 0.14 * k), rear_y, rear_top - 0.2 * k))
-			_p(DARK_METAL, MeshKit.STEEL)
-			g.at(Vector3(0.0, rear_y + 0.07 * k, rear_top - 0.12 * k))
-			g.box(Vector3(0.5 * k, 0.12 * k, 0.14 * k))
-		"UK":
-			# Cajones de estiba en los costados.
-			_p(PAINT_DARK, MeshKit.ARMOR)
-			for side in [-1.0, 1.0]:
-				g.at(Vector3(side * (_top_half - 0.18 * k), rear_y + 0.13 * k, rear_top - 0.5 * k))
-				g.box(Vector3(0.32 * k, 0.26 * k, 0.8 * k))
-		_:
-			# Petates y lonas atados en la zaga, y bidones.
-			_p(CANVAS, MeshKit.CANVAS)
-			g.at(Vector3(0.0, rear_y + 0.12 * k, rear_top - 0.2 * k))
-			g.blob(Vector3(_top_half * 0.7, 0.14 * k, 0.2 * k), 8, 4)
-			_p(Color(0.3, 0.33, 0.22), MeshKit.MATTE)
-			for side in [-1.0, 1.0]:
-				_jerrycan(Vector3(side * (_top_half - 0.14 * k), rear_y, rear_top - 0.55 * k))
+		# Equipo propio de cada ejército en la zaga.
+		var rear_y: float = deck
+		match stats.nation:
+			"SU":
+				# Depósitos exteriores de combustible y tronco para desatascar.
+				_p(PAINT_DARK, MeshKit.CAST)
+				for side in [-1.0, 1.0]:
+					_tube_z(Vector3(side * (_top_half - 0.04 * k), rear_y + 0.12 * k, r - 0.85 * k), 0.17 * k, 0.75 * k, 10)
+				_p(DARK_METAL, MeshKit.STEEL)
+				for side in [-1.0, 1.0]:
+					for band in [-0.25, 0.25]:
+						_tube_z(Vector3(side * (_top_half - 0.04 * k), rear_y + 0.12 * k, r - 0.85 * k + band * k), 0.178 * k, 0.04 * k, 10)
+				_p(WOOD, MeshKit.WOOD)
+				_tube_z(Vector3(_top_half + 0.05 * k, rear_y - 0.03 * k, -0.2 * k), 0.1 * k, hull_size.z * 0.4, 8)
+			"DE":
+				# Bidones de combustible y gato.
+				_p(Color(0.36, 0.34, 0.29), MeshKit.MATTE)
+				for side in [-1.0, 1.0]:
+					_jerrycan(Vector3(side * (_top_half - 0.14 * k), rear_y, rear_top - 0.2 * k))
+				_p(DARK_METAL, MeshKit.STEEL)
+				g.at(Vector3(0.0, rear_y + 0.07 * k, rear_top - 0.12 * k))
+				g.box(Vector3(0.5 * k, 0.12 * k, 0.14 * k))
+			"UK":
+				# Cajones de estiba en los costados.
+				_p(PAINT_DARK, MeshKit.ARMOR)
+				for side in [-1.0, 1.0]:
+					g.at(Vector3(side * (_top_half - 0.18 * k), rear_y + 0.13 * k, rear_top - 0.5 * k))
+					g.box(Vector3(0.32 * k, 0.26 * k, 0.8 * k))
+			_:
+				# Petates y lonas atados en la zaga, y bidones.
+				_p(CANVAS, MeshKit.CANVAS)
+				g.at(Vector3(0.0, rear_y + 0.12 * k, rear_top - 0.2 * k))
+				g.blob(Vector3(_top_half * 0.7, 0.14 * k, 0.2 * k), 8, 4)
+				_p(Color(0.3, 0.33, 0.22), MeshKit.MATTE)
+				for side in [-1.0, 1.0]:
+					_jerrycan(Vector3(side * (_top_half - 0.14 * k), rear_y, rear_top - 0.55 * k))
 
 	if _player:
 		# Galones amarillos sobre el frontal: distinguen el carro propio en las vistas exteriores.
@@ -642,6 +673,30 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 		for side in [-1.0, 1.0]:
 			g.at(Vector3(side * _top_half * 0.3, deck + 0.012 * k, front_top + 0.22 * k), Vector3(0.0, side * deg_to_rad(-38.0), 0.0))
 			g.box(Vector3(0.14 * k, 0.02 * k, _top_half * 0.7))
+
+
+
+## Churchill Mk VII: louvers laterales de refrigeración que definen la anchura total.
+## Anchura exterior 3,25 m; el tren de rodaje queda en 2,74 m.
+func _churchill_louvres(rear_top: float) -> void:
+	var g: MeshKit = _g
+	var outer_x: float = 1.30 * k
+	var center_x: float = 1.20 * k
+	var center_z: float = rear_top - 0.95 * k
+	var center_y: float = deck + 0.08 * k
+	for side in [-1.0, 1.0]:
+		_p(PAINT_DARK, MeshKit.ARMOR)
+		g.at(Vector3(side * center_x, center_y, center_z))
+		g.box(Vector3(0.20 * k, 0.28 * k, 1.5 * k))
+		_p(DARK_METAL, MeshKit.STEEL)
+		for i in 9:
+			var z: float = center_z - 0.64 * k + float(i) * 0.16 * k
+			g.at(Vector3(side * outer_x, center_y, z))
+			g.box(Vector3(0.018 * k, 0.20 * k, 0.105 * k))
+		# Tapa superior y bisel de la carcasa de refrigeración.
+		_p(PAINT, MeshKit.ARMOR)
+		g.at(Vector3(side * center_x, center_y + 0.15 * k, center_z))
+		g.box(Vector3(0.22 * k, 0.025 * k, 1.55 * k))
 
 
 func _jerrycan(base: Vector3) -> void:
