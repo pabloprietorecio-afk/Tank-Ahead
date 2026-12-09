@@ -12,11 +12,14 @@ on:
         type: boolean
         default: false
   push:
-    branches: [aab-setup, feature/auto-adaptive-graphics]
-    tags: ['aab-*']
+    branches: [internal-aab-39e6281]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: aab-internal-39e6281
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: "4.7.2"
@@ -49,12 +52,9 @@ jobs:
             MODE=prueba
           elif [ -z "$missing" ]; then
             MODE=firmado
-          elif [ "$IS_TAG" = "true" ] || [ "${GITHUB_REF}" = "refs/heads/feature/auto-adaptive-graphics" ]; then
+          else
             echo "::error title=Faltan secretos de firma::Crea en Settings > Secrets and variables > Actions:$missing"
             exit 1
-          else
-            echo "::warning title=Modo prueba::Faltan los secretos:$missing. Se compila con una clave desechable (no sirve para Google Play)."
-            MODE=prueba
           fi
           echo "MODE=$MODE" >> "$GITHUB_ENV"
           echo "Modo de firma: $MODE"
@@ -63,6 +63,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - name: Versión (sube sola en cada compilación)
         run: |
@@ -139,19 +143,6 @@ jobs:
             PASS=$(printf '%s' "$KS_PASS" | tr -d '[:space:]')
             echo "::add-mask::$PASS"
             printf '%s' "$B64" | base64 -d > "$RUNNER_TEMP/upload.jks" || echo "::error title=Clave::RELEASE_KEYSTORE_BASE64 no es base64 válido"
-            {
-              echo "## Diagnóstico de la clave (sin secretos)"
-              echo "- base64 pegado: ${#B64} caracteres (esperado según el archivo original: 5800)"
-              echo "- keystore decodificado: $(wc -c < "$RUNNER_TEMP/upload.jks") bytes, sha256 $(sha256sum "$RUNNER_TEMP/upload.jks" | cut -c1-16)"
-              echo "- alias recibido: '${USER_ALIAS}' (${#USER_ALIAS} caracteres)"
-              echo "- contraseña recibida: ${#PASS} caracteres"
-              if keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$PASS" > "$RUNNER_TEMP/kt.txt" 2>&1; then
-                echo "- keytool abre el almacén con esa contraseña: SÍ"
-                echo "- entradas: $(grep -E 'PrivateKeyEntry|trustedCertEntry' "$RUNNER_TEMP/kt.txt" | cut -d, -f1 | tr '\n' ' ')"
-              else
-                echo "- keytool abre el almacén con esa contraseña: NO ($(grep -v JAVA_TOOL "$RUNNER_TEMP/kt.txt" | head -2 | tr '\n' ' '))"
-              fi
-            } | tee build/clave.txt
             if ! keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$PASS" -alias "$USER_ALIAS" > /dev/null 2>&1; then
               echo "::error title=Clave de firma::No se puede abrir la clave con el alias y la contraseña de los secretos. Revisa build/clave.txt en la rama aab-report."
               exit 1
@@ -181,7 +172,17 @@ jobs:
           if [ "$MODE" = "firmado" ]; then OUT="build/ATankStory-${VERSION_NAME}.aab"; else OUT="build/ATankStory-PRUEBA-NO-SUBIR.aab"; fi
           echo "AAB_PATH=$OUT" >> "$GITHUB_ENV"
           set -o pipefail
-          godot --headless --verbose --export-release "Android AAB" "$OUT" 2>&1 | tee build/export.log
+          for attempt in 1 2 3; do
+            rm -f "$OUT"
+            if godot --headless --verbose --export-release "Android AAB" "$OUT" 2>&1 | tee build/export.log; then
+              test -s "$OUT"
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eiq 'status code 429|Too Many Requests|HTTP[^0-9]*429' build/export.log; then
+              exit 1
+            fi
+            sleep "$((90 * attempt))"
+          done
           ls -la build
           test -s "$OUT"
 
@@ -215,21 +216,6 @@ jobs:
           print("::error title=Errores de la compilación::" + msg)
           EOF
 
-      # El informe y el final del registro quedan en la rama aab-report para poder leerlos sin entrar en Actions.
-      - name: Guardar informe en la rama aab-report
-        if: always()
-        run: |
-          mkdir -p /tmp/rep && cd /tmp/rep && git init -q
-          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git fetch -q --depth=1 origin aab-report 2>/dev/null; then git checkout -q -b aab-report FETCH_HEAD; else git checkout -q --orphan aab-report; fi
-          D="run-${{ github.run_number }}-${MODE:-desconocido}"
-          mkdir -p "$D"
-          cp "$GITHUB_WORKSPACE/build/informe.md" "$GITHUB_WORKSPACE/build/clave.txt" "$D/" 2>/dev/null || true
-          tail -n 400 "$GITHUB_WORKSPACE/build/export.log" > "$D/export-final.log" 2>/dev/null || true
-          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
-          git add . && git commit -q -m "Informe AAB ${{ github.run_number }} ($MODE) ${GITHUB_SHA::7}" || true
-          git push -q origin HEAD:aab-report || true
-
       - name: Artefacto de prueba (no es para Google Play)
         if: ${{ success() && env.MODE == 'prueba' }}
         continue-on-error: true
@@ -241,22 +227,120 @@ jobs:
 
       # La rama de pruebas internas conserva su AAB como artefacto y no toca la release de producción.
       - name: Guardar AAB firmado para prueba interna
-        if: ${{ success() && env.MODE == 'firmado' && github.ref == 'refs/heads/feature/auto-adaptive-graphics' }}
+        if: ${{ success() && env.MODE == 'firmado' }}
         uses: actions/upload-artifact@v4
         with:
           name: ATankStory-INTERNAL-${{ github.run_number }}
           path: build/*.aab
           retention-days: 14
 
-      # Solo las etiquetas aab-* publican en la release estable; las ramas nunca la reemplazan.
-      - name: Publicar AAB firmado en la release aab-latest
-        if: ${{ success() && env.MODE == 'firmado' && startsWith(github.ref, 'refs/tags/aab-') }}
+      - name: Publicar exclusivamente en prueba interna (si hay cuenta de servicio)
+        if: ${{ success() && env.MODE == 'firmado' }}
+        env:
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || secrets.PLAY_SERVICE_ACCOUNT_JSON || secrets.PLAY_CONSOLE_SERVICE_ACCOUNT_JSON || secrets.ANDROID_PUBLISHER_SERVICE_ACCOUNT_JSON || secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
         run: |
-          gh release view aab-latest >/dev/null 2>&1 || gh release create aab-latest --prerelease \
-            --title "AAB más reciente (Google Play)" --notes "Última compilación firmada." --target "$GITHUB_SHA"
-          gh release upload aab-latest "$AAB_PATH" --clobber
-          gh release edit aab-latest --notes "A Tank Story ${VERSION_NAME} (versionCode ${VERSION_CODE}), commit ${GITHUB_SHA::7}. Firmado con la clave de subida."
-          KEEP=$(basename "$AAB_PATH")
-          gh release view aab-latest --json assets -q '.assets[].name' | while read -r old; do
-            if [ "$old" != "$KEEP" ]; then gh release delete-asset aab-latest "$old" --yes; fi
-          done
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::warning::AAB firmado generado. No hay credencial de Android Publisher configurada para la subida automática."
+            echo "Subida a Play Console: no realizada (sin credencial de Android Publisher)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import base64, json, os, pathlib, subprocess, tempfile, time
+          import urllib.parse, urllib.request, urllib.error
+
+          package = "com.pabloprieto.tankahead"
+          root = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + package + "/edits"
+          upload = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + package + "/edits"
+          expected = int(os.environ["VERSION_CODE"])
+          version = os.environ["VERSION_NAME"]
+          account = json.loads(os.environ["PLAY_JSON"])
+          if account.get("type") != "service_account":
+              raise SystemExit("La credencial de Google Play no es una cuenta de servicio")
+          def b64(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=")
+          def enc(value):
+              return b64(json.dumps(value, separators=(",", ":")).encode())
+          now = int(time.time())
+          assertion = enc({"alg": "RS256", "typ": "JWT"}) + b"." + enc({
+              "iss": account["client_email"],
+              "scope": "https://www.googleapis.com/auth/androidpublisher",
+              "aud": "https://oauth2.googleapis.com/token", "iat": now, "exp": now + 3600,
+          })
+          with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as key:
+              key.write(account["private_key"])
+              key.flush()
+              signature = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key.name],
+                                         input=assertion, capture_output=True, check=True).stdout
+          assertion += b"." + b64(signature)
+          form = urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                                        "assertion": assertion.decode()}).encode()
+          with urllib.request.urlopen(urllib.request.Request("https://oauth2.googleapis.com/token",
+                                       data=form, method="POST"), timeout=60) as response:
+              token = json.load(response)["access_token"]
+          def api(method, url, data=None, media=False):
+              headers = {"Authorization": "Bearer " + token}
+              if data is not None:
+                  headers["Content-Type"] = "application/octet-stream" if media else "application/json"
+                  if not media:
+                      data = json.dumps(data).encode()
+              request = urllib.request.Request(url, data=data, method=method, headers=headers)
+              try:
+                  with urllib.request.urlopen(request, timeout=600 if media else 120) as response:
+                      raw = response.read()
+                      return json.loads(raw) if raw else {}
+              except urllib.error.HTTPError as error:
+                  raw = error.read()
+                  try:
+                      msg = json.loads(raw).get("error", {}).get("message", "")
+                  except Exception:
+                      msg = ""
+                  raise RuntimeError(f"Android Publisher {method}: HTTP {error.code} {msg[:500]}") from None
+          edit = api("POST", root, {})
+          edit_url = root + "/" + urllib.parse.quote(edit["id"], safe="")
+          committed = False
+          try:
+              tracks = api("GET", edit_url + "/tracks").get("tracks", [])
+              # Solo nombres de canal interno documentados; jamás usar production, alpha o beta.
+              candidates = [t for t in tracks if t.get("track") in ("internal", "qa")]
+              if len(candidates) != 1:
+                  raise RuntimeError("No se pudo identificar un único canal interno")
+              target = candidates[0]
+              track_id = target["track"]
+              codes = [int(c) for r in target.get("releases", []) for c in r.get("versionCodes", [])]
+              if codes and expected <= max(codes):
+                  raise RuntimeError(f"versionCode {expected} no supera al canal interno ({max(codes)})")
+              bundle = api("POST", upload + "/" + urllib.parse.quote(edit["id"], safe="") + "/bundles?uploadType=media",
+                           pathlib.Path(os.environ["AAB_PATH"]).read_bytes(), media=True)
+              if int(bundle["versionCode"]) != expected:
+                  raise RuntimeError("El versionCode del AAB no coincide con la compilación")
+              updated = api("PUT", edit_url + "/tracks/" + urllib.parse.quote(track_id, safe=""),
+                            {"track": track_id, "releases": [{"name": version, "versionCodes": [str(expected)],
+                             "status": "completed", "releaseNotes": [
+                                 {"language": "es-ES", "text": "Anuncios bonificados opcionales, menor frecuencia de intersticiales y corrección de la mediación Unity Ads."},
+                                 {"language": "en-US", "text": "Optional rewarded ads, reduced interstitial frequency and Unity Ads mediation fix."}]}]})
+              if updated.get("track") != track_id:
+                  raise RuntimeError("El canal devuelto por Google no es el interno")
+              api("POST", edit_url + ":validate", {})
+              api("POST", edit_url + ":commit", {})
+              committed = True
+              print(f"PLAY_INTERNAL_COMMITTED versionCode={expected} track={track_id}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write(f"Google Play: edición confirmada en prueba interna ({track_id}), versionCode {expected}.\n")
+          finally:
+              if not committed:
+                  try:
+                      api("DELETE", edit_url)
+                  except Exception:
+                      pass
+          PY
+
+      - name: Guardar diagnóstico de compilación
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AAB-validation-logs-${{ github.run_number }}
+          path: |
+            build/export.log
+            build/informe.md
+          retention-days: 7
+          if-no-files-found: ignore
