@@ -1,0 +1,160 @@
+name: Monetization Android validation
+
+on:
+  push:
+    branches: [fix/rewarded-monetization-unity]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monetization-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_CHANNEL: "stable"
+  BASE_VERSION: "0.1"
+  ANDROID_PLATFORM: "35"
+  ANDROID_BUILD_TOOLS: "35.0.1"
+  ANDROID_NDK: "28.1.13356709"
+  ANDROID_CMAKE: "3.10.2.4988404"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Reutilizar dependencias y distribuciones de Gradle entre ejecuciones.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Versión (sube sola en cada compilación)
+        run: |
+          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${BASE_VERSION}.${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Instalar Godot y plantillas de exportación
+        run: |
+          BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-${GODOT_CHANNEL}"
+          curl -fsSL -o godot.zip "$BASE/Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$BASE/Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_export_templates.tpz"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-${GODOT_CHANNEL}_linux.x86_64" /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}
+          unzip -q templates.tpz -d tpl
+          mv tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}/
+
+      # Con Gradle el APK lleva los plugins de AdMob y de Google Play Billing (sin Gradle se omiten).
+      # Equivale a «Proyecto > Instalar plantilla de compilación de Android» del editor.
+      - name: Instalar plantilla de compilación de Android (Gradle)
+        run: |
+          TPL=~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}
+          mkdir -p android/build
+          unzip -q "$TPL/android_source.zip" -d android/build
+          echo "${GODOT_VERSION}.${GODOT_CHANNEL}" > android/.build_version
+          touch android/build/.gdignore
+      # Las versiones del SDK salen de la propia plantilla de Godot, para que no se desajusten.
+      - name: Instalar Android SDK (versiones de la plantilla)
+        run: |
+          CFG=android/build/config.gradle
+          COMPILE=$(grep -E "^\s*compileSdk\s*:" $CFG | grep -o '[0-9]\+' | head -1)
+          BTOOLS=$(grep -E "^\s*buildTools\s*:" $CFG | grep -o "'[^']*'" | tr -d "'")
+          NDK=$(grep -E "^\s*ndkVersion\s*:" $CFG | grep -o "'[^']*'" | tr -d "'")
+          echo "compileSdk=$COMPILE buildTools=$BTOOLS ndk=$NDK"
+          test -n "$COMPILE" -a -n "$BTOOLS" -a -n "$NDK"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "build-tools;${BTOOLS}" "platforms;android-${COMPILE}" "ndk;${NDK}" \
+            "cmake;3.10.2.4988404"
+      # Plugin propio de reconocimiento de voz (micrófono de órdenes): se compila aquí con javac,
+      # contra el android.jar del SDK y la godot-lib de la plantilla (android_plugins/speech_commands).
+      - name: Compilar plugin de voz (SpeechCommands)
+        run: |
+          COMPILE=$(grep -E "^\s*compileSdk\s*:" android/build/config.gradle | grep -o '[0-9]\+' | head -1)
+          bash android_plugins/speech_commands/build.sh "$COMPILE"
+
+      - name: Configurar Godot para Android
+        run: |
+          godot --headless --editor --quit || true
+          SETTINGS=$(ls ~/.config/godot/editor_settings-*.tres | head -1)
+          echo "Ajustes: $SETTINGS"
+          {
+            echo "export/android/android_sdk_path = \"$ANDROID_HOME\""
+            echo "export/android/java_sdk_path = \"$JAVA_HOME\""
+          } >> "$SETTINGS"
+
+      - name: Poner versión en el proyecto
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${VERSION_CODE}/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"${VERSION_NAME}\"/" export_presets.cfg
+          sed -i "s/^config\/version=.*/config\/version=\"${VERSION_NAME}\"/" project.godot
+
+      - name: Importar recursos y comprobar scripts
+        run: |
+          set -o pipefail
+          godot --headless --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script" import.log; then exit 1; fi
+
+      - name: Pruebas de campaña, recompensas y anuncios
+        env:
+          SHOTS_ONLY: "story"
+        run: |
+          set -o pipefail
+          timeout 900 godot --headless --path . --audio-driver Dummy res://tools/verify/shots.tscn 2>&1 | tee logic.log
+          grep -q "ADS RESULT fallos de anuncios y desbloqueo: 0" logic.log
+          grep -q "SHOTS DONE" logic.log
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script" logic.log; then exit 1; fi
+
+      - name: Exportar APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/ci/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: tankahead
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build
+          set -o pipefail
+          APK="build/ATankStory-${VERSION_NAME}.apk"
+          # Reintentos acotados, solo si Maven limita las peticiones (HTTP 429).
+          for attempt in 1 2 3; do
+            rm -f "$APK"
+            if godot --headless --export-debug "Android" "$APK" 2>&1 | tee "build/export-${attempt}.log"; then
+              test -s "$APK"
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eiq 'status code 429|Too Many Requests|HTTP[^0-9]*429' "build/export-${attempt}.log"; then
+              exit 1
+            fi
+            echo "::warning::Maven ha limitado las peticiones. Reintento con espera progresiva."
+            sleep "$((90 * attempt))"
+          done
+          test -s "$APK"
+          ls -la build
+
+      - name: Comprobar que el APK lleva los plugins (anuncios y compras)
+        run: |
+          APK="build/ATankStory-${VERSION_NAME}.apk"
+          unzip -p "$APK" AndroidManifest.xml > manifest.bin
+          if { strings -e l manifest.bin; strings manifest.bin; } | grep -q "ca-app-pub-"; then
+            echo "El APK lleva el ID de aplicación de AdMob"
+          else
+            echo "::error title=APK sin AdMob::El APK no contiene el plugin de anuncios (¿compilado sin Gradle?)"
+            exit 1
+          fi
+      - name: Verificar clases de Unity Ads y adaptador en DEX
+        run: python3 tools/verify/check_mediation_dex.py "build/ATankStory-${VERSION_NAME}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monetization-test-apk
+          retention-days: 3
+          path: build/*.apk

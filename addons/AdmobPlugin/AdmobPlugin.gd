@@ -7,6 +7,8 @@ extends EditorPlugin
 
 const PLUGIN_NAME: String = "AdmobPlugin"
 const ANDROID_DEPENDENCIES: Array = [ "androidx.appcompat:appcompat:1.7.1", "androidx.lifecycle:lifecycle-process:2.8.3", "com.google.android.gms:play-services-ads:24.9.0" ]
+# A Tank Story siempre exporta Unity Ads en Android. Se obtiene la versión del mismo catálogo
+# que lee [Mediation], incluso cuando Godot pregunta por dependencias antes de _export_begin.
 const IOS_PLATFORM_VERSION: String = "14.3"
 const IOS_FRAMEWORKS: Array = [ "Foundation.framework", "AppTrackingTransparency.framework" ]
 const IOS_EMBEDDED_FRAMEWORKS: Array = [  ]
@@ -68,10 +70,14 @@ class AndroidExportPlugin extends EditorExportPlugin:
 
 	func _get_android_dependencies(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
 		var deps: PackedStringArray = PackedStringArray(ANDROID_DEPENDENCIES)
+		for dependency in MediationNetwork.get_by_tag("unity").android_dependencies:
+			if not deps.has(dependency):
+				deps.append(dependency)
 		if _export_config and _export_config.enabled_mediation_networks.size() > 0:
 			for __network in _export_config.enabled_mediation_networks:
 				for __dependency in __network.android_dependencies:
-					deps.append(__dependency)
+					if not deps.has(__dependency):
+						deps.append(__dependency)
 
 		GmpLogger.log_info("Android dependencies: %s" % str(deps))
 

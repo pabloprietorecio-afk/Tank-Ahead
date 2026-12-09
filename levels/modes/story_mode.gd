@@ -509,6 +509,8 @@ func _on_objective_destroyed(prop: Destructible) -> void:
 		_sunk += 1
 		score += 400
 		if is_over:
+			if _sunk >= _ships_needed:
+				_win(Loc.t("LOS BARCOS NO HAN GANADO MAR ABIERTO"))
 			return
 		message.emit(Loc.t("%s HUNDIDO — %d DE %d") % [prop.objective_name, _sunk, _ships_needed], true)
 		if _sunk >= _ships_needed:
@@ -568,15 +570,53 @@ func _on_tank_destroyed(tank: Tank, killer: Node) -> void:
 			_win(Loc.t("ZONA DESPEJADA"))
 
 
+## Méritos ganados en esta misión, antes de ofrecer el doble.
+var earned_merits: int = 0
+var rewarded_revive_used: bool = false
+var rewarded_double_used: bool = false
+var _deferred_victory: String = ""
+
+
 func _win(detail: String) -> void:
+	if is_over:
+		if is_instance_valid(player) and player.is_destroyed and not rewarded_revive_used:
+			_deferred_victory = detail
+		return
+	earned_merits = maxi(GameSession.mission_index + 1 - GameSession.completed_missions(), 0) * Ranks.MISSION
+	GameSession.mark_mission_completed(GameSession.mission_index)
 	if kind == "liberate":
 		get_tree().call_group(&"voice", &"say", "liberation", VoiceManager.Priority.CRITICAL)
 	finish(true, Loc.t("¡MISIÓN CUMPLIDA!"), "%s — %s" % [Loc.t(mission["title"]), detail])
-	GameSession.mark_mission_completed(GameSession.mission_index)
 
 
 func _on_player_destroyed(_tank: Tank, _killer: Node) -> void:
 	finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("%s — TU TANQUE HA SIDO DESTRUIDO") % Loc.t(mission["title"]))
+
+
+## Recuperación en la misma arena; no se reinician los objetivos ni las tropas.
+func revive_after_reward() -> bool:
+	if not is_over or rewarded_revive_used or not is_instance_valid(player) or not player.is_destroyed:
+		return false
+	rewarded_revive_used = true
+	var spawn: Transform3D = player.global_transform
+	# Si la posición del carro destruido ha quedado ocupada, busca un punto libre cercano.
+	var at := Vector2(spawn.origin.x, spawn.origin.z)
+	if not fits(at):
+		var nearby: Vector2 = free_point_near(at, 6.0, 15.0)
+		if fits(nearby):
+			spawn.origin.x = nearby.x
+			spawn.origin.z = nearby.y
+	player.revive(spawn)
+	player.health.current = player.health.max_health * 0.5
+	player.health.invulnerable = true
+	is_over = false
+	get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
+		if is_instance_valid(player):
+			player.health.invulnerable = false)
+	if not _deferred_victory.is_empty():
+		_win.call_deferred(_deferred_victory)
+		_deferred_victory = ""
+	return true
 
 
 func has_next_mission() -> bool:

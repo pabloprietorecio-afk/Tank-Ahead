@@ -28,6 +28,9 @@ var _message: Label
 var _end_panel: PanelContainer
 ## Hay una pausa publicitaria en curso (evita pulsar dos veces).
 var _ad_busy: bool = false
+var _reward_busy: bool = false
+var _failure_reward_claimed: bool = false
+var _reward_buttons: Array[Button] = []
 var _view_button: HudIcon
 ## La flecha con la que se inclina la cámara exterior.
 var tilt_slider: TiltSlider
@@ -565,13 +568,17 @@ func _close_history() -> void:
 
 ## Ejecuta `action` tras la pausa publicitaria (si toca; ver Ads.interstitial_then). Un solo toque.
 func _with_ad(action: Callable, with_ad: bool) -> void:
-	if not with_ad:
-		action.call()
-		return
-	if _ad_busy:
+	if _reward_busy or _ad_busy:
 		return
 	_ad_busy = true
-	Ads.interstitial_then(action)
+	for box in _end_panel.get_children():
+		for child in box.get_children():
+			if child is Button:
+				(child as Button).disabled = true
+	if with_ad:
+		Ads.interstitial_then(action)
+	else:
+		action.call()
 
 
 func _restart() -> void:
@@ -587,6 +594,11 @@ func _to_menu() -> void:
 
 
 func _on_ended(victory: bool, title_text: String, detail: String) -> void:
+	# En una derrota bonificable, congela el estado del combate para poder recuperarlo.
+	if not victory and director is StoryMode and tank.is_destroyed and Ads.rewarded_offered():
+		get_tree().paused = true
+	_reward_buttons.clear()
+	_failure_reward_claimed = false
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 16)
 	_end_panel.add_child(box)
@@ -601,22 +613,24 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 24)
 	box.add_child(info)
-	# Anuncio intersticial: al salir de la pantalla final tras ganar una misión de la historia
-	# (siguiente misión, jugar otra vez o menú) o al acabar una de supervivencia. Nunca tras perder
-	# en la historia ni antes de la pantalla premium.
+	# Intersticial solo al salir de resultados elegibles; nunca durante el combate ni al perder historia.
 	var story_win: bool = victory and director is StoryMode
-	var ad_after: bool = story_win or director is SurvivalMode
+	var ad_after: bool = story_win or director is SurvivalMode or director is CtfMode
 	if story_win:
 		# El desbloqueo por anuncio recompensado vale hasta superar la misión.
 		GameSession.clear_reward_unlock()
+	if director is StoryMode and Ads.rewarded_offered():
+		_add_story_rewards(box, victory)
 	if story_win and (director as StoryMode).has_next_mission():
 		var next_locked: bool = GameSession.mission_locked(GameSession.mission_index + 1)
 		var next := _button(Loc.t("SIGUIENTE MISIÓN (PREMIUM)") if next_locked else Loc.t("SIGUIENTE MISIÓN"))
 		next.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			GameSession.mission_index += 1
 			if next_locked:
 				GameSession.menu_page = "premium"
-				_to_menu()
+				_with_ad(_to_menu, false)
 			else:
 				# Pasa por el parte de la misión (clima, tanque, COMENZAR), no directo a jugar.
 				GameSession.menu_page = "briefing"
@@ -628,9 +642,11 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		retry_text = Loc.t("JUGAR OTRA VEZ (PREMIUM)") if replay_locked else Loc.t("JUGAR OTRA VEZ")
 	var retry := _button(retry_text)
 	retry.pressed.connect(func() -> void:
+		if _ad_busy or _reward_busy:
+			return
 		if replay_locked:
 			GameSession.menu_page = "premium"
-			_to_menu()
+			_with_ad(_to_menu, false)
 		else:
 			_with_ad(_restart, ad_after))
 	box.add_child(retry)
@@ -640,8 +656,10 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		var premium: bool = Premium.is_premium()
 		var other := _button(Loc.t("REPETIR CON OTRO TANQUE") if premium else Loc.t("REPETIR CON OTRO TANQUE (PREMIUM)"))
 		other.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			GameSession.menu_page = "briefing" if premium else "premium"
-			_to_menu())
+			_with_ad(_to_menu, false))
 		box.add_child(other)
 	if victory:
 		# Quedarse en el campo ya ganado (premium): el menú se cierra y la partida sigue donde
@@ -649,11 +667,13 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		var may_stay: bool = Premium.is_premium()
 		var stay := _button(Loc.t("SEGUIR EN EL CAMPO") if may_stay else Loc.t("SEGUIR EN EL CAMPO (PREMIUM)"))
 		stay.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			if may_stay:
 				_keep_playing()
 			else:
 				GameSession.menu_page = "premium"
-				_to_menu())
+				_with_ad(_to_menu, false))
 		box.add_child(stay)
 	var menu := _button(Loc.t("MENÚ PRINCIPAL"))
 	# El anuncio sale también al volver al menú (tras ganar en la historia o al acabar una de
@@ -663,6 +683,84 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	box.add_child(menu)
 	# Deja ver la escena unos instantes antes de mostrar el panel.
 	get_tree().create_timer(1.2).timeout.connect(_show_end_panel)
+
+
+## Ofertas de la campaña. Se desbloquean solo tras el callback de premio real del SDK.
+func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
+	var story := director as StoryMode
+	if victory and story.earned_merits > 0 and not story.rewarded_double_used:
+		_add_reward_button(box, Loc.t("VER ANUNCIO: DUPLICAR MÉRITOS (+%d)") % story.earned_merits, "double_reward",
+			func() -> void:
+				if story.rewarded_double_used:
+					return
+				story.rewarded_double_used = true
+				Ranks.add(story.earned_merits)
+				RankPanel.show_pending_promotion(self))
+	elif not victory:
+		if tank.is_destroyed and not story.rewarded_revive_used:
+			_add_reward_button(box, Loc.t("VER ANUNCIO: CONTINUAR CON 50% DE BLINDAJE"), "revive",
+				func() -> void:
+					if _failure_reward_claimed or not story.revive_after_reward():
+						return
+					_end_panel.visible = false
+					for child in _end_panel.get_children():
+						_end_panel.remove_child(child)
+						child.queue_free()
+					_reward_buttons.clear()
+					_ad_busy = false
+					Engine.time_scale = 1.0
+					get_tree().paused = false
+					_show_message(Loc.t("¡DE VUELTA AL COMBATE!"), false)
+					Ads.event("rewarded_revive_applied"))
+		var partial: int = GameSession.failure_reward(GameSession.mission_index, director.score)
+		if partial > 0:
+			_add_reward_button(box, Loc.t("VER ANUNCIO: CONSERVAR %d MÉRITOS") % partial, "keep_partial",
+				func() -> void:
+					var amount: int = GameSession.claim_failure_reward(GameSession.mission_index, director.score)
+					_failure_reward_claimed = amount > 0
+					if _failure_reward_claimed:
+						for button in _reward_buttons:
+							if is_instance_valid(button):
+								button.disabled = true
+						RankPanel.show_pending_promotion(self))
+
+
+func _add_reward_button(box: VBoxContainer, label: String, placement: String, grant: Callable) -> void:
+	var button: Button = _button(label, 22)
+	button.custom_minimum_size.y = 56.0
+	button.disabled = not Ads.rewarded_ready()
+	_reward_buttons.append(button)
+	box.add_child(button)
+	Ads.reward_offer(placement)
+	button.pressed.connect(func() -> void:
+		if _reward_busy or _ad_busy or _failure_reward_claimed or button.disabled or not Ads.rewarded_ready():
+			return
+		_reward_busy = true
+		var disabled_before: Dictionary = {}
+		for child in box.get_children():
+			if child is Button:
+				disabled_before[child] = (child as Button).disabled
+				(child as Button).disabled = true
+		Ads.show_rewarded(placement, func(granted: bool) -> void:
+			if not is_inside_tree() or not is_instance_valid(box):
+				return
+			_reward_busy = false
+			for child in disabled_before:
+				if is_instance_valid(child):
+					(child as Button).disabled = bool(disabled_before[child])
+			if granted:
+				button.disabled = true
+				grant.call()
+			else:
+				_show_message(Loc.t("No se ha completado el anuncio."), false)))
+	# El anuncio puede terminar de cargarse mientras el jugador lee los resultados.
+	Ads.changed.connect(func() -> void:
+		if is_instance_valid(button) and not button.is_queued_for_deletion() and not _ad_busy and not _reward_busy and not _failure_reward_claimed:
+			if placement == "revive" and (director as StoryMode).rewarded_revive_used:
+				return
+			if placement == "double_reward" and (director as StoryMode).rewarded_double_used:
+				return
+			button.disabled = not Ads.rewarded_ready())
 
 
 func _show_end_panel() -> void:

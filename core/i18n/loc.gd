@@ -15,6 +15,22 @@ const JAPANESE_FONT: String = "res://assets/fonts/NotoSansJP-Subset.otf"
 ## Noto Sans Devanagari (licencia OFL), para el hindi.
 const DEVANAGARI_FONT: String = "res://assets/fonts/NotoSansDevanagari-Medium.ttf"
 
+## Etiquetas de recompensas; orden de idiomas LANGUAGES sin el español.
+const REWARD_TEXT: Dictionary = {
+	"APOYO OPCIONAL": ["OPTIONAL SUPPORT","SOUTIEN FACULTATIF","SUPPORTO FACOLTATIVO","任意の支援","APOIO OPCIONAL","DUKUNGAN OPSIONAL","वैकल्पिक सहायता","OPTIONALE UNTERSTÜTZUNG","ДОПОЛНИТЕЛЬНАЯ ПОМОЩЬ"],
+	"KIT PREPARADO": ["KIT READY","KIT PRÊT","KIT PRONTO","修理キット準備完了","KIT PRONTO","KIT SIAP","किट तैयार","REPARATURSATZ BEREIT","КОМПЛЕКТ ГОТОВ"],
+	"VER ANUNCIO: KIT +25% BLINDAJE": ["WATCH AD: +25% ARMOR KIT","VOIR PUB : KIT +25 % BLINDAGE","GUARDA ANNUNCIO: KIT +25% CORAZZA","広告を見る：装甲＋25％キット","VER ANÚNCIO: KIT +25% BLINDAGEM","TONTON IKLAN: KIT +25% ZIRAH","विज्ञापन देखें: कवच +25% किट","WERBUNG: +25 % PANZERUNGS-KIT","РЕКЛАМА: КОМПЛЕКТ +25% БРОНИ"],
+	"Se usa una vez al quedar con la mitad de blindaje o menos.": ["Used once when armor reaches half or less.","Utilisé une fois à la moitié du blindage ou moins.","Si usa una volta con corazza al 50% o meno.","装甲が半分以下になった時に1回使用。","Usado uma vez com metade da blindagem ou menos.","Dipakai sekali saat zirah tinggal separuh atau kurang.","कवच आधा या कम होने पर एक बार उपयोग।","Einmal bei halber Panzerung oder weniger.","Один раз при половине брони или меньше."],
+	"PRUEBA PREPARADA": ["TRIAL READY","ESSAI PRÊT","PROVA PRONTA","試乗準備完了","TESTE PRONTO","UJI COBA SIAP","परीक्षण तैयार","TEST BEREIT","ПРОБА ГОТОВА"],
+	"VER ANUNCIO: PROBAR ESTE TANQUE": ["WATCH AD: TRY THIS TANK","VOIR PUB : ESSAYER CE CHAR","GUARDA ANNUNCIO: PROVA QUESTO CARRO","広告を見る：この戦車を試す","VER ANÚNCIO: TESTAR ESTE TANQUE","TONTON IKLAN: COBA TANK INI","विज्ञापन देखें: इस टैंक को आज़माएँ","WERBUNG: DIESEN PANZER TESTEN","РЕКЛАМА: ИСПЫТАТЬ ЭТОТ ТАНК"],
+	"Solo para esta partida; no desbloquea el tanque.": ["For this battle only; does not unlock the tank.","Pour cette bataille uniquement ; pas de déblocage.","Solo per questa battaglia; non sblocca il carro.","この戦闘のみ。戦車は解放されません。","Só nesta batalha; não desbloqueia o tanque.","Hanya untuk pertempuran ini; tank tidak terbuka permanen.","केवल इस लड़ाई के लिए; टैंक अनलॉक नहीं होगा।","Nur für dieses Gefecht; keine Freischaltung.","Только на этот бой; танк не открывается."],
+	"KIT DE REPARACIÓN: +25% DE BLINDAJE": ["REPAIR KIT: +25% ARMOR","KIT DE RÉPARATION : +25 % BLINDAGE","KIT RIPARAZIONE: +25% CORAZZA","修理キット：装甲＋25％","KIT DE REPARAÇÃO: +25% BLINDAGEM","KIT PERBAIKAN: +25% ZIRAH","मरम्मत किट: कवच +25%","REPARATURKIT: +25 % PANZERUNG","РЕМКОМПЛЕКТ: +25% БРОНИ"],
+	"VER ANUNCIO: DUPLICAR MÉRITOS (+%d)": ["WATCH AD: DOUBLE MERITS (+%d)","VOIR PUB : DOUBLER MÉRITES (+%d)","GUARDA ANNUNCIO: RADDOPPIA MERITI (+%d)","広告を見る：功績2倍（＋%d）","VER ANÚNCIO: DOBRAR MÉRITOS (+%d)","TONTON IKLAN: GANDAKAN JASA (+%d)","विज्ञापन देखें: योग्यता दोगुनी (+%d)","WERBUNG: VERDIENSTE VERDOPPELN (+%d)","РЕКЛАМА: УДВОИТЬ ЗАСЛУГИ (+%d)"],
+	"VER ANUNCIO: CONTINUAR CON 50% DE BLINDAJE": ["WATCH AD: CONTINUE WITH 50% ARMOR","VOIR PUB : REPRENDRE À 50 % DE BLINDAGE","GUARDA ANNUNCIO: CONTINUA CON CORAZZA AL 50%","広告を見る：装甲50％で復帰","VER ANÚNCIO: CONTINUAR COM 50% DE BLINDAGEM","TONTON IKLAN: LANJUT DENGAN 50% ZIRAH","विज्ञापन देखें: 50% कवच के साथ जारी रखें","WERBUNG: MIT 50 % PANZERUNG WEITER","РЕКЛАМА: ПРОДОЛЖИТЬ С 50% БРОНИ"],
+	"¡DE VUELTA AL COMBATE!": ["BACK IN ACTION!","DE RETOUR AU COMBAT !","DI NUOVO IN COMBATTIMENTO!","戦闘に復帰！","DE VOLTA AO COMBATE!","KEMBALI BERTEMPUR!","युद्ध में वापसी!","ZURÜCK IM GEFECHT!","СНОВА В БОЮ!"],
+	"VER ANUNCIO: CONSERVAR %d MÉRITOS": ["WATCH AD: KEEP %d MERITS","VOIR PUB : GARDER %d MÉRITES","GUARDA ANNUNCIO: CONSERVA %d MERITI","広告を見る：功績%dを保持","VER ANÚNCIO: MANTER %d MÉRITOS","TONTON IKLAN: SIMPAN %d JASA","विज्ञापन देखें: %d योग्यता रखें","WERBUNG: %d VERDIENSTE BEHALTEN","РЕКЛАМА: СОХРАНИТЬ %d ЗАСЛУГ"],
+}
+
 static var language: String = "es"
 static var _registered: bool = false
 static var _tight_fonts: Dictionary = {}
@@ -95,6 +111,8 @@ static func _tight_font(path: String) -> Font:
 static func t(message: String) -> String:
 	if language == "es" or message.is_empty():
 		return message
+	if REWARD_TEXT.has(message):
+		return str(REWARD_TEXT[message][LANGUAGES.find(language) - 1])
 	return String(TranslationServer.translate(StringName(message)))
 
 

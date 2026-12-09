@@ -21,7 +21,7 @@ func _init(a_data: Dictionary):
 
 
 func get_ad_error() -> AdError:
-	return AdError.new(_data[AD_ERROR_PROPERTY]) if _data.has(AD_ERROR_PROPERTY) else null
+	return AdError.new(_data[AD_ERROR_PROPERTY]) if _data.get(AD_ERROR_PROPERTY) is Dictionary else null
 
 
 func get_ad_source_id() -> String:
@@ -41,12 +41,12 @@ func get_ad_source_name() -> String:
 
 
 func get_adapter_class_name() -> String:
-	return _data[ADAPTER_CLASS_NAME_PROPERTY]
+	return str(_data.get(ADAPTER_CLASS_NAME_PROPERTY, ""))
 
 
 func get_network_tag() -> String:
-	return _data[NETWORK_TAG_PROPERTY]
+	return str(_data.get(NETWORK_TAG_PROPERTY, ""))
 
 
 func get_latency() -> int:
-	return _data[LATENCY_PROPERTY]
+	return int(_data.get(LATENCY_PROPERTY, 0))
