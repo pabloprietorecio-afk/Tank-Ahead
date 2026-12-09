@@ -184,6 +184,8 @@ class Runner extends Node:
 			await _flags()
 		if only.contains("fit"):
 			await _menu_fit()
+		if only.contains("galeria"):
+			await _gallery_detail()
 		if only.contains("story"):
 			_campaign()
 			await _story(Fronts.Faction.ALLIES, Fronts.Id.NORMANDY, 6)
@@ -589,11 +591,12 @@ class Runner extends Node:
 	## Cada página del menú principal debe caber en una pantalla de 720 de alto sin tener que
 	## desplazarla. Las listas de misiones de una campaña son la excepción (son listas largas).
 	func _menu_fit() -> void:
+		await _main_cards_fit()
 		get_tree().change_scene_to_file("res://levels/main_menu.tscn")
 		await _frames(4)
 		var menu: Control = get_tree().current_scene
 		menu.fit_height = 720.0
-		var pages: Array = [["modo", menu._page_mode], ["oferta del tutorial", menu._page_tutorial_offer], ["opciones", menu._page_audio], ["vehículos", menu._page_vehicles]]
+		var pages: Array = [["modo", menu._page_mode], ["oferta del tutorial", menu._page_tutorial_offer], ["opciones", menu._page_options], ["ayudas", menu._page_assists], ["sonido", menu._page_sound], ["gráficos", menu._page_graphics], ["vehículos", menu._page_vehicles]]
 		GameSession.mode = GameSession.Mode.STORY
 		pages.append(["bando", menu._page_faction])
 		for faction in [Fronts.Faction.ALLIES, Fronts.Faction.AXIS]:
@@ -665,6 +668,46 @@ class Runner extends Node:
 		print("ADS diagnóstico: «%s»" % status.replace("\n", " / "))
 		print("ADS DIAG RESULT fallos del diagnóstico oculto de anuncios: ", bad_diag)
 
+	func _main_cards_fit() -> void:
+		var saved_language: String = Loc.language
+		var saved_size: Vector2i = get_window().size
+		var bad: int = 0
+		for code: String in Loc.LANGUAGES:
+			GameSettings.set_language(code)
+			get_tree().change_scene_to_file("res://levels/main_menu.tscn")
+			await _frames(4)
+			var menu: Control = get_tree().current_scene
+			menu._page_mode()
+			for screen: Vector2i in [Vector2i(1280, 576), Vector2i(1280, 720)]:
+				get_window().size = screen
+				await _frames(5)
+				var viewport: Rect2 = menu.get_viewport_rect()
+				var flag: Rect2 = menu._flag.get_global_rect()
+				var rank: Rect2 = menu._rank_chip.get_global_rect()
+				var play: Button = menu._content.get_child(0)
+				var play_rect: Rect2 = play.get_global_rect()
+				var fits: bool = get_window().size == screen and viewport.encloses(flag) and viewport.encloses(rank)
+				fits = fits and not flag.intersects(rank) and not menu._title.get_global_rect().intersects(rank)
+				for card: Button in menu._content.get_children():
+					var rect: Rect2 = card.get_global_rect()
+					fits = fits and viewport.encloses(rect) and not rect.intersects(flag) and not rect.intersects(rank)
+					fits = fits and is_equal_approx(rect.position.x, play_rect.position.x) and is_equal_approx(rect.size.x, play_rect.size.x)
+				if code == "es":
+					var font: Font = play.get_theme_font("font")
+					var detail: String = play.text.get_slice("\n", 1)
+					var detail_width: float = font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, play.get_theme_font_size("font_size")).x
+					var insets: float = play.get_theme_stylebox("normal").get_minimum_size().x
+					fits = fits and detail.strip_edges() == "Historia · Captura la bandera · Supervivencia"
+					fits = fits and detail_width <= play_rect.size.x - insets
+					if screen.y == 576:
+						await _snap("portada_es_1280x576")
+				if not fits:
+					bad += 1
+					print("PORTADA MAL %s %s: ventana %s, área %s, Jugar %s, rango %s, bandera %s" % [code, screen, get_window().size, viewport, play_rect, rank, flag])
+		get_window().size = saved_size
+		GameSettings.set_language(saved_language)
+		print("PORTADA RESULT fallos de disposición: %d" % bad)
+
 	## Para probar lo que solo se ve con todo superado y con premium: lo activa y devuelve lo que
 	## había, para dejarlo luego como estaba con _restore_progress().
 	func _unlock_everything() -> Dictionary:
@@ -683,6 +726,54 @@ class Runner extends Node:
 		var file := FileAccess.open(GameSession.PROGRESS_PATH, FileAccess.WRITE)
 		file.store_string(saved["progress"])
 		file.close()
+
+	func _gallery_detail() -> void:
+		var saved_size: Vector2i = get_window().size
+		get_window().size = Vector2i(1280, 576)
+		get_tree().change_scene_to_file("res://levels/main_menu.tscn")
+		await _frames(4)
+		var menu: Control = get_tree().current_scene
+		menu._page_vehicles()
+		await _frames(4)
+		var gallery: VehicleGallery = menu._content.get_child(0)
+		var viewer: TankViewer = gallery._viewer
+		var entries: Array[Dictionary] = VehicleGallery.entries()
+		var failures: int = 0 if entries.size() == 22 else 1
+		for i in entries.size():
+			var id: String = entries[i]["id"]
+			gallery.show_index(i)
+			await _frames(2)
+			var root: Node3D = viewer._holder.get_child(0)
+			var meshes: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+			var valid: bool = viewer._holder.get_child_count() == 1 and not meshes.is_empty() and root.scale.x > 0.0
+			if Fronts.tank(id).historical_model_path.is_empty():
+				for node in meshes:
+					var material := (node as MeshInstance3D).material_override as ShaderMaterial
+					valid = valid and material != null and material.shader.resource_path.ends_with("/historical_armor.gdshader")
+			if not valid:
+				failures += 1
+				print("GALERIA MAL ", id)
+			if id in ["m4_sherman", "puma", "stug3"]:
+				await _snap("ficha_historica_" + id + "_1280x576")
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = true
+		viewer._gui_input(touch)
+		var drag := InputEventScreenDrag.new()
+		drag.relative.x = viewer.size.x * 0.25
+		viewer._gui_input(drag)
+		if not is_equal_approx(viewer._holder.rotation.y, PI * 0.5):
+			failures += 1
+		touch.pressed = false
+		viewer._gui_input(touch)
+		var stage := Node3D.new()
+		add_child(stage)
+		var stats: TankStats = Fronts.tank("m4_sherman")
+		var armor: TankModel = TankModel.build(stage, stats, TankModel.plain_paint(Color.DARK_OLIVE_GREEN), true)
+		if not armor.material.shader.resource_path.ends_with("/armor.gdshader"):
+			failures += 1
+		stage.queue_free()
+		get_window().size = saved_size
+		print("GALERIA RESULT fallos: %d de %d fichas" % [failures, entries.size()])
 
 	func _menu() -> void:
 		if not GameSession.tutorial_offered():
@@ -710,7 +801,7 @@ class Runner extends Node:
 			menu._pick_language(code)
 			await _frames(3)
 			await _snap("flags_menu_" + code)
-			menu._page_audio()
+			menu._page_options()
 			await _frames(3)
 			await _snap("flags_opciones_" + code)
 			menu._page_mode()
@@ -1267,6 +1358,11 @@ class Runner extends Node:
 		if toggle != null:
 			toggle.set_pressed_no_signal(false)
 		hud._set_paused(true)
+		await _frames(2)
+		for button in hud._pause_categories.get_children():
+			if button.text == Loc.t("Sonido y voz"):
+				button.pressed.emit()
+				break
 		await _frames(2)
 		var shown: bool = toggle != null and toggle.is_visible_in_tree()
 		var root_before: int = get_tree().root.get_child_count()
@@ -3777,12 +3873,13 @@ class Runner extends Node:
 		stage.queue_free()
 		await _frames(2)
 
-	## El menú de opciones (pausa) tiene que caber entero, sin desplazarlo, en una pantalla de
-	## 1280x720 y en una ancha de 1600x720, en los diez idiomas.
+	## Prueba las secciones visibles tras el ajuste real de la pausa y el reparto de sus contenedores.
 	func _pause_fit() -> void:
 		var bad: int = 0
 		var smallest: float = 9.0
-		var screens: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1600.0, 720.0)]
+		var saved_size: Vector2i = get_window().size
+		var saved_language: String = Loc.language
+		var screens: Array[Vector2i] = [Vector2i(1280, 576), Vector2i(1280, 720), Vector2i(1600, 720)]
 		for code: String in Loc.LANGUAGES:
 			GameSettings.set_language(code)
 			GameSession.mode = GameSession.Mode.SURVIVAL
@@ -3791,18 +3888,58 @@ class Runner extends Node:
 			get_tree().change_scene_to_file("res://levels/arena.tscn")
 			await _frames(4)
 			var hud: Hud = get_tree().current_scene._hud
-			var line: String = ""
+			hud._set_paused(true)
 			for screen in screens:
-				hud._fit_pause_menu(screen)
-				var needed: Vector2 = hud._pause_panel.get_combined_minimum_size()
-				var fits: bool = needed.x <= screen.x - Hud.MENU_MARGIN.x * 2.0 and needed.y <= screen.y - Hud.MENU_MARGIN.y * 2.0
-				if not fits:
-					bad += 1
-				smallest = minf(smallest, hud.menu_scale)
-				line += "  %dx%d: escala %.2f, ocupa %dx%d%s" % [roundi(screen.x), roundi(screen.y), hud.menu_scale, roundi(needed.x), roundi(needed.y), "" if fits else " NO CABE"]
-			print("PAUSA %s%s" % [code, line])
-		GameSettings.set_language("es")
+				get_window().size = screen
+				await _frames(5)
+				for index in hud._pause_sections.size():
+					var category: Button = hud._pause_categories.get_child(index)
+					category.pressed.emit()
+					await _frames(5)
+					if not hud._pause_sections[index].is_visible_in_tree() or hud._pause_categories.is_visible_in_tree():
+						bad += 1
+						print("PAUSA MAL %s %s: no se abrió «%s»" % [code, screen, category.text])
+					bad += _check_pause_layout(hud, screen, code, category.text)
+					smallest = minf(smallest, hud.menu_scale)
+					if code == "es" and screen.y == 576 and index == 1:
+						await _snap("sonido_y_voz_es_1280x576")
+					var back: Button = hud._pause_sections[index].get_child(-1)
+					back.pressed.emit()
+					await _frames(5)
+					if not hud._pause_categories.is_visible_in_tree() or hud._pause_sections[index].is_visible_in_tree():
+						bad += 1
+						print("PAUSA MAL %s %s: no se volvió a las categorías desde «%s»" % [code, screen, category.text])
+					bad += _check_pause_layout(hud, screen, code, "categorías")
+			hud._set_paused(false)
+		get_window().size = saved_size
+		GameSettings.set_language(saved_language)
 		print("PAUSA RESULT menús de opciones que no caben en pantalla: %d (escala mínima %.2f)" % [bad, smallest])
+
+	func _check_pause_layout(hud: Hud, screen: Vector2i, code: String, section: String) -> int:
+		var viewport: Rect2 = hud.get_viewport_rect()
+		var margin: Vector2 = Hud.MENU_MARGIN
+		var available := Rect2(viewport.position + margin, viewport.size - margin * 2.0)
+		var panel: PanelContainer = hud._pause_panel
+		var rect: Rect2 = panel.get_global_rect()
+		var fits: bool = get_window().size == screen and panel.is_visible_in_tree() and available.encloses(rect)
+		fits = fits and rect.get_center().distance_to(viewport.get_center()) <= 1.5
+		var clipped: Control = _clipped_pause_control(panel, rect.grow(1.0))
+		if fits and clipped == null:
+			return 0
+		print("PAUSA MAL %s %s «%s»: ventana %s, área %s, panel %s, control %s" % [code, screen, section, get_window().size, available, rect, "ninguno" if clipped == null else "%s %s" % [clipped.get_path(), clipped.get_global_rect()]])
+		return 1
+
+	func _clipped_pause_control(parent: Control, bounds: Rect2) -> Control:
+		for child: Node in parent.get_children():
+			var control := child as Control
+			if control == null or not control.is_visible_in_tree():
+				continue
+			if not bounds.encloses(control.get_global_rect()):
+				return control
+			var clipped: Control = _clipped_pause_control(control, bounds)
+			if clipped != null:
+				return clipped
+		return null
 
 	## Tanques que el jugador puede elegir (premium) en cada frente y bando, con la potencia que
 	## tienen en sus manos. El de serie debe conservar la de siempre.
@@ -4365,7 +4502,7 @@ class Runner extends Node:
 		menu._page_start()
 		await _frames(4)
 		await _snap("ui_inicio_supervivencia")
-		menu._page_audio()
+		menu._page_options()
 		await _frames(4)
 		await _snap("ui_opciones_menu")
 		_restore_progress(saved)

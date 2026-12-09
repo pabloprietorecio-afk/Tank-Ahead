@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = "churchill"
-history = "Tanque de infantería británico, lento pero con un blindaje muy grueso. Debutó en Dieppe en 1942 y combatió en Túnez, Italia y Normandía. Tuvo muchísimas variantes."
+history = "Representación de referencia: Churchill Mk VII (1944), tanque de infantería británico de blindaje reforzado, torreta de fundición y cañón de 75 mm. El Mk VII combatió en el noroeste de Europa y en Italia. La ficha fija esta variante para evitar mezclar rasgos de distintos Marks."
 display_name = "CHURCHILL"
 nation = "UK"
 color = Color(1, 0.5, 0.1, 1)
-description = "Infantería pesado británico: lento y durísimo."
+description = "Churchill Mk VII: blindaje pesado, torreta fundida y cañón de 75 mm."
 tier = 2
 cost = 3
 unlock_wave = 4
@@ -29,7 +29,10 @@ fire_cone_deg = 4.0
 aim_error_deg = 3.5
 lead_factor = 0.6
 retreat_fraction = 0.0
-hull_proportions = Vector3(1.0, 1.15, 1.3)
+hull_proportions = Vector3(0.42, 1.15, 1.334)
 turret_scale = 1.0
-barrel_length = 0.8
+round_turret = true
+has_dome = true
+barrel_length = 0.85
+barrel_thickness = 0.30
 bow_mg = true

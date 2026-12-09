@@ -9,7 +9,7 @@ name: Verify
 # antes de subir, en el entorno de trabajo (ver README, «Comprobación»).
 on:
   push:
-    branches: [feature/auto-adaptive-graphics]
+    branches: [feature/auto-adaptive-graphics, feature/historical-vehicle-models]
   workflow_dispatch:
 
 permissions:
@@ -45,7 +45,7 @@ jobs:
 
       - name: Misiones, navegación, tutorial, lomas, menús y tanques del jugador (sin gráficos)
         env:
-          SHOTS_ONLY: "story mapas rios asaltos nav tutorial sky ai ctf fit lomas pausa tanques aliados halo formacion intro barcos carga seguir aereo costa mira sonido limite ametralla arranque trigo camara vozbanco rangos"
+          SHOTS_ONLY: "story mapas rios asaltos nav tutorial sky ai ctf fit lomas pausa tanques aliados halo formacion intro barcos carga seguir aereo costa mira sonido limite ametralla arranque trigo camara vozbanco rangos galeria"
         run: |
           timeout 1800 godot --headless --path . --audio-driver Dummy res://tools/verify/shots.tscn 2>&1 | tee logic.log || true
           grep -E "^(VOZ|NAV|STORY|MAPA|RIO|ASALTO|INTRO|BARCOS|CARGA R|CARGA h|CARGA s|SEGUIR|AEREO|COSTA|MIRA|CAMPAIGN|PREMIUM|ADS|REACH|CLIMB|TUTORIAL|SKY|AI|CTF|FIT|LOMA|PAUSA|TANQUES|ALIADOS|HALO|FORMACION)" logic.log || true
@@ -106,6 +106,8 @@ jobs:
           grep -q "ADS DIAG RESULT fallos del diagnóstico oculto de anuncios: 0" logic.log || { echo "El diagnóstico oculto de los anuncios no se enseña o no se quita bien"; grep "^ADS" logic.log; exit 1; }
           grep -q "SOMBRAS RESULT.*(OK)" run.log || { echo "Los bordes de ayuda o el contorno de los tanques cambian las sombras del campo"; grep "^SOMBRAS" run.log; exit 1; }
           grep -q "FIT RESULT páginas del menú que no caben en pantalla: 0 de" logic.log || { echo "Alguna página del menú no cabe en la pantalla sin desplazarla"; grep "^FIT" logic.log; exit 1; }
+          grep -q "PORTADA RESULT fallos de disposición: 0$" logic.log || { echo "La portada se recorta o pierde la alineación"; grep "^PORTADA" logic.log; exit 1; }
+          grep -q "GALERIA RESULT fallos: 0 de 22 fichas$" logic.log || { echo "Falla el visor histórico"; grep "^GALERIA" logic.log; exit 1; }
           if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error" errors.txt; then exit 1; fi
           # Errores del motor durante las pruebas: salen cuando el juego le pasa algo que no admite y,
           # en el teléfono, frenan y dejan cosas a medias. Solo cuentan los de antes de «SHOTS DONE»;

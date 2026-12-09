@@ -9,6 +9,7 @@ extends RefCounted
 enum { ARMOR, CAST, STEEL, TRACK, RUBBER, WOOD, CANVAS, LIGHT, DECAL, GLASS, MATTE }
 
 ## Transformación, color y tipo que se aplican a las piezas que se añadan a continuación.
+var display_detail: bool = false
 var xf := Transform3D.IDENTITY
 var color := Color.WHITE
 var kind: int = ARMOR
@@ -56,10 +57,44 @@ func commit() -> ArrayMesh:
 ## Caja centrada en `center`.
 func box(size: Vector3, center: Vector3 = Vector3.ZERO) -> void:
 	var h: Vector3 = size * 0.5
+	if display_detail and kind in [ARMOR, CAST, STEEL] and size[size.min_axis_index()] > 0.01:
+		_beveled_box(h, center)
+		return
 	hexa([
 		center + Vector3(-h.x, -h.y, -h.z), center + Vector3(h.x, -h.y, -h.z), center + Vector3(h.x, -h.y, h.z), center + Vector3(-h.x, -h.y, h.z),
 		center + Vector3(-h.x, h.y, -h.z), center + Vector3(h.x, h.y, -h.z), center + Vector3(h.x, h.y, h.z), center + Vector3(-h.x, h.y, h.z),
 	])
+
+
+## Bisel de las piezas mecanizadas que se ven de cerca en la ficha histórica.
+func _beveled_box(half: Vector3, center: Vector3) -> void:
+	var bevel: float = minf(0.035, half[half.min_axis_index()] * 0.22)
+	var inner: Vector3 = half - Vector3.ONE * bevel
+	for axis in 3:
+		var u: int = (axis + 1) % 3
+		var v: int = (axis + 2) % 3
+		for side: int in [-1, 1]:
+			var normal := Vector3.ZERO
+			normal[axis] = side
+			var cap: Vector3 = center + normal * half[axis]
+			var du := Vector3.ZERO
+			var dv := Vector3.ZERO
+			du[u] = inner[u]
+			dv[v] = inner[v]
+			face([cap - du - dv, cap + du - dv, cap + du + dv, cap - du + dv], normal)
+			for edge: int in [-1, 1]:
+				var edge_normal: Vector3 = normal
+				edge_normal[u] = edge
+				var a: Vector3 = cap + du * edge
+				var b: Vector3 = a + (edge_normal - normal * 2.0) * bevel
+				face([a - dv, a + dv, b + dv, b - dv], edge_normal.normalized())
+				# Cada esquina la cierra una sola de las tres caras vecinas.
+				if axis == 0:
+					var extension: Vector3 = dv.normalized() * bevel
+					for tip: int in [-1, 1]:
+						var corner_normal: Vector3 = edge_normal
+						corner_normal[v] = tip
+						face([a + dv * tip, b + dv * tip, a + (dv + extension) * tip - normal * bevel], corner_normal.normalized())
 
 
 ## Tronco de pirámide: base `bottom` (ancho x, largo z) en y = 0 y tapa `top` a la altura
@@ -162,6 +197,8 @@ func face(pts: Array, hint: Vector3, tris: PackedInt32Array = PackedInt32Array()
 ## el centro de abajo, hacia fuera, hacia arriba y de vuelta al centro. `sx` y `sz` la
 ## achatan (torretas ovaladas). Con `flat` cada cara es una plancha (torretas soldadas).
 func lathe(profile: PackedVector2Array, segments: int, sx: float = 1.0, sz: float = 1.0, smooth: bool = false, flat: bool = false, turn: float = 0.0) -> void:
+	if display_detail and smooth and not flat:
+		segments *= 2
 	var count: int = profile.size()
 	var seg_normals: Array[Vector2] = []
 	for k in count - 1:
@@ -272,6 +309,16 @@ func belt(path: PackedVector2Array, width: float, x_center: float, thickness: fl
 		var ib: Vector2 = b - normals[j] * thickness
 		for x in [x0, x1]:
 			face([Vector3(x, a.y, a.x), Vector3(x, b.y, b.x), Vector3(x, ib.y, ib.x), Vector3(x, ia.y, ia.x)], Vector3(-1.0 if x == x0 else 1.0, 0.0, 0.0))
+		if display_detail:
+			var belt_transform := xf
+			var shoes: int = maxi(1, roundi(length / (width * 0.32)))
+			var normal: Vector2 = (normals[i] + normals[j]).normalized()
+			for shoe in shoes:
+				var pos := a.lerp(b, (shoe + 0.5) / shoes) + normal * thickness * 0.1
+				var angle := -atan2(b.y - a.y, b.x - a.x)
+				xf = belt_transform * Transform3D(Basis(Vector3.RIGHT, angle), Vector3(x_center, pos.y, pos.x))
+				box(Vector3(width * 0.94, thickness * 0.32, length / shoes * 0.32))
+			xf = belt_transform
 		run += length
 	kind = base_kind
 

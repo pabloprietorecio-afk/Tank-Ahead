@@ -17,6 +17,7 @@ const TINT_BACK := Color(0.86, 0.78, 0.56)
 const ROW_HEIGHT: float = 68.0
 const ROW_MIN: float = 54.0
 const ROW_GAP: int = 10
+const FEATURE_WIDTH: float = 720.0
 
 ## Órdenes por voz: aquí solo para el ajuste «micro siempre abierto» de las opciones (en el menú
 ## no escucha: eso es cosa de la partida).
@@ -85,7 +86,7 @@ func _ready() -> void:
 	var veil := ColorRect.new()
 	veil.color = Color(0.0, 0.0, 0.0, 0.34)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	veil.offset_right = 720.0
+	veil.offset_right = FEATURE_WIDTH + 100.0
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
 	var scroll := ScrollContainer.new()
@@ -364,7 +365,7 @@ func _feature_button(title: String, detail: String, action: Callable, tint: Colo
 	button.text = "  %s    %s\n       %s" % [marker, title, detail]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size = Vector2(620.0, 86.0)
+	button.custom_minimum_size = Vector2(FEATURE_WIDTH, 86.0)
 	button.add_theme_font_size_override("font_size", 26)
 	button.add_theme_color_override("font_color", Color(0.98, 0.97, 0.92))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -472,7 +473,7 @@ func _page_mode() -> void:
 	_clear(Loc.t("MENÚ PRINCIPAL"))
 	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "▶")
 	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "◎")
-	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_audio, TINT_OPTIONS, "⚙")
+	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_options, TINT_OPTIONS, "⚙")
 	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "▣")
 
 
@@ -549,7 +550,7 @@ func _pick_language(code: String) -> void:
 	_retranslate()
 	_build_rank_chip()
 	if _on_options:
-		_page_audio()
+		_page_options()
 	else:
 		_page_mode()
 
@@ -560,10 +561,21 @@ func _retranslate() -> void:
 	_version.text = Loc.t("versión %s") % str(ProjectSettings.get_setting("application/config/version", "dev"))
 
 
-func _page_audio() -> void:
+func _page_options() -> void:
 	_clear(Loc.t("OPCIONES"))
 	_on_options = true
 	GameSettings.ensure_loaded()
+	_button(Loc.t("Dificultad y ayudas"), _page_assists)
+	_button(Loc.t("Sonido y voz"), _page_sound)
+	_button(Loc.t("Gráficos"), _page_graphics)
+	_button("IDIOMA / LANGUAGE: %s" % Loc.LANGUAGE_NAMES[GameSettings.language], _choose_language)
+	if Ads.privacy_options_available():
+		_button(Loc.t("PRIVACIDAD DE LOS ANUNCIOS"), Ads.show_privacy_options)
+	_back(_page_mode)
+
+
+func _page_assists() -> void:
+	_clear(Loc.t("Dificultad y ayudas"))
 	var difficulty: Button = _button("", func() -> void: pass)
 	var refresh: Callable = func() -> void:
 		difficulty.text = Loc.t("DIFICULTAD: %s\n%s") % [Loc.t(GameSettings.DIFFICULTY_NAMES[GameSettings.difficulty]), Loc.t(GameSettings.DIFFICULTY_HINTS[GameSettings.difficulty])]
@@ -573,19 +585,23 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh.call())
 	refresh.call()
+	_content.add_child(UiKit.toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
+		GameSettings.highlight_enemies = on
+		GameSettings.save(), 26))
+	_content.add_child(UiKit.toggle(Loc.t("Destacar objetivos (borde azul)"), GameSettings.highlight_objectives, func(on: bool) -> void:
+		GameSettings.highlight_objectives = on
+		GameSettings.save(), 26))
+	_back(_page_options)
+
+
+func _page_graphics() -> void:
+	_clear(Loc.t("Gráficos"))
 	var effects: Button
 	var scenery: Button
 	var auto_graphics: Button = _button("", func() -> void: pass)
 	auto_graphics.custom_minimum_size.y = 58.0
 	var refresh_auto_graphics: Callable = func() -> void:
 		auto_graphics.text = Loc.t("GRÁFICOS AUTOMÁTICOS: %s") % Loc.t("ACTIVADOS" if GameSettings.graphics_auto else "DESACTIVADOS")
-	auto_graphics.pressed.connect(func() -> void:
-		GameSettings.graphics_auto = not GameSettings.graphics_auto
-		GameSettings.apply_graphics_profile()
-		GameSettings.save()
-		effects.disabled = GameSettings.graphics_auto
-		scenery.disabled = GameSettings.graphics_auto
-		refresh_auto_graphics.call())
 	refresh_auto_graphics.call()
 	effects = _button("", func() -> void: pass)
 	var refresh_effects: Callable = func() -> void:
@@ -608,6 +624,13 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh_scenery.call())
 	refresh_scenery.call()
+	auto_graphics.pressed.connect(func() -> void:
+		GameSettings.graphics_auto = not GameSettings.graphics_auto
+		GameSettings.apply_graphics_profile()
+		GameSettings.save()
+		effects.disabled = GameSettings.graphics_auto
+		scenery.disabled = GameSettings.graphics_auto
+		refresh_auto_graphics.call())
 	effects.disabled = GameSettings.graphics_auto
 	scenery.disabled = GameSettings.graphics_auto
 	# Efectos y paisaje, uno al lado del otro (así la página cabe en pantallas bajas).
@@ -615,18 +638,16 @@ func _page_audio() -> void:
 	graphics_row.add_theme_constant_override("separation", ROW_GAP)
 	_content.add_child(graphics_row)
 	_content.move_child(graphics_row, effects.get_index())
-	_content.move_child(auto_graphics, effects.get_index())
 	for half: Button in [effects, scenery]:
 		half.reparent(graphics_row)
 		half.add_theme_font_size_override("font_size", 20)
 		half.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		half.custom_minimum_size = Vector2((620.0 - ROW_GAP) * 0.5, 56.0)
-	_content.add_child(UiKit.toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
-		GameSettings.highlight_enemies = on
-		GameSettings.save(), 26))
-	_content.add_child(UiKit.toggle(Loc.t("Destacar objetivos (borde azul)"), GameSettings.highlight_objectives, func(on: bool) -> void:
-		GameSettings.highlight_objectives = on
-		GameSettings.save(), 26))
+	_back(_page_options)
+
+
+func _page_sound() -> void:
+	_clear(Loc.t("Sonido y voz"))
 	# Micro de órdenes siempre abierto, como en el menú de pausa de la partida (sin
 	# reconocimiento de voz en el teléfono, sale apagado y sin uso).
 	if _voice == null:
@@ -641,21 +662,7 @@ func _page_audio() -> void:
 	UiKit.add_note(_voice_toggle, Loc.t("mejor con auriculares"), true, 620.0)
 	_content.add_child(_voice_toggle)
 	_content.add_child(VolumeSliders.create(2, 24, Vector2(180.0, 46.0)))
-	if Ads.privacy_options_available():
-		_button(Loc.t("PRIVACIDAD DE LOS ANUNCIOS"), Ads.show_privacy_options)
-	# Pie: idioma y volver en la misma fila (así la página cabe en pantallas bajas). El idioma se
-	# rotula en los dos idiomas para encontrarlo aunque se haya cambiado sin querer.
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", ROW_GAP)
-	_content.add_child(footer)
-	var language: Button = _button("IDIOMA / LANGUAGE: %s" % Loc.LANGUAGE_NAMES[GameSettings.language], _choose_language)
-	language.reparent(footer)
-	language.add_theme_font_size_override("font_size", 22)
-	language.custom_minimum_size = Vector2(400.0, 56.0)
-	var back: Button = _button(Loc.t("◀ VOLVER"), _page_mode, true, TINT_BACK)
-	back.reparent(footer)
-	back.add_theme_font_size_override("font_size", 22)
-	back.custom_minimum_size = Vector2(210.0, 56.0)
+	_back(_page_options)
 
 
 ## Fichas históricas de todos los vehículos del juego.
