@@ -2,7 +2,7 @@ name: Monetization Android validation
 
 on:
   push:
-    branches: [fix/rewarded-monetization-unity]
+    branches: [pruebas/integracion-android]
   workflow_dispatch:
 
 permissions:
