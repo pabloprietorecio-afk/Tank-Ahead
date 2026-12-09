@@ -1,35 +1,22 @@
 extends Node
 ## Anuncios (Google AdMob), autoload «Ads».
 ##
-## - Intersticial: antes de empezar una misión de la historia («COMENZAR»), al terminar una misión de la
-##   historia (en «Siguiente misión», «Jugar otra vez» y «Menú principal») y al acabar una partida de
-##   supervivencia. Nunca durante el combate, ni tras perder en la historia, ni al reintentar.
-## - Recompensado: en la pantalla premium, para jugar una misión de pago una vez.
-## - Nada de esto se muestra si el jugador es Premium o si no hay consentimiento (UMP).
-##
-## Solo funciona en Android con el plugin AdMob; en el ordenador y en los vídeos de comprobación
-## no hace nada y las llamadas devuelven enseguida (ver interstitial_then).
+## Intersticiales: solo al salir de resultados elegibles; 10 minutos de juego iniciales,
+## tres partidas y cinco minutos entre anuncios. Recompensados: opt-in, una recompensa por oferta.
+## Los jugadores Premium y quienes no pueden solicitar anuncios no reciben publicidad.
 
-## Resultado de un anuncio recompensado: true si el jugador lo vio entero.
+## Resultado de un anuncio recompensado sin callback (desbloqueo de misión legado).
 signal rewarded_result(granted: bool)
 ## Cambió algo que la interfaz puede mostrar (estado de consentimiento, anuncio listo...).
 signal changed
 
 enum State { OFF, CONSENT, STARTING, READY }
 
-## Política de frecuencia del intersticial.
-## Pasos de partida (finales) sin anuncio al empezar la sesión.
-const GRACE_ENDS: int = 2
-## Como mucho un anuncio cada tantos finales.
-const ENDS_PER_AD: int = 2
-## Y nunca antes de que pasen tantos milisegundos desde el último (o desde abrir el juego).
-const MIN_INTERVAL_MS: int = 180000
-## Antes de una misión de la historia (botón «COMENZAR»): ninguno en las primeras de la sesión (para no
-## recibir con un anuncio al jugador nuevo) y después uno por misión, siempre que hayan pasado tantos
-## milisegundos desde el último anuncio de cualquier tipo (así no salen dos seguidos al pasar de una
-## misión a la siguiente).
-const GRACE_STARTS: int = 2
-const MIN_INTERVAL_START_MS: int = 90000
+## Política de frecuencia (también se aplica en los APK de prueba).
+const GRACE_ENDS: int = 0
+const ENDS_PER_AD: int = 3
+const MIN_INTERVAL_MS: int = 300000
+const FIRST_PLAY_MS: int = 600000
 ## Si un anuncio no llega a abrirse en este tiempo, se sigue sin él.
 const SHOW_TIMEOUT_S: float = 4.0
 ## Reintentos de carga y de consentimiento: cada vez más espaciados, hasta RETRY_MAX_S, pero sin
@@ -50,11 +37,15 @@ var state: int = State.OFF
 
 var _delay_done: bool = false
 var _menu_ok: bool = false
+var _consent_form_deferred: bool = false
+var _loaded_consent_form_deferred: bool = false
+var _retry_consent_deferred: bool = false
 
 var _admob: Admob
 var _ends: int = 0
-var _starts: int = 0
-var _since_ad: int = ENDS_PER_AD - 1
+var _since_ad: int = 0
+var _play_ms: float = 0.0
+var _foreground: bool = true
 var _last_ad_ms: int = 0
 var _after: Callable = Callable()
 var _ad_open: bool = false
@@ -65,12 +56,20 @@ var _load_retries_i: int = 0
 var _load_retries_r: int = 0
 var _loading_i: bool = false
 var _loading_r: bool = false
-# Política efectiva (en depuración se relaja para poder probar los anuncios enseguida).
-var _grace: int = GRACE_ENDS
-var _per_ad: int = ENDS_PER_AD
-var _min_ms: int = MIN_INTERVAL_MS
-var _grace_starts: int = GRACE_STARTS
-var _min_start_ms: int = MIN_INTERVAL_START_MS
+var _reward_callback: Callable = Callable()
+var _reward_placement: String = ""
+var _reward_closed: bool = false
+var _loaded_i_id: String = ""
+var _loaded_r_id: String = ""
+var _show_i_id: String = ""
+var _show_r_id: String = ""
+var _show_generation: int = 0
+var _unity_status: String = "sin inicializar"
+var _last_network_i: String = ""
+var _last_network_r: String = ""
+var _unity_last_i: String = "sin intento registrado"
+var _unity_last_r: String = "sin intento registrado"
+const METRICS_PATH: String = "user://ads_metrics.cfg"
 ## Último error de anuncios (para el diagnóstico de las compilaciones de depuración).
 var _last_error: String = ""
 
@@ -78,13 +77,6 @@ var _last_error: String = ""
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_last_ad_ms = Time.get_ticks_msec()
-	if OS.is_debug_build():
-		_grace = 0
-		_per_ad = 1
-		_min_ms = 20000
-		_grace_starts = 0
-		_min_start_ms = 20000
-		_since_ad = _per_ad - 1
 	if not AdsConfig.usable() or OS.get_name() != "Android" or not Engine.has_singleton("AdmobPlugin"):
 		return
 	PremiumStore.changed.connect(_on_premium_changed)
@@ -92,12 +84,44 @@ func _ready() -> void:
 		_delay_done = true
 		_try_start())
 
+	
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_foreground = false
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_foreground = true
+
+
+func _process(delta: float) -> void:
+	if not _foreground or get_tree().paused or _ad_open or GameSession.mode == GameSession.Mode.TUTORIAL:
+		return
+	if Loading.current != null:
+		return
+	var scene: Node = get_tree().current_scene
+	if scene != null and scene.scene_file_path == "res://levels/arena.tscn":
+		var mode := scene.get_node_or_null("GameMode") as GameMode
+		if mode != null and not mode.is_over:
+			_play_ms += delta * 1000.0
+
+
+## Contadores locales sin identificadores. Las impresiones/ingresos agregados se consultan en AdMob.
+func event(name: String) -> void:
+	if not active():
+		return
+	var cfg := ConfigFile.new()
+	cfg.load(METRICS_PATH)
+	cfg.set_value("events", name, int(cfg.get_value("events", name, 0)) + 1)
+	cfg.save(METRICS_PATH)
+	print("ADS_EVENT ", name)
+
+
+func reward_offer(placement: String) -> void:
+	event("rewarded_offer_shown_" + placement)
+
 
 ## El menú principal ya está en pantalla (después de la entrada y del idioma): ya se pueden
 ## pedir el consentimiento y los anuncios.
 func menu_reached() -> void:
-	if _menu_ok:
-		return
 	_menu_ok = true
 	get_tree().create_timer(MENU_DELAY_S).timeout.connect(_try_start)
 
@@ -111,7 +135,26 @@ func _try_start() -> void:
 	if scene == null or scene.scene_file_path != MENU_SCENE:
 		_menu_ok = false
 		return
+	if Premium.is_premium():
+		return
+	if _admob != null:
+		if _loaded_consent_form_deferred:
+			_loaded_consent_form_deferred = false
+			_admob.show_consent_form()
+		elif _consent_form_deferred:
+			_consent_form_deferred = false
+			_admob.load_consent_form()
+		elif _retry_consent_deferred:
+			_retry_consent_deferred = false
+			_set_state(State.CONSENT)
+			_admob.update_consent_info()
+		return
 	_start()
+
+
+func _in_menu() -> bool:
+	var scene: Node = get_tree().current_scene
+	return scene != null and scene.scene_file_path == MENU_SCENE
 
 
 ## Texto de diagnóstico de los anuncios. Se ve siempre en las compilaciones de depuración y, en
@@ -136,9 +179,12 @@ func _status_text() -> String:
 	else:
 		var consent: UserConsent = _admob.get_consent_status()
 		lines.append("consentimiento: %s · cargados: intersticial %s, recompensado %s" % [consent.to_status_string() if consent != null else "?", "SÍ" if _admob.is_interstitial_ad_loaded() else "no", "SÍ" if _admob.is_rewarded_ad_loaded() else "no"])
-	var wait_ends: int = maxi(_grace + 1 - _ends, _per_ad - _since_ad) if _ends >= _grace else _grace + 1 - _ends
-	var wait_s: int = maxi(_min_ms - (Time.get_ticks_msec() - _last_ad_ms), 0) / 1000
-	lines.append("finales de partida: %d · próximo intersticial: tras %d más y no antes de %d s" % [_ends, maxi(wait_ends, 1), wait_s])
+	var wait_ends: int = maxi(ENDS_PER_AD - _since_ad, 0)
+	var wait_s: int = maxi(MIN_INTERVAL_MS - (Time.get_ticks_msec() - _last_ad_ms), 0) / 1000
+	lines.append("finales de partida: %d · próximo intersticial: tras %d más y no antes de %d s" % [_ends, wait_ends, wait_s])
+	lines.append("juego inicial: %d/%d s · Unity Ads: %s" % [int(_play_ms / 1000.0), FIRST_PLAY_MS / 1000, _unity_status])
+	lines.append("última red: I=%s · R=%s" % [_last_network_i, _last_network_r])
+	lines.append("Unity I: %s · R: %s" % [_unity_last_i, _unity_last_r])
 	if _last_error != "":
 		lines.append("último error: " + _last_error)
 	return "\n".join(lines)
@@ -146,11 +192,11 @@ func _status_text() -> String:
 
 ## ¿Los anuncios están en marcha en este dispositivo? (No es lo mismo que haya uno cargado.)
 func active() -> bool:
-	return _admob != null and state == State.READY and not Premium.is_premium()
+	return _admob != null and state == State.READY and not Premium.is_premium() and _can_request_ads()
 
 
 func rewarded_ready() -> bool:
-	return active() and not _rewarded_open and _admob.is_rewarded_ad_loaded()
+	return active() and not _rewarded_open and not _after.is_valid() and not _ad_open and _admob.is_rewarded_ad_loaded()
 
 
 ## ¿Se debe ofrecer el botón del anuncio recompensado? (Hay anuncios en este dispositivo.)
@@ -173,65 +219,74 @@ func show_privacy_options() -> void:
 		_admob.load_consent_form()
 
 
-## Fin de una partida que admite intersticial. Llama a `done` cuando acabe la pausa publicitaria,
-## haya salido un anuncio o no (siempre una sola vez). Si no toca anuncio, `done` se llama ya.
+## Fin de una partida elegible. El contador solo se reinicia al mostrarse un intersticial.
 func interstitial_then(done: Callable) -> void:
+	if GameSession.mode == GameSession.Mode.TUTORIAL:
+		done.call()
+		return
 	_ends += 1
-	var due: bool = false
-	if _ends > _grace:
-		_since_ad += 1
-		due = _since_ad >= _per_ad and _interstitial_ok(_min_ms)
-	if not due:
+	_since_ad += 1
+	if not interstitial_due(_since_ad, int(_play_ms), Time.get_ticks_msec() - _last_ad_ms) or not _interstitial_ok():
 		done.call()
 		return
-	_since_ad = 0
 	_show_interstitial(done)
 
 
-## Antes de empezar una misión de la historia («COMENZAR»). Igual que `interstitial_then`: llama a
-## `done` una sola vez cuando acabe la pausa publicitaria, y ya si no toca anuncio. Los dos
-## primeros inicios de la sesión no llevan anuncio y, después, sale uno por misión si han pasado
-## MIN_INTERVAL_START_MS desde el último (el de «Siguiente misión» cuenta).
+## Regla pura, compartida con la verificación automatizada.
+func interstitial_due(ends: int, played_ms: int, elapsed_ms: int) -> bool:
+	return ends >= ENDS_PER_AD and played_ms >= FIRST_PLAY_MS and elapsed_ms >= MIN_INTERVAL_MS
+
+
+## Nunca se muestra publicidad obligatoria al empezar una misión.
 func interstitial_before_mission(done: Callable) -> void:
-	_starts += 1
-	if _starts <= _grace_starts or not _interstitial_ok(_min_start_ms):
-		done.call()
-		return
-	# El anuncio de antes de la misión cuenta también para el ritmo de los de después.
-	_since_ad = 0
-	_show_interstitial(done)
+	done.call()
 
 
 func _show_interstitial(done: Callable) -> void:
 	_after = done
 	_ad_open = false
-	_admob.show_interstitial_ad()
-	# Red de seguridad: si el anuncio no llega a abrirse, la partida sigue.
-	get_tree().create_timer(SHOW_TIMEOUT_S).timeout.connect(func() -> void:
-		if not _ad_open:
-			_finish())
+	_show_i_id = _loaded_i_id
+	_show_generation += 1
+	var generation: int = _show_generation
+	_admob.show_interstitial_ad(_show_i_id)
+	get_tree().create_timer(SHOW_TIMEOUT_S, true, false, true).timeout.connect(func() -> void:
+		if generation == _show_generation and _after.is_valid() and not _ad_open:
+			_last_error = "intersticial: timeout al mostrar"
+			_admob.remove_interstitial_ad(_show_i_id)
+			_finish()
+			_load_interstitial())
 
 
-## Muestra el anuncio recompensado; el resultado llega por rewarded_result.
-func show_rewarded() -> void:
+## El callback de cada oferta queda ligado a esa solicitud, no a otra pantalla.
+## Sin callback se conserva el signal que usa el desbloqueo Premium original.
+func show_rewarded(placement: String = "premium_mission", done: Callable = Callable()) -> void:
+	event("rewarded_offer_accepted_" + placement)
 	if not rewarded_ready():
-		rewarded_result.emit(false)
+		event("rewarded_failed_" + placement)
+		if done.is_valid():
+			done.call(false)
+		else:
+			rewarded_result.emit(false)
 		return
 	_rewarded_open = true
+	_reward_callback = done
+	_reward_placement = placement
+	_reward_closed = false
 	_earned = false
 	_ad_open = false
-	_admob.show_rewarded_ad()
-	get_tree().create_timer(SHOW_TIMEOUT_S).timeout.connect(func() -> void:
-		if _rewarded_open and not _ad_open:
+	_show_r_id = _loaded_r_id
+	_show_generation += 1
+	var generation: int = _show_generation
+	_admob.show_rewarded_ad(_show_r_id)
+	get_tree().create_timer(SHOW_TIMEOUT_S, true, false, true).timeout.connect(func() -> void:
+		if generation == _show_generation and _rewarded_open and not _ad_open and not _reward_closed:
+			_last_error = "recompensado: timeout al mostrar"
+			_admob.remove_rewarded_ad(_show_r_id)
 			_end_rewarded(false))
 
 
-func _interstitial_ok(min_ms: int) -> bool:
-	if not active() or _ad_open or _after.is_valid():
-		return false
-	if Time.get_ticks_msec() - _last_ad_ms < min_ms:
-		return false
-	return _admob.is_interstitial_ad_loaded()
+func _interstitial_ok() -> bool:
+	return active() and not _ad_open and not _rewarded_open and not _after.is_valid() and _admob.is_interstitial_ad_loaded()
 
 
 # ---------------------------------------------------------------- arranque y consentimiento
@@ -244,6 +299,7 @@ func _start() -> void:
 	_admob.is_real = AdsConfig.IS_REAL and not OS.is_debug_build()
 	_admob.android_real_interstitial_id = AdsConfig.INTERSTITIAL_ID
 	_admob.android_real_rewarded_id = AdsConfig.REWARDED_ID
+	_admob.enabled_networks = MediationNetwork.Flag.UNITY
 	# Anuncios de hasta «Teen» (el juego es de guerra).
 	_admob.max_ad_content_rating = AdmobConfig.ContentRating.T
 	# Los anuncios de un solo uso se descartan al cerrarse; se carga otro después.
@@ -257,12 +313,15 @@ func _start() -> void:
 	_admob.initialization_completed.connect(_on_initialized)
 	_admob.interstitial_ad_loaded.connect(_on_interstitial_loaded)
 	_admob.interstitial_ad_failed_to_load.connect(_on_interstitial_load_failed)
-	_admob.interstitial_ad_showed_full_screen_content.connect(_on_ad_shown)
+	_admob.interstitial_ad_showed_full_screen_content.connect(_on_interstitial_shown)
+	_admob.interstitial_ad_impression.connect(func(_info: AdInfo) -> void: event("interstitial_impression"))
+	_admob.interstitial_ad_clicked.connect(func(_info: AdInfo) -> void: event("interstitial_clicked"))
 	_admob.interstitial_ad_dismissed_full_screen_content.connect(_on_interstitial_closed)
 	_admob.interstitial_ad_failed_to_show_full_screen_content.connect(_on_interstitial_show_failed)
 	_admob.rewarded_ad_loaded.connect(_on_rewarded_loaded)
 	_admob.rewarded_ad_failed_to_load.connect(_on_rewarded_load_failed)
-	_admob.rewarded_ad_showed_full_screen_content.connect(_on_ad_shown)
+	_admob.rewarded_ad_showed_full_screen_content.connect(_on_rewarded_shown)
+	_admob.rewarded_ad_impression.connect(func(_info: AdInfo) -> void: event("rewarded_impression_" + _reward_placement))
 	_admob.rewarded_ad_user_earned_reward.connect(_on_reward_earned)
 	_admob.rewarded_ad_dismissed_full_screen_content.connect(_on_rewarded_closed)
 	_admob.rewarded_ad_failed_to_show_full_screen_content.connect(_on_rewarded_show_failed)
@@ -272,8 +331,14 @@ func _start() -> void:
 
 func _on_consent_info_updated() -> void:
 	var consent: UserConsent = _admob.get_consent_status()
+	if Premium.is_premium():
+		_set_state(State.OFF)
+		return
 	if consent != null and consent.status == UserConsent.Status.REQUIRED and _admob.is_consent_form_available():
-		_admob.load_consent_form()
+		if _in_menu():
+			_admob.load_consent_form()
+		else:
+			_consent_form_deferred = true
 	else:
 		_after_consent()
 
@@ -286,12 +351,20 @@ func _on_consent_failed(error: FormError) -> void:
 	else:
 		_retries += 1
 		get_tree().create_timer(_retry_delay(_retries)).timeout.connect(func() -> void:
-			if _admob != null and state == State.CONSENT:
-				_admob.update_consent_info())
+			if _admob != null and state == State.CONSENT and not Premium.is_premium():
+				if _in_menu():
+					_admob.update_consent_info()
+				else:
+					_retry_consent_deferred = true)
 
 
 func _on_form_loaded() -> void:
-	_admob.show_consent_form()
+	if Premium.is_premium():
+		return
+	if _in_menu():
+		_admob.show_consent_form()
+	else:
+		_loaded_consent_form_deferred = true
 
 
 func _on_form_failed(_error: FormError) -> void:
@@ -303,6 +376,8 @@ func _on_form_dismissed(_error: FormError) -> void:
 
 
 func _can_request_ads() -> bool:
+	if _admob == null:
+		return false
 	var consent: UserConsent = _admob.get_consent_status()
 	if consent == null:
 		return false
@@ -321,17 +396,81 @@ func _after_consent() -> void:
 		return
 	_set_state(State.STARTING)
 	_admob.initialize()
+	get_tree().create_timer(35.0, true, false, true).timeout.connect(func() -> void:
+		if state == State.STARTING and _admob != null:
+			if _admob.is_initialization_completed:
+				_on_initialized(_admob.get_initialization_status())
+			else:
+				_last_error = "SDK: sin callback de inicialización después de 35 s"
+				_capture_initialization(_admob.get_initialization_status())
+				changed.emit())
 
 
-func _on_initialized(_status: InitializationStatus) -> void:
+func _on_initialized(status: InitializationStatus) -> void:
+	_capture_initialization(status)
+	if Premium.is_premium() or not _can_request_ads():
+		_set_state(State.OFF)
+		return
 	_set_state(State.READY)
 	_load_interstitial()
 	_load_rewarded()
+	# Algunos adaptadores siguen inicializándose después del callback de Google.
+	get_tree().create_timer(15.0, true, false, true).timeout.connect(func() -> void:
+		if _admob != null and state == State.READY:
+			_capture_initialization(_admob.get_initialization_status()))
+
+
+func _capture_initialization(status: InitializationStatus) -> void:
+	_unity_status = "no figura en el estado del SDK"
+	if status == null:
+		return
+	for tag in status.get_network_tags():
+		var adapter: AdapterStatus = status.get_adapter_status(str(tag))
+		if adapter == null:
+			continue
+		var adapter_class: String = adapter.get_adapter_class()
+		var line: String = "%s %s (%d ms)" % [str(tag), adapter.get_initialization_state(), adapter.get_latency()]
+		print("ADS_INIT ", adapter_class, " ", line, " ", adapter.get_description())
+		if ("unity" in str(tag).to_lower()) or ("unity" in adapter_class.to_lower()):
+			_unity_status = "%s (%d ms)" % [adapter.get_initialization_state(), adapter.get_latency()]
+	print("ADS_INIT Unity Ads: ", _unity_status)
+
+
+func _capture_response(format: String, response: ResponseInfo) -> void:
+	if response == null:
+		return
+	var network: String = response.get_network_tag()
+	if network.is_empty():
+		network = response.get_adapter_class_name()
+	if format == "I":
+		_last_network_i = network
+	else:
+		_last_network_r = network
+	for attempt: AdapterResponseInfo in response.get_adapter_responses():
+		var name: String = attempt.get_adapter_class_name()
+		var error: AdError = attempt.get_ad_error()
+		var result: String = "OK" if error == null else "%s/%d %s" % [error.get_domain(), error.get_code(), error.get_message()]
+		print("ADS_MEDIATION ", format, " ", name, " ", attempt.get_latency(), " ms ", result)
+		if "unity" in name.to_lower() or "unity" in attempt.get_network_tag().to_lower():
+			var summary: String = "%s (%d ms)" % [str(error.get_code()) if error != null else "OK", attempt.get_latency()]
+			if format == "I":
+				_unity_last_i = summary
+			else:
+				_unity_last_r = summary
 
 
 func _on_premium_changed() -> void:
 	if Premium.is_premium() and state != State.OFF:
 		_set_state(State.OFF)
+	elif not Premium.is_premium() and state == State.OFF:
+		if _admob != null:
+			if _can_request_ads() and _admob.is_initialization_completed:
+				_on_initialized(_admob.get_initialization_status())
+			else:
+				_retry_consent_deferred = true
+				_try_start()
+		else:
+			_try_start()
 
 
 func _set_state(value: int) -> void:
@@ -344,26 +483,31 @@ func _set_state(value: int) -> void:
 # ---------------------------------------------------------------- carga de anuncios
 
 func _load_interstitial() -> void:
-	if _admob == null or _loading_i or Premium.is_premium() or _admob.is_interstitial_ad_loaded():
+	if not active() or _loading_i or _admob.is_interstitial_ad_loaded():
 		return
 	_loading_i = true
 	_admob.load_interstitial_ad()
 
 
 func _load_rewarded() -> void:
-	if _admob == null or _loading_r or Premium.is_premium() or _admob.is_rewarded_ad_loaded():
+	if not active() or _loading_r or _admob.is_rewarded_ad_loaded():
 		return
 	_loading_r = true
 	_admob.load_rewarded_ad()
 
 
-func _on_interstitial_loaded(_info: AdInfo, _response: ResponseInfo) -> void:
+func _on_interstitial_loaded(info: AdInfo, response: ResponseInfo) -> void:
 	_loading_i = false
 	_load_retries_i = 0
+	_loaded_i_id = info.get_ad_id()
+	_capture_response("I", response)
+	event("interstitial_loaded")
 
 
 func _on_interstitial_load_failed(_info: AdInfo, error: LoadAdError) -> void:
 	_last_error = "intersticial: %d %s" % [error.get_code(), error.get_message()]
+	_capture_response("I", error.get_response_info())
+	event("interstitial_load_failed")
 	_loading_i = false
 	_load_retries_i += 1
 	get_tree().create_timer(_retry_delay(_load_retries_i)).timeout.connect(_load_interstitial)
@@ -374,33 +518,58 @@ func _retry_delay(attempt: int) -> float:
 	return minf(RETRY_S * attempt, RETRY_MAX_S)
 
 
-func _on_rewarded_loaded(_info: AdInfo, _response: ResponseInfo) -> void:
+func _on_rewarded_loaded(info: AdInfo, response: ResponseInfo) -> void:
 	_loading_r = false
 	_load_retries_r = 0
+	_loaded_r_id = info.get_ad_id()
+	_capture_response("R", response)
+	event("rewarded_loaded")
 	changed.emit()
 
 
 func _on_rewarded_load_failed(_info: AdInfo, error: LoadAdError) -> void:
 	_last_error = "recompensado: %d %s" % [error.get_code(), error.get_message()]
+	_capture_response("R", error.get_response_info())
+	event("rewarded_load_failed")
 	_loading_r = false
 	_load_retries_r += 1
 	get_tree().create_timer(_retry_delay(_load_retries_r)).timeout.connect(_load_rewarded)
+	changed.emit()
 
 
 # ---------------------------------------------------------------- mostrar y cerrar
 
-func _on_ad_shown(_info: AdInfo) -> void:
+func _on_interstitial_shown(info: AdInfo) -> void:
+	if not _after.is_valid() or info.get_ad_id() != _show_i_id:
+		return
 	_ad_open = true
-
-
-func _on_interstitial_closed(_info: AdInfo) -> void:
+	_since_ad = 0
 	_last_ad_ms = Time.get_ticks_msec()
+	event("interstitial_shown")
+
+
+func _on_rewarded_shown(info: AdInfo) -> void:
+	if not _rewarded_open or info.get_ad_id() != _show_r_id:
+		return
+	_ad_open = true
+	event("rewarded_shown_" + _reward_placement)
+
+
+func _on_interstitial_closed(info: AdInfo) -> void:
+	if not _after.is_valid() or info.get_ad_id() != _show_i_id:
+		return
+	_last_ad_ms = Time.get_ticks_msec()
+	event("interstitial_closed")
 	_finish()
 	_load_interstitial()
 
 
-func _on_interstitial_show_failed(_info: AdInfo, error: AdError) -> void:
+func _on_interstitial_show_failed(info: AdInfo, error: AdError) -> void:
+	if not _after.is_valid() or info.get_ad_id() != _show_i_id:
+		return
 	_last_error = "mostrar intersticial: %d %s" % [error.get_code(), error.get_message()]
+	event("interstitial_show_failed")
+	_admob.remove_interstitial_ad(_show_i_id)
 	_finish()
 	_load_interstitial()
 
@@ -408,24 +577,42 @@ func _on_interstitial_show_failed(_info: AdInfo, error: AdError) -> void:
 ## Cierra la pausa publicitaria y deja continuar a quien la pidió (una sola vez).
 func _finish() -> void:
 	_ad_open = false
+	_show_i_id = ""
+	_show_generation += 1
 	var done: Callable = _after
 	_after = Callable()
 	if done.is_valid():
 		done.call()
 
 
-func _on_reward_earned(_info: AdInfo, _reward: RewardItem) -> void:
+func _on_reward_earned(info: AdInfo, _reward: RewardItem) -> void:
+	if not _rewarded_open or info.get_ad_id() != _show_r_id:
+		return
 	_earned = true
+	if _reward_closed:
+		_end_rewarded(true)
 
 
-func _on_rewarded_closed(_info: AdInfo) -> void:
-	# Tras un recompensado no sale un intersticial enseguida (p. ej. al pulsar COMENZAR).
+func _on_rewarded_closed(info: AdInfo) -> void:
+	if not _rewarded_open or info.get_ad_id() != _show_r_id:
+		return
 	_last_ad_ms = Time.get_ticks_msec()
-	_end_rewarded(_earned)
+	_reward_closed = true
+	if _earned:
+		_end_rewarded(true)
+	else:
+		# La mediación puede entregar el premio después del cierre. Espera breve y acotada.
+		var generation: int = _show_generation
+		get_tree().create_timer(1.5, true, false, true).timeout.connect(func() -> void:
+			if generation == _show_generation and _rewarded_open:
+				_end_rewarded(_earned))
 
 
-func _on_rewarded_show_failed(_info: AdInfo, error: AdError) -> void:
+func _on_rewarded_show_failed(info: AdInfo, error: AdError) -> void:
+	if not _rewarded_open or info.get_ad_id() != _show_r_id:
+		return
 	_last_error = "mostrar recompensado: %d %s" % [error.get_code(), error.get_message()]
+	_admob.remove_rewarded_ad(_show_r_id)
 	_end_rewarded(false)
 
 
@@ -434,7 +621,18 @@ func _end_rewarded(granted: bool) -> void:
 		return
 	_rewarded_open = false
 	_ad_open = false
+	_reward_closed = false
 	_earned = false
-	rewarded_result.emit(granted)
+	_show_generation += 1
+	_show_r_id = ""
+	var done: Callable = _reward_callback
+	var placement: String = _reward_placement
+	_reward_callback = Callable()
+	_reward_placement = ""
+	event(("rewarded_completed_" if granted else "rewarded_failed_") + placement)
 	_load_rewarded()
+	if done.is_valid():
+		done.call(granted)
+	elif placement == "premium_mission":
+		rewarded_result.emit(granted)
 	changed.emit()

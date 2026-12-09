@@ -30,6 +30,13 @@ static var debug_layout: String = ""
 static var debug_coast: String = ""
 ## Tanque elegido para repetir una misión ya superada (premium); "" = el de serie del frente.
 static var tank_choice: String = ""
+## Bonificaciones de apoyo ligadas a una misión; se consumen al montar la siguiente arena.
+static var _repair_key: String = ""
+static var _trial_key: String = ""
+static var _trial_tank: String = ""
+const REPAIR_FRACTION: float = 0.25
+const FAILURE_MERITS_MAX: int = 25
+
 
 
 static func enemy_faction() -> int:
@@ -67,9 +74,73 @@ static func can_choose_tank(index: int) -> bool:
 ## superada con otro de los del bando en ese frente.
 static func player_tank_id() -> String:
 	var standard: String = Fronts.PLAYER_TANK[front][faction]
+	if has_tank_trial(mission_index) and _trial_tank in Fronts.ROSTERS[front][faction]:
+		return _trial_tank
 	if tank_choice == "" or not can_choose_tank(mission_index):
 		return standard
 	return tank_choice if tank_choice in Fronts.ROSTERS[front][faction] else standard
+
+
+static func has_repair(index: int) -> bool:
+	return mode == Mode.STORY and _repair_key == _reward_key(index)
+
+
+static func grant_repair(index: int) -> void:
+	if mode == Mode.STORY:
+		_repair_key = _reward_key(index)
+
+
+static func has_tank_trial(index: int) -> bool:
+	return mode == Mode.STORY and _trial_key == _reward_key(index) and not _trial_tank.is_empty()
+
+
+static func trial_tank(index: int) -> String:
+	return _trial_tank if has_tank_trial(index) else ""
+
+
+static func grant_tank_trial(index: int, id: String) -> void:
+	if mode == Mode.STORY and id in Fronts.ROSTERS[front_choice][faction] and id != Fronts.PLAYER_TANK[front_choice][faction]:
+		_trial_key = _reward_key(index)
+		_trial_tank = id
+
+
+## Se llama después de resolver el tanque, incluso si se inicia otro modo.
+static func consume_reward_support() -> bool:
+	var repair: bool = has_repair(mission_index)
+	_repair_key = ""
+	_trial_key = ""
+	_trial_tank = ""
+	return repair
+
+
+## Conservar mérito parcial solo una vez por misión aún no superada. El juego no tiene moneda ni XP.
+static func failure_reward(index: int, points: int) -> int:
+	if mode != Mode.STORY or mission_completed(index):
+		return 0
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	if cfg.get_value("rewarded_failure", _reward_key(index), false):
+		return 0
+	return clampi(floori(points / 100.0), 0, FAILURE_MERITS_MAX)
+
+
+static func claim_failure_reward(index: int, points: int) -> int:
+	var reward: int = failure_reward(index, points)
+	if reward <= 0:
+		return 0
+	# Persistir la reclamación junto con el saldo: no se puede cobrar dos veces.
+	var total: int = Ranks.merits()
+	var before: int = Ranks.rank()
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	cfg.set_value("rewarded_failure", _reward_key(index), true)
+	cfg.set_value("ranks", "merits", total + reward)
+	if cfg.save(PROGRESS_PATH) != OK:
+		return 0
+	var after: int = Ranks.rank()
+	if after > before:
+		Ranks.pending = after
+	return reward
 
 
 static func missions() -> Array[Dictionary]:

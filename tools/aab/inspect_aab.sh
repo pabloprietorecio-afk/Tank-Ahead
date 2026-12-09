@@ -39,6 +39,13 @@ for FEATURE in android.hardware.microphone android.hardware.screen.landscape; do
 done
 
 say
+say "## Mediación publicitaria"
+if python3 tools/verify/check_mediation_dex.py "$AAB"; then
+  ok "El DEX contiene Unity Ads SDK y su adaptador de AdMob"
+else
+  bad "Falta Unity Ads SDK o su adaptador en el DEX"
+fi
+say
 say "## Librerías nativas (alineación 16 KB)"
 TMP=$(mktemp -d); unzip -q -o "$AAB" 'base/lib/*' -d "$TMP" 2>/dev/null || true
 NSO=0

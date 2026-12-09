@@ -1041,6 +1041,27 @@ class Runner extends Node:
 			Ads.interstitial_before_mission(func() -> void: starts[0] += 1)
 		if calls[0] != 5 or starts[0] != 5 or Ads.active() or Ads.rewarded_offered():
 			bad_ads += 1
+		# Umbrales exactos: solo tras tres finales, diez minutos de juego y cinco entre anuncios.
+		if Ads.interstitial_due(2, 600000, 300000) or Ads.interstitial_due(3, 599999, 300000) or Ads.interstitial_due(3, 600000, 299999) or not Ads.interstitial_due(3, 600000, 300000):
+			bad_ads += 1
+		var previous_mode: int = GameSession.mode
+		var previous_index: int = GameSession.mission_index
+		var previous_front: int = GameSession.front
+		GameSession.mode = GameSession.Mode.STORY
+		GameSession.mission_index = 0
+		GameSession.resolve_front()
+		GameSession.grant_repair(0)
+		GameSession.grant_tank_trial(0, "churchill")
+		if not GameSession.has_repair(0) or GameSession.has_repair(1) or GameSession.trial_tank(0) != "churchill" or GameSession.player_tank_id() != "churchill":
+			bad_ads += 1
+		if not GameSession.consume_reward_support() or GameSession.has_repair(0) or GameSession.has_tank_trial(0) or GameSession.consume_reward_support():
+			bad_ads += 1
+		GameSession.mode = previous_mode
+		GameSession.mission_index = previous_index
+		GameSession.front = previous_front
+		var cfg := AdmobAndroidExportConfig.new()
+		if cfg.load_export_config_from_file() != OK or not MediationNetwork.generate_tag_list(cfg.enabled_mediation_networks).contains("unity"):
+			bad_ads += 1
 		print("ADS RESULT fallos de anuncios y desbloqueo: ", bad_ads)
 
 	## Trazados (sin gráficos): arranca las 48 misiones de la historia, cada una con su mapa, y
