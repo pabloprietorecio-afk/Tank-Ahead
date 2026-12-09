@@ -37,6 +37,9 @@ var state: int = State.OFF
 
 var _delay_done: bool = false
 var _menu_ok: bool = false
+var _consent_form_deferred: bool = false
+var _loaded_consent_form_deferred: bool = false
+var _retry_consent_deferred: bool = false
 
 var _admob: Admob
 var _ends: int = 0
@@ -64,6 +67,8 @@ var _show_generation: int = 0
 var _unity_status: String = "sin inicializar"
 var _last_network_i: String = ""
 var _last_network_r: String = ""
+var _unity_last_i: String = "sin intento registrado"
+var _unity_last_r: String = "sin intento registrado"
 const METRICS_PATH: String = "user://ads_metrics.cfg"
 ## Último error de anuncios (para el diagnóstico de las compilaciones de depuración).
 var _last_error: String = ""
@@ -117,8 +122,6 @@ func reward_offer(placement: String) -> void:
 ## El menú principal ya está en pantalla (después de la entrada y del idioma): ya se pueden
 ## pedir el consentimiento y los anuncios.
 func menu_reached() -> void:
-	if _menu_ok:
-		return
 	_menu_ok = true
 	get_tree().create_timer(MENU_DELAY_S).timeout.connect(_try_start)
 
@@ -132,7 +135,26 @@ func _try_start() -> void:
 	if scene == null or scene.scene_file_path != MENU_SCENE:
 		_menu_ok = false
 		return
+	if Premium.is_premium():
+		return
+	if _admob != null:
+		if _loaded_consent_form_deferred:
+			_loaded_consent_form_deferred = false
+			_admob.show_consent_form()
+		elif _consent_form_deferred:
+			_consent_form_deferred = false
+			_admob.load_consent_form()
+		elif _retry_consent_deferred:
+			_retry_consent_deferred = false
+			_set_state(State.CONSENT)
+			_admob.update_consent_info()
+		return
 	_start()
+
+
+func _in_menu() -> bool:
+	var scene: Node = get_tree().current_scene
+	return scene != null and scene.scene_file_path == MENU_SCENE
 
 
 ## Texto de diagnóstico de los anuncios. Se ve siempre en las compilaciones de depuración y, en
@@ -162,6 +184,7 @@ func _status_text() -> String:
 	lines.append("finales de partida: %d · próximo intersticial: tras %d más y no antes de %d s" % [_ends, wait_ends, wait_s])
 	lines.append("juego inicial: %d/%d s · Unity Ads: %s" % [int(_play_ms / 1000.0), FIRST_PLAY_MS / 1000, _unity_status])
 	lines.append("última red: I=%s · R=%s" % [_last_network_i, _last_network_r])
+	lines.append("Unity I: %s · R: %s" % [_unity_last_i, _unity_last_r])
 	if _last_error != "":
 		lines.append("último error: " + _last_error)
 	return "\n".join(lines)
@@ -210,7 +233,7 @@ func interstitial_then(done: Callable) -> void:
 
 
 ## Regla pura, compartida con la verificación automatizada.
-static func interstitial_due(ends: int, played_ms: int, elapsed_ms: int) -> bool:
+func interstitial_due(ends: int, played_ms: int, elapsed_ms: int) -> bool:
 	return ends >= ENDS_PER_AD and played_ms >= FIRST_PLAY_MS and elapsed_ms >= MIN_INTERVAL_MS
 
 
@@ -225,7 +248,7 @@ func _show_interstitial(done: Callable) -> void:
 	_show_i_id = _loaded_i_id
 	_show_generation += 1
 	var generation: int = _show_generation
-	_admob.show_interstitial_ad()
+	_admob.show_interstitial_ad(_show_i_id)
 	get_tree().create_timer(SHOW_TIMEOUT_S, true, false, true).timeout.connect(func() -> void:
 		if generation == _show_generation and _after.is_valid() and not _ad_open:
 			_last_error = "intersticial: timeout al mostrar"
@@ -254,7 +277,7 @@ func show_rewarded(placement: String = "premium_mission", done: Callable = Calla
 	_show_r_id = _loaded_r_id
 	_show_generation += 1
 	var generation: int = _show_generation
-	_admob.show_rewarded_ad()
+	_admob.show_rewarded_ad(_show_r_id)
 	get_tree().create_timer(SHOW_TIMEOUT_S, true, false, true).timeout.connect(func() -> void:
 		if generation == _show_generation and _rewarded_open and not _ad_open and not _reward_closed:
 			_last_error = "recompensado: timeout al mostrar"
@@ -308,8 +331,14 @@ func _start() -> void:
 
 func _on_consent_info_updated() -> void:
 	var consent: UserConsent = _admob.get_consent_status()
+	if Premium.is_premium():
+		_set_state(State.OFF)
+		return
 	if consent != null and consent.status == UserConsent.Status.REQUIRED and _admob.is_consent_form_available():
-		_admob.load_consent_form()
+		if _in_menu():
+			_admob.load_consent_form()
+		else:
+			_consent_form_deferred = true
 	else:
 		_after_consent()
 
@@ -322,12 +351,20 @@ func _on_consent_failed(error: FormError) -> void:
 	else:
 		_retries += 1
 		get_tree().create_timer(_retry_delay(_retries)).timeout.connect(func() -> void:
-			if _admob != null and state == State.CONSENT:
-				_admob.update_consent_info())
+			if _admob != null and state == State.CONSENT and not Premium.is_premium():
+				if _in_menu():
+					_admob.update_consent_info()
+				else:
+					_retry_consent_deferred = true)
 
 
 func _on_form_loaded() -> void:
-	_admob.show_consent_form()
+	if Premium.is_premium():
+		return
+	if _in_menu():
+		_admob.show_consent_form()
+	else:
+		_loaded_consent_form_deferred = true
 
 
 func _on_form_failed(_error: FormError) -> void:
@@ -339,6 +376,8 @@ func _on_form_dismissed(_error: FormError) -> void:
 
 
 func _can_request_ads() -> bool:
+	if _admob == null:
+		return false
 	var consent: UserConsent = _admob.get_consent_status()
 	if consent == null:
 		return false
@@ -357,6 +396,14 @@ func _after_consent() -> void:
 		return
 	_set_state(State.STARTING)
 	_admob.initialize()
+	get_tree().create_timer(35.0, true, false, true).timeout.connect(func() -> void:
+		if state == State.STARTING and _admob != null:
+			if _admob.is_initialization_completed:
+				_on_initialized(_admob.get_initialization_status())
+			else:
+				_last_error = "SDK: sin callback de inicialización después de 35 s"
+				_capture_initialization(_admob.get_initialization_status())
+				changed.emit())
 
 
 func _on_initialized(status: InitializationStatus) -> void:
@@ -404,6 +451,12 @@ func _capture_response(format: String, response: ResponseInfo) -> void:
 		var error: AdError = attempt.get_ad_error()
 		var result: String = "OK" if error == null else "%s/%d %s" % [error.get_domain(), error.get_code(), error.get_message()]
 		print("ADS_MEDIATION ", format, " ", name, " ", attempt.get_latency(), " ms ", result)
+		if "unity" in name.to_lower() or "unity" in attempt.get_network_tag().to_lower():
+			var summary: String = "%s (%d ms)" % [str(error.get_code()) if error != null else "OK", attempt.get_latency()]
+			if format == "I":
+				_unity_last_i = summary
+			else:
+				_unity_last_r = summary
 
 
 func _on_premium_changed() -> void:
@@ -414,8 +467,8 @@ func _on_premium_changed() -> void:
 			if _can_request_ads() and _admob.is_initialization_completed:
 				_on_initialized(_admob.get_initialization_status())
 			else:
-				_set_state(State.CONSENT)
-				_admob.update_consent_info()
+				_retry_consent_deferred = true
+				_try_start()
 		else:
 			_try_start()
 
@@ -481,6 +534,7 @@ func _on_rewarded_load_failed(_info: AdInfo, error: LoadAdError) -> void:
 	_loading_r = false
 	_load_retries_r += 1
 	get_tree().create_timer(_retry_delay(_load_retries_r)).timeout.connect(_load_rewarded)
+	changed.emit()
 
 
 # ---------------------------------------------------------------- mostrar y cerrar

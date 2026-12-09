@@ -509,6 +509,8 @@ func _on_objective_destroyed(prop: Destructible) -> void:
 		_sunk += 1
 		score += 400
 		if is_over:
+			if _sunk >= _ships_needed:
+				_win(Loc.t("LOS BARCOS NO HAN GANADO MAR ABIERTO"))
 			return
 		message.emit(Loc.t("%s HUNDIDO — %d DE %d") % [prop.objective_name, _sunk, _ships_needed], true)
 		if _sunk >= _ships_needed:
@@ -572,10 +574,13 @@ func _on_tank_destroyed(tank: Tank, killer: Node) -> void:
 var earned_merits: int = 0
 var rewarded_revive_used: bool = false
 var rewarded_double_used: bool = false
+var _deferred_victory: String = ""
 
 
 func _win(detail: String) -> void:
 	if is_over:
+		if is_instance_valid(player) and player.is_destroyed and not rewarded_revive_used:
+			_deferred_victory = detail
 		return
 	earned_merits = maxi(GameSession.mission_index + 1 - GameSession.completed_missions(), 0) * Ranks.MISSION
 	GameSession.mark_mission_completed(GameSession.mission_index)
@@ -608,6 +613,9 @@ func revive_after_reward() -> bool:
 	get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(player):
 			player.health.invulnerable = false)
+	if not _deferred_victory.is_empty():
+		_win.call_deferred(_deferred_victory)
+		_deferred_victory = ""
 	return true
 
 

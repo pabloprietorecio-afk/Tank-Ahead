@@ -40,6 +40,8 @@ var _reward_busy: bool = false
 var _reward_failed: bool = false
 var _showing_support: bool = false
 var _support_tank: String = ""
+var _support_notice: String = ""
+var _recorded_offers: Dictionary = {}
 ## Hay una pausa publicitaria en curso antes de empezar una misión (un solo toque en COMENZAR).
 var _start_ad_busy: bool = false
 var _center: MarginContainer
@@ -754,6 +756,7 @@ func _page_premium(index: int = -1) -> void:
 	if GameSession.mission_index >= 0 and GameSession.mission_index <= GameSession.completed_missions() and Premium.mission_locked(GameSession.mission_index) and Ads.rewarded_offered():
 		var ready_ad: bool = Ads.rewarded_ready() and not _reward_busy
 		_button(Loc.t("VER UN ANUNCIO Y JUGAR ESTA MISIÓN"), _watch_ad, ready_ad)
+		_note_offer("premium_mission")
 		if _reward_busy:
 			reward_note = Loc.t("Abriendo el anuncio…")
 		elif not ready_ad:
@@ -840,9 +843,14 @@ func _toggle_ads_overlay() -> void:
 
 
 func _watch_ad() -> void:
+	if _reward_busy or not Ads.rewarded_ready():
+		return
 	_reward_busy = true
 	_reward_failed = false
 	_page_premium()
+	for child in _content.get_children():
+		if child is BaseButton:
+			(child as BaseButton).disabled = true
 	Ads.show_rewarded()
 
 
@@ -862,7 +870,7 @@ func _on_rewarded_result(granted: bool) -> void:
 
 ## Cambió algo en la compra (precio, aviso, estado o Premium): redibuja la pantalla si está abierta.
 func _on_store_changed() -> void:
-	if _showing_premium:
+	if _showing_premium and not _reward_busy:
 		_page_premium()
 	elif _showing_support and not _reward_busy:
 		_page_reward_support()
@@ -892,8 +900,20 @@ func _page_briefing(index: int) -> void:
 	else:
 		tank_note.free()
 	if Ads.rewarded_offered():
-		_button(Loc.t("APOYO OPCIONAL"), _page_reward_support)
+		_button(Loc.t("APOYO OPCIONAL"), _open_reward_support)
 	_footer(_page_missions, Loc.t("▶ COMENZAR"), _play_mission)
+
+
+func _note_offer(placement: String) -> void:
+	var key: String = "%d/%d/%d/%s" % [GameSession.faction, GameSession.front_choice, GameSession.mission_index, placement]
+	if not _recorded_offers.has(key):
+		_recorded_offers[key] = true
+		Ads.reward_offer(placement)
+
+
+func _open_reward_support() -> void:
+	_support_notice = ""
+	_page_reward_support()
 
 
 ## Apoyo voluntario, separado del parte para mantener las pantallas compactas.
@@ -903,6 +923,8 @@ func _page_reward_support() -> void:
 	var index: int = GameSession.mission_index
 	var ready: bool = Ads.rewarded_ready() and not _reward_busy
 	var repair_ready: bool = GameSession.has_repair(index)
+	if not repair_ready:
+		_note_offer("repair")
 	_button(Loc.t("KIT PREPARADO") if repair_ready else Loc.t("VER ANUNCIO: KIT +25% BLINDAJE"),
 		func() -> void:
 			_watch_support("repair", func() -> void: GameSession.grant_repair(index)), ready and not repair_ready)
@@ -913,12 +935,14 @@ func _page_reward_support() -> void:
 	var ids: Array = Fronts.ROSTERS[front][faction].duplicate()
 	ids.erase(Fronts.PLAYER_TANK[front][faction])
 	if not ids.is_empty():
-		if not _support_tank in ids:
+		if not (_support_tank in ids):
 			_support_tank = str(ids[0])
 		var names: Array = []
 		for id: String in ids:
 			names.append(Fronts.tank(id).display_name)
 		var granted: String = GameSession.trial_tank(index)
+		if granted.is_empty():
+			_note_offer("tank_trial")
 		var picker: OptionButton = UiKit.dropdown(names, ids.find(granted if granted in ids else _support_tank),
 			func(choice: int) -> void: _support_tank = str(ids[choice]), 24, Loc.t("TANQUE: %s"))
 		picker.disabled = not granted.is_empty() or _reward_busy
@@ -930,8 +954,8 @@ func _page_reward_support() -> void:
 				_watch_support("tank_trial", func() -> void: GameSession.grant_tank_trial(index, chosen)),
 			ready and granted.is_empty())
 	var note: String = Loc.t("Solo para esta partida; no desbloquea el tanque.")
-	if _reward_failed:
-		note = Loc.t("No se ha completado el anuncio.")
+	if not _support_notice.is_empty():
+		note = _support_notice
 	elif not ready and not _reward_busy:
 		note = Loc.t("Cargando el anuncio…")
 	_content.add_child(_label(note, 20, AMBER))
@@ -942,6 +966,7 @@ func _watch_support(placement: String, grant: Callable) -> void:
 	if _reward_busy or not Ads.rewarded_ready():
 		return
 	_reward_busy = true
+	_support_notice = ""
 	for child in _content.get_children():
 		if child is BaseButton:
 			(child as BaseButton).disabled = true
@@ -951,13 +976,12 @@ func _watch_support(placement: String, grant: Callable) -> void:
 		_reward_busy = false
 		if ok:
 			grant.call()
-		_page_reward_support()
-		if not ok:
-			_content.add_child(_label(Loc.t("No se ha completado el anuncio."), 20, AMBER)))
+		else:
+			_support_notice = Loc.t("No se ha completado el anuncio.")
+		_page_reward_support())
 
 
-## COMENZAR de una misión de la historia: con la pausa publicitaria de antes de la misión, si toca
-## (ver Ads.interstitial_before_mission). Un solo toque. El tutorial y los demás modos no la llevan.
+## COMENZAR de una misión de la historia: sin interrupciones publicitarias.
 func _play_mission() -> void:
 	if _start_ad_busy:
 		return

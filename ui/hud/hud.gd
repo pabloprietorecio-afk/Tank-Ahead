@@ -570,13 +570,15 @@ func _close_history() -> void:
 func _with_ad(action: Callable, with_ad: bool) -> void:
 	if _reward_busy or _ad_busy:
 		return
-	if not with_ad:
-		action.call()
-		return
-	if _ad_busy:
-		return
 	_ad_busy = true
-	Ads.interstitial_then(action)
+	for box in _end_panel.get_children():
+		for child in box.get_children():
+			if child is Button:
+				(child as Button).disabled = true
+	if with_ad:
+		Ads.interstitial_then(action)
+	else:
+		action.call()
 
 
 func _restart() -> void:
@@ -611,9 +613,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 24)
 	box.add_child(info)
-	# Anuncio intersticial: al salir de la pantalla final tras ganar una misión de la historia
-	# (siguiente misión, jugar otra vez o menú) o al acabar una de supervivencia. Nunca tras perder
-	# en la historia ni antes de la pantalla premium.
+	# Intersticial solo al salir de resultados elegibles; nunca durante el combate ni al perder historia.
 	var story_win: bool = victory and director is StoryMode
 	var ad_after: bool = story_win or director is SurvivalMode or director is CtfMode
 	if story_win:
@@ -625,10 +625,12 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		var next_locked: bool = GameSession.mission_locked(GameSession.mission_index + 1)
 		var next := _button(Loc.t("SIGUIENTE MISIÓN (PREMIUM)") if next_locked else Loc.t("SIGUIENTE MISIÓN"))
 		next.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			GameSession.mission_index += 1
 			if next_locked:
 				GameSession.menu_page = "premium"
-				_to_menu()
+				_with_ad(_to_menu, false)
 			else:
 				# Pasa por el parte de la misión (clima, tanque, COMENZAR), no directo a jugar.
 				GameSession.menu_page = "briefing"
@@ -640,9 +642,11 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		retry_text = Loc.t("JUGAR OTRA VEZ (PREMIUM)") if replay_locked else Loc.t("JUGAR OTRA VEZ")
 	var retry := _button(retry_text)
 	retry.pressed.connect(func() -> void:
+		if _ad_busy or _reward_busy:
+			return
 		if replay_locked:
 			GameSession.menu_page = "premium"
-			_to_menu()
+			_with_ad(_to_menu, false)
 		else:
 			_with_ad(_restart, ad_after))
 	box.add_child(retry)
@@ -652,8 +656,10 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		var premium: bool = Premium.is_premium()
 		var other := _button(Loc.t("REPETIR CON OTRO TANQUE") if premium else Loc.t("REPETIR CON OTRO TANQUE (PREMIUM)"))
 		other.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			GameSession.menu_page = "briefing" if premium else "premium"
-			_to_menu())
+			_with_ad(_to_menu, false))
 		box.add_child(other)
 	if victory:
 		# Quedarse en el campo ya ganado (premium): el menú se cierra y la partida sigue donde
@@ -661,11 +667,13 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		var may_stay: bool = Premium.is_premium()
 		var stay := _button(Loc.t("SEGUIR EN EL CAMPO") if may_stay else Loc.t("SEGUIR EN EL CAMPO (PREMIUM)"))
 		stay.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			if may_stay:
 				_keep_playing()
 			else:
 				GameSession.menu_page = "premium"
-				_to_menu())
+				_with_ad(_to_menu, false))
 		box.add_child(stay)
 	var menu := _button(Loc.t("MENÚ PRINCIPAL"))
 	# El anuncio sale también al volver al menú (tras ganar en la historia o al acabar una de
@@ -725,7 +733,7 @@ func _add_reward_button(box: VBoxContainer, label: String, placement: String, gr
 	box.add_child(button)
 	Ads.reward_offer(placement)
 	button.pressed.connect(func() -> void:
-		if _reward_busy or _ad_busy or button.disabled or not Ads.rewarded_ready():
+		if _reward_busy or _ad_busy or _failure_reward_claimed or button.disabled or not Ads.rewarded_ready():
 			return
 		_reward_busy = true
 		var disabled_before: Dictionary = {}
@@ -747,7 +755,7 @@ func _add_reward_button(box: VBoxContainer, label: String, placement: String, gr
 				_show_message(Loc.t("No se ha completado el anuncio."), false)))
 	# El anuncio puede terminar de cargarse mientras el jugador lee los resultados.
 	Ads.changed.connect(func() -> void:
-		if is_instance_valid(button) and not button.is_queued_for_deletion() and not _reward_busy and not _failure_reward_claimed:
+		if is_instance_valid(button) and not button.is_queued_for_deletion() and not _ad_busy and not _reward_busy and not _failure_reward_claimed:
 			if placement == "revive" and (director as StoryMode).rewarded_revive_used:
 				return
 			if placement == "double_reward" and (director as StoryMode).rewarded_double_used:

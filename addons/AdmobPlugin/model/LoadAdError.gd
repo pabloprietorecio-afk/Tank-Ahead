@@ -12,4 +12,4 @@ func _init(a_data: Dictionary):
 
 
 func get_response_info() -> ResponseInfo:
-	return ResponseInfo.new(_data[RESPONSE_INFO_PROPERTY]) if _data.has(RESPONSE_INFO_PROPERTY) else null
+	return ResponseInfo.new(_data[RESPONSE_INFO_PROPERTY]) if _data.get(RESPONSE_INFO_PROPERTY) is Dictionary else null
