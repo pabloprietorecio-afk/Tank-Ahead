@@ -38,6 +38,8 @@ var _showing_premium: bool = false
 ## Anuncio recompensado en curso / terminado sin premio (pantalla premium).
 var _reward_busy: bool = false
 var _reward_failed: bool = false
+var _showing_support: bool = false
+var _support_tank: String = ""
 ## Hay una pausa publicitaria en curso antes de empezar una misión (un solo toque en COMENZAR).
 var _start_ad_busy: bool = false
 var _center: MarginContainer
@@ -225,6 +227,7 @@ func _clear(subtitle: String) -> void:
 	_subtitle.text = subtitle
 	_on_options = false
 	_showing_premium = false
+	_showing_support = false
 	if not _reward_busy:
 		_reward_failed = false
 	for child in _content.get_children():
@@ -844,6 +847,8 @@ func _watch_ad() -> void:
 
 
 func _on_rewarded_result(granted: bool) -> void:
+	if not _reward_busy or not _showing_premium:
+		return
 	_reward_busy = false
 	if granted:
 		_reward_failed = false
@@ -859,6 +864,8 @@ func _on_rewarded_result(granted: bool) -> void:
 func _on_store_changed() -> void:
 	if _showing_premium:
 		_page_premium()
+	elif _showing_support and not _reward_busy:
+		_page_reward_support()
 
 
 func _page_briefing(index: int) -> void:
@@ -884,7 +891,69 @@ func _page_briefing(index: int) -> void:
 		_content.add_child(tank_note)
 	else:
 		tank_note.free()
+	if Ads.rewarded_offered():
+		_button(Loc.t("APOYO OPCIONAL"), _page_reward_support)
 	_footer(_page_missions, Loc.t("▶ COMENZAR"), _play_mission)
+
+
+## Apoyo voluntario, separado del parte para mantener las pantallas compactas.
+func _page_reward_support() -> void:
+	_clear(Loc.t("APOYO OPCIONAL"))
+	_showing_support = true
+	var index: int = GameSession.mission_index
+	var ready: bool = Ads.rewarded_ready() and not _reward_busy
+	var repair_ready: bool = GameSession.has_repair(index)
+	_button(Loc.t("KIT PREPARADO") if repair_ready else Loc.t("VER ANUNCIO: KIT +25% BLINDAJE"),
+		func() -> void:
+			_watch_support("repair", func() -> void: GameSession.grant_repair(index)), ready and not repair_ready)
+	var description := _label(Loc.t("Se usa una vez al quedar con la mitad de blindaje o menos."), 20, AMBER)
+	_content.add_child(description)
+	var front: int = GameSession.front_choice
+	var faction: int = GameSession.faction
+	var ids: Array = Fronts.ROSTERS[front][faction].duplicate()
+	ids.erase(Fronts.PLAYER_TANK[front][faction])
+	if not ids.is_empty():
+		if not _support_tank in ids:
+			_support_tank = str(ids[0])
+		var names: Array = []
+		for id: String in ids:
+			names.append(Fronts.tank(id).display_name)
+		var granted: String = GameSession.trial_tank(index)
+		var picker: OptionButton = UiKit.dropdown(names, ids.find(granted if granted in ids else _support_tank),
+			func(choice: int) -> void: _support_tank = str(ids[choice]), 24, Loc.t("TANQUE: %s"))
+		picker.disabled = not granted.is_empty() or _reward_busy
+		picker.custom_minimum_size = Vector2(620.0, ROW_HEIGHT)
+		_content.add_child(picker)
+		_button(Loc.t("PRUEBA PREPARADA") if not granted.is_empty() else Loc.t("VER ANUNCIO: PROBAR ESTE TANQUE"),
+			func() -> void:
+				var chosen: String = _support_tank
+				_watch_support("tank_trial", func() -> void: GameSession.grant_tank_trial(index, chosen)),
+			ready and granted.is_empty())
+	var note: String = Loc.t("Solo para esta partida; no desbloquea el tanque.")
+	if _reward_failed:
+		note = Loc.t("No se ha completado el anuncio.")
+	elif not ready and not _reward_busy:
+		note = Loc.t("Cargando el anuncio…")
+	_content.add_child(_label(note, 20, AMBER))
+	_back(_page_briefing.bind(index))
+
+
+func _watch_support(placement: String, grant: Callable) -> void:
+	if _reward_busy or not Ads.rewarded_ready():
+		return
+	_reward_busy = true
+	for child in _content.get_children():
+		if child is BaseButton:
+			(child as BaseButton).disabled = true
+	Ads.show_rewarded(placement, func(ok: bool) -> void:
+		if not is_inside_tree():
+			return
+		_reward_busy = false
+		if ok:
+			grant.call()
+		_page_reward_support()
+		if not ok:
+			_content.add_child(_label(Loc.t("No se ha completado el anuncio."), 20, AMBER)))
 
 
 ## COMENZAR de una misión de la historia: con la pausa publicitaria de antes de la misión, si toca

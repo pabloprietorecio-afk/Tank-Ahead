@@ -1265,6 +1265,16 @@ func _spawn_player(spawn: Transform3D) -> void:
 	_player.paint = Fronts.paint(GameSession.front, GameSession.faction, _player.stats.nation)
 	_player.transform = spawn
 	add_child(_player)
+	if GameSession.consume_reward_support():
+		# Kit automático de un solo uso, al quedar con la mitad de blindaje o menos, sin resucitar.
+		var repair_used: Array[bool] = [false]
+		_player.health.damaged.connect(func(_damage: float, _source: Node) -> void:
+			if repair_used[0] or _player.health.current <= 0.0 or _player.health.fraction() > 0.5:
+				return
+			repair_used[0] = true
+			_player.health.heal(_player.health.max_health * GameSession.REPAIR_FRACTION)
+			_mode.message.emit(Loc.t("KIT DE REPARACIÓN: +25% DE BLINDAJE"), false)
+			Ads.event("rewarded_repair_used"))
 
 
 func _build_weather() -> void:

@@ -190,7 +190,7 @@ const MEDIATION_NETWORKS: Dictionary = {
 	Flag.UNITY: {
 		FLAG_PROPERTY: Flag.UNITY,
 		TAG_PROPERTY: "unity",
-		DEPENDENCIES_PROPERTY: ["com.unity3d.ads:unity-ads:4.16.2", "com.google.ads.mediation:unity:4.16.3.0"],
+		DEPENDENCIES_PROPERTY: ["com.unity3d.ads:unity-ads:4.16.6", "com.google.ads.mediation:unity:4.16.6.0"],
 		MAVEN_REPO_PROPERTY: "",
 		PACKAGE_PROPERTY: "UnityAdapterTarget",
 		PACKAGE_URL_PROPERTY: "https://github.com/googleads/googleads-mobile-ios-mediation-unity.git",
