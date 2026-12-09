@@ -217,7 +217,8 @@ const MEDIATION_NETWORK_TAGS: Dictionary = {
 	"unity": Flag.UNITY,
 }
 
-var flag: Flag
+## Bit mask, not the game's globally registered Flag node class.
+var flag: int
 var tag: String
 var android_dependencies: Array
 var android_custom_maven_repo: String
@@ -228,14 +229,14 @@ var sk_ad_network_ids: PackedStringArray
 
 
 func _init(a_data: Dictionary) -> void:
-	flag = a_data[FLAG_PROPERTY]
+	flag = int(a_data[FLAG_PROPERTY])
 	tag = a_data[TAG_PROPERTY]
 	android_dependencies = a_data[DEPENDENCIES_PROPERTY]
 	android_custom_maven_repo = a_data[MAVEN_REPO_PROPERTY]
 	swift_package = a_data[PACKAGE_PROPERTY]
 	swift_package_url = a_data[PACKAGE_URL_PROPERTY]
 	swift_package_version = a_data[PACKAGE_VERSION_PROPERTY]
-	sk_ad_network_ids = a_data[SK_AD_NETWORK_IDS_PROPERTY]
+	sk_ad_network_ids = PackedStringArray(a_data[SK_AD_NETWORK_IDS_PROPERTY])
 
 
 func get_spm_dependency() -> SpmDependency:
