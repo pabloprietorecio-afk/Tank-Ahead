@@ -9,7 +9,7 @@ name: Verify
 # antes de subir, en el entorno de trabajo (ver README, «Comprobación»).
 on:
   push:
-    branches: [feature/auto-adaptive-graphics]
+    branches: [feature/auto-adaptive-graphics, feature/historical-vehicle-models]
   workflow_dispatch:
 
 permissions:
