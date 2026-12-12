@@ -101,6 +101,14 @@ class AndroidExportPlugin extends EditorExportPlugin:
 		return partners
 
 
+	# La mediación no debe ampliar los permisos de la app al fusionar los AAR.
+	func _get_android_manifest_element_contents(platform: EditorExportPlatform, debug: bool) -> String:
+		return """
+<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
+<uses-permission android:name="com.android.vending.CHECK_LICENSE" tools:node="remove" />
+"""
+
+
 	func _get_android_manifest_application_element_contents(platform: EditorExportPlatform, debug: bool) -> String:
 		var __contents: String
 
