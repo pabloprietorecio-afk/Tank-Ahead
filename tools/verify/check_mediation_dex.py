@@ -5,6 +5,12 @@ import sys
 import zipfile
 
 REQUIRED = {
+    b"Lcom/facebook/ads/AudienceNetworkAds;": "Meta Audience Network SDK",
+    b"Lcom/google/ads/mediation/facebook/FacebookMediationAdapter;": "Meta adapter",
+    b"Lcom/applovin/sdk/AppLovinSdk;": "AppLovin SDK",
+    b"Lcom/google/ads/mediation/applovin/AppLovinMediationAdapter;": "AppLovin adapter",
+    b"Lcom/mbridge/msdk/MBridgeSDK;": "Mintegral SDK",
+    b"Lcom/google/ads/mediation/mintegral/MintegralMediationAdapter;": "Mintegral adapter",
     b"Lcom/unity3d/ads/UnityAds;": "Unity Ads SDK",
     b"Lcom/google/ads/mediation/unity/UnityMediationAdapter;": "Unity Ads mediation adapter",
 }

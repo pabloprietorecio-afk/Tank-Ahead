@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [aab-setup, feature/auto-adaptive-graphics]
+    branches: [aab-setup, feature/auto-adaptive-graphics, codex/mediation-android]
     tags: ['aab-*']
 
 permissions:
@@ -241,7 +241,7 @@ jobs:
 
       # La rama de pruebas internas conserva su AAB como artefacto y no toca la release de producción.
       - name: Guardar AAB firmado para prueba interna
-        if: ${{ success() && env.MODE == 'firmado' && github.event_name == 'workflow_dispatch' }}
+        if: ${{ success() && env.MODE == 'firmado' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/codex/mediation-android') }}
         uses: actions/upload-artifact@v4
         with:
           name: ATankStory-INTERNAL-${{ github.run_number }}
