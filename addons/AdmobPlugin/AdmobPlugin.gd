@@ -7,8 +7,8 @@ extends EditorPlugin
 
 const PLUGIN_NAME: String = "AdmobPlugin"
 const ANDROID_DEPENDENCIES: Array = [ "androidx.appcompat:appcompat:1.7.1", "androidx.lifecycle:lifecycle-process:2.8.3", "com.google.android.gms:play-services-ads:24.9.0" ]
-# A Tank Story siempre exporta Unity Ads en Android. Se obtiene la versión del mismo catálogo
-# que lee [Mediation], incluso cuando Godot pregunta por dependencias antes de _export_begin.
+# Godot puede pedir repositorios y dependencias antes de _export_begin.
+const ANDROID_PARTNERS := ["unity", "meta", "applovin", "mintegral"]
 const IOS_PLATFORM_VERSION: String = "14.3"
 const IOS_FRAMEWORKS: Array = [ "Foundation.framework", "AppTrackingTransparency.framework" ]
 const IOS_EMBEDDED_FRAMEWORKS: Array = [  ]
@@ -70,14 +70,10 @@ class AndroidExportPlugin extends EditorExportPlugin:
 
 	func _get_android_dependencies(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
 		var deps: PackedStringArray = PackedStringArray(ANDROID_DEPENDENCIES)
-		for dependency in MediationNetwork.get_by_tag("unity").android_dependencies:
-			if not deps.has(dependency):
-				deps.append(dependency)
-		if _export_config and _export_config.enabled_mediation_networks.size() > 0:
-			for __network in _export_config.enabled_mediation_networks:
-				for __dependency in __network.android_dependencies:
-					if not deps.has(__dependency):
-						deps.append(__dependency)
+		for network in _android_partners():
+			for dependency in network.android_dependencies:
+				if not deps.has(dependency):
+					deps.append(dependency)
 
 		GmpLogger.log_info("Android dependencies: %s" % str(deps))
 
@@ -85,18 +81,24 @@ class AndroidExportPlugin extends EditorExportPlugin:
 
 
 	func _get_android_dependencies_maven_repos(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
-		var __custom_repos: PackedStringArray = []
+		var repos := PackedStringArray()
+		for network in _android_partners():
+			var repo: String = network.android_custom_maven_repo
+			if not repo.is_empty() and not repos.has(repo):
+				repos.append(repo)
+		return repos
 
-		if _export_config and _export_config.enabled_mediation_networks.size() > 0:
-			for network in _export_config.enabled_mediation_networks:
-				if network.android_custom_maven_repo and not network.android_custom_maven_repo.is_empty():
-					__custom_repos.append(network.android_custom_maven_repo)
-					GmpLogger.log_info(
-						"Added custom Maven repo for %s mediation: %s" %
-						[network.tag, network.android_custom_maven_repo],
-					)
 
-		return __custom_repos
+	func _android_partners() -> Array[MediationNetwork]:
+		var partners: Array[MediationNetwork] = []
+		var tags: Array = ANDROID_PARTNERS.duplicate()
+		if _export_config:
+			for extra in _export_config.enabled_mediation_networks:
+				if not tags.has(extra.tag):
+					tags.append(extra.tag)
+		for tag in tags:
+			partners.append(MediationNetwork.get_by_tag(tag))
+		return partners
 
 
 	func _get_android_manifest_application_element_contents(platform: EditorExportPlatform, debug: bool) -> String:

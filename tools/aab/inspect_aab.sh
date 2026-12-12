@@ -41,9 +41,9 @@ done
 say
 say "## Mediación publicitaria"
 if python3 tools/verify/check_mediation_dex.py "$AAB"; then
-  ok "El DEX contiene Unity Ads SDK y su adaptador de AdMob"
+  ok "El DEX contiene los SDK y adaptadores de Unity, Meta, AppLovin y Mintegral"
 else
-  bad "Falta Unity Ads SDK o su adaptador en el DEX"
+  bad "Falta un SDK o adaptador de mediación en el DEX"
 fi
 say
 say "## Librerías nativas (alineación 16 KB)"

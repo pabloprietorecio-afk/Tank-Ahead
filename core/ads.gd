@@ -299,7 +299,8 @@ func _start() -> void:
 	_admob.is_real = AdsConfig.IS_REAL and not OS.is_debug_build()
 	_admob.android_real_interstitial_id = AdsConfig.INTERSTITIAL_ID
 	_admob.android_real_rewarded_id = AdsConfig.REWARDED_ID
-	_admob.enabled_networks = MediationNetwork.Flag.UNITY
+	_admob.enabled_networks = (MediationNetwork.Flag.UNITY | MediationNetwork.Flag.META
+		| MediationNetwork.Flag.APPLOVIN | MediationNetwork.Flag.MINTEGRAL)
 	# Anuncios de hasta «Teen» (el juego es de guerra).
 	_admob.max_ad_content_rating = AdmobConfig.ContentRating.T
 	# Los anuncios de un solo uso se descartan al cerrarse; se carga otro después.
@@ -392,6 +393,12 @@ func _after_consent() -> void:
 		# Consentimiento pendiente o denegado: sin anuncios (el jugador puede reabrirlo en Opciones).
 		_set_state(State.OFF)
 		return
+	# UMP permite solicitar anuncios también cuando se rechaza la personalización.
+	# No inferir el consentimiento por proveedor a partir de OBTAINED.
+	var privacy := NetworkPrivacySettings.new()
+	privacy.set_has_gdpr_consent(false)
+	privacy.set_has_ccpa_sale_consent(false)
+	_admob.set_mediation_privacy_settings(privacy)
 	if state == State.READY or state == State.STARTING:
 		return
 	_set_state(State.STARTING)

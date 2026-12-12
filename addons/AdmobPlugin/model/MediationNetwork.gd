@@ -50,7 +50,7 @@ const MEDIATION_NETWORKS: Dictionary = {
 	Flag.APPLOVIN: {
 		FLAG_PROPERTY: Flag.APPLOVIN,
 		TAG_PROPERTY: "applovin",
-		DEPENDENCIES_PROPERTY: ["com.google.ads.mediation:applovin:13.4.0.1"],
+		DEPENDENCIES_PROPERTY: ["com.google.ads.mediation:applovin:13.5.1.0"],
 		MAVEN_REPO_PROPERTY: "",
 		PACKAGE_PROPERTY: "AppLovinAdapterTarget",
 		PACKAGE_URL_PROPERTY: "https://github.com/googleads/googleads-mobile-ios-mediation-applovin.git",
@@ -140,7 +140,7 @@ const MEDIATION_NETWORKS: Dictionary = {
 	Flag.META: {
 		FLAG_PROPERTY: Flag.META,
 		TAG_PROPERTY: "meta",
-		DEPENDENCIES_PROPERTY: ["com.google.ads.mediation:facebook:6.20.0.2"],
+		DEPENDENCIES_PROPERTY: ["com.google.ads.mediation:facebook:6.21.0.1"],
 		MAVEN_REPO_PROPERTY: "",
 		PACKAGE_PROPERTY: "MetaAdapterTarget",
 		PACKAGE_URL_PROPERTY: "https://github.com/googleads/googleads-mobile-ios-mediation-meta.git",
@@ -150,7 +150,7 @@ const MEDIATION_NETWORKS: Dictionary = {
 	Flag.MINTEGRAL: {
 		FLAG_PROPERTY: Flag.MINTEGRAL,
 		TAG_PROPERTY: "mintegral",
-		DEPENDENCIES_PROPERTY: ["com.google.ads.mediation:mintegral:16.9.91.2"],
+		DEPENDENCIES_PROPERTY: ["com.google.ads.mediation:mintegral:17.0.91.0"],
 		MAVEN_REPO_PROPERTY: "https://dl-maven-android.mintegral.com/repository/mbridge_android_sdk_oversea",
 		PACKAGE_PROPERTY: "MintegralAdapterTarget",
 		PACKAGE_URL_PROPERTY: "https://github.com/googleads/googleads-mobile-ios-mediation-mintegral.git",
