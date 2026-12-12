@@ -64,6 +64,7 @@ var _loaded_r_id: String = ""
 var _show_i_id: String = ""
 var _show_r_id: String = ""
 var _show_generation: int = 0
+var _partner_status: Dictionary = {}
 var _unity_status: String = "sin inicializar"
 var _last_network_i: String = ""
 var _last_network_r: String = ""
@@ -184,6 +185,8 @@ func _status_text() -> String:
 	lines.append("finales de partida: %d · próximo intersticial: tras %d más y no antes de %d s" % [_ends, wait_ends, wait_s])
 	lines.append("juego inicial: %d/%d s · Unity Ads: %s" % [int(_play_ms / 1000.0), FIRST_PLAY_MS / 1000, _unity_status])
 	lines.append("última red: I=%s · R=%s" % [_last_network_i, _last_network_r])
+	for partner in ["Meta", "AppLovin", "Mintegral"]:
+		lines.append("%s: %s" % [partner, _partner_status.get(partner, "sin estado del SDK")])
 	lines.append("Unity I: %s · R: %s" % [_unity_last_i, _unity_last_r])
 	if _last_error != "":
 		lines.append("último error: " + _last_error)
@@ -428,6 +431,7 @@ func _on_initialized(status: InitializationStatus) -> void:
 
 
 func _capture_initialization(status: InitializationStatus) -> void:
+	_partner_status.clear()
 	_unity_status = "no figura en el estado del SDK"
 	if status == null:
 		return
@@ -438,6 +442,10 @@ func _capture_initialization(status: InitializationStatus) -> void:
 		var adapter_class: String = adapter.get_adapter_class()
 		var line: String = "%s %s (%d ms)" % [str(tag), adapter.get_initialization_state(), adapter.get_latency()]
 		print("ADS_INIT ", adapter_class, " ", line, " ", adapter.get_description())
+		var identifier := (str(tag) + " " + adapter_class).to_lower()
+		for partner in ["Meta", "AppLovin", "Mintegral"]:
+			if str(partner).to_lower() in identifier or (partner == "Meta" and "facebook" in identifier):
+				_partner_status[partner] = "%s (%d ms)" % [adapter.get_initialization_state(), adapter.get_latency()]
 		if ("unity" in str(tag).to_lower()) or ("unity" in adapter_class.to_lower()):
 			_unity_status = "%s (%d ms)" % [adapter.get_initialization_state(), adapter.get_latency()]
 	print("ADS_INIT Unity Ads: ", _unity_status)
