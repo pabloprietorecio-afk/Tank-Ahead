@@ -54,18 +54,29 @@ const BOARDS = {
 	"weekly": "CgkI7eTe-sINEAIQBQ",
 }
 
+# Only a successful explicit entry into competition enables automatic submissions.
+static var competing := false
+
+static func rank_text(value: String) -> String:
+	if value.is_empty():
+		return ServiceRecord.tr2("Aún sin posición semanal", "No weekly rank yet")
+	return ServiceRecord.tr2("Mi posición mundial esta semana: ", "My worldwide rank this week: ") + value
+
 static func available() -> bool:
 	return PROJECT != "" and Engine.has_singleton("TankGames")
 
-static func publish(plugin: Object) -> void:
+static func publish(plugin: Object, weekly_result := false) -> void:
 	var d := ServiceRecord.data()
 	var medals := ServiceRecord.medals(d)
 	for id in medals:
 		if ACHIEVEMENTS.has(id):
 			plugin.unlock(ACHIEVEMENTS[id])
 	var values := {"merits":Ranks.merits(),"wave":d.wave,"wins":d.wins,"flags":d.flags,"medals":medals.size()}
-	if d.get("week",0) == ServiceRecord.week():
-		values.weekly = d.best
+	if competing and d.get("week",0) == ServiceRecord.week() and d.get("ranked_best",0) > 0:
+		if weekly_result:
+			plugin.finishWeekly(BOARDS.weekly, int(d.ranked_best))
+		else:
+			values.weekly = d.ranked_best
 	for key in values:
 		if BOARDS.has(key) and values[key] > 0:
 			plugin.submit(BOARDS[key], int(values[key]))

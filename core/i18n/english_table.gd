@@ -4,6 +4,8 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"COMPETICIÓN MUNDIAL": "WORLD COMPETITION",
+	"Reto semanal · Clasificaciones": "Weekly challenge · Leaderboards",
 	"MI HISTORIAL MILITAR": "MY SERVICE RECORD",
 	"Rangos · Medallas · Estadísticas": "Ranks · Medals · Statistics",
 	"Dificultad y ayudas": "Difficulty and assists",
