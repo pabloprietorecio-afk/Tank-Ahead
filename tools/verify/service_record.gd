@@ -1,0 +1,53 @@
+extends Node
+
+func _ready() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	# Use an isolated XDG_DATA_HOME. Never replace a user's save.
+	if FileAccess.file_exists(GameSession.PROGRESS_PATH):
+		get_tree().quit(2)
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("campaign","f0_c0", 8)
+	cfg.set_value("survival","best_wave", 6)
+	cfg.save(GameSession.PROGRESS_PATH)
+	assert(Ranks.merits() == 860)
+	assert(Ranks.rank_for(20000, 47, 40) == 9)
+	assert(Ranks.rank_for(20000, 48, 0) == 10)
+	assert(Ranks.rank_for(20000, 48, 29) == 14)
+	assert(Ranks.rank_for(20000, 48, 30) == 15)
+	var d := ServiceRecord.data()
+	assert(d.missions == 8 and d.wave == 6 and d.games == 0)
+	for i in 12:
+		ServiceRecord.record(GameSession.Mode.CTF, true, 2, 60, "A", 10, ServiceRecord.medals(ServiceRecord.data()))
+	ServiceRecord.challenge = ServiceRecord.week()
+	for score in [70,20]:
+		ServiceRecord.record(GameSession.Mode.SURVIVAL, false, 0, 60, "B", score, [])
+	d = ServiceRecord.data()
+	assert(d.games == 14 and d.wins == 12 and d.streak == 12 and d.flags == 24)
+	assert(d.best == 70 and d.weeks == 1 and d.history.size() == 10)
+	assert(d.missions == 8 and Ranks.merits() == 860)
+	var raw := PlayLink.pack()
+	assert(not PlayLink.restore("{}"))
+	assert(PlayLink.unpack(raw.replace('"games":14', '"games":-1')).is_empty())
+	Ranks.add(100)
+	assert(PlayLink.restore(raw))
+	assert(Ranks.merits() == 860 and ServiceRecord.data().games == 14)
+	assert(PlayLink.pack() == raw)
+	var host := Control.new()
+	add_child(host)
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for language in ["es","en"]:
+		Loc.language = language
+		var view := ServicePanel.open(host)
+		for index in 5:
+			view._show_tab(index)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			assert(view.body.get_child_count() > 0)
+			assert(view.size.x <= host.size.x)
+		view.queue_free()
+		await get_tree().process_frame
+	print("SERVICE_RECORD_OK")
+	get_tree().quit()

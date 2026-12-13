@@ -28,7 +28,10 @@ var _spawn_point: Vector2
 
 func _ready() -> void:
 	_rng.randomize()
-	if GameSession.debug_seed != 0:
+	if ServiceRecord.challenge > 0:
+		_rng.seed = ServiceRecord.challenge
+		seed(ServiceRecord.challenge)
+	elif GameSession.debug_seed != 0:
 		_rng.seed = GameSession.debug_seed
 		seed(GameSession.debug_seed)
 	Engine.time_scale = 1.0
@@ -1286,7 +1289,9 @@ func _build_weather() -> void:
 	if kind < 0:
 		# El que eligió el jugador al empezar (o -1: aleatorio).
 		kind = GameSession.chosen_weather(GameSession.front)
-	if GameSession.debug_weather >= 0:
+	if ServiceRecord.challenge > 0:
+		kind = options[ServiceRecord.challenge % options.size()]
+	elif GameSession.debug_weather >= 0:
 		kind = GameSession.debug_weather
 	if kind < 0:
 		kind = options[_rng.randi() % options.size()]

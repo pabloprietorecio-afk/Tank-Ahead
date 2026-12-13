@@ -112,6 +112,7 @@ jobs:
         run: |
           COMPILE=$(grep -E "^\s*compileSdk\s*:" android/build/config.gradle | grep -o '[0-9]\+' | head -1)
           bash android_plugins/speech_commands/build.sh "$COMPILE"
+          python3 android_plugins/play_games/install.py
 
       - name: Configurar Godot para Android
         run: |

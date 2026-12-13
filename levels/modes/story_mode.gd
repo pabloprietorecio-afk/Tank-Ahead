@@ -598,6 +598,7 @@ func revive_after_reward() -> bool:
 	if not is_over or rewarded_revive_used or not is_instance_valid(player) or not player.is_destroyed:
 		return false
 	rewarded_revive_used = true
+	_pending_loss = false
 	var spawn: Transform3D = player.global_transform
 	# Si la posición del carro destruido ha quedado ocupada, busca un punto libre cercano.
 	var at := Vector2(spawn.origin.x, spawn.origin.z)

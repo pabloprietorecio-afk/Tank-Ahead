@@ -74,6 +74,7 @@ const FILM_STRENGTH: float = 0.28
 
 
 func _ready() -> void:
+	ServiceRecord.challenge = 0
 	GameSettings.ensure_loaded()
 	# Hasta aquí no sale la ventana de consentimiento de los anuncios (ver Ads.menu_reached).
 	Ads.menu_reached()
@@ -129,6 +130,8 @@ func _ready() -> void:
 	_retranslate()
 	_build_flag()
 	_build_rank_chip()
+	if not ServiceRecord.awards.is_empty():
+		RankPanel.show_pending_promotion.call_deferred(self)
 	_start_audio()
 	PremiumStore.changed.connect(_on_store_changed)
 	Ads.changed.connect(_on_store_changed)
