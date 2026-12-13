@@ -135,7 +135,28 @@ func reserved_zones() -> Array[Rect2]:
 	return []
 
 
+var _prior_medals: Array[int] = []
+var _service_time := 0.0
+var _pending_loss := false
+var _vehicle := ""
+
+func _exit_tree() -> void:
+	if _pending_loss:
+		_commit_result(false)
+
+func _commit_result(win: bool) -> void:
+	var mode := GameSession.Mode.STORY
+	var flags := 0
+	if self is CtfMode:
+		mode = GameSession.Mode.CTF
+		flags = (self as CtfMode).captures[PLAYER_TEAM]
+	elif self is SurvivalMode:
+		mode = GameSession.Mode.SURVIVAL
+	ServiceRecord.record(mode, win, flags, int(_service_time), _vehicle, score, _prior_medals)
+
 func start(player_tank: Tank, world_root: Node3D) -> void:
+	_prior_medals = ServiceRecord.medals(ServiceRecord.data())
+	_vehicle = player_tank.stats.display_name
 	player = player_tank
 	world = world_root
 	add_to_group(&"game_mode")
@@ -147,6 +168,8 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not is_over:
+		_service_time += delta
 	if formation != null:
 		formation.update(delta)
 	_update_commands(delta)
@@ -384,7 +407,7 @@ func status_text() -> String:
 
 ## Crea un tanque controlado por la máquina.
 func spawn_tank(stats: TankStats, team: int, pos: Vector2, yaw: float = 0.0) -> Tank:
-	var level: int = GameSettings.difficulty
+	var level: int = 1 if ServiceRecord.challenge > 0 else GameSettings.difficulty
 	if team == ENEMY_TEAM and level != 1:
 		# La dificultad cambia la pericia de las tripulaciones enemigas (en NORMAL, la de siempre).
 		stats = stats.duplicate()
@@ -560,6 +583,11 @@ func finish(victory: bool, title: String, detail: String) -> void:
 		return
 	is_over = true
 	get_tree().call_group(&"voice", &"say", "mission_win" if victory else "mission_fail", VoiceManager.Priority.CRITICAL)
+	# A rewarded revival can replace a loss with a win. Only finalize that loss on exit.
+	if self is StoryMode or self is CtfMode or self is SurvivalMode:
+		_pending_loss = self is StoryMode and not victory
+		if not _pending_loss:
+			_commit_result(victory)
 	ended.emit(victory, title, detail)
 
 
