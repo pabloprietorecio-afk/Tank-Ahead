@@ -192,8 +192,12 @@ static func set_language(code: String) -> void:
 
 ## Enemigos de más (o de menos) en cada tanda de refuerzos: -1, 0, +1 o +2.
 static func batch_extra() -> int:
+	return effective_difficulty() - 1
+
+
+static func effective_difficulty() -> int:
 	ensure_loaded()
-	return difficulty - 1
+	return 1 if ServiceRecord.challenge > 0 else difficulty
 
 
 ## Tamaño de una tanda de `base` enemigos con la dificultad actual (nunca menos de uno).

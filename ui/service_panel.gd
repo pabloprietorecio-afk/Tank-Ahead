@@ -155,24 +155,11 @@ func _show_tab(index: int) -> void:
 		5:
 			_cloud_page()
 		4:
-			var week := ServiceRecord.week()
-			_row(body, Loc.t("SUPERVIVENCIA"), Loc.t(Fronts.NAMES[week % 3]) + "   /   " + Loc.t(Fronts.FACTION_NAMES[week % 2]))
-			_row(body, ServiceRecord.tr2("Récord semanal local","Local weekly best"), str(stats.best if stats.get("week",0) == week else 0))
-			body.add_child(RankPanel._label(ServiceRecord.tr2("Nuevo reto cada lunes a las 00:00 UTC. Consigue puntos para sumar una semana.","New challenge every Monday at 00:00 UTC. Score points to earn a week."), 18, MUTED))
-			body.add_child(_button(ServiceRecord.tr2("JUGAR","PLAY"), _challenge.bind(week)))
+			body.add_child(_button(Loc.t("COMPETICIÓN MUNDIAL"), _open_competition))
 
-func _challenge(week: int) -> void:
-	if week != ServiceRecord.week():
-		_show_tab(4)
-		return
-	ServiceRecord.challenge = week
-	GameSession.mode = GameSession.Mode.SURVIVAL
-	GameSession.front_choice = week % 3
-	GameSession.faction = week % 2
-	GameSession.tank_choice = ""
-	GameSession.clear_reward_unlock()
+func _open_competition() -> void:
 	queue_free()
-	menu.call("_play")
+	menu.add_child(WorldCompetition.new())
 
 var games: Object
 var remote := ""

@@ -290,9 +290,11 @@ func _build_pause_and_history() -> void:
 	_menu_hint.add_theme_color_override("font_color", Color(0.82, 0.84, 0.78))
 	_menu_font(_menu_hint, 20)
 	var refresh: Callable = func() -> void:
-		var parts: PackedStringArray = (Loc.t("DIFICULTAD: %s\n%s") % [Loc.t(GameSettings.DIFFICULTY_NAMES[GameSettings.difficulty]), Loc.t(GameSettings.DIFFICULTY_HINTS[GameSettings.difficulty])]).split("\n", true, 1)
+		var level := GameSettings.effective_difficulty()
+		var parts: PackedStringArray = (Loc.t("DIFICULTAD: %s\n%s") % [Loc.t(GameSettings.DIFFICULTY_NAMES[level]), Loc.t(GameSettings.DIFFICULTY_HINTS[level])]).split("\n", true, 1)
 		difficulty.text = parts[0]
 		_menu_hint.text = parts[1] if parts.size() > 1 else ""
+	difficulty.disabled = ServiceRecord.challenge > 0
 	difficulty.pressed.connect(func() -> void:
 		GameSettings.difficulty = (GameSettings.difficulty + 1) % 4
 		GameSettings.save()
@@ -621,6 +623,8 @@ func _with_ad(action: Callable, with_ad: bool) -> void:
 
 
 func _restart() -> void:
+	if ServiceRecord.challenge > 0:
+		ServiceRecord.begin_challenge()
 	Engine.time_scale = 1.0
 	var heading: String = Loc.t(GameSession.current_mission()["title"]) if GameSession.mode == GameSession.Mode.STORY else ""
 	Loading.open(get_tree(), get_tree().current_scene.scene_file_path, heading)
@@ -652,6 +656,20 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 24)
 	box.add_child(info)
+	if ServiceRecord.challenge > 0 and director is SurvivalMode:
+		var weekly := RankPanel._label(ServiceRecord.tr2("Práctica local","Local practice"), 21, RankPanel.GOLD, true)
+		box.add_child(weekly)
+		if ServiceRecord.challenge != ServiceRecord.week():
+			weekly.text = ServiceRecord.tr2("El reto semanal ha terminado", "The weekly challenge has ended")
+		elif PlayLink.competing and PlayLink.available():
+			weekly.text = PlayLink.rank_text("")
+			if director.score > 0:
+				weekly.text = ServiceRecord.tr2("Consultando posición…","Checking rank…")
+				var games := Engine.get_singleton("TankGames")
+				games.connect("games_result", _weekly_result.bind(weekly))
+				get_tree().create_timer(15.0).timeout.connect(func():
+					if is_instance_valid(weekly) and weekly.text.ends_with("…"):
+						_weekly_result("finish_rank_error","",weekly))
 	# Intersticial solo al salir de resultados elegibles; nunca durante el combate ni al perder historia.
 	var story_win: bool = victory and director is StoryMode
 	var ad_after: bool = story_win or director is SurvivalMode or director is CtfMode
@@ -1332,3 +1350,11 @@ func _place_history() -> void:
 			top = button.offset_bottom + 32.0
 	_history_button.offset_top = top + 4.0
 	_history_button.offset_bottom = top + 84.0
+
+func _weekly_result(event: String, value: String, label: Label) -> void:
+	if not is_instance_valid(label):
+		return
+	if event == "finish_rank":
+		label.text = PlayLink.rank_text(value)
+	elif event == "finish_rank_error":
+		label.text = ServiceRecord.tr2("Posición no disponible · Resultado local guardado", "Rank unavailable · Score saved locally")

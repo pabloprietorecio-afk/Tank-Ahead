@@ -129,6 +129,11 @@ static func skill_tier(n: int) -> int:
 
 func wave_composition(n: int) -> Array[TankStats]:
 	var list: Array[TankStats] = []
+	# El mismo sorteo por oleada, independiente del tiempo de juego y los efectos gráficos.
+	var rng: RandomNumberGenerator = null
+	if ServiceRecord.challenge > 0:
+		rng = RandomNumberGenerator.new()
+		rng.seed = hash(Vector2i(ServiceRecord.challenge, n))
 	var budget: int = wave_budget(n)
 	var pool: Array[TankStats] = roster(ENEMY_TEAM)
 	# El tipo recién desbloqueado aparece siempre en su primera oleada.
@@ -145,7 +150,7 @@ func wave_composition(n: int) -> Array[TankStats]:
 				weights.append(1.0 + float(stats.unlock_wave) / 4.0)
 		if options.is_empty():
 			break
-		var pick: TankStats = options[_weighted_index(weights)]
+		var pick: TankStats = options[_weighted_index(weights, rng)]
 		list.append(pick)
 		budget -= pick.cost
 	# Dificultad: en fácil sale uno menos; en difícil e inferno, uno o dos más por oleada.
@@ -156,15 +161,22 @@ func wave_composition(n: int) -> Array[TankStats]:
 		var unlocked: Array[TankStats] = pool.filter(func(s: TankStats) -> bool: return s.unlock_wave <= n)
 		if not unlocked.is_empty():
 			list.append(unlocked.pick_random())
-	list.shuffle()
+	if rng == null:
+		list.shuffle()
+	else:
+		for i in range(list.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp := list[i]
+			list[i] = list[j]
+			list[j] = tmp
 	return list
 
 
-func _weighted_index(weights: Array[float]) -> int:
+func _weighted_index(weights: Array[float], rng: RandomNumberGenerator) -> int:
 	var total: float = 0.0
 	for w in weights:
 		total += w
-	var roll: float = randf() * total
+	var roll: float = (randf() if rng == null else rng.randf()) * total
 	for i in weights.size():
 		roll -= weights[i]
 		if roll <= 0.0:
@@ -189,7 +201,7 @@ func _begin_wave() -> void:
 ## Cada WEATHER_EVERY oleadas (la 4, la 7, la 10…) cambia el tiempo, a otro de los del frente.
 ## Si el jugador eligió un clima concreto en el menú, se respeta.
 func _change_weather() -> void:
-	if wave < 2 or (wave - 1) % WEATHER_EVERY != 0 or GameSession.chosen_weather(GameSession.front) >= 0:
+	if ServiceRecord.challenge > 0 or wave < 2 or (wave - 1) % WEATHER_EVERY != 0 or GameSession.chosen_weather(GameSession.front) >= 0:
 		return
 	var weather: Weather = get_tree().get_first_node_in_group(&"weather") as Weather
 	if weather == null:

@@ -13,9 +13,26 @@ static var awards: Array[int] = []
 static func tr2(es: String, en: String) -> String:
 	return es if Loc.language == "es" else en
 
+# Play Games resets its weekly public leaderboard on Sunday at 07:00 UTC.
+const PERIOD := 604800
+const OFFSET := 320400
+
+static func week_at(timestamp: int) -> int:
+	return floori(float(timestamp + OFFSET) / PERIOD)
+
+static func seconds_left(timestamp: int) -> int:
+	return PERIOD - posmod(timestamp + OFFSET, PERIOD)
+
 static func week() -> int:
-	# Monday 00:00 UTC
-	return floori((Time.get_unix_time_from_system() + 259200) / 604800.0)
+	return week_at(int(Time.get_unix_time_from_system()))
+
+static func begin_challenge() -> void:
+	challenge = week()
+	GameSession.mode = GameSession.Mode.SURVIVAL
+	GameSession.front_choice = challenge % 3
+	GameSession.faction = challenge % 2
+	GameSession.tank_choice = ""
+	GameSession.clear_reward_unlock()
 
 static func data() -> Dictionary:
 	var cfg := ConfigFile.new()
@@ -59,13 +76,16 @@ static func record(mode: int, win: bool, flags: int, seconds: int, tank: String,
 	if mode == GameSession.Mode.CTF:
 		d.flags += flags
 		d.ctf += int(win)
-	if challenge > 0 and mode == GameSession.Mode.SURVIVAL and score > 0:
+	if challenge == week() and mode == GameSession.Mode.SURVIVAL and score > 0:
 		if challenge > d.get("week", 0):
 			d.weeks += 1
 			d.week = challenge
 			d.best = 0
+			d.ranked_best = 0
 		if d.week == challenge:
 			d.best = maxi(d.best, score)
+			if PlayLink.competing:
+				d.ranked_best = maxi(d.get("ranked_best",0), score)
 	var history: Array = d.get("history", [])
 	history.push_front([mode, win, score, tank])
 	history.resize(mini(10, history.size()))
@@ -79,3 +99,5 @@ static func record(mode: int, win: bool, flags: int, seconds: int, tank: String,
 	var after := Ranks.rank()
 	if after > before:
 		Ranks.pending = after
+	if PlayLink.competing and PlayLink.available():
+		PlayLink.publish(Engine.get_singleton("TankGames"), challenge == week())

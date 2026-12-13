@@ -29,8 +29,27 @@ func _run() -> void:
 	assert(d.missions == 8 and d.wave == 6 and d.games == 0)
 	for i in 12:
 		ServiceRecord.record(GameSession.Mode.CTF, true, 2, 60, "A", 10, ServiceRecord.medals(ServiceRecord.data()))
-	ServiceRecord.challenge = ServiceRecord.week()
+	assert(ServiceRecord.week_at(284399) + 1 == ServiceRecord.week_at(284400))
+	assert(ServiceRecord.seconds_left(284399) == 1)
+	assert(ServiceRecord.seconds_left(284400) == 604800)
+	ServiceRecord.begin_challenge()
+	GameSession.resolve_front()
+	var survival := SurvivalMode.new()
+	GameSettings.ensure_loaded()
+	var saved_level := GameSettings.difficulty
+	for wave in range(1, 31):
+		var expected := survival.wave_composition(wave)
+		for level in 4:
+			GameSettings.difficulty = level
+			assert(GameSettings.effective_difficulty() == 1 and GameSettings.batch_extra() == 0)
+			assert(survival.wave_composition(wave) == expected)
+	survival.free()
+	ServiceRecord.challenge = 0
+	assert(GameSettings.effective_difficulty() == 3)
+	GameSettings.difficulty = saved_level
+	ServiceRecord.begin_challenge()
 	for score in [70,20]:
+		PlayLink.competing = score == 20
 		ServiceRecord.record(GameSession.Mode.SURVIVAL, false, 0, 60, "B", score, [])
 	d = ServiceRecord.data()
 	assert(d.games == 14 and d.wins == 12 and d.streak == 12 and d.flags == 24)
@@ -45,7 +64,11 @@ func _run() -> void:
 		all_ids[id] = true
 	for i in 40:
 		assert(probe.unlocked.has(PlayLink.ACHIEVEMENTS[i]) == ServiceRecord.medals(d).has(i))
-	assert(probe.scores[PlayLink.BOARDS.weekly] == 70)
+	assert(probe.scores[PlayLink.BOARDS.weekly] == 20)
+	PlayLink.competing = false
+	var offline := PlayProbe.new()
+	PlayLink.publish(offline)
+	assert(not offline.scores.has(PlayLink.BOARDS.weekly))
 	assert(probe.scores[PlayLink.BOARDS.merits] == 860)
 	assert(probe.scores[PlayLink.BOARDS.flags] == 24)
 	var raw := PlayLink.pack()

@@ -407,7 +407,7 @@ func status_text() -> String:
 
 ## Crea un tanque controlado por la máquina.
 func spawn_tank(stats: TankStats, team: int, pos: Vector2, yaw: float = 0.0) -> Tank:
-	var level: int = 1 if ServiceRecord.challenge > 0 else GameSettings.difficulty
+	var level: int = GameSettings.effective_difficulty()
 	if team == ENEMY_TEAM and level != 1:
 		# La dificultad cambia la pericia de las tripulaciones enemigas (en NORMAL, la de siempre).
 		stats = stats.duplicate()

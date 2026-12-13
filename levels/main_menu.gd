@@ -365,11 +365,11 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 ## Botón principal de portada: icono reconocible, jerarquía clara y relieve discreto.
 func _feature_button(title: String, detail: String, action: Callable, tint: Color, marker: String) -> Button:
 	var button := Button.new()
-	button.text = "  %s    %s\n       %s" % [marker, title, detail]
+	button.text = "  %s    %s\n       %s" % [marker, title, detail] if marker != "" else title + "\n" + detail
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size = Vector2(FEATURE_WIDTH, 86.0)
-	button.add_theme_font_size_override("font_size", 26)
+	button.custom_minimum_size = Vector2(FEATURE_WIDTH, 68.0)
+	button.add_theme_font_size_override("font_size", 22)
 	button.add_theme_color_override("font_color", Color(0.98, 0.97, 0.92))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.91, 0.72))
@@ -382,10 +382,10 @@ func _feature_button(title: String, detail: String, action: Callable, tint: Colo
 		style.set_border_width_all(1)
 		style.border_width_left = 4
 		style.set_corner_radius_all(12)
-		style.content_margin_left = 18.0
+		style.content_margin_left = 82.0 if marker.is_empty() else 18.0
 		style.content_margin_right = 18.0
-		style.content_margin_top = 8.0
-		style.content_margin_bottom = 8.0
+		style.content_margin_top = 3.0
+		style.content_margin_bottom = 3.0
 		button.add_theme_stylebox_override(state, style)
 	button.pressed.connect(action)
 	_content.add_child(button)
@@ -470,14 +470,41 @@ func _tank_picker(index: int, note: Label) -> Control:
 	return picker
 
 
-## Portada principal: cuatro destinos claros, grandes y con toda la superficie clicable.
+## Portada principal con toda la superficie de cada tarjeta clicable.
 ## Los modos de combate se agrupan en JUGAR; las fichas históricas quedan como sección propia.
 func _page_mode() -> void:
 	_clear(Loc.t("MENÚ PRINCIPAL"))
 	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "▶")
+	_content.add_theme_constant_override("separation", 6)
+	var world := _feature_button(Loc.t("COMPETICIÓN MUNDIAL"), Loc.t("Reto semanal · Clasificaciones"), _open_competition, GOLD, "")
+	world.name = "WorldCompetitionButton"
+	world.add_theme_color_override("font_color", GOLD)
+	_menu_icon(world, WorldTrophy.new())
+	var record := _feature_button(Loc.t("MI HISTORIAL MILITAR"), Loc.t("Rangos · Medallas · Estadísticas"), _open_service_record, Color("64bfb7"), "")
+	record.name = "ServiceRecordButton"
+	var medal := RankBadge.create(13, 52.0)
+	medal.ribbon = 0
+	_menu_icon(record, medal)
 	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "◎")
 	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_options, TINT_OPTIONS, "⚙")
 	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "▣")
+
+
+func _menu_icon(card: Button, icon: Control) -> void:
+	card.add_child(icon)
+	icon.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	icon.offset_left = 16.0
+	icon.offset_right = 68.0
+	icon.offset_top = -26.0
+	icon.offset_bottom = 26.0
+
+
+func _open_competition() -> void:
+	add_child(WorldCompetition.new())
+
+
+func _open_service_record() -> void:
+	RankPanel.show_ladder(self)
 
 
 ## Selección de modo: segunda pantalla dentro de JUGAR.

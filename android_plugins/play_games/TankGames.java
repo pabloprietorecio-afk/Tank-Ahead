@@ -2,6 +2,7 @@ package com.pabloprieto.games;
 
 import android.app.Activity;
 import com.google.android.gms.games.PlayGames;
+import com.google.android.gms.games.leaderboard.LeaderboardVariant;
 import com.google.android.gms.games.PlayGamesSdk;
 import com.google.android.gms.games.SnapshotsClient;
 import com.google.android.gms.games.snapshot.Snapshot;
@@ -41,6 +42,32 @@ public final class TankGames extends GodotPlugin {
     }
     @UsedByGodot public void submit(String id, int value) {
         PlayGames.getLeaderboardsClient(getActivity()).submitScore(id, value);
+    }
+    @UsedByGodot public void showWeekly(String id) {
+        Activity a = getActivity();
+        PlayGames.getLeaderboardsClient(a)
+            .getLeaderboardIntent(id, LeaderboardVariant.TIME_SPAN_WEEKLY, LeaderboardVariant.COLLECTION_PUBLIC)
+            .addOnSuccessListener(intent -> a.startActivityForResult(intent, 9031))
+            .addOnFailureListener(this::fail);
+    }
+    private void readRank(String id, String event) {
+        Activity a = getActivity();
+        if (a == null) return;
+        PlayGames.getLeaderboardsClient(a)
+            .loadCurrentPlayerLeaderboardScore(id, LeaderboardVariant.TIME_SPAN_WEEKLY, LeaderboardVariant.COLLECTION_PUBLIC)
+            .addOnSuccessListener(result -> {
+                if (result.isStale()) { report(event + "_error", ""); return; }
+                report(event, result.get() == null || result.get().getRank() <= 0
+                    ? "" : result.get().getDisplayRank());
+            }).addOnFailureListener(e -> report(event + "_error", ""));
+    }
+    @UsedByGodot public void weeklyRank(String id) {
+        readRank(id, "weekly_rank");
+    }
+    @UsedByGodot public void finishWeekly(String id, int value) {
+        PlayGames.getLeaderboardsClient(getActivity()).submitScoreImmediate(id, value)
+            .addOnSuccessListener(result -> readRank(id, "finish_rank"))
+            .addOnFailureListener(e -> report("finish_rank_error", ""));
     }
     @UsedByGodot public void showGames(boolean boards) {
         Activity a = getActivity();
