@@ -33,6 +33,21 @@ func _run() -> void:
 	assert(ServiceRecord.seconds_left(284399) == 1)
 	assert(ServiceRecord.seconds_left(284400) == 604800)
 	ServiceRecord.begin_challenge()
+	GameSession.resolve_front()
+	var survival := SurvivalMode.new()
+	GameSettings.ensure_loaded()
+	var saved_level := GameSettings.difficulty
+	for wave in range(1, 31):
+		var expected := survival.wave_composition(wave)
+		for level in 4:
+			GameSettings.difficulty = level
+			assert(GameSettings.effective_difficulty() == 1 and GameSettings.batch_extra() == 0)
+			assert(survival.wave_composition(wave) == expected)
+	survival.free()
+	ServiceRecord.challenge = 0
+	assert(GameSettings.effective_difficulty() == 3)
+	GameSettings.difficulty = saved_level
+	ServiceRecord.begin_challenge()
 	for score in [70,20]:
 		PlayLink.competing = score == 20
 		ServiceRecord.record(GameSession.Mode.SURVIVAL, false, 0, 60, "B", score, [])

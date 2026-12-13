@@ -385,12 +385,19 @@ func _scatter(center: Vector2, count: int, spread: float, factory: Callable, bur
 	# árboles quemados, conservamos los dos primeros para mantener el aspecto del frente.
 	var density: float = [0.45, 0.72, 1.0][clampi(GameSettings.active_scenery, 0, 2)]
 	var reduced_count: int = mini(count, maxi(2 if burnt.is_valid() else 1, roundi(count * density)))
+	# La densidad visual de cada móvil no altera el resto del mapa semanal.
+	var resume_state := _rng.state
+	if ServiceRecord.challenge > 0:
+		_rng.randi()
+		resume_state = _rng.state
 	for i in reduced_count:
 		var prop: Node3D = burnt.call(i == 0) if burnt.is_valid() and i < 2 else factory.call()
 		var offset := Vector2(_rng.randf_range(-spread, spread), _rng.randf_range(-spread, spread))
 		prop.position = Vector3(center.x + offset.x, 0.0, center.y + offset.y)
 		prop.rotation.y = _rng.randf() * TAU
 		add_child(prop)
+	if ServiceRecord.challenge > 0:
+		_rng.state = resume_state
 	_obstacle_rects.append(Rect2(center - Vector2.ONE * (spread + 3.0), Vector2.ONE * (spread + 3.0) * 2.0))
 
 
@@ -662,11 +669,14 @@ func _scenery_africa() -> void:
 	# Matorral: muchas matas, un solo dibujo. No se ponen en caminos ni dentro de nada.
 	var tufts := PackedVector3Array()
 	var scrub_count: int = [90, 170, 260][clampi(GameSettings.active_scenery, 0, 2)]
+	var before_scrub := _rng.state
 	for i in scrub_count:
 		await Loading.breathe()
 		var p := Vector2(_rng.randf_range(-ARENA_HALF + 6.0, ARENA_HALF - 6.0), _rng.randf_range(-ARENA_HALF + 6.0, ARENA_HALF - 6.0))
 		if _is_clear(Rect2(p - Vector2(0.8, 0.8), Vector2(1.6, 1.6))):
 			tufts.append(Vector3(p.x, Terrain.height(p.x, p.y), p.y))
+	if ServiceRecord.challenge > 0:
+		_rng.state = before_scrub
 	add_child(FrontProps.scrub(tufts))
 
 

@@ -60,7 +60,7 @@ func _ready() -> void:
 	_front = _label(left,"",29,Color.WHITE)
 	_clock = _label(left,"",21,RankPanel.TEXT)
 	_best = _label(left,"",21,RankPanel.GOLD)
-	_label(left,_text("Juega en solitario en el mismo escenario que los demás. Sobrevive y suma puntos. Cuenta tu mejor partida.","Play solo on the same map as everyone else. Survive and score points. Your best run counts."),20,RankPanel.TEXT)
+	_label(left,_text("Dificultad normal para todos. Cada oleada es más difícil. Juega en solitario y supera tu mejor puntuación.","Normal difficulty for everyone. Each wave gets harder. Play solo and beat your best score."),20,RankPanel.TEXT)
 	_online_buttons.append(_button(left,_text("PARTICIPAR Y JUGAR","COMPETE NOW"),_request.bind("play"),true))
 	_button(left,_text("Practicar sin enviar puntuación","Practice without submitting a score"),_start.bind(false))
 	_label(right,"GOOGLE PLAY GAMES",21,RankPanel.GOLD)
