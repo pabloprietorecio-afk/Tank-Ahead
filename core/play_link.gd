@@ -2,9 +2,57 @@ class_name PlayLink
 extends RefCounted
 
 # Public resource IDs assigned in Play Console, never OAuth credentials.
-const PROJECT = ""
-const ACHIEVEMENTS = {}
-const BOARDS = {}
+const PROJECT = "464650744429"
+const ACHIEVEMENTS = {
+	0: "CgkI7eTe-sINEAIQIA",
+	1: "CgkI7eTe-sINEAIQDg",
+	2: "CgkI7eTe-sINEAIQCg",
+	3: "CgkI7eTe-sINEAIQCA",
+	4: "CgkI7eTe-sINEAIQFw",
+	5: "CgkI7eTe-sINEAIQEw",
+	6: "CgkI7eTe-sINEAIQJQ",
+	7: "CgkI7eTe-sINEAIQCw",
+	8: "CgkI7eTe-sINEAIQHQ",
+	9: "CgkI7eTe-sINEAIQCQ",
+	10: "CgkI7eTe-sINEAIQKw",
+	11: "CgkI7eTe-sINEAIQGQ",
+	12: "CgkI7eTe-sINEAIQKA",
+	13: "CgkI7eTe-sINEAIQFQ",
+	14: "CgkI7eTe-sINEAIQHA",
+	15: "CgkI7eTe-sINEAIQLQ",
+	16: "CgkI7eTe-sINEAIQDw",
+	17: "CgkI7eTe-sINEAIQJA",
+	18: "CgkI7eTe-sINEAIQBg",
+	19: "CgkI7eTe-sINEAIQBw",
+	20: "CgkI7eTe-sINEAIQGA",
+	21: "CgkI7eTe-sINEAIQKg",
+	22: "CgkI7eTe-sINEAIQHg",
+	23: "CgkI7eTe-sINEAIQIg",
+	24: "CgkI7eTe-sINEAIQIw",
+	25: "CgkI7eTe-sINEAIQHw",
+	26: "CgkI7eTe-sINEAIQKQ",
+	27: "CgkI7eTe-sINEAIQJw",
+	28: "CgkI7eTe-sINEAIQEA",
+	29: "CgkI7eTe-sINEAIQFg",
+	30: "CgkI7eTe-sINEAIQEQ",
+	31: "CgkI7eTe-sINEAIQFA",
+	32: "CgkI7eTe-sINEAIQJg",
+	33: "CgkI7eTe-sINEAIQIQ",
+	34: "CgkI7eTe-sINEAIQGg",
+	35: "CgkI7eTe-sINEAIQDQ",
+	36: "CgkI7eTe-sINEAIQDA",
+	37: "CgkI7eTe-sINEAIQEg",
+	38: "CgkI7eTe-sINEAIQLA",
+	39: "CgkI7eTe-sINEAIQGw",
+}
+const BOARDS = {
+	"merits": "CgkI7eTe-sINEAIQAA",
+	"wave": "CgkI7eTe-sINEAIQAQ",
+	"wins": "CgkI7eTe-sINEAIQAg",
+	"flags": "CgkI7eTe-sINEAIQAw",
+	"medals": "CgkI7eTe-sINEAIQBA",
+	"weekly": "CgkI7eTe-sINEAIQBQ",
+}
 
 static func available() -> bool:
 	return PROJECT != "" and Engine.has_singleton("TankGames")

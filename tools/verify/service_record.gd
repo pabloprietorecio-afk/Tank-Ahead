@@ -1,5 +1,13 @@
 extends Node
 
+class PlayProbe:
+	var unlocked := []
+	var scores := {}
+	func unlock(id: String) -> void:
+		unlocked.append(id)
+	func submit(id: String, value: int) -> void:
+		scores[id] = value
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -28,6 +36,18 @@ func _run() -> void:
 	assert(d.games == 14 and d.wins == 12 and d.streak == 12 and d.flags == 24)
 	assert(d.best == 70 and d.weeks == 1 and d.history.size() == 10)
 	assert(d.missions == 8 and Ranks.merits() == 860)
+	var probe := PlayProbe.new()
+	PlayLink.publish(probe)
+	assert(PlayLink.ACHIEVEMENTS.size() == 40 and probe.scores.size() == 6)
+	var all_ids := {}
+	for id in PlayLink.ACHIEVEMENTS.values() + PlayLink.BOARDS.values():
+		assert(not all_ids.has(id))
+		all_ids[id] = true
+	for i in 40:
+		assert(probe.unlocked.has(PlayLink.ACHIEVEMENTS[i]) == ServiceRecord.medals(d).has(i))
+	assert(probe.scores[PlayLink.BOARDS.weekly] == 70)
+	assert(probe.scores[PlayLink.BOARDS.merits] == 860)
+	assert(probe.scores[PlayLink.BOARDS.flags] == 24)
 	var raw := PlayLink.pack()
 	assert(not PlayLink.restore("{}"))
 	assert(PlayLink.unpack(raw.replace('"games":14', '"games":-1')).is_empty())
