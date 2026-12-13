@@ -96,8 +96,16 @@ func _show_tab(index: int) -> void:
 	scroll.scroll_vertical = 0
 	match index:
 		0:
-			if PlayLink.available():
+			if CloudSave.available():
 				body.add_child(_button("Google Play Games", _connect_games))
+				var toggle := CheckButton.new()
+				toggle.text = Loc.t("Guardado automático en Google Play Games")
+				toggle.button_pressed = CloudSave.enabled()
+				toggle.toggled.connect(CloudSave.set_enabled)
+				toggle.add_theme_font_size_override("font_size", 20)
+				toggle.custom_minimum_size.y = 52
+				body.add_child(toggle)
+				_add_sync_status()
 			var alias := LineEdit.new()
 			alias.placeholder_text = Loc.t("Nombre del comandante")
 			alias.max_length = 22
@@ -164,23 +172,36 @@ func _open_competition() -> void:
 var games: Object
 var remote := ""
 
+func _add_sync_status() -> void:
+	var status := RankPanel._label("", 18, GOLD, true)
+	body.add_child(status)
+	var refresh := _refresh_status.bind(status)
+	CloudSave.status_changed.connect(refresh)
+	status.tree_exiting.connect(CloudSave.status_changed.disconnect.bind(refresh))
+	_refresh_status(status)
+
+func _refresh_status(label: Label) -> void:
+	if is_instance_valid(label):
+		label.text = CloudSave.status_text()
+		label.visible = not label.text.is_empty()
+
 func _connect_games() -> void:
 	games = Engine.get_singleton("TankGames")
-	if not games.is_connected("games_result", _games_result):
-		games.connect("games_result", _games_result)
-	games.login()
+	if not CloudSave.result.is_connected(_games_result):
+		CloudSave.result.connect(_games_result)
+	CloudSave.preview()
 
 func _games_result(event: String, value: String) -> void:
-	if not is_inside_tree() or not games:
-		return
-	if event == "ready":
-		PlayLink.publish(games)
-		games.snapshot("", "")
+	if not is_inside_tree() or is_queued_for_deletion() or not games:
 		return
 	if event == "preview":
+		PlayLink.publish(games)
 		remote = value
 		_show_tab(5)
 		return
+	if event == "saved":
+		remote = value
+		_show_tab(5)
 	var status := Loc.t("No se pudo sincronizar. Tu partida local sigue disponible.")
 	if event == "saved":
 		status = Loc.t("Partida guardada en la nube.")
@@ -191,13 +212,13 @@ func _games_result(event: String, value: String) -> void:
 func _notice(message: String) -> void:
 	var dialog := AcceptDialog.new()
 	dialog.ok_button_text = Loc.t("Aceptar")
-	dialog.cancel_button_text = Loc.t("Cancelar")
 	dialog.dialog_text = message
 	add_child(dialog)
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.popup_centered()
 
 func _cloud_page() -> void:
+	_add_sync_status()
 	body.add_child(_button(Loc.t("Logros"), func(): games.showGames(false)))
 	body.add_child(_button(Loc.t("Clasificaciones"), func(): games.showGames(true)))
 	var parsed := PlayLink.unpack(remote)
@@ -218,14 +239,14 @@ func _confirm(download: bool, preview: String) -> void:
 	add_child(dialog)
 	dialog.confirmed.connect(func():
 		if download:
-			if PlayLink.restore(preview):
+			if CloudSave.restore(preview):
 				Ranks.pending = -1
 				ServiceRecord.awards.clear()
 				get_tree().reload_current_scene()
 			else:
 				_games_result("error","")
 		else:
-			games.snapshot(preview, PlayLink.pack())
+			CloudSave.save_manual(preview)
 		dialog.queue_free())
 	dialog.popup_centered()
 
@@ -234,4 +255,5 @@ func _save_alias(value: String) -> void:
 	if cfg.load(GameSession.PROGRESS_PATH) == OK:
 		stats.alias = value
 		cfg.set_value("service","stats",stats)
-		cfg.save(GameSession.PROGRESS_PATH)
+		if cfg.save(GameSession.PROGRESS_PATH) == OK:
+			CloudSave.queue_save()

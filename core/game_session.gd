@@ -256,3 +256,4 @@ static func mark_tutorial(key: String) -> void:
 	cfg.save(PROGRESS_PATH)
 	if key == "completed":
 		Ranks.add(Ranks.TUTORIAL)
+		CloudSave.queue_save()

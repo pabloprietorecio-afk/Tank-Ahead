@@ -95,5 +95,6 @@ static func record(mode: int, win: bool, flags: int, seconds: int, tank: String,
 	var after := Ranks.rank()
 	if after > before:
 		Ranks.pending = after
+	CloudSave.queue_save()
 	if PlayLink.competing and PlayLink.available():
 		PlayLink.publish(Engine.get_singleton("TankGames"), challenge == week())

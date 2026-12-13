@@ -12,7 +12,7 @@ import org.godotengine.godot.plugin.GodotPlugin;
 import org.godotengine.godot.plugin.SignalInfo;
 import org.godotengine.godot.plugin.UsedByGodot;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 public final class TankGames extends GodotPlugin {
@@ -20,7 +20,10 @@ public final class TankGames extends GodotPlugin {
     public TankGames(Godot godot) { super(godot); }
     @Override public String getPluginName() { return "TankGames"; }
     @Override public Set<SignalInfo> getPluginSignals() {
-        return Collections.singleton(new SignalInfo("games_result", String.class, String.class));
+        Set<SignalInfo> signals = new HashSet<>();
+        signals.add(new SignalInfo("games_result", String.class, String.class));
+        signals.add(new SignalInfo("cloud_result", String.class, String.class, String.class, String.class));
+        return signals;
     }
     private void report(String event, String value) {
         runOnRenderThread(() -> emitSignal("games_result", event, value));
@@ -76,39 +79,69 @@ public final class TankGames extends GodotPlugin {
             .addOnSuccessListener(intent -> a.startActivityForResult(intent, 9031))
             .addOnFailureListener(this::fail);
     }
-    // Read before writing. A concurrent change always requires another explicit choice.
-    @UsedByGodot public void snapshot(String expected, String replacement) {
-        SnapshotsClient client = PlayGames.getSnapshotsClient(getActivity());
+    private void cloud(String request, String event, String player, String data) {
+        runOnRenderThread(() -> emitSignal("cloud_result", request, event, player, data));
+    }
+
+    // Only the explicit Google Play Games button may prompt for sign-in.
+    @UsedByGodot public void snapshot(String request, boolean interactive, String owner,
+                                     String expected, String replacement) {
+        Activity a = getActivity();
+        if (a == null) { cloud(request, "error", "", ""); return; }
+        a.runOnUiThread(() -> {
+            PlayGamesSdk.initialize(a);
+            com.google.android.gms.games.GamesSignInClient auth = PlayGames.getGamesSignInClient(a);
+            (interactive ? auth.signIn() : auth.isAuthenticated())
+                .addOnFailureListener(e -> cloud(request, "error", "", ""))
+                .addOnSuccessListener(result -> {
+                    if (!result.isAuthenticated()) { cloud(request, "error", "", ""); return; }
+                    PlayGames.getPlayersClient(a).getCurrentPlayerId()
+                        .addOnFailureListener(e -> cloud(request, "error", "", ""))
+                        .addOnSuccessListener(player -> {
+                            if (player == null || player.isEmpty()) {
+                                cloud(request, "error", "", "");
+                            } else if (!owner.isEmpty() && !owner.equals(player)) {
+                                cloud(request, "conflict", "", "");
+                            } else {
+                                openSnapshot(PlayGames.getSnapshotsClient(a), request, player, expected, replacement);
+                            }
+                        });
+                });
+        });
+    }
+
+    private void openSnapshot(SnapshotsClient client, String request, String player,
+                              String expected, String replacement) {
         client.open(SLOT, true, SnapshotsClient.RESOLUTION_POLICY_MANUAL)
-            .addOnFailureListener(this::fail).addOnSuccessListener(result -> {
+            .addOnFailureListener(e -> cloud(request, "error", player, "")).addOnSuccessListener(result -> {
                 if (result.isConflict()) {
                     client.discardAndClose(result.getConflict().getSnapshot());
                     client.discardAndClose(result.getConflict().getConflictingSnapshot());
-                    report("conflict", "");
+                    cloud(request, "conflict", player, "");
                     return;
                 }
                 Snapshot save = result.getData();
-                if (save == null) { report("error", ""); return; }
+                if (save == null) { cloud(request, "error", player, ""); return; }
                 try {
                     byte[] bytes = save.getSnapshotContents().readFully();
                     String current = bytes == null ? "" : new String(bytes, StandardCharsets.UTF_8);
                     if (replacement.isEmpty() || !current.equals(expected)) {
                         client.discardAndClose(save);
-                        report("preview", current);
+                        cloud(request, "preview", player, current);
                         return;
                     }
                     if (!save.getSnapshotContents().writeBytes(replacement.getBytes(StandardCharsets.UTF_8))) {
                         client.discardAndClose(save);
-                        report("error", "");
+                        cloud(request, "error", player, "");
                         return;
                     }
                     client.commitAndClose(save, new SnapshotMetadataChange.Builder()
                         .setDescription("A Tank Story").build())
-                        .addOnSuccessListener(meta -> report("saved", ""))
-                        .addOnFailureListener(this::fail);
+                        .addOnSuccessListener(meta -> cloud(request, "saved", player, ""))
+                        .addOnFailureListener(e -> cloud(request, "error", player, ""));
                 } catch (Exception e) {
                     client.discardAndClose(save);
-                    fail(e);
+                    cloud(request, "error", player, "");
                 }
             });
     }

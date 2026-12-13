@@ -4,6 +4,8 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"Guardado automático en Google Play Games": "Google Play Games に自動保存",
+	"Copia pendiente de sincronización": "クラウドへの保存待ち",
 	"EXPEDIENTE": "軍歴",
 	"MEDALLAS": "勲章",
 	"HISTORIAL": "戦歴",

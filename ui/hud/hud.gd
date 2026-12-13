@@ -752,6 +752,7 @@ func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
 					return
 				story.rewarded_double_used = true
 				Ranks.add(story.earned_merits)
+				CloudSave.queue_save()
 				RankPanel.show_pending_promotion(self))
 	elif not victory:
 		if tank.is_destroyed and not story.rewarded_revive_used:
