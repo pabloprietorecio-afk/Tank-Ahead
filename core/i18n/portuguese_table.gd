@@ -4,6 +4,8 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"MI HISTORIAL MILITAR": "MEU HISTÓRICO MILITAR",
+	"Rangos · Medallas · Estadísticas": "Patentes · Medalhas · Estatísticas",
 	"Dificultad y ayudas": "Dificuldade e ajudas",
 	"Sonido y voz": "Som e voz",
 	"Gráficos": "Gráficos",
