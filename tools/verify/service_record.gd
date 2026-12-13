@@ -41,7 +41,7 @@ func _run() -> void:
 		var expected := survival.wave_composition(wave)
 		for level in 4:
 			GameSettings.difficulty = level
-			assert(GameSettings.effective_difficulty() == 1 and GameSettings.batch_extra() == 0)
+			assert(GameSettings.effective_difficulty() == 2 and GameSettings.batch_extra() == 1)
 			assert(survival.wave_composition(wave) == expected)
 	survival.free()
 	ServiceRecord.challenge = 0

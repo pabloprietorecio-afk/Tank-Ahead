@@ -59,8 +59,8 @@ static var competing := false
 
 static func rank_text(value: String) -> String:
 	if value.is_empty():
-		return ServiceRecord.tr2("Aún sin posición semanal", "No weekly rank yet")
-	return ServiceRecord.tr2("Posición mundial provisional: ", "Provisional world rank: ") + value
+		return Loc.t("Aún sin posición semanal")
+	return Loc.t("Posición mundial provisional: %s") % value
 
 static func available() -> bool:
 	return PROJECT != "" and Engine.has_singleton("TankGames")

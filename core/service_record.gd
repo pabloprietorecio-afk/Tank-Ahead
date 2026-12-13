@@ -6,12 +6,8 @@ const KEYS = ["missions", "wave", "games", "wins", "flags", "streak", "ctf", "we
 const TARGETS = [[1,8,16,32,48],[3,5,10,20,30],[1,10,50,100,500],[1,10,50,100,500],
 	[1,5,10,25,50],[2,3,5,7,10],[1,5,10,25,50],[1,2,4,8,12]]
 const TITLES = ["CAMPAÑA","SUPERVIVENCIA","VETERANO","VICTORIAS","BANDERAS","INVICTO","VICTORIAS CTF","SEMANAS"]
-const EN = ["CAMPAIGN","SURVIVAL","VETERAN","VICTORIES","FLAGS","UNDEFEATED","CTF WINS","WEEKS"]
 static var challenge := 0
 static var awards: Array[int] = []
-
-static func tr2(es: String, en: String) -> String:
-	return es if Loc.language == "es" else en
 
 # Play Games resets its weekly public leaderboard on Sunday at 07:00 UTC.
 const PERIOD := 604800
@@ -55,7 +51,7 @@ static func medals(d: Dictionary) -> Array[int]:
 
 static func title(id: int) -> String:
 	var family := floori(id / 5.0)
-	return tr2(TITLES[family], EN[family]) + "  " + ["I","II","III","IV","V"][id % 5]
+	return Loc.t(TITLES[family]) + "  " + ["I","II","III","IV","V"][id % 5]
 
 static func record(mode: int, win: bool, flags: int, seconds: int, tank: String, score: int, prior: Array[int]) -> void:
 	var cfg := ConfigFile.new()

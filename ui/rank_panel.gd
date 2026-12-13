@@ -54,7 +54,7 @@ static func chip() -> Button:
 	if index >= Ranks.TOP:
 		detail = Loc.t("%d MÉRITOS · GRADUACIÓN MÁXIMA") % points
 	elif index >= 10 and points >= high:
-		detail = ServiceRecord.tr2("MEDALLAS", "MEDALS") + "  %d / %d" % [ServiceRecord.medals(ServiceRecord.data()).size(), Ranks.REQUIRED[index - 9]]
+		detail = Loc.t("MEDALLAS") + "  %d / %d" % [ServiceRecord.medals(ServiceRecord.data()).size(), Ranks.REQUIRED[index - 9]]
 	elif index == 9 and points >= Ranks.MERITS[10]:
 		detail = Loc.t("CORONEL: GANA LAS 48 MISIONES")
 	else:
@@ -90,7 +90,7 @@ static func show_promotion(host: Control, index: int) -> Control:
 	layer.add_child(column)
 	var medals := ServiceRecord.awards.duplicate()
 	ServiceRecord.awards.clear()
-	var caption := Loc.t("¡ASCENSO!") if index >= 0 else ServiceRecord.tr2("CONDECORACIÓN", "DECORATION")
+	var caption := Loc.t("¡ASCENSO!") if index >= 0 else Loc.t("CONDECORACIÓN")
 	var title := _label(caption, 54, GOLD, true)
 	title.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
 	title.add_theme_constant_override("outline_size", 10)

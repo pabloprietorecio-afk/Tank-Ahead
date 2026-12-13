@@ -197,7 +197,7 @@ static func batch_extra() -> int:
 
 static func effective_difficulty() -> int:
 	ensure_loaded()
-	return 1 if ServiceRecord.challenge > 0 else difficulty
+	return 2 if ServiceRecord.challenge > 0 else difficulty
 
 
 ## Tamaño de una tanda de `base` enemigos con la dificultad actual (nunca menos de uno).

@@ -657,14 +657,14 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	info.add_theme_font_size_override("font_size", 24)
 	box.add_child(info)
 	if ServiceRecord.challenge > 0 and director is SurvivalMode:
-		var weekly := RankPanel._label(ServiceRecord.tr2("Práctica local","Local practice"), 21, RankPanel.GOLD, true)
+		var weekly := RankPanel._label(Loc.t("Práctica local"), 21, RankPanel.GOLD, true)
 		box.add_child(weekly)
 		if ServiceRecord.challenge != ServiceRecord.week():
-			weekly.text = ServiceRecord.tr2("El reto semanal ha terminado", "The weekly challenge has ended")
+			weekly.text = Loc.t("El reto semanal ha terminado")
 		elif PlayLink.competing and PlayLink.available():
 			weekly.text = PlayLink.rank_text("")
 			if director.score > 0:
-				weekly.text = ServiceRecord.tr2("Consultando posición…","Checking rank…")
+				weekly.text = Loc.t("Consultando posición…")
 				var games := Engine.get_singleton("TankGames")
 				games.connect("games_result", _weekly_result.bind(weekly))
 				get_tree().create_timer(15.0).timeout.connect(func():
@@ -1357,4 +1357,4 @@ func _weekly_result(event: String, value: String, label: Label) -> void:
 	if event == "finish_rank":
 		label.text = PlayLink.rank_text(value)
 	elif event == "finish_rank_error":
-		label.text = ServiceRecord.tr2("Posición no disponible · Resultado local guardado", "Rank unavailable · Score saved locally")
+		label.text = Loc.t("Posición no disponible · Resultado local guardado")

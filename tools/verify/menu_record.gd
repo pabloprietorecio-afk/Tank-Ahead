@@ -35,6 +35,18 @@ func _ready() -> void:
 		b.pressed.emit()
 		var view = menu.get_child(-1)
 		assert(view is ServicePanel and view.tabs.get_child_count() == 5)
+		assert(view.tabs.get_child(0).text == Loc.t("EXPEDIENTE"))
+		assert(PlayLink.rank_text("17").contains("17"))
+		for i in 40:
+			assert(ServiceRecord.title(i).begins_with(Loc.t(ServiceRecord.TITLES[int(i / 5.0)])))
+		for i in 16:
+			assert(Ranks.name_of(i) == Loc.tc(Ranks.NAMES[i], "rango"))
+		for tab_index in 6:
+			view._show_tab(tab_index)
+			for frame in 4:
+				await get_tree().process_frame
+			assert(view.get_viewport_rect().encloses(view.tabs.get_global_rect()))
+			assert(view.body.size.x <= view.scroll.size.x)
 		view.queue_free()
 		await get_tree().process_frame
 	menu.queue_free()

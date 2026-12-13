@@ -92,6 +92,8 @@ static func _update_font_fallbacks() -> void:
 				chain.append(existing)
 		if wanted != null:
 			chain.append(wanted)
+			if language == "ja":
+				chain.append(_tight_font("res://assets/fonts/NotoSansJP-Extra.otf"))
 		font.fallbacks = chain
 
 

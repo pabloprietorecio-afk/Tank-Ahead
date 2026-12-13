@@ -42,10 +42,10 @@ func _ready() -> void:
 	heading.size_flags_horizontal = SIZE_EXPAND_FILL
 	head.add_child(heading)
 	head.add_child(RankPanel._label(Loc.t("TUS MÉRITOS: %d") % Ranks.merits() + "     ", 21, TEXT))
-	head.add_child(_button(ServiceRecord.tr2("CERRAR","CLOSE"), queue_free))
+	head.add_child(_button(Loc.t("CERRAR"), queue_free))
 	tabs = HBoxContainer.new()
 	page.add_child(tabs)
-	var names := [ServiceRecord.tr2("EXPEDIENTE","SERVICE RECORD"), ServiceRecord.tr2("MEDALLAS","MEDALS") + "  %d/40" % earned.size(), Loc.t("ESCALAFÓN"), ServiceRecord.tr2("HISTORIAL","HISTORY"), ServiceRecord.tr2("RETO SEMANAL","WEEKLY CHALLENGE")]
+	var names := [Loc.t("EXPEDIENTE"), Loc.t("MEDALLAS") + "  %d/40" % earned.size(), Loc.t("ESCALAFÓN"), Loc.t("HISTORIAL"), Loc.t("RETO SEMANAL")]
 	for i in names.size():
 		var tab := _button(names[i], _show_tab.bind(i))
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -99,7 +99,7 @@ func _show_tab(index: int) -> void:
 			if PlayLink.available():
 				body.add_child(_button("Google Play Games", _connect_games))
 			var alias := LineEdit.new()
-			alias.placeholder_text = ServiceRecord.tr2("Nombre del comandante", "Commander name")
+			alias.placeholder_text = Loc.t("Nombre del comandante")
 			alias.max_length = 22
 			alias.text = str(stats.get("alias",""))
 			alias.custom_minimum_size.y = 48
@@ -113,17 +113,17 @@ func _show_tab(index: int) -> void:
 			for tank in vehicles:
 				if vehicles[tank] > vehicles.get(favorite, 0):
 					favorite = tank
-			_row(grid, ServiceRecord.tr2("Misiones","Missions"), "%d / 48" % stats.missions)
-			_row(grid, ServiceRecord.tr2("Mejor oleada","Best wave"), str(stats.wave))
-			_row(grid, ServiceRecord.tr2("Batallas","Battles"), str(stats.games))
-			_row(grid, ServiceRecord.tr2("Tiempo de servicio","Time served"), "%dh %02dm" % [floori(duration / 3600.0), floori(duration / 60.0) % 60])
-			_row(grid, ServiceRecord.tr2("Victorias","Wins"), str(stats.wins))
-			_row(grid, ServiceRecord.tr2("Victorias en historia y CTF","Story & CTF win rate"), "%.1f%%" % (100.0 * stats.wins / stats.matches) if stats.get("matches",0) else "—")
-			_row(grid, ServiceRecord.tr2("Mejor racha","Best win streak"), str(stats.streak))
-			_row(grid, ServiceRecord.tr2("Capturas del equipo","Team captures"), str(stats.flags))
-			_row(grid, ServiceRecord.tr2("Vehículo favorito","Favorite vehicle"), favorite)
-			_row(grid, ServiceRecord.tr2("Medallas","Medals"), "%d / 40" % earned.size())
-			body.add_child(RankPanel._label(ServiceRecord.tr2("Las estadísticas nuevas cuentan desde la actualización.","New statistics count from this update onward."), 17, MUTED))
+			_row(grid, Loc.t("Misiones"), "%d / 48" % stats.missions)
+			_row(grid, Loc.t("Mejor oleada"), str(stats.wave))
+			_row(grid, Loc.t("Batallas"), str(stats.games))
+			_row(grid, Loc.t("Tiempo de servicio"), Loc.t("%d h %02d min") % [floori(duration / 3600.0), floori(duration / 60.0) % 60])
+			_row(grid, Loc.t("Victorias"), str(stats.wins))
+			_row(grid, Loc.t("Victorias en historia y CTF"), "%.1f%%" % (100.0 * stats.wins / stats.matches) if stats.get("matches",0) else "—")
+			_row(grid, Loc.t("Mejor racha"), str(stats.streak))
+			_row(grid, Loc.t("Capturas del equipo"), str(stats.flags))
+			_row(grid, Loc.t("Vehículo favorito"), favorite)
+			_row(grid, Loc.t("Medallas"), "%d / 40" % earned.size())
+			body.add_child(RankPanel._label(Loc.t("Las estadísticas nuevas cuentan desde la actualización."), 17, MUTED))
 		1:
 			var grid := _grid()
 			for i in 40:
@@ -144,13 +144,13 @@ func _show_tab(index: int) -> void:
 				if i >= 10:
 					cost = Loc.t("%d + 48 MISIONES") % Ranks.MERITS[i]
 				if i > 10:
-					cost += " + %d " % Ranks.REQUIRED[i-10] + ServiceRecord.tr2("MEDALLAS","MEDALS")
+					cost += " + %d " % Ranks.REQUIRED[i-10] + Loc.t("MEDALLAS")
 				_row(grid, Ranks.name_of(i), cost, RankBadge.create(i, 42), i <= rank)
 		3:
 			if not stats.get("history", []).size():
-				body.add_child(RankPanel._label(ServiceRecord.tr2("Completa tu primera partida.","Finish your first game."), 22, TEXT))
+				body.add_child(RankPanel._label(Loc.t("Completa tu primera partida."), 22, TEXT))
 			for item in stats.get("history", []):
-				var result := ServiceRecord.tr2("Victoria","Victory") if item[1] else ServiceRecord.tr2("Sin victoria","No win")
+				var result := Loc.t("Victoria") if item[1] else Loc.t("Sin victoria")
 				_row(body, Loc.t(GameSession.MODE_NAMES[item[0]]) + "   /   " + item[3], str(item[2]) if item[0] == GameSession.Mode.SURVIVAL else result)
 		5:
 			_cloud_page()
@@ -181,36 +181,40 @@ func _games_result(event: String, value: String) -> void:
 		remote = value
 		_show_tab(5)
 		return
-	var status := ServiceRecord.tr2("No se pudo sincronizar. Tu partida local sigue disponible.","Sync failed. Your local save is still available.")
+	var status := Loc.t("No se pudo sincronizar. Tu partida local sigue disponible.")
 	if event == "saved":
-		status = ServiceRecord.tr2("Partida guardada en la nube.","Game saved to the cloud.")
+		status = Loc.t("Partida guardada en la nube.")
 	if event == "conflict":
-		status = ServiceRecord.tr2("Hay dos partidas en conflicto. Se conservan ambas.","Two cloud saves conflict. Both have been kept.")
+		status = Loc.t("Hay dos partidas en conflicto. Se conservan ambas.")
 	_notice(status)
 
 func _notice(message: String) -> void:
 	var dialog := AcceptDialog.new()
+	dialog.ok_button_text = Loc.t("Aceptar")
+	dialog.cancel_button_text = Loc.t("Cancelar")
 	dialog.dialog_text = message
 	add_child(dialog)
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.popup_centered()
 
 func _cloud_page() -> void:
-	body.add_child(_button(ServiceRecord.tr2("Logros","Achievements"), func(): games.showGames(false)))
-	body.add_child(_button(ServiceRecord.tr2("Clasificaciones","Leaderboards"), func(): games.showGames(true)))
+	body.add_child(_button(Loc.t("Logros"), func(): games.showGames(false)))
+	body.add_child(_button(Loc.t("Clasificaciones"), func(): games.showGames(true)))
 	var parsed := PlayLink.unpack(remote)
 	if remote != "" and parsed.is_empty():
-		body.add_child(RankPanel._label(ServiceRecord.tr2("Copia incompatible","Incompatible save"),20,TEXT))
+		body.add_child(RankPanel._label(Loc.t("Copia incompatible"),20,TEXT))
 		return
-	_row(body, ServiceRecord.tr2("Méritos locales","Local merits"), str(Ranks.merits()))
-	_row(body, ServiceRecord.tr2("Méritos en la nube","Cloud merits"), "—" if parsed.is_empty() else str(parsed.ranks.merits))
-	body.add_child(_button(ServiceRecord.tr2("Guardar en la nube","Save to cloud"),_confirm.bind(false, remote)))
+	_row(body, Loc.t("Méritos locales"), str(Ranks.merits()))
+	_row(body, Loc.t("Méritos en la nube"), "—" if parsed.is_empty() else str(parsed.ranks.merits))
+	body.add_child(_button(Loc.t("Guardar en la nube"),_confirm.bind(false, remote)))
 	if not parsed.is_empty():
-		body.add_child(_button(ServiceRecord.tr2("Restaurar desde la nube","Restore from cloud"),_confirm.bind(true, remote)))
+		body.add_child(_button(Loc.t("Restaurar desde la nube"),_confirm.bind(true, remote)))
 
 func _confirm(download: bool, preview: String) -> void:
 	var dialog := ConfirmationDialog.new()
-	dialog.dialog_text = ServiceRecord.tr2("¿Reemplazar la partida local?","Replace local progress?") if download else ServiceRecord.tr2("¿Reemplazar la copia de la nube?","Replace cloud progress?")
+	dialog.ok_button_text = Loc.t("Aceptar")
+	dialog.cancel_button_text = Loc.t("Cancelar")
+	dialog.dialog_text = Loc.t("¿Reemplazar la partida local?") if download else Loc.t("¿Reemplazar la copia de la nube?")
 	add_child(dialog)
 	dialog.confirmed.connect(func():
 		if download:

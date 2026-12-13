@@ -160,7 +160,7 @@ func wave_composition(n: int) -> Array[TankStats]:
 	for i in maxi(extra, 0):
 		var unlocked: Array[TankStats] = pool.filter(func(s: TankStats) -> bool: return s.unlock_wave <= n)
 		if not unlocked.is_empty():
-			list.append(unlocked.pick_random())
+			list.append(unlocked.pick_random() if rng == null else unlocked[rng.randi_range(0, unlocked.size() - 1)])
 	if rng == null:
 		list.shuffle()
 	else:

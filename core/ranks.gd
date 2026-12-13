@@ -74,8 +74,6 @@ static func rank_for(points: int, won: int, medals: int = 0) -> int:
 
 
 static func name_of(index: int) -> String:
-	if index > 10 and Loc.language != "es":
-		return ["BRIGADIER GENERAL","MAJOR GENERAL","LIEUTENANT GENERAL","GENERAL","FIELD MARSHAL"][index - 11]
 	return Loc.tc(NAMES[clampi(index, 0, TOP)], "rango")
 
 
