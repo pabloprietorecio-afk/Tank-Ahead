@@ -85,13 +85,16 @@ func _ready() -> void:
 	CloudSave.preview()
 	api.reply("conflict")
 	assert(CloudSave._blocked and PlayLink.pack() == latest)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var view := ServicePanel.open(self)
 	for language in Loc.LANGUAGES:
 		Loc.apply(language)
 		view._show_tab(0)
-		await get_tree().process_frame
-		assert(view.body.get_child(1) is CheckButton)
-		assert(view.body.get_child(1).text == Loc.t("Guardado automático en Google Play Games"))
+		for j in 4:
+			await get_tree().process_frame
+		var toggles := view.body.find_children("*","CheckButton",true,false)
+		assert(toggles.size() == 1)
+		assert(toggles[0].text == Loc.t("Guardado automático en Google Play Games"))
 		assert(view.body.size.x <= view.scroll.size.x)
 		view._show_tab(5)
 		await get_tree().process_frame
