@@ -1044,6 +1044,9 @@ class Runner extends Node:
 		# Umbrales exactos: solo tras tres finales, diez minutos de juego y cinco entre anuncios.
 		if Ads.interstitial_due(2, 600000, 300000) or Ads.interstitial_due(3, 599999, 300000) or Ads.interstitial_due(3, 600000, 299999) or not Ads.interstitial_due(3, 600000, 300000):
 			bad_ads += 1
+		# La carga se alinea con el cap: ni al arrancar ni lejos del próximo anuncio posible.
+		if Ads.interstitial_load_due(0, 0, 0) or Ads.interstitial_load_due(1, 600000, 300000) or Ads.interstitial_load_due(2, 479999, 300000) or Ads.interstitial_load_due(2, 600000, 179999) or not Ads.interstitial_load_due(2, 480000, 180000):
+			bad_ads += 1
 		var previous_mode: int = GameSession.mode
 		var previous_index: int = GameSession.mission_index
 		var previous_front: int = GameSession.front
@@ -1060,7 +1063,7 @@ class Runner extends Node:
 		GameSession.mission_index = previous_index
 		GameSession.front = previous_front
 		var cfg := AdmobAndroidExportConfig.new()
-		if cfg.load_export_config_from_file() != OK or not MediationNetwork.generate_tag_list(cfg.enabled_mediation_networks).contains("unity"):
+		if cfg.load_export_config_from_file() != OK or not MediationNetwork.generate_tag_list(cfg.enabled_mediation_networks).contains("unity") or not MediationNetwork.generate_tag_list(cfg.enabled_mediation_networks).contains("meta"):
 			bad_ads += 1
 		print("ADS RESULT fallos de anuncios y desbloqueo: ", bad_ads)
 
