@@ -1,6 +1,7 @@
 class_name WorldCompetition
 extends ColorRect
 
+const D := preload("res://ui/dossier.gd")
 var _week: int
 var _clock: Label
 var _front: Label
@@ -22,29 +23,30 @@ func _button(parent: Container, title: String, action: Callable, primary := fals
 	button.text = title
 	button.custom_minimum_size.y = 74 if primary else 59
 	button.size_flags_horizontal = SIZE_EXPAND_FILL
+	if title == Loc.t("◀ VOLVER"):
+		button.custom_minimum_size.x = 206
 	button.add_theme_font_size_override("font_size", 25 if primary else 21)
-	for state in ["normal","hover","pressed","focus"]:
-		var bg := Color("efbd60") if primary else Color("273832")
-		var style := RankPanel._box(bg.lightened(0.08) if state == "hover" else bg, 10)
-		if state == "pressed":
-			style.bg_color = bg.darkened(0.16)
-		button.add_theme_stylebox_override(state,style)
-		button.add_theme_color_override("font_color" if state == "normal" else "font_" + state + "_color", Color("17201c") if primary else RankPanel.TEXT)
+	D.button(button,primary)
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
 
 func _ready() -> void:
-	color = Color("101913fc")
+	color = Color("46432a")
+	theme = Theme.new()
+	theme.default_font = D.font(D.TYPE)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var page := VBoxContainer.new()
 	add_child(page)
+	D.sheet(self)
+	page.z_index = 1
+	move_child(page,0)
 	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 32)
 	page.add_theme_constant_override("separation", 18)
 	var top := HBoxContainer.new()
 	page.add_child(top)
 	top.add_child(WorldTrophy.new())
-	var header := _label(top,Loc.t("COMPETICIÓN MUNDIAL"),34,RankPanel.GOLD)
+	var header := _label(top,Loc.t("COMPETICIÓN MUNDIAL"),34,D.RED)
 	header.size_flags_horizontal = SIZE_EXPAND_FILL
 	_button(top, Loc.t("◀ VOLVER"), queue_free).size_flags_horizontal = SIZE_SHRINK_END
 	var row := HBoxContainer.new()
@@ -53,19 +55,19 @@ func _ready() -> void:
 	page.add_child(row)
 	var left := _column(row, 1.65)
 	var right := _column(row, 1.0)
-	_label(left,Loc.t("RETO SEMANAL"),22,RankPanel.GOLD)
-	_front = _label(left,"",29,Color.WHITE)
-	_clock = _label(left,"",21,RankPanel.TEXT)
-	_best = _label(left,"",21,RankPanel.GOLD)
-	_label(left,Loc.t("Dificultad difícil para todos. Cada oleada es más difícil. Juega en solitario y supera tu mejor puntuación."),20,RankPanel.TEXT)
+	_label(left,Loc.t("RETO SEMANAL"),22,D.RED)
+	_front = _label(left,"",29,D.INK)
+	_clock = _label(left,"",21,D.INK)
+	_best = _label(left,"",21,D.RED)
+	_label(left,Loc.t("Dificultad difícil para todos. Cada oleada es más difícil. Juega en solitario y supera tu mejor puntuación."),20,D.INK)
 	_online_buttons.append(_button(left,Loc.t("PARTICIPAR Y JUGAR"),_request.bind("play"),true))
 	_button(left,Loc.t("Practicar sin enviar puntuación"),_start.bind(false))
-	_label(right,"GOOGLE PLAY GAMES",21,RankPanel.GOLD)
+	_label(right,"GOOGLE PLAY GAMES",21,D.RED)
 	for item in [["weekly","Clasificación semanal"],["rank","Mi posición semanal"],["all","Todas las clasificaciones"],["achievements","Logros"]]:
 		_online_buttons.append(_button(right,Loc.t(item[1]),_request.bind(item[0])))
 	if PlayLink.competing:
 		_button(right,Loc.t("Dejar de competir"), _stop)
-	_status = _label(page,"",19,RankPanel.TEXT)
+	_status = _label(page,"",19,D.INK)
 	_status.custom_minimum_size.y = 56
 	_timeout = Timer.new()
 	_timeout.one_shot = true
@@ -84,7 +86,7 @@ func _column(parent: Container, ratio: float) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = SIZE_EXPAND_FILL
 	panel.size_flags_stretch_ratio = ratio
-	panel.add_theme_stylebox_override("panel",RankPanel._box(Color("1a2822"),22))
+	panel.add_theme_stylebox_override("panel",D.box(Color("fff3df44"),16))
 	parent.add_child(panel)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER

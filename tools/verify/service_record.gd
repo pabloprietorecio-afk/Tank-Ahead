@@ -13,7 +13,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	# Use an isolated XDG_DATA_HOME. Never replace a user's save.
-	if FileAccess.file_exists(GameSession.PROGRESS_PATH):
+	if FileAccess.file_exists(GameSession.PROGRESS_PATH) or FileAccess.file_exists(ServicePanel.Portrait.PATH):
 		get_tree().quit(2)
 		return
 	var cfg := ConfigFile.new()
@@ -81,6 +81,26 @@ func _run() -> void:
 	var host := Control.new()
 	add_child(host)
 	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sample := Image.create(960,720,false,Image.FORMAT_RGB8)
+	sample.fill(Color.BLUE)
+	sample.fill_rect(Rect2i(190,0,580,720),Color.RED)
+	var file := ServicePanel.open(host)
+	file._photo_result(Marshalls.raw_to_base64(sample.save_jpg_to_buffer()))
+	assert(FileAccess.file_exists(ServicePanel.Portrait.PATH))
+	file.queue_free()
+	await get_tree().process_frame
+	file = ServicePanel.open(host)
+	var saved := Image.load_from_file(ServicePanel.Portrait.PATH)
+	assert(saved.get_size() == Vector2i(480,600))
+	assert(saved.get_pixel(0,0).r > saved.get_pixel(0,0).b)
+	assert(sample.get_pixel(0,0) == Color.BLUE)
+	assert(not ServicePanel.Portrait.save(null))
+	assert(PlayLink.pack() == raw)
+	file._remove_photo()
+	assert(not FileAccess.file_exists(ServicePanel.Portrait.PATH))
+	assert(PlayLink.pack() == raw)
+	file.queue_free()
+	await get_tree().process_frame
 	for language in ["es","en"]:
 		Loc.language = language
 		var view := ServicePanel.open(host)

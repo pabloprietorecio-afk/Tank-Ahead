@@ -1,9 +1,15 @@
 class_name ServicePanel
 extends ColorRect
 
-const GOLD = RankPanel.GOLD
-const TEXT = RankPanel.TEXT
-const MUTED = RankPanel.MUTED
+const D := preload("res://ui/dossier.gd")
+const Portrait := preload("res://ui/service_portrait.gd")
+const GOLD := D.RED
+const TEXT := D.INK
+const MUTED := D.FADED
+var current := -1
+var signature: Label
+var rustle: AudioStreamPlayer
+
 var body: VBoxContainer
 var tabs: HBoxContainer
 var stats: Dictionary
@@ -22,50 +28,61 @@ func _button(title: String, action: Callable) -> Button:
 	b.text = title
 	b.custom_minimum_size.y = 56
 	b.add_theme_font_size_override("font_size", 19)
-	b.add_theme_stylebox_override("normal", RankPanel._box(Color("20291f"), 12))
+	D.button(b)
 	b.pressed.connect(action)
 	return b
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	color = Color("10150ffb")
+	color = Color("46432a")
+	D.sheet(self, 78)
+	theme = Theme.new()
+	theme.default_font = D.font(D.TYPE)
+	rustle = AudioStreamPlayer.new()
+	rustle.stream = preload("res://assets/dossier/turn.wav")
+	add_child(rustle)
+	if Engine.has_singleton("TankGames"):
+		var plugin := Engine.get_singleton("TankGames")
+		if plugin.has_signal("portrait_result"):
+			plugin.connect("portrait_result",_photo_result)
 	stats = ServiceRecord.data()
 	earned = ServiceRecord.medals(stats)
 	var page := VBoxContainer.new()
 	add_child(page)
 	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 26)
-	page.add_theme_constant_override("separation", 14)
-	var head := HBoxContainer.new()
-	page.add_child(head)
-	head.add_child(RankBadge.create(Ranks.rank(), 76))
-	var heading := RankPanel._label("  " + Ranks.name_of(Ranks.rank()), 29, GOLD)
-	heading.size_flags_horizontal = SIZE_EXPAND_FILL
-	head.add_child(heading)
-	head.add_child(RankPanel._label(Loc.t("TUS MÉRITOS: %d") % Ranks.merits() + "     ", 21, TEXT))
-	head.add_child(_button(Loc.t("CERRAR"), queue_free))
+	page.add_theme_constant_override("separation", 16)
 	tabs = HBoxContainer.new()
-	page.add_child(tabs)
 	var names := [Loc.t("EXPEDIENTE"), Loc.t("MEDALLAS") + "  %d/40" % earned.size(), Loc.t("ESCALAFÓN"), Loc.t("HISTORIAL"), Loc.t("RETO SEMANAL")]
 	for i in names.size():
 		var tab := _button(names[i], _show_tab.bind(i))
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
 		tabs.add_child(tab)
+	var close := _button("×",queue_free)
+	close.tooltip_text = Loc.t("CERRAR")
+	close.custom_minimum_size.x = 64
+	close.add_theme_font_size_override("font_size",32)
+	D.button(close,true)
+	var bar := HBoxContainer.new()
+	page.add_child(bar)
+	bar.add_child(tabs)
+	tabs.size_flags_horizontal = SIZE_EXPAND_FILL
+	bar.add_child(close)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	page.add_child(scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 8)
+	body.add_theme_constant_override("separation", 7)
 	scroll.add_child(body)
 	_show_tab(0)
 
 func _row(parent: Container, title: String, value: String, icon: Control = null, bright := true) -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = SIZE_EXPAND_FILL
-	var bg := RankPanel._box(Color("253024") if bright else Color("1b211a"), 10)
+	var bg := D.box(Color("fcebc82a") if bright else Color("62442510"), 7)
 	bg.set_border_width_all(0)
-	bg.set_corner_radius_all(4)
+	bg.border_width_bottom = 1
 	panel.add_theme_stylebox_override("panel", bg)
 	parent.add_child(panel)
 	var line := HBoxContainer.new()
@@ -79,12 +96,12 @@ func _row(parent: Container, title: String, value: String, icon: Control = null,
 	line.add_child(label)
 	line.add_child(RankPanel._label(value, 20, GOLD if bright else MUTED))
 
-func _grid() -> GridContainer:
+func _grid(parent: Container = body) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 8)
-	body.add_child(grid)
+	grid.add_theme_constant_override("v_separation", 3)
+	parent.add_child(grid)
 	return grid
 
 func _show_tab(index: int) -> void:
@@ -92,29 +109,74 @@ func _show_tab(index: int) -> void:
 		body.remove_child(node)
 		node.queue_free()
 	for tab in tabs.get_children():
-		tab.add_theme_color_override("font_color", GOLD if tab.get_index() == index else MUTED)
+		D.button(tab,tab.get_index() == (0 if index == 5 else index),true)
+	if current >= 0 and index != current and DisplayServer.get_name() != "headless":
+		rustle.volume_db = linear_to_db(GameSettings.sfx_volume * GameSettings.master_volume * 0.6)
+		rustle.play()
+		var tween := body.create_tween()
+		tween.tween_property(body,"modulate:a",1.0,0.18).from(0.25)
+		tween.parallel().tween_property(body,"scale:x",1.0,0.2).from(0.94)
+	current = index
 	scroll.scroll_vertical = 0
 	match index:
 		0:
-			if CloudSave.available():
-				body.add_child(_button("Google Play Games", _connect_games))
-				var toggle := CheckButton.new()
-				toggle.text = Loc.t("Guardado automático en Google Play Games")
-				toggle.button_pressed = CloudSave.enabled()
-				toggle.toggled.connect(CloudSave.set_enabled)
-				toggle.add_theme_font_size_override("font_size", 20)
-				toggle.custom_minimum_size.y = 52
-				body.add_child(toggle)
-				_add_sync_status()
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation",36)
+			body.add_child(row)
+			var left := VBoxContainer.new()
+			left.custom_minimum_size.x = 320
+			row.add_child(left)
+			var portrait := Portrait.new()
+			portrait.pressed.connect(_pick_photo)
+			left.add_child(portrait)
+			var actions := HBoxContainer.new()
+			left.add_child(actions)
+			var choose := _button(Loc.t("Cambiar foto"),_pick_photo)
+			choose.size_flags_horizontal = SIZE_EXPAND_FILL
+			actions.add_child(choose)
+			if FileAccess.file_exists(Portrait.PATH):
+				var reset := _button(Loc.t("Quitar foto"),_remove_photo)
+				reset.size_flags_horizontal = SIZE_EXPAND_FILL
+				actions.add_child(reset)
+			var rank := HBoxContainer.new()
+			left.add_child(rank)
+			rank.add_child(RankBadge.create(Ranks.rank(),72))
+			var grade := RankPanel._label(Ranks.name_of(Ranks.rank())+"\n"+Loc.t("TUS MÉRITOS: %d") % Ranks.merits(),20,TEXT)
+			grade.add_theme_font_override("font", D.font(D.BOLD))
+			grade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			grade.size_flags_horizontal = SIZE_EXPAND_FILL
+			rank.add_child(grade)
+			var record := VBoxContainer.new()
+			record.size_flags_horizontal = SIZE_EXPAND_FILL
+			record.add_theme_constant_override("separation",9)
+			row.add_child(record)
+			var heading := RankPanel._label(Loc.t("HOJA DE SERVICIOS"),38,TEXT,true)
+			heading.add_theme_font_override("font",D.font(D.BOLD))
+			heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			record.add_child(heading)
+			var rule := ColorRect.new()
+			rule.custom_minimum_size.y = 2
+			rule.color = TEXT
+			record.add_child(rule)
+			var name_row := HBoxContainer.new()
+			record.add_child(name_row)
+			name_row.add_child(RankPanel._label(Loc.t("Nombre del comandante")+"  ",20,TEXT))
 			var alias := LineEdit.new()
-			alias.placeholder_text = Loc.t("Nombre del comandante")
 			alias.max_length = 22
 			alias.text = str(stats.get("alias",""))
-			alias.custom_minimum_size.y = 48
-			alias.add_theme_font_size_override("font_size", 22)
+			alias.size_flags_horizontal = SIZE_EXPAND_FILL
+			alias.custom_minimum_size.y = 52
+			alias.add_theme_font_override("font",D.font(D.PEN))
+			alias.add_theme_font_size_override("font_size",34)
+			for key in ["font_color","caret_color"]:
+				alias.add_theme_color_override(key,TEXT)
+			var line := D.box(Color("fff3db40"),2)
+			line.set_border_width_all(0)
+			line.border_width_bottom = 2
+			alias.add_theme_stylebox_override("normal",line)
 			alias.text_changed.connect(_save_alias)
-			body.add_child(alias)
-			var grid := _grid()
+			name_row.add_child(alias)
+			var grid := _grid(record)
 			var duration: int = stats.get("seconds", 0)
 			var favorite := "—"
 			var vehicles: Dictionary = stats.get("vehicles", {})
@@ -131,7 +193,35 @@ func _show_tab(index: int) -> void:
 			_row(grid, Loc.t("Capturas del equipo"), str(stats.flags))
 			_row(grid, Loc.t("Vehículo favorito"), favorite)
 			_row(grid, Loc.t("Medallas"), "%d / 40" % earned.size())
-			body.add_child(RankPanel._label(Loc.t("Las estadísticas nuevas cuentan desde la actualización."), 17, MUTED))
+			var footer := HBoxContainer.new()
+			record.add_child(footer)
+			for id in earned.slice(0,4):
+				footer.add_child(D.MedalRibbon.new(id))
+			signature = RankPanel._label(alias.text,36,TEXT,true)
+			signature.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+			signature.clip_text = true
+			signature.size_flags_horizontal = SIZE_EXPAND_FILL
+			signature.add_theme_font_override("font",D.font(D.PEN))
+			footer.add_child(signature)
+			var note := RankPanel._label(Loc.t("Las estadísticas nuevas cuentan desde la actualización."),16,MUTED)
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			record.add_child(note)
+			if CloudSave.available():
+				var cloud := HBoxContainer.new()
+				body.add_child(cloud)
+				var toggle := CheckButton.new()
+				toggle.text = Loc.t("Guardado automático en Google Play Games")
+				toggle.button_pressed = CloudSave.enabled()
+				toggle.toggled.connect(CloudSave.set_enabled)
+				toggle.size_flags_horizontal = SIZE_EXPAND_FILL
+				toggle.add_theme_font_size_override("font_size",19)
+				for key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color","font_focus_color"]:
+					toggle.add_theme_color_override(key,TEXT)
+				cloud.add_child(toggle)
+				var connect_button := _button("Google Play Games",_connect_games)
+				connect_button.custom_minimum_size.x = 270
+				cloud.add_child(connect_button)
+				_add_sync_status()
 		1:
 			var grid := _grid()
 			for i in 40:
@@ -163,6 +253,11 @@ func _show_tab(index: int) -> void:
 		5:
 			_cloud_page()
 		4:
+			var now := int(Time.get_unix_time_from_system())
+			var week := ServiceRecord.week_at(now)
+			body.add_child(RankPanel._label(Loc.t("COMPETICIÓN MUNDIAL"),30,TEXT,true))
+			_row(body,Loc.t(Fronts.NAMES[week % 3]),Loc.t(Fronts.FACTION_NAMES[week % 2]))
+			body.add_child(RankPanel._label(Loc.t("Mejor puntuación en este dispositivo: %d") % (stats.best if stats.get("week",0)==week else 0),21,GOLD,true))
 			body.add_child(_button(Loc.t("COMPETICIÓN MUNDIAL"), _open_competition))
 
 func _open_competition() -> void:
@@ -252,8 +347,45 @@ func _confirm(download: bool, preview: String) -> void:
 
 func _save_alias(value: String) -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(GameSession.PROGRESS_PATH) == OK:
+	signature.text = value
+	if cfg.load(GameSession.PROGRESS_PATH) in [OK,ERR_FILE_NOT_FOUND]:
 		stats.alias = value
 		cfg.set_value("service","stats",stats)
 		if cfg.save(GameSession.PROGRESS_PATH) == OK:
 			CloudSave.queue_save()
+
+func _pick_photo() -> void:
+	if OS.get_name() == "Android":
+		var plugin := Engine.get_singleton("TankGames") if Engine.has_singleton("TankGames") else null
+		if plugin and plugin.has_method("pickPortrait"):
+			plugin.pickPortrait()
+		else:
+			_notice(Loc.t("No se pudo cargar la foto."))
+		return
+	var picker := FileDialog.new()
+	picker.access = FileDialog.ACCESS_FILESYSTEM
+	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	picker.filters = PackedStringArray(["*.jpg,*.jpeg,*.png,*.webp"])
+	add_child(picker)
+	picker.file_selected.connect(func(path: String):
+		_apply_photo(Image.load_from_file(path))
+		picker.queue_free())
+	picker.canceled.connect(picker.queue_free)
+	picker.popup_centered_ratio(0.85)
+
+func _photo_result(encoded: String) -> void:
+	var img := Image.new()
+	if encoded.is_empty() or img.load_jpg_from_buffer(Marshalls.base64_to_raw(encoded)) != OK:
+		_notice(Loc.t("No se pudo cargar la foto."))
+		return
+	_apply_photo(img)
+
+func _apply_photo(img: Image) -> void:
+	if not Portrait.save(img):
+		_notice(Loc.t("No se pudo cargar la foto."))
+	elif current == 0:
+		_show_tab(0)
+
+func _remove_photo() -> void:
+	if DirAccess.remove_absolute(Portrait.PATH) == OK:
+		_show_tab(0)
