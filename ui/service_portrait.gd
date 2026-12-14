@@ -1,6 +1,7 @@
 extends Button
 
 const PATH := "user://commander.jpg"
+const THUMBNAILS := &"commander_thumbnails"
 const DEFAULT := preload("res://assets/dossier/portrait.jpg")
 const D := preload("res://ui/dossier.gd")
 var photo: Texture2D = DEFAULT
@@ -12,11 +13,31 @@ func _ready() -> void:
 	tooltip_text = Loc.t("Cambiar foto")
 	for state in ["normal","hover","pressed"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	photo = current_photo()
+	resized.connect(queue_redraw)
+
+static func current_photo() -> Texture2D:
 	if FileAccess.file_exists(PATH):
 		var img := Image.load_from_file(PATH)
 		if img and not img.is_empty():
-			photo = ImageTexture.create_from_image(img)
-	resized.connect(queue_redraw)
+			return ImageTexture.create_from_image(img)
+	return DEFAULT
+
+static func thumbnail() -> Control:
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(58,71)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", D.box(Color("fff1d9"),3))
+	var picture := TextureRect.new()
+	picture.name = "CommanderPhoto"
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.texture = current_photo()
+	picture.add_to_group(THUMBNAILS)
+	frame.add_child(picture)
+	return frame
 
 func _draw() -> void:
 	draw_set_transform(size/2, -0.055)

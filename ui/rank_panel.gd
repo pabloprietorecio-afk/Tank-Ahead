@@ -18,7 +18,7 @@ static func chip() -> Button:
 	var points: int = Ranks.merits()
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(330.0, 86.0)
+	button.custom_minimum_size = Vector2(356.0, 86.0)
 	button.add_theme_stylebox_override("normal", _box(Color(0.06, 0.07, 0.05, 0.72)))
 	button.add_theme_stylebox_override("hover", _box(Color(0.1, 0.12, 0.08, 0.8)))
 	button.add_theme_stylebox_override("pressed", _box(Color(0.14, 0.16, 0.1, 0.85)))
@@ -26,10 +26,11 @@ static func chip() -> Button:
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 10.0
 	row.offset_right = -12.0
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(row)
-	var badge := RankBadge.create(index, 70.0)
+	row.add_child(ServicePanel.Portrait.thumbnail())
+	var badge := RankBadge.create(index, 54.0)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(badge)
 	var column := VBoxContainer.new()

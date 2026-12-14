@@ -354,10 +354,15 @@ func _save_alias(value: String) -> void:
 		if cfg.save(GameSession.PROGRESS_PATH) == OK:
 			CloudSave.queue_save()
 
+# Godot 4.7 registra los métodos @UsedByGodot en la tabla de JNI.
+static func _can_pick_photo(plugin: Object) -> bool:
+	return plugin != null and plugin.has_signal("portrait_result") \
+		and plugin.has_method("has_java_method") and plugin.has_java_method("pickPortrait")
+
 func _pick_photo() -> void:
 	if OS.get_name() == "Android":
 		var plugin := Engine.get_singleton("TankGames") if Engine.has_singleton("TankGames") else null
-		if plugin and plugin.has_method("pickPortrait"):
+		if _can_pick_photo(plugin):
 			plugin.pickPortrait()
 		else:
 			_notice(Loc.t("No se pudo cargar la foto."))
@@ -383,9 +388,16 @@ func _photo_result(encoded: String) -> void:
 func _apply_photo(img: Image) -> void:
 	if not Portrait.save(img):
 		_notice(Loc.t("No se pudo cargar la foto."))
-	elif current == 0:
-		_show_tab(0)
+		return
+	_update_portraits()
 
 func _remove_photo() -> void:
-	if DirAccess.remove_absolute(Portrait.PATH) == OK:
+	if DirAccess.remove_absolute(Portrait.PATH) != OK:
+		_notice(Loc.t("No se pudo cargar la foto."))
+		return
+	_update_portraits()
+
+func _update_portraits() -> void:
+	get_tree().set_group(Portrait.THUMBNAILS, "texture", Portrait.current_photo())
+	if current == 0:
 		_show_tab(0)

@@ -9,6 +9,11 @@ func _ready() -> void:
 		menu._page_mode()
 		for i in 5:
 			await get_tree().process_frame
+		var photo := menu._rank_chip.find_child("CommanderPhoto",true,false) as TextureRect
+		assert(photo and photo.size.x >= 50 and photo.size.y >= 60)
+		assert(menu._rank_chip.get_global_rect().encloses(photo.get_global_rect()))
+		assert(not menu._rank_chip.get_global_rect().intersects(menu._title.get_global_rect()))
+		assert(not menu._rank_chip.get_global_rect().intersects(menu._flag.get_global_rect()))
 		var world: Button = menu._content.get_child(1)
 		assert(world.text.begins_with(Loc.t("COMPETICIÓN MUNDIAL")))
 		assert(world.get_global_rect().encloses(world.get_child(0).get_global_rect()))

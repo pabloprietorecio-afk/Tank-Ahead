@@ -1,5 +1,10 @@
 extends Node
 
+class AndroidPhotoProbe extends RefCounted:
+	signal portrait_result(encoded: String)
+	func has_java_method(method: StringName) -> bool:
+		return method == &"pickPortrait"
+
 class PlayProbe:
 	var unlocked := []
 	var scores := {}
@@ -81,12 +86,23 @@ func _run() -> void:
 	var host := Control.new()
 	add_child(host)
 	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var plugin := AndroidPhotoProbe.new()
+	assert(not plugin.has_method("pickPortrait"))
+	assert(ServicePanel._can_pick_photo(plugin))
+	assert(not ServicePanel._can_pick_photo(null))
+	assert(not ServicePanel._can_pick_photo(offline))
+	var chip := RankPanel.chip()
+	host.add_child(chip)
+	var thumbnail := chip.find_child("CommanderPhoto",true,false) as TextureRect
+	assert(thumbnail.texture == ServicePanel.Portrait.DEFAULT)
 	var sample := Image.create(960,720,false,Image.FORMAT_RGB8)
 	sample.fill(Color.BLUE)
 	sample.fill_rect(Rect2i(190,0,580,720),Color.RED)
 	var file := ServicePanel.open(host)
 	file._photo_result(Marshalls.raw_to_base64(sample.save_jpg_to_buffer()))
 	assert(FileAccess.file_exists(ServicePanel.Portrait.PATH))
+	assert(thumbnail.texture != ServicePanel.Portrait.DEFAULT)
+	assert(thumbnail.texture.get_size() == Vector2(480,600))
 	file.queue_free()
 	await get_tree().process_frame
 	file = ServicePanel.open(host)
@@ -96,7 +112,9 @@ func _run() -> void:
 	assert(sample.get_pixel(0,0) == Color.BLUE)
 	assert(not ServicePanel.Portrait.save(null))
 	assert(PlayLink.pack() == raw)
+	assert(ServicePanel.Portrait.current_photo().get_size() == Vector2(480,600))
 	file._remove_photo()
+	assert(thumbnail.texture == ServicePanel.Portrait.DEFAULT)
 	assert(not FileAccess.file_exists(ServicePanel.Portrait.PATH))
 	assert(PlayLink.pack() == raw)
 	file.queue_free()
