@@ -85,6 +85,8 @@ var _clock: float = 0.0
 ## Nivel efectivo: el elegido, o menos si el regulador lo ha bajado.
 var _level: int = 2
 var _slow_time: float = 0.0
+var _stable_time: float = 0.0
+var _adaptive_stage: int = 0
 
 
 ## Efectos de la escena en la que está `host` (se crean la primera vez que se piden).
@@ -526,17 +528,55 @@ func _process(delta: float) -> void:
 	_govern(delta)
 
 
-## Si el teléfono no llega a 24 imágenes por segundo durante un rato, baja un nivel los efectos
-## (solo en esta partida; el ajuste guardado no cambia).
+## Regulador adaptativo: intenta mantener 60 FPS. Primero reduce efectos; después sombras y,
+## solo si hace falta, resolución 3D. La interfaz 2D conserva su nitidez. Nunca altera la física.
 func _govern(delta: float) -> void:
-	if not governor or _level <= 0 or Engine.time_scale < 0.99:
+	if not governor or Engine.time_scale < 0.99 or _clock < 8.0:
 		return
-	if Engine.get_frames_per_second() < 24.0 and _clock > 6.0:
+	var fps: float = float(Engine.get_frames_per_second())
+	if fps < 55.0:
 		_slow_time += delta
-	else:
+		_stable_time = 0.0
+	elif fps >= 59.0:
+		_stable_time += delta
 		_slow_time = maxf(_slow_time - delta * 0.5, 0.0)
-	if _slow_time > 4.0:
-		set_level(_level - 1)
+	else:
+		_stable_time = 0.0
+		_slow_time = maxf(_slow_time - delta * 0.25, 0.0)
+	if _slow_time >= 4.0 and _adaptive_stage < 4:
+		_apply_adaptive_stage(_adaptive_stage + 1)
+		_slow_time = 0.0
+	elif _stable_time >= 20.0 and _adaptive_stage > 0:
+		_apply_adaptive_stage(_adaptive_stage - 1)
+		_stable_time = 0.0
+
+
+func _apply_adaptive_stage(stage: int) -> void:
+	_adaptive_stage = clampi(stage, 0, 4)
+	# A partir de la segunda etapa se oculta el follaje decorativo (no los troncos,
+	# edificios ni colisiones). Es una reducción visible y barata de geometría.
+	for item: Node in get_tree().get_nodes_in_group(&"adaptive_foliage"):
+		if item is Node3D:
+			(item as Node3D).visible = _adaptive_stage < 2
+	var target_effects: int = GameSettings.active_effects
+	if _adaptive_stage >= 1:
+		target_effects = mini(target_effects, 1)
+	if _adaptive_stage >= 2:
+		target_effects = 0
+	if _level != target_effects:
+		set_level(target_effects)
+	var sun := get_parent().get_node_or_null("Sun") as DirectionalLight3D
+	if sun != null:
+		sun.shadow_enabled = GameSettings.active_shadows and _adaptive_stage < 3
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.scaling_3d_scale = 0.85 if _adaptive_stage == 3 else (0.7 if _adaptive_stage >= 4 else 1.0)
+
+
+func _exit_tree() -> void:
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.scaling_3d_scale = 1.0
 
 
 ## Nivel de efectos en uso (puede ser menor que el elegido si el regulador lo ha bajado).

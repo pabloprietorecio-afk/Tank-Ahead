@@ -28,6 +28,9 @@ var _message: Label
 var _end_panel: PanelContainer
 ## Hay una pausa publicitaria en curso (evita pulsar dos veces).
 var _ad_busy: bool = false
+var _reward_busy: bool = false
+var _failure_reward_claimed: bool = false
+var _reward_buttons: Array[Button] = []
 var _view_button: HudIcon
 ## La flecha con la que se inclina la cámara exterior.
 var tilt_slider: TiltSlider
@@ -42,6 +45,8 @@ var _reticle_set: bool = false
 ## Tras ganar, el jugador ha elegido seguir en el campo: el menú de fin de misión está cerrado y
 ## vuelve con el botón de pausa (o solo, si le destruyen el tanque).
 var _roaming: bool = false
+var _pause_categories: VBoxContainer
+var _pause_sections: Array[VBoxContainer] = []
 var _pause_panel: PanelContainer
 var _history_panel: PanelContainer
 var _history_button: HudIcon
@@ -236,6 +241,9 @@ func _build_pause_and_history() -> void:
 	voice_orders = VoiceOrders.new()
 	add_child(voice_orders)
 	_pause_panel = _centered_panel()
+	_pause_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_pause_panel.resized.connect(_center_pause_panel)
+	resized.connect(_queue_pause_fit)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	_pause_panel.add_child(box)
@@ -254,6 +262,21 @@ func _build_pause_and_history() -> void:
 	options.add_theme_constant_override("separation", 4)
 	columns.add_child(options)
 
+	_pause_categories = VBoxContainer.new()
+	_pause_categories.add_theme_constant_override("separation", 10)
+	options.add_child(_pause_categories)
+	for caption: String in ["Dificultad y ayudas", "Sonido y voz", "Gráficos"]:
+		var button := _menu_button(Loc.t(caption), 28, Vector2(MENU_ACTION_WIDTH, MENU_ACTION_HEIGHT))
+		button.pressed.connect(_show_pause_section.bind(_pause_sections.size()))
+		_pause_categories.add_child(button)
+		var section := VBoxContainer.new()
+		section.add_theme_constant_override("separation", 6)
+		section.hide()
+		options.add_child(section)
+		_pause_sections.append(section)
+	var assists := _pause_sections[0]
+	var sound := _pause_sections[1]
+	var graphics := _pause_sections[2]
 	var action_size := Vector2(MENU_ACTION_WIDTH, MENU_ACTION_HEIGHT)
 	var resume := _menu_button(Loc.t("CONTINUAR"), 30, action_size)
 	resume.pressed.connect(func() -> void: _set_paused(false))
@@ -267,16 +290,18 @@ func _build_pause_and_history() -> void:
 	_menu_hint.add_theme_color_override("font_color", Color(0.82, 0.84, 0.78))
 	_menu_font(_menu_hint, 20)
 	var refresh: Callable = func() -> void:
-		var parts: PackedStringArray = (Loc.t("DIFICULTAD: %s\n%s") % [Loc.t(GameSettings.DIFFICULTY_NAMES[GameSettings.difficulty]), Loc.t(GameSettings.DIFFICULTY_HINTS[GameSettings.difficulty])]).split("\n", true, 1)
+		var level := GameSettings.effective_difficulty()
+		var parts: PackedStringArray = (Loc.t("DIFICULTAD: %s\n%s") % [Loc.t(GameSettings.DIFFICULTY_NAMES[level]), Loc.t(GameSettings.DIFFICULTY_HINTS[level])]).split("\n", true, 1)
 		difficulty.text = parts[0]
 		_menu_hint.text = parts[1] if parts.size() > 1 else ""
+	difficulty.disabled = ServiceRecord.challenge > 0
 	difficulty.pressed.connect(func() -> void:
 		GameSettings.difficulty = (GameSettings.difficulty + 1) % 4
 		GameSettings.save()
 		refresh.call())
 	refresh.call()
-	actions.add_child(difficulty)
-	actions.add_child(_menu_hint)
+	assists.add_child(difficulty)
+	assists.add_child(_menu_hint)
 	var vehicles := _menu_button(Loc.t("HISTORIA: VEHÍCULOS DEL JUEGO"), 24, action_size)
 	vehicles.pressed.connect(func() -> void:
 		_history_from_menu = true
@@ -294,19 +319,19 @@ func _build_pause_and_history() -> void:
 	actions.add_child(menu)
 
 	_menu_sliders = VolumeSliders.create(2, 26, Vector2(220.0, 50.0))
-	options.add_child(_menu_sliders)
+	sound.add_child(_menu_sliders)
 	# Prueba: explosiones grabadas de verdad o las de siempre. Al cambiarlo suena una, para
 	# compararlas sin salir del menú.
-	options.add_child(_make_toggle(Loc.t("Explosiones reales (prueba)"), GameSettings.real_explosions, func(on: bool) -> void:
+	sound.add_child(_make_toggle(Loc.t("Explosiones reales (prueba)"), GameSettings.real_explosions, func(on: bool) -> void:
 		GameSettings.real_explosions = on
 		GameSettings.save()
 		Sfx.preview_explosion(self)))
-	options.add_child(_make_toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
+	assists.add_child(_make_toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
 		GameSettings.highlight_enemies = on
 		GameSettings.save()
 		for node in get_tree().get_nodes_in_group(&"tanks"):
 			(node as Tank).refresh_highlight()))
-	options.add_child(_make_toggle(Loc.t("Destacar objetivos (borde azul)"), GameSettings.highlight_objectives, func(on: bool) -> void:
+	assists.add_child(_make_toggle(Loc.t("Destacar objetivos (borde azul)"), GameSettings.highlight_objectives, func(on: bool) -> void:
 		GameSettings.highlight_objectives = on
 		GameSettings.save()
 		get_tree().call_group(&"objectives", &"refresh_highlight")
@@ -315,25 +340,25 @@ func _build_pause_and_history() -> void:
 	toggles["easy_drive"] = UiKit.feature(_make_toggle(Loc.t("Movimiento fácil (el tanque se alinea con el cañón)"), GameSettings.easy_drive, func(on: bool) -> void:
 		GameSettings.easy_drive = on
 		GameSettings.save()))
-	options.add_child(toggles["easy_drive"])
-	options.add_child(_make_toggle(Loc.t("Recentrar el cañón al frente (sin movimiento fácil)"), GameSettings.auto_recenter, func(on: bool) -> void:
+	assists.add_child(toggles["easy_drive"])
+	assists.add_child(_make_toggle(Loc.t("Recentrar el cañón al frente (sin movimiento fácil)"), GameSettings.auto_recenter, func(on: bool) -> void:
 		GameSettings.auto_recenter = on
 		GameSettings.save()))
 	toggles["aim_assist"] = UiKit.feature(_make_toggle(Loc.t("Apuntado automático (cerca del enemigo)"), GameSettings.aim_assist, func(on: bool) -> void:
 		GameSettings.aim_assist = on
 		GameSettings.save()))
-	options.add_child(toggles["aim_assist"])
+	assists.add_child(toggles["aim_assist"])
 	# Micrófono de órdenes siempre abierto (apagado, se pulsa antes de cada orden). En un móvil
 	# sin reconocimiento de voz no hay micrófono y el interruptor sale apagado y sin uso.
 	toggles["voice_open"] = UiKit.feature(_make_toggle(Loc.t("Micro siempre abierto"), voice_orders.always_open, func(on: bool) -> void:
 		voice_orders.set_always_open(on)))
 	(toggles["voice_open"] as CheckButton).disabled = not voice_orders.available()
 	UiKit.add_note(toggles["voice_open"], Loc.t("mejor con auriculares"), true)
-	options.add_child(toggles["voice_open"])
+	sound.add_child(toggles["voice_open"])
 	# Si Android niega el permiso de micrófono, el interruptor vuelve a como está el ajuste.
 	voice_orders.state_changed.connect(func() -> void:
 		(toggles["voice_open"] as CheckButton).set_pressed_no_signal(voice_orders.always_open))
-	options.add_child(_make_toggle(Loc.t("Sombras (desactivar si va lento)"), GameSettings.shadows, func(on: bool) -> void:
+	graphics.add_child(_make_toggle(Loc.t("Sombras (desactivar si va lento)"), GameSettings.shadows, func(on: bool) -> void:
 		GameSettings.shadows = on
 		GameSettings.save()
 		var sun := get_tree().current_scene.get_node_or_null("Sun") as DirectionalLight3D
@@ -367,12 +392,17 @@ func _build_pause_and_history() -> void:
 	refresh_scenery.call()
 	var graphics_row := HBoxContainer.new()
 	graphics_row.add_theme_constant_override("separation", 8)
-	options.add_child(graphics_row)
+	graphics.add_child(graphics_row)
 	for half: Button in [effects, scenery]:
 		half.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		half.custom_minimum_size.x = 0.0
 		graphics_row.add_child(half)
+
+	for section in _pause_sections:
+		var back := _menu_button(Loc.t("◀ VOLVER"), 24, Vector2(MENU_ACTION_WIDTH, MENU_ROW_HEIGHT))
+		back.pressed.connect(_show_pause_section.bind(-1))
+		section.add_child(back)
 
 	# Botón HISTORIA (libro) con un objetivo fijado: en la columna de la izquierda, debajo del
 	# micrófono (o del último botón de esa columna que se vea; ver _place_history).
@@ -525,6 +555,17 @@ func _place_mask() -> void:
 
 
 ## Abrir el menú de opciones pone el juego en pausa; cerrarlo lo reanuda.
+func _show_pause_section(index: int) -> void:
+	_pause_categories.visible = index < 0
+	for i in _pause_sections.size():
+		_pause_sections[i].visible = i == index
+	_queue_pause_fit()
+
+
+func show_assist_settings() -> void:
+	_show_pause_section(0)
+
+
 func _set_paused(paused: bool) -> void:
 	if Loading.current != null:
 		return
@@ -535,10 +576,12 @@ func _set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 	if paused and _refresh_effects.is_valid():
 		_refresh_effects.call()
-	if paused:
-		_fit_pause_menu()
 	move_child(_pause_panel, -1)
 	_pause_panel.visible = paused
+	if paused:
+		_queue_pause_fit()
+	else:
+		_show_pause_section(-1)
 	_history_panel.visible = false
 
 
@@ -559,22 +602,29 @@ func _close_history() -> void:
 		_history_from_menu = false
 		move_child(_pause_panel, -1)
 		_pause_panel.visible = true
+		_queue_pause_fit()
 	else:
 		get_tree().paused = false
 
 
 ## Ejecuta `action` tras la pausa publicitaria (si toca; ver Ads.interstitial_then). Un solo toque.
 func _with_ad(action: Callable, with_ad: bool) -> void:
-	if not with_ad:
-		action.call()
-		return
-	if _ad_busy:
+	if _reward_busy or _ad_busy:
 		return
 	_ad_busy = true
-	Ads.interstitial_then(action)
+	for box in _end_panel.get_children():
+		for child in box.get_children():
+			if child is Button:
+				(child as Button).disabled = true
+	if with_ad:
+		Ads.interstitial_then(action)
+	else:
+		action.call()
 
 
 func _restart() -> void:
+	if ServiceRecord.challenge > 0:
+		ServiceRecord.begin_challenge()
 	Engine.time_scale = 1.0
 	var heading: String = Loc.t(GameSession.current_mission()["title"]) if GameSession.mode == GameSession.Mode.STORY else ""
 	Loading.open(get_tree(), get_tree().current_scene.scene_file_path, heading)
@@ -587,6 +637,11 @@ func _to_menu() -> void:
 
 
 func _on_ended(victory: bool, title_text: String, detail: String) -> void:
+	# En una derrota bonificable, congela el estado del combate para poder recuperarlo.
+	if not victory and director is StoryMode and tank.is_destroyed and Ads.rewarded_offered():
+		get_tree().paused = true
+	_reward_buttons.clear()
+	_failure_reward_claimed = false
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 16)
 	_end_panel.add_child(box)
@@ -601,22 +656,38 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 24)
 	box.add_child(info)
-	# Anuncio intersticial: al salir de la pantalla final tras ganar una misión de la historia
-	# (siguiente misión, jugar otra vez o menú) o al acabar una de supervivencia. Nunca tras perder
-	# en la historia ni antes de la pantalla premium.
+	if ServiceRecord.challenge > 0 and director is SurvivalMode:
+		var weekly := RankPanel._label(Loc.t("Práctica local"), 21, RankPanel.GOLD, true)
+		box.add_child(weekly)
+		if ServiceRecord.challenge != ServiceRecord.week():
+			weekly.text = Loc.t("El reto semanal ha terminado")
+		elif PlayLink.competing and PlayLink.available():
+			weekly.text = PlayLink.rank_text("")
+			if director.score > 0:
+				weekly.text = Loc.t("Consultando posición…")
+				var games := Engine.get_singleton("TankGames")
+				games.connect("games_result", _weekly_result.bind(weekly))
+				get_tree().create_timer(15.0).timeout.connect(func():
+					if is_instance_valid(weekly) and weekly.text.ends_with("…"):
+						_weekly_result("finish_rank_error","",weekly))
+	# Intersticial solo al salir de resultados elegibles; nunca durante el combate ni al perder historia.
 	var story_win: bool = victory and director is StoryMode
-	var ad_after: bool = story_win or director is SurvivalMode
+	var ad_after: bool = story_win or director is SurvivalMode or director is CtfMode
 	if story_win:
 		# El desbloqueo por anuncio recompensado vale hasta superar la misión.
 		GameSession.clear_reward_unlock()
+	if director is StoryMode and Ads.rewarded_offered():
+		_add_story_rewards(box, victory)
 	if story_win and (director as StoryMode).has_next_mission():
 		var next_locked: bool = GameSession.mission_locked(GameSession.mission_index + 1)
 		var next := _button(Loc.t("SIGUIENTE MISIÓN (PREMIUM)") if next_locked else Loc.t("SIGUIENTE MISIÓN"))
 		next.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			GameSession.mission_index += 1
 			if next_locked:
 				GameSession.menu_page = "premium"
-				_to_menu()
+				_with_ad(_to_menu, false)
 			else:
 				# Pasa por el parte de la misión (clima, tanque, COMENZAR), no directo a jugar.
 				GameSession.menu_page = "briefing"
@@ -628,9 +699,11 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		retry_text = Loc.t("JUGAR OTRA VEZ (PREMIUM)") if replay_locked else Loc.t("JUGAR OTRA VEZ")
 	var retry := _button(retry_text)
 	retry.pressed.connect(func() -> void:
+		if _ad_busy or _reward_busy:
+			return
 		if replay_locked:
 			GameSession.menu_page = "premium"
-			_to_menu()
+			_with_ad(_to_menu, false)
 		else:
 			_with_ad(_restart, ad_after))
 	box.add_child(retry)
@@ -640,8 +713,10 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		var premium: bool = Premium.is_premium()
 		var other := _button(Loc.t("REPETIR CON OTRO TANQUE") if premium else Loc.t("REPETIR CON OTRO TANQUE (PREMIUM)"))
 		other.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			GameSession.menu_page = "briefing" if premium else "premium"
-			_to_menu())
+			_with_ad(_to_menu, false))
 		box.add_child(other)
 	if victory:
 		# Quedarse en el campo ya ganado (premium): el menú se cierra y la partida sigue donde
@@ -649,11 +724,13 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		var may_stay: bool = Premium.is_premium()
 		var stay := _button(Loc.t("SEGUIR EN EL CAMPO") if may_stay else Loc.t("SEGUIR EN EL CAMPO (PREMIUM)"))
 		stay.pressed.connect(func() -> void:
+			if _ad_busy or _reward_busy:
+				return
 			if may_stay:
 				_keep_playing()
 			else:
 				GameSession.menu_page = "premium"
-				_to_menu())
+				_with_ad(_to_menu, false))
 		box.add_child(stay)
 	var menu := _button(Loc.t("MENÚ PRINCIPAL"))
 	# El anuncio sale también al volver al menú (tras ganar en la historia o al acabar una de
@@ -663,6 +740,85 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	box.add_child(menu)
 	# Deja ver la escena unos instantes antes de mostrar el panel.
 	get_tree().create_timer(1.2).timeout.connect(_show_end_panel)
+
+
+## Ofertas de la campaña. Se desbloquean solo tras el callback de premio real del SDK.
+func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
+	var story := director as StoryMode
+	if victory and story.earned_merits > 0 and not story.rewarded_double_used:
+		_add_reward_button(box, Loc.t("VER ANUNCIO: DUPLICAR MÉRITOS (+%d)") % story.earned_merits, "double_reward",
+			func() -> void:
+				if story.rewarded_double_used:
+					return
+				story.rewarded_double_used = true
+				Ranks.add(story.earned_merits)
+				CloudSave.queue_save()
+				RankPanel.show_pending_promotion(self))
+	elif not victory:
+		if tank.is_destroyed and not story.rewarded_revive_used:
+			_add_reward_button(box, Loc.t("VER ANUNCIO: CONTINUAR CON 50% DE BLINDAJE"), "revive",
+				func() -> void:
+					if _failure_reward_claimed or not story.revive_after_reward():
+						return
+					_end_panel.visible = false
+					for child in _end_panel.get_children():
+						_end_panel.remove_child(child)
+						child.queue_free()
+					_reward_buttons.clear()
+					_ad_busy = false
+					Engine.time_scale = 1.0
+					get_tree().paused = false
+					_show_message(Loc.t("¡DE VUELTA AL COMBATE!"), false)
+					Ads.event("rewarded_revive_applied"))
+		var partial: int = GameSession.failure_reward(GameSession.mission_index, director.score)
+		if partial > 0:
+			_add_reward_button(box, Loc.t("VER ANUNCIO: CONSERVAR %d MÉRITOS") % partial, "keep_partial",
+				func() -> void:
+					var amount: int = GameSession.claim_failure_reward(GameSession.mission_index, director.score)
+					_failure_reward_claimed = amount > 0
+					if _failure_reward_claimed:
+						for button in _reward_buttons:
+							if is_instance_valid(button):
+								button.disabled = true
+						RankPanel.show_pending_promotion(self))
+
+
+func _add_reward_button(box: VBoxContainer, label: String, placement: String, grant: Callable) -> void:
+	var button: Button = _button(label, 22)
+	button.custom_minimum_size.y = 56.0
+	button.disabled = not Ads.rewarded_ready()
+	_reward_buttons.append(button)
+	box.add_child(button)
+	Ads.reward_offer(placement)
+	button.pressed.connect(func() -> void:
+		if _reward_busy or _ad_busy or _failure_reward_claimed or button.disabled or not Ads.rewarded_ready():
+			return
+		_reward_busy = true
+		var disabled_before: Dictionary = {}
+		for child in box.get_children():
+			if child is Button:
+				disabled_before[child] = (child as Button).disabled
+				(child as Button).disabled = true
+		Ads.show_rewarded(placement, func(granted: bool) -> void:
+			if not is_inside_tree() or not is_instance_valid(box):
+				return
+			_reward_busy = false
+			for child in disabled_before:
+				if is_instance_valid(child):
+					(child as Button).disabled = bool(disabled_before[child])
+			if granted:
+				button.disabled = true
+				grant.call()
+			else:
+				_show_message(Loc.t("No se ha completado el anuncio."), false)))
+	# El anuncio puede terminar de cargarse mientras el jugador lee los resultados.
+	Ads.changed.connect(func() -> void:
+		if is_instance_valid(button) and not button.is_queued_for_deletion() and not _ad_busy and not _reward_busy and not _failure_reward_claimed:
+			if placement == "revive" and (director as StoryMode).rewarded_revive_used:
+				return
+			if placement == "double_reward" and (director as StoryMode).rewarded_double_used:
+				return
+			button.disabled = not Ads.rewarded_ready())
 
 
 func _show_end_panel() -> void:
@@ -688,17 +844,31 @@ func _make_toggle(text: String, value: bool, on_change: Callable) -> CheckButton
 	return toggle
 
 
-## Monta el menú de opciones a la mayor escala con la que cabe entero en la pantalla, sin
-## desplazarlo: prueba de la más grande a la más pequeña, con los cuatro volúmenes en una fila
-## (pantallas anchas) o en dos. `screen` es el tamaño de pantalla a usar (cero = el de verdad).
-func _fit_pause_menu(screen: Vector2 = Vector2.ZERO) -> void:
-	var room: Vector2 = (screen if screen != Vector2.ZERO else size) - MENU_MARGIN * 2.0
+func _queue_pause_fit() -> void:
+	if _pause_panel.visible:
+		_fit_pause_menu.call_deferred()
+
+
+func _center_pause_panel() -> void:
+	_pause_panel.position = ((size - _pause_panel.size) * 0.5).floor()
+
+
+## Ajusta la sección visible después de que sus contenedores actualicen los tamaños mínimos.
+## Prueba las escalas de mayor a menor, con los volúmenes en una fila o en dos.
+func _fit_pause_menu() -> void:
+	if not _pause_panel.visible:
+		return
+	var room: Vector2 = size - MENU_MARGIN * 2.0
 	for scale: float in MENU_SCALES:
 		for per_row: int in [4, 2]:
 			_apply_menu_scale(scale, per_row)
 			var needed: Vector2 = _pause_panel.get_combined_minimum_size()
 			if needed.x <= room.x and needed.y <= room.y:
+				_pause_panel.size = needed
+				_center_pause_panel()
 				return
+	_pause_panel.reset_size()
+	_center_pause_panel()
 
 
 func _apply_menu_scale(scale: float, sliders_per_row: int) -> void:
@@ -1181,3 +1351,11 @@ func _place_history() -> void:
 			top = button.offset_bottom + 32.0
 	_history_button.offset_top = top + 4.0
 	_history_button.offset_bottom = top + 84.0
+
+func _weekly_result(event: String, value: String, label: Label) -> void:
+	if not is_instance_valid(label):
+		return
+	if event == "finish_rank":
+		label.text = PlayLink.rank_text(value)
+	elif event == "finish_rank_error":
+		label.text = Loc.t("Posición no disponible · Resultado local guardado")

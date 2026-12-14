@@ -4,8 +4,8 @@ extends RefCounted
 ## letra grande y filas altas. Los iconos se dibujan por código (no hay imágenes que escalar).
 
 const PANEL_BG := Color(0.07, 0.08, 0.07, 0.98)
-const PANEL_BORDER := Color(0.6, 0.5, 0.3)
-const ROW_HOVER := Color(0.3, 0.26, 0.16)
+const PANEL_BORDER := Color(0.42, 0.52, 0.48)
+const ROW_HOVER := Color(0.15, 0.22, 0.19)
 const SWITCH_ON := Color(0.2, 0.62, 0.3)
 const SWITCH_ON_EDGE := Color(0.5, 0.98, 0.6)
 const SWITCH_OFF := Color(0.17, 0.18, 0.17)
@@ -163,6 +163,18 @@ static func dropdown(items: Array, selected: int, on_select: Callable, font_size
 	option.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	option.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	option.add_theme_font_size_override("font_size", font_size)
+	# Desplegable plano, con estados claros y sin marco metálico grueso.
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var surface := StyleBoxFlat.new()
+		surface.bg_color = Color(0.075, 0.09, 0.085, 0.98) if state != "disabled" else Color(0.075, 0.09, 0.085, 0.58)
+		surface.border_color = PANEL_BORDER.lightened(0.18 if state == "hover" else 0.0)
+		surface.set_border_width_all(1)
+		surface.set_corner_radius_all(9)
+		surface.content_margin_left = 12.0
+		surface.content_margin_right = 12.0
+		surface.content_margin_top = 7.0
+		surface.content_margin_bottom = 7.0
+		option.add_theme_stylebox_override(state, surface)
 	for item: String in items:
 		option.add_item(item)
 	var popup: PopupMenu = option.get_popup()
@@ -179,13 +191,13 @@ static func dropdown(items: Array, selected: int, on_select: Callable, font_size
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = PANEL_BG
 	panel.border_color = PANEL_BORDER
-	panel.set_border_width_all(2)
-	panel.set_corner_radius_all(6)
-	panel.set_content_margin_all(8)
+	panel.set_border_width_all(1)
+	panel.set_corner_radius_all(10)
+	panel.set_content_margin_all(10)
 	popup.add_theme_stylebox_override("panel", panel)
 	var hover := StyleBoxFlat.new()
 	hover.bg_color = ROW_HOVER
-	hover.set_corner_radius_all(4)
+	hover.set_corner_radius_all(6)
 	popup.add_theme_stylebox_override("hover", hover)
 	var relabel: Callable = func(index: int) -> void:
 		if caption != "" and index >= 0:

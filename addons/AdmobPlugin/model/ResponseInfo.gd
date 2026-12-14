@@ -20,8 +20,11 @@ func _init(a_data: Dictionary):
 func get_adapter_responses() -> Array[AdapterResponseInfo]:
 	var __responses: Array[AdapterResponseInfo] = []
 
-	for __response_dict in _data[ADAPTER_RESPONSES_PROPERTY]:
-		__responses.append(AdapterResponseInfo.new(__response_dict))
+	var responses: Variant = _data.get(ADAPTER_RESPONSES_PROPERTY, [])
+	if responses is Array:
+		for __response_dict in responses:
+			if __response_dict is Dictionary:
+				__responses.append(AdapterResponseInfo.new(__response_dict))
 
 	return __responses
 

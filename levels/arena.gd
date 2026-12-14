@@ -28,13 +28,18 @@ var _spawn_point: Vector2
 
 func _ready() -> void:
 	_rng.randomize()
-	if GameSession.debug_seed != 0:
+	if ServiceRecord.challenge > 0:
+		_rng.seed = ServiceRecord.challenge
+		seed(ServiceRecord.challenge)
+	elif GameSession.debug_seed != 0:
 		_rng.seed = GameSession.debug_seed
 		seed(GameSession.debug_seed)
 	Engine.time_scale = 1.0
 	Terrain.clear()
 	Water.clear()
 	GameSettings.ensure_loaded()
+	GameSettings.apply_graphics_profile()
+	get_viewport().scaling_3d_scale = 1.0
 	Scenery.apply_globals()
 	AudioSetup.ensure()
 	GameSession.resolve_front()
@@ -193,7 +198,7 @@ func _build_environment() -> void:
 	_sun = DirectionalLight3D.new()
 	_sun.name = "Sun"
 	_sun.rotation = Vector3(deg_to_rad(-28.0), deg_to_rad(-35.0), 0.0)
-	_sun.shadow_enabled = GameSettings.shadows
+	_sun.shadow_enabled = GameSettings.active_shadows
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_sun.directional_shadow_max_distance = 130.0
 	_sun.directional_shadow_blend_splits = true
@@ -376,12 +381,23 @@ func _place(prop: Node3D, pos: Vector2, radius: float, yaw: float = 0.0) -> void
 ## Coloca varios objetos alrededor de un centro sin registrar obstáculos individuales. Con
 ## `burnt`, los dos primeros son árboles alcanzados por el fuego (y el primero sigue ardiendo).
 func _scatter(center: Vector2, count: int, spread: float, factory: Callable, burnt: Callable = Callable()) -> void:
-	for i in count:
+	# Los grupos decorativos se hacen menos densos en móviles modestos. Si hay
+	# árboles quemados, conservamos los dos primeros para mantener el aspecto del frente.
+	var density: float = [0.45, 0.72, 1.0][clampi(GameSettings.active_scenery, 0, 2)]
+	var reduced_count: int = mini(count, maxi(2 if burnt.is_valid() else 1, roundi(count * density)))
+	# La densidad visual de cada móvil no altera el resto del mapa semanal.
+	var resume_state := _rng.state
+	if ServiceRecord.challenge > 0:
+		_rng.randi()
+		resume_state = _rng.state
+	for i in reduced_count:
 		var prop: Node3D = burnt.call(i == 0) if burnt.is_valid() and i < 2 else factory.call()
 		var offset := Vector2(_rng.randf_range(-spread, spread), _rng.randf_range(-spread, spread))
 		prop.position = Vector3(center.x + offset.x, 0.0, center.y + offset.y)
 		prop.rotation.y = _rng.randf() * TAU
 		add_child(prop)
+	if ServiceRecord.challenge > 0:
+		_rng.state = resume_state
 	_obstacle_rects.append(Rect2(center - Vector2.ONE * (spread + 3.0), Vector2.ONE * (spread + 3.0) * 2.0))
 
 
@@ -652,11 +668,15 @@ func _scenery_africa() -> void:
 			_place(FrontProps.acacia(_rng.randf_range(4.0, 6.5)), pos, 1.0, _rng.randf() * TAU)
 	# Matorral: muchas matas, un solo dibujo. No se ponen en caminos ni dentro de nada.
 	var tufts := PackedVector3Array()
-	for i in 260:
+	var scrub_count: int = [90, 170, 260][clampi(GameSettings.active_scenery, 0, 2)]
+	var before_scrub := _rng.state
+	for i in scrub_count:
 		await Loading.breathe()
 		var p := Vector2(_rng.randf_range(-ARENA_HALF + 6.0, ARENA_HALF - 6.0), _rng.randf_range(-ARENA_HALF + 6.0, ARENA_HALF - 6.0))
 		if _is_clear(Rect2(p - Vector2(0.8, 0.8), Vector2(1.6, 1.6))):
 			tufts.append(Vector3(p.x, Terrain.height(p.x, p.y), p.y))
+	if ServiceRecord.challenge > 0:
+		_rng.state = before_scrub
 	add_child(FrontProps.scrub(tufts))
 
 
@@ -1258,6 +1278,16 @@ func _spawn_player(spawn: Transform3D) -> void:
 	_player.paint = Fronts.paint(GameSession.front, GameSession.faction, _player.stats.nation)
 	_player.transform = spawn
 	add_child(_player)
+	if GameSession.consume_reward_support():
+		# Kit automático de un solo uso, al quedar con la mitad de blindaje o menos, sin resucitar.
+		var repair_used: Array[bool] = [false]
+		_player.health.damaged.connect(func(_damage: float, _source: Node) -> void:
+			if repair_used[0] or _player.health.current <= 0.0 or _player.health.fraction() > 0.5:
+				return
+			repair_used[0] = true
+			_player.health.heal(_player.health.max_health * GameSession.REPAIR_FRACTION)
+			_mode.message.emit(Loc.t("KIT DE REPARACIÓN: +25% DE BLINDAJE"), false)
+			Ads.event("rewarded_repair_used"))
 
 
 func _build_weather() -> void:
@@ -1269,7 +1299,9 @@ func _build_weather() -> void:
 	if kind < 0:
 		# El que eligió el jugador al empezar (o -1: aleatorio).
 		kind = GameSession.chosen_weather(GameSession.front)
-	if GameSession.debug_weather >= 0:
+	if ServiceRecord.challenge > 0:
+		kind = options[ServiceRecord.challenge % options.size()]
+	elif GameSession.debug_weather >= 0:
 		kind = GameSession.debug_weather
 	if kind < 0:
 		kind = options[_rng.randi() % options.size()]

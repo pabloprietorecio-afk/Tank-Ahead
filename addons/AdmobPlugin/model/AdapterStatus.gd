@@ -17,16 +17,16 @@ func _init(a_data: Dictionary):
 
 
 func get_adapter_class() -> String:
-	return _data[ADAPTER_CLASS_PROPERTY]
+	return str(_data.get(ADAPTER_CLASS_PROPERTY, ""))
 
 
 func get_latency() -> int:
-	return _data[LATENCY_PROPERTY]
+	return int(_data.get(LATENCY_PROPERTY, 0))
 
 
 func get_initialization_state() -> String:
-	return _data[INITIALIZATION_STATE_PROPERTY]
+	return str(_data.get(INITIALIZATION_STATE_PROPERTY, "UNKNOWN"))
 
 
 func get_description() -> String:
-	return _data[DESCRIPTION_PROPERTY]
+	return str(_data.get(DESCRIPTION_PROPERTY, ""))

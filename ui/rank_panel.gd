@@ -38,7 +38,7 @@ static func chip() -> Button:
 	column.add_theme_constant_override("separation", 4)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(column)
-	column.add_child(_label(Ranks.name_of(index), 24, GOLD))
+	column.add_child(_label(Ranks.name_of(index), 18 if index > 10 else 23, GOLD))
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0.0, 10.0)
@@ -53,7 +53,9 @@ static func chip() -> Button:
 	var detail: String
 	if index >= Ranks.TOP:
 		detail = Loc.t("%d MÉRITOS · GRADUACIÓN MÁXIMA") % points
-	elif index == Ranks.TOP - 1 and points >= Ranks.MERITS[Ranks.TOP]:
+	elif index >= 10 and points >= high:
+		detail = Loc.t("MEDALLAS") + "  %d / %d" % [ServiceRecord.medals(ServiceRecord.data()).size(), Ranks.REQUIRED[index - 9]]
+	elif index == 9 and points >= Ranks.MERITS[10]:
 		detail = Loc.t("CORONEL: GANA LAS 48 MISIONES")
 	else:
 		detail = Loc.t("%d / %d MÉRITOS") % [points, high]
@@ -65,62 +67,14 @@ static func chip() -> Button:
 	return button
 
 
-## El escalafón entero, encima de `host`. Se cierra tocando en cualquier sitio.
 static func show_ladder(host: Control) -> Control:
-	var index: int = Ranks.rank()
-	var layer := _cover(host)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _box(Color(0.07, 0.08, 0.06, 0.96), 18.0))
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	layer.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	panel.add_child(column)
-	column.add_child(_label(Loc.t("ESCALAFÓN"), 34, GOLD, true))
-	var how := _label(Loc.t("MÉRITOS: MISIÓN DE LA HISTORIA GANADA 100 · TUTORIAL 50 · CADA OLEADA QUE BATE TU RÉCORD DE SUPERVIVENCIA 10 · VICTORIA EN CAPTURA LA BANDERA 40"), 17, MUTED, true)
-	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	how.custom_minimum_size = Vector2(760.0, 0.0)
-	column.add_child(how)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 40)
-	grid.add_theme_constant_override("v_separation", 6)
-	column.add_child(grid)
-	# Dos columnas: de recluta a brigada y de alférez a coronel (más el hueco).
-	var order: Array[int] = []
-	for i in 6:
-		order.append(i)
-		order.append(i + 6 if i + 6 <= Ranks.TOP else -1)
-	for i in order:
-		if i < 0:
-			grid.add_child(Control.new())
-			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		var badge := RankBadge.create(i, 46.0)
-		badge.dim = i > index
-		row.add_child(badge)
-		var color: Color = GOLD if i == index else (TEXT if i < index else MUTED)
-		var title := _label(Ranks.name_of(i), 21, color)
-		title.custom_minimum_size = Vector2(250.0, 0.0)
-		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(title)
-		var need: String = str(Ranks.MERITS[i]) if i < Ranks.TOP else Loc.t("%d + 48 MISIONES") % Ranks.MERITS[i]
-		var cost := _label(need, 17, color)
-		cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(cost)
-		grid.add_child(row)
-	column.add_child(_label(Loc.t("TUS MÉRITOS: %d") % Ranks.merits(), 22, TEXT, true))
-	column.add_child(_label(Loc.t("TOCA PARA CERRAR"), 15, MUTED, true))
-	return layer
+	return ServicePanel.open(host)
 
 
 ## Si se acaba de ascender, lo anuncia encima de `host` (y la radio da la enhorabuena).
 static func show_pending_promotion(host: Control) -> bool:
 	var index: int = Ranks.take_pending()
-	if index < 0 or host == null or not host.is_inside_tree():
+	if host == null or not host.is_inside_tree() or (index < 0 and ServiceRecord.awards.is_empty()):
 		return false
 	show_promotion(host, index)
 	return true
@@ -134,16 +88,29 @@ static func show_promotion(host: Control, index: int) -> Control:
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(column)
-	var title := _label(Loc.t("¡ASCENSO!"), 54, GOLD, true)
+	var medals := ServiceRecord.awards.duplicate()
+	ServiceRecord.awards.clear()
+	var caption := Loc.t("¡ASCENSO!") if index >= 0 else Loc.t("CONDECORACIÓN")
+	var title := _label(caption, 54, GOLD, true)
 	title.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
 	title.add_theme_constant_override("outline_size", 10)
 	column.add_child(title)
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(holder)
-	var badge := RankBadge.create(index, 190.0)
+	var badge := RankBadge.create(index if index >= 0 else 11 + medals[0] % 5, 190.0)
+	if index < 0:
+		badge.ribbon = floori(medals[0] / 5.0)
 	holder.add_child(badge)
-	column.add_child(_label(Loc.t("AHORA ERES %s") % Ranks.name_of(index), 34, TEXT, true))
+	if index >= 0:
+		column.add_child(_label(Loc.t("AHORA ERES %s") % Ranks.name_of(index), 34, TEXT, true))
+	if not medals.is_empty():
+		var names := PackedStringArray()
+		for id in medals:
+			names.append(ServiceRecord.title(id))
+		var list := _label("  ·  ".join(names), 23, GOLD, true)
+		list.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(list)
 	column.add_child(_label(Loc.t("TUS MÉRITOS: %d") % Ranks.merits(), 20, MUTED, true))
 	column.add_child(_label(Loc.t("TOCA PARA CONTINUAR"), 16, MUTED, true))
 	# La chapa entra creciendo, como si la prendieran en la guerrera.
@@ -153,7 +120,8 @@ static func show_promotion(host: Control, index: int) -> Control:
 	var tween := layer.create_tween().set_parallel(true)
 	tween.tween_property(layer, "modulate:a", 1.0, 0.35)
 	tween.tween_property(badge, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	host.get_tree().call_group(&"voice", &"say", "promotion", VoiceManager.Priority.CRITICAL)
+	if index >= 0:
+		host.get_tree().call_group(&"voice", &"say", "promotion", VoiceManager.Priority.CRITICAL)
 	# Se va sola a los 7 s.
 	var closer := layer.create_tween()
 	closer.tween_interval(7.0)

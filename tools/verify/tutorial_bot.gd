@@ -119,7 +119,9 @@ func _do_radar() -> void:
 		2:
 			if big != null and big.tilt < 0.3:
 				big.tilt = 0.5
-			elif big != null:
+			elif big != null and mode._radar_tilted:
+				# El tutorial comprueba la inclinación en física; esperar a que la registre
+				# antes de cerrar, aunque haya varios frames de proceso entre ticks.
 				mode.radar.toggle_scope()
 
 

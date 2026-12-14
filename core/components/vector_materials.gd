@@ -64,14 +64,19 @@ static func ground() -> ShaderMaterial:
 
 ## Material de un vehículo (ver armor.gdshader): una sola malla lleva pintura, acero, goma...
 ## `scheme` es la pintura {"base", "mode", "a", "b"}; `dust` el color del polvo del frente.
-static func armor(scheme: Dictionary, detail_scale: float, dust: Color) -> ShaderMaterial:
-	var mat := _shader_material("res://shaders/armor.gdshader")
+static func armor(scheme: Dictionary, detail_scale: float, dust: Color, historical: bool = false) -> ShaderMaterial:
+	var mat := _shader_material("res://shaders/historical_armor.gdshader" if historical else "res://shaders/armor.gdshader")
 	mat.set_shader_parameter("camo_mode", scheme.get("mode", 0))
 	mat.set_shader_parameter("camo_a", scheme.get("a", Color.BLACK))
 	mat.set_shader_parameter("camo_b", scheme.get("b", Color.BLACK))
 	mat.set_shader_parameter("camo_scale", 1.4 * detail_scale)
 	mat.set_shader_parameter("detail_scale", detail_scale)
 	mat.set_shader_parameter("dust_color", dust)
+	if historical:
+		mat.set_shader_parameter("exhibit_steel", Scenery.texture("photo_metal.jpg"))
+		mat.set_shader_parameter("exhibit_oxidation", Scenery.texture("photo_rust_mask.jpg"))
+		mat.set_shader_parameter("mud_amount", 0.0)
+		return mat
 	# Barro del frente: pardo y mojado en Normandía, tierra negra en Kursk, arena seca en el desierto.
 	match GameSession.front:
 		Fronts.Id.AFRICA:

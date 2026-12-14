@@ -17,6 +17,7 @@ const TINT_BACK := Color(0.86, 0.78, 0.56)
 const ROW_HEIGHT: float = 68.0
 const ROW_MIN: float = 54.0
 const ROW_GAP: int = 10
+const FEATURE_WIDTH: float = 720.0
 
 ## Órdenes por voz: aquí solo para el ajuste «micro siempre abierto» de las opciones (en el menú
 ## no escucha: eso es cosa de la partida).
@@ -38,6 +39,10 @@ var _showing_premium: bool = false
 ## Anuncio recompensado en curso / terminado sin premio (pantalla premium).
 var _reward_busy: bool = false
 var _reward_failed: bool = false
+var _showing_support: bool = false
+var _support_tank: String = ""
+var _support_notice: String = ""
+var _recorded_offers: Dictionary = {}
 ## Hay una pausa publicitaria en curso antes de empezar una misión (un solo toque en COMENZAR).
 var _start_ad_busy: bool = false
 var _center: MarginContainer
@@ -65,10 +70,11 @@ const GERMAN_CLIPS: int = 8
 ## Volumen de la radio de fondo por bando: unos 7 dB por debajo de la música.
 const RADIO_DB: Array[float] = [-4.0, -4.0]
 ## Cuánto aire de película antigua lleva el menú (1 entero, 0 nada).
-const FILM_STRENGTH: float = 0.9
+const FILM_STRENGTH: float = 0.28
 
 
 func _ready() -> void:
+	ServiceRecord.challenge = 0
 	GameSettings.ensure_loaded()
 	# Hasta aquí no sale la ventana de consentimiento de los anuncios (ver Ads.menu_reached).
 	Ads.menu_reached()
@@ -79,9 +85,9 @@ func _ready() -> void:
 	# Portada en 3D detrás del menú y un velo oscuro para que se lea el texto.
 	add_child(CoverDiorama.new())
 	var veil := ColorRect.new()
-	veil.color = Color(0.0, 0.0, 0.0, 0.45)
+	veil.color = Color(0.0, 0.0, 0.0, 0.34)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	veil.offset_right = 720.0
+	veil.offset_right = FEATURE_WIDTH + 100.0
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
 	var scroll := ScrollContainer.new()
@@ -124,6 +130,8 @@ func _ready() -> void:
 	_retranslate()
 	_build_flag()
 	_build_rank_chip()
+	if not ServiceRecord.awards.is_empty():
+		RankPanel.show_pending_promotion.call_deferred(self)
 	_start_audio()
 	PremiumStore.changed.connect(_on_store_changed)
 	Ads.changed.connect(_on_store_changed)
@@ -143,6 +151,15 @@ func _ready() -> void:
 		_page_tutorial_offer()
 	else:
 		_page_mode()
+	# La pantalla de carga se mantiene por encima del cambio de escena. Se retira solo cuando
+	# el menú ya ha construido su portada, sus controles y la primera página.
+	if Loading.current != null:
+		_finish_menu_loading.call_deferred()
+
+
+func _finish_menu_loading() -> void:
+	await Loading.close()
+	get_tree().paused = false
 
 
 ## El menú entero (portada en 3D, textos y botones) se ve como una película de guerra antigua,
@@ -159,10 +176,10 @@ func _build_film() -> void:
 	var film := ShaderMaterial.new()
 	film.shader = load("res://shaders/film_view.gdshader")
 	film.set_shader_parameter("strength", FILM_STRENGTH)
-	film.set_shader_parameter("contrast", 1.25)
-	film.set_shader_parameter("brightness", 0.07)
-	film.set_shader_parameter("grain", 0.055)
-	film.set_shader_parameter("weave_amount", 0.2)
+	film.set_shader_parameter("contrast", 1.08)
+	film.set_shader_parameter("brightness", 0.025)
+	film.set_shader_parameter("grain", 0.014)
+	film.set_shader_parameter("weave_amount", 0.04)
 	view.material = film
 	reel.add_child(view)
 
@@ -208,7 +225,7 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
-	label.add_theme_constant_override("outline_size", 6)
+	label.add_theme_constant_override("outline_size", 3)
 	return label
 
 
@@ -216,6 +233,7 @@ func _clear(subtitle: String) -> void:
 	_subtitle.text = subtitle
 	_on_options = false
 	_showing_premium = false
+	_showing_support = false
 	if not _reward_busy:
 		_reward_failed = false
 	for child in _content.get_children():
@@ -285,19 +303,41 @@ func _row_height(row: Array) -> float:
 
 ## Fila de la categoría `tint`: fondo y borde izquierdo del color, y letra clara del mismo tono.
 func _tint_button(button: Button, tint: Color) -> void:
-	var states := {"normal": 0.22, "hover": 0.34, "pressed": 0.45, "focus": 0.22, "disabled": 0.12}
+	# Superficie mate: el color identifica la sección sin convertir el botón en una chapa.
+	var states := {"normal": 0.0, "hover": 0.08, "pressed": 0.15, "focus": 0.05, "disabled": -0.08}
 	for state in states:
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(tint.r * 0.5, tint.g * 0.5, tint.b * 0.5, 0.35 + float(states[state]))
-		box.border_color = tint
-		box.border_width_left = 10
-		box.set_corner_radius_all(3)
-		box.content_margin_left = 16.0
-		box.content_margin_right = 16.0
+		var base := Color(0.055, 0.07, 0.065, 0.96)
+		box.bg_color = base.lerp(tint.darkened(0.55), 0.28 + float(states[state]))
+		box.border_color = tint.lightened(0.08 if state == "hover" else 0.0)
+		box.set_border_width_all(1)
+		box.border_width_left = 4
+		box.set_corner_radius_all(10)
+		box.content_margin_left = 20.0
+		box.content_margin_right = 18.0
+		box.content_margin_top = 8.0
+		box.content_margin_bottom = 8.0
 		button.add_theme_stylebox_override(state, box)
-	var text_color: Color = tint.lerp(Color.WHITE, 0.55)
+	var text_color: Color = tint.lerp(Color.WHITE, 0.72)
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(color_name, text_color)
+
+
+func _neutral_button(button: Button) -> void:
+	var states := {"normal": 0.0, "hover": 0.08, "pressed": 0.14, "focus": 0.05, "disabled": -0.08}
+	for state in states:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.075, 0.085, 0.08, 0.96 + float(states[state]) * 0.2)
+		box.border_color = Color(0.68, 0.68, 0.62, 0.34 if state != "hover" else 0.72)
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(10)
+		box.content_margin_left = 18.0
+		box.content_margin_right = 18.0
+		box.content_margin_top = 8.0
+		box.content_margin_bottom = 8.0
+		button.add_theme_stylebox_override(state, box)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(color_name, Color(0.94, 0.94, 0.9))
 
 
 ## Separación entre grupos de categorías.
@@ -312,6 +352,8 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 	button.text = text
 	if tint.a > 0.0:
 		_tint_button(button, tint)
+	else:
+		_neutral_button(button)
 	button.custom_minimum_size = Vector2(620.0, ROW_HEIGHT)
 	button.add_theme_font_size_override("font_size", 28)
 	button.disabled = not enabled
@@ -320,33 +362,30 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 	_content.add_child(button)
 	return button
 
-## Botón principal de portada: superficie amplia, relieve y estados visibles al pasar/pulsar.
+## Botón principal de portada: icono reconocible, jerarquía clara y relieve discreto.
 func _feature_button(title: String, detail: String, action: Callable, tint: Color, marker: String) -> Button:
 	var button := Button.new()
-	button.text = "%s   %s\n     %s" % [marker, title, detail]
+	button.text = "  %s    %s\n       %s" % [marker, title, detail] if marker != "" else title + "\n" + detail
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size = Vector2(620.0, 86.0)
-	button.add_theme_font_size_override("font_size", 26)
-	button.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
+	button.custom_minimum_size = Vector2(FEATURE_WIDTH, 68.0)
+	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_color_override("font_color", Color(0.98, 0.97, 0.92))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.88, 0.64))
-	var states := {"normal": 0.0, "hover": 0.16, "pressed": 0.28, "focus": 0.12, "disabled": -0.08}
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.91, 0.72))
+	var states := {"normal": 0.0, "hover": 0.08, "pressed": 0.15, "focus": 0.05, "disabled": -0.08}
 	for state in states:
 		var style := StyleBoxFlat.new()
-		var base := Color(0.075, 0.09, 0.085, 0.96)
-		style.bg_color = base.lerp(tint, 0.20 + float(states[state]))
-		style.border_color = tint.lightened(0.12 if state == "hover" else 0.0)
-		style.set_border_width_all(2)
-		style.border_width_left = 10
-		style.set_corner_radius_all(7)
-		style.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
-		style.shadow_size = 8 if state != "pressed" else 2
-		style.shadow_offset = Vector2(0, 4 if state != "pressed" else 1)
-		style.content_margin_left = 22.0
+		var base := Color(0.055, 0.07, 0.065, 0.97)
+		style.bg_color = base.lerp(tint.darkened(0.45), 0.32 + float(states[state]))
+		style.border_color = tint.lightened(0.1 if state == "hover" else 0.0)
+		style.set_border_width_all(1)
+		style.border_width_left = 4
+		style.set_corner_radius_all(12)
+		style.content_margin_left = 82.0 if marker.is_empty() else 18.0
 		style.content_margin_right = 18.0
-		style.content_margin_top = 8.0
-		style.content_margin_bottom = 8.0
+		style.content_margin_top = 3.0
+		style.content_margin_bottom = 3.0
 		button.add_theme_stylebox_override(state, style)
 	button.pressed.connect(action)
 	_content.add_child(button)
@@ -431,14 +470,41 @@ func _tank_picker(index: int, note: Label) -> Control:
 	return picker
 
 
-## Portada principal: cuatro destinos claros, grandes y con toda la superficie clicable.
+## Portada principal con toda la superficie de cada tarjeta clicable.
 ## Los modos de combate se agrupan en JUGAR; las fichas históricas quedan como sección propia.
 func _page_mode() -> void:
 	_clear(Loc.t("MENÚ PRINCIPAL"))
 	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "▶")
-	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "01")
-	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_audio, TINT_OPTIONS, "02")
-	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "03")
+	_content.add_theme_constant_override("separation", 6)
+	var world := _feature_button(Loc.t("COMPETICIÓN MUNDIAL"), Loc.t("Reto semanal · Clasificaciones"), _open_competition, GOLD, "")
+	world.name = "WorldCompetitionButton"
+	world.add_theme_color_override("font_color", GOLD)
+	_menu_icon(world, WorldTrophy.new())
+	var record := _feature_button(Loc.t("MI HISTORIAL MILITAR"), Loc.t("Rangos · Medallas · Estadísticas"), _open_service_record, Color("64bfb7"), "")
+	record.name = "ServiceRecordButton"
+	var medal := RankBadge.create(13, 52.0)
+	medal.ribbon = 0
+	_menu_icon(record, medal)
+	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "◎")
+	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_options, TINT_OPTIONS, "⚙")
+	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "▣")
+
+
+func _menu_icon(card: Button, icon: Control) -> void:
+	card.add_child(icon)
+	icon.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	icon.offset_left = 16.0
+	icon.offset_right = 68.0
+	icon.offset_top = -26.0
+	icon.offset_bottom = 26.0
+
+
+func _open_competition() -> void:
+	add_child(WorldCompetition.new())
+
+
+func _open_service_record() -> void:
+	RankPanel.show_ladder(self)
 
 
 ## Selección de modo: segunda pantalla dentro de JUGAR.
@@ -514,7 +580,7 @@ func _pick_language(code: String) -> void:
 	_retranslate()
 	_build_rank_chip()
 	if _on_options:
-		_page_audio()
+		_page_options()
 	else:
 		_page_mode()
 
@@ -525,10 +591,21 @@ func _retranslate() -> void:
 	_version.text = Loc.t("versión %s") % str(ProjectSettings.get_setting("application/config/version", "dev"))
 
 
-func _page_audio() -> void:
+func _page_options() -> void:
 	_clear(Loc.t("OPCIONES"))
 	_on_options = true
 	GameSettings.ensure_loaded()
+	_button(Loc.t("Dificultad y ayudas"), _page_assists)
+	_button(Loc.t("Sonido y voz"), _page_sound)
+	_button(Loc.t("Gráficos"), _page_graphics)
+	_button("IDIOMA / LANGUAGE: %s" % Loc.LANGUAGE_NAMES[GameSettings.language], _choose_language)
+	if Ads.privacy_options_available():
+		_button(Loc.t("PRIVACIDAD DE LOS ANUNCIOS"), Ads.show_privacy_options)
+	_back(_page_mode)
+
+
+func _page_assists() -> void:
+	_clear(Loc.t("Dificultad y ayudas"))
 	var difficulty: Button = _button("", func() -> void: pass)
 	var refresh: Callable = func() -> void:
 		difficulty.text = Loc.t("DIFICULTAD: %s\n%s") % [Loc.t(GameSettings.DIFFICULTY_NAMES[GameSettings.difficulty]), Loc.t(GameSettings.DIFFICULTY_HINTS[GameSettings.difficulty])]
@@ -538,19 +615,38 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh.call())
 	refresh.call()
-	var effects: Button = _button("", func() -> void: pass)
+	_content.add_child(UiKit.toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
+		GameSettings.highlight_enemies = on
+		GameSettings.save(), 26))
+	_content.add_child(UiKit.toggle(Loc.t("Destacar objetivos (borde azul)"), GameSettings.highlight_objectives, func(on: bool) -> void:
+		GameSettings.highlight_objectives = on
+		GameSettings.save(), 26))
+	_back(_page_options)
+
+
+func _page_graphics() -> void:
+	_clear(Loc.t("Gráficos"))
+	var effects: Button
+	var scenery: Button
+	var auto_graphics: Button = _button("", func() -> void: pass)
+	auto_graphics.custom_minimum_size.y = 58.0
+	var refresh_auto_graphics: Callable = func() -> void:
+		auto_graphics.text = Loc.t("GRÁFICOS AUTOMÁTICOS: %s") % Loc.t("ACTIVADOS" if GameSettings.graphics_auto else "DESACTIVADOS")
+	refresh_auto_graphics.call()
+	effects = _button("", func() -> void: pass)
 	var refresh_effects: Callable = func() -> void:
 		effects.text = Loc.t("EFECTOS GRÁFICOS: %s") % Loc.t(GameSettings.EFFECTS_NAMES[GameSettings.effects])
 	effects.pressed.connect(func() -> void:
 		# ALTOS → MEDIOS → BAJOS → ALTOS.
 		GameSettings.effects = (GameSettings.effects + 2) % 3
 		GameSettings.save()
-		Fx.quality = GameSettings.effects
-		Fx.on(self).set_level(GameSettings.effects)
+		GameSettings.apply_graphics_profile()
+		if not GameSettings.graphics_auto:
+			Fx.on(self).set_level(GameSettings.active_effects)
 		refresh_effects.call())
 	refresh_effects.call()
 	# Detalle del paisaje (Scenery): ALTO → MEDIO → BAJO → ALTO.
-	var scenery: Button = _button("", func() -> void: pass)
+	scenery = _button("", func() -> void: pass)
 	var refresh_scenery: Callable = func() -> void:
 		scenery.text = Loc.t("PAISAJE: %s") % Loc.t(Scenery.NAMES[GameSettings.scenery])
 	scenery.pressed.connect(func() -> void:
@@ -558,6 +654,15 @@ func _page_audio() -> void:
 		GameSettings.save()
 		refresh_scenery.call())
 	refresh_scenery.call()
+	auto_graphics.pressed.connect(func() -> void:
+		GameSettings.graphics_auto = not GameSettings.graphics_auto
+		GameSettings.apply_graphics_profile()
+		GameSettings.save()
+		effects.disabled = GameSettings.graphics_auto
+		scenery.disabled = GameSettings.graphics_auto
+		refresh_auto_graphics.call())
+	effects.disabled = GameSettings.graphics_auto
+	scenery.disabled = GameSettings.graphics_auto
 	# Efectos y paisaje, uno al lado del otro (así la página cabe en pantallas bajas).
 	var graphics_row := HBoxContainer.new()
 	graphics_row.add_theme_constant_override("separation", ROW_GAP)
@@ -568,12 +673,11 @@ func _page_audio() -> void:
 		half.add_theme_font_size_override("font_size", 20)
 		half.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		half.custom_minimum_size = Vector2((620.0 - ROW_GAP) * 0.5, 56.0)
-	_content.add_child(UiKit.toggle(Loc.t("Destacar enemigos (borde amarillo)"), GameSettings.highlight_enemies, func(on: bool) -> void:
-		GameSettings.highlight_enemies = on
-		GameSettings.save(), 26))
-	_content.add_child(UiKit.toggle(Loc.t("Destacar objetivos (borde azul)"), GameSettings.highlight_objectives, func(on: bool) -> void:
-		GameSettings.highlight_objectives = on
-		GameSettings.save(), 26))
+	_back(_page_options)
+
+
+func _page_sound() -> void:
+	_clear(Loc.t("Sonido y voz"))
 	# Micro de órdenes siempre abierto, como en el menú de pausa de la partida (sin
 	# reconocimiento de voz en el teléfono, sale apagado y sin uso).
 	if _voice == null:
@@ -588,21 +692,7 @@ func _page_audio() -> void:
 	UiKit.add_note(_voice_toggle, Loc.t("mejor con auriculares"), true, 620.0)
 	_content.add_child(_voice_toggle)
 	_content.add_child(VolumeSliders.create(2, 24, Vector2(180.0, 46.0)))
-	if Ads.privacy_options_available():
-		_button(Loc.t("PRIVACIDAD DE LOS ANUNCIOS"), Ads.show_privacy_options)
-	# Pie: idioma y volver en la misma fila (así la página cabe en pantallas bajas). El idioma se
-	# rotula en los dos idiomas para encontrarlo aunque se haya cambiado sin querer.
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", ROW_GAP)
-	_content.add_child(footer)
-	var language: Button = _button("IDIOMA / LANGUAGE: %s" % Loc.LANGUAGE_NAMES[GameSettings.language], _choose_language)
-	language.reparent(footer)
-	language.add_theme_font_size_override("font_size", 22)
-	language.custom_minimum_size = Vector2(400.0, 56.0)
-	var back: Button = _button(Loc.t("◀ VOLVER"), _page_mode, true, TINT_BACK)
-	back.reparent(footer)
-	back.add_theme_font_size_override("font_size", 22)
-	back.custom_minimum_size = Vector2(210.0, 56.0)
+	_back(_page_options)
 
 
 ## Fichas históricas de todos los vehículos del juego.
@@ -703,6 +793,7 @@ func _page_premium(index: int = -1) -> void:
 	if GameSession.mission_index >= 0 and GameSession.mission_index <= GameSession.completed_missions() and Premium.mission_locked(GameSession.mission_index) and Ads.rewarded_offered():
 		var ready_ad: bool = Ads.rewarded_ready() and not _reward_busy
 		_button(Loc.t("VER UN ANUNCIO Y JUGAR ESTA MISIÓN"), _watch_ad, ready_ad)
+		_note_offer("premium_mission")
 		if _reward_busy:
 			reward_note = Loc.t("Abriendo el anuncio…")
 		elif not ready_ad:
@@ -789,13 +880,20 @@ func _toggle_ads_overlay() -> void:
 
 
 func _watch_ad() -> void:
+	if _reward_busy or not Ads.rewarded_ready():
+		return
 	_reward_busy = true
 	_reward_failed = false
 	_page_premium()
+	for child in _content.get_children():
+		if child is BaseButton:
+			(child as BaseButton).disabled = true
 	Ads.show_rewarded()
 
 
 func _on_rewarded_result(granted: bool) -> void:
+	if not _reward_busy or not _showing_premium:
+		return
 	_reward_busy = false
 	if granted:
 		_reward_failed = false
@@ -809,8 +907,10 @@ func _on_rewarded_result(granted: bool) -> void:
 
 ## Cambió algo en la compra (precio, aviso, estado o Premium): redibuja la pantalla si está abierta.
 func _on_store_changed() -> void:
-	if _showing_premium:
+	if _showing_premium and not _reward_busy:
 		_page_premium()
+	elif _showing_support and not _reward_busy:
+		_page_reward_support()
 
 
 func _page_briefing(index: int) -> void:
@@ -836,11 +936,89 @@ func _page_briefing(index: int) -> void:
 		_content.add_child(tank_note)
 	else:
 		tank_note.free()
+	if Ads.rewarded_offered():
+		_button(Loc.t("APOYO OPCIONAL"), _open_reward_support)
 	_footer(_page_missions, Loc.t("▶ COMENZAR"), _play_mission)
 
 
-## COMENZAR de una misión de la historia: con la pausa publicitaria de antes de la misión, si toca
-## (ver Ads.interstitial_before_mission). Un solo toque. El tutorial y los demás modos no la llevan.
+func _note_offer(placement: String) -> void:
+	var key: String = "%d/%d/%d/%s" % [GameSession.faction, GameSession.front_choice, GameSession.mission_index, placement]
+	if not _recorded_offers.has(key):
+		_recorded_offers[key] = true
+		Ads.reward_offer(placement)
+
+
+func _open_reward_support() -> void:
+	_support_notice = ""
+	_page_reward_support()
+
+
+## Apoyo voluntario, separado del parte para mantener las pantallas compactas.
+func _page_reward_support() -> void:
+	_clear(Loc.t("APOYO OPCIONAL"))
+	_showing_support = true
+	var index: int = GameSession.mission_index
+	var ready: bool = Ads.rewarded_ready() and not _reward_busy
+	var repair_ready: bool = GameSession.has_repair(index)
+	if not repair_ready:
+		_note_offer("repair")
+	_button(Loc.t("KIT PREPARADO") if repair_ready else Loc.t("VER ANUNCIO: KIT +25% BLINDAJE"),
+		func() -> void:
+			_watch_support("repair", func() -> void: GameSession.grant_repair(index)), ready and not repair_ready)
+	var description := _label(Loc.t("Se usa una vez al quedar con la mitad de blindaje o menos."), 20, AMBER)
+	_content.add_child(description)
+	var front: int = GameSession.front_choice
+	var faction: int = GameSession.faction
+	var ids: Array = Fronts.ROSTERS[front][faction].duplicate()
+	ids.erase(Fronts.PLAYER_TANK[front][faction])
+	if not ids.is_empty():
+		if not (_support_tank in ids):
+			_support_tank = str(ids[0])
+		var names: Array = []
+		for id: String in ids:
+			names.append(Fronts.tank(id).display_name)
+		var granted: String = GameSession.trial_tank(index)
+		if granted.is_empty():
+			_note_offer("tank_trial")
+		var picker: OptionButton = UiKit.dropdown(names, ids.find(granted if granted in ids else _support_tank),
+			func(choice: int) -> void: _support_tank = str(ids[choice]), 24, Loc.t("TANQUE: %s"))
+		picker.disabled = not granted.is_empty() or _reward_busy
+		picker.custom_minimum_size = Vector2(620.0, ROW_HEIGHT)
+		_content.add_child(picker)
+		_button(Loc.t("PRUEBA PREPARADA") if not granted.is_empty() else Loc.t("VER ANUNCIO: PROBAR ESTE TANQUE"),
+			func() -> void:
+				var chosen: String = _support_tank
+				_watch_support("tank_trial", func() -> void: GameSession.grant_tank_trial(index, chosen)),
+			ready and granted.is_empty())
+	var note: String = Loc.t("Solo para esta partida; no desbloquea el tanque.")
+	if not _support_notice.is_empty():
+		note = _support_notice
+	elif not ready and not _reward_busy:
+		note = Loc.t("Cargando el anuncio…")
+	_content.add_child(_label(note, 20, AMBER))
+	_back(_page_briefing.bind(index))
+
+
+func _watch_support(placement: String, grant: Callable) -> void:
+	if _reward_busy or not Ads.rewarded_ready():
+		return
+	_reward_busy = true
+	_support_notice = ""
+	for child in _content.get_children():
+		if child is BaseButton:
+			(child as BaseButton).disabled = true
+	Ads.show_rewarded(placement, func(ok: bool) -> void:
+		if not is_inside_tree():
+			return
+		_reward_busy = false
+		if ok:
+			grant.call()
+		else:
+			_support_notice = Loc.t("No se ha completado el anuncio.")
+		_page_reward_support())
+
+
+## COMENZAR de una misión de la historia: sin interrupciones publicitarias.
 func _play_mission() -> void:
 	if _start_ad_busy:
 		return

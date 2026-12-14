@@ -840,6 +840,7 @@ func _setup_assist() -> void:
 	enemy.health.invulnerable = true
 	_release_presses = 0
 	if hud != null:
+		hud.show_assist_settings()
 		overlay.pulse_toggle = hud.toggles["aim_assist"]
 
 

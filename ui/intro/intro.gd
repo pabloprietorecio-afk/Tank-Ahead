@@ -311,4 +311,6 @@ func _leave() -> void:
 	add_child(veil)
 	var fade: Tween = create_tween()
 	fade.tween_property(veil, "color:a", 1.0, 0.4)
-	fade.tween_callback(func() -> void: get_tree().change_scene_to_file(MENU))
+	# La pantalla de carga vive en la raíz y sobrevive al cambio de escena. Así nunca se
+	# enseña el fotograma vacío mientras Godot carga y prepara la portada del menú.
+	fade.tween_callback(func() -> void: Loading.open(get_tree(), MENU, "A TANK STORY"))

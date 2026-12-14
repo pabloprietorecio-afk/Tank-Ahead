@@ -1,6 +1,6 @@
 class_name Ranks
 extends RefCounted
-## Graduación del jugador: se ganan méritos jugando y con ellos se asciende de recluta a coronel.
+## Graduación del jugador: se ganan méritos jugando y con ellos se asciende de recluta a mariscal.
 ##
 ## Méritos:
 ## - ganar una misión de la historia por primera vez: MISSION;
@@ -21,9 +21,11 @@ const CTF_WIN: int = 40
 const NAMES: Array[String] = [
 	"RECLUTA", "SOLDADO", "CABO", "SARGENTO", "BRIGADA", "ALFÉREZ",
 	"TENIENTE", "CAPITÁN", "COMANDANTE", "TENIENTE CORONEL", "CORONEL",
+	"GENERAL DE BRIGADA", "GENERAL DE DIVISIÓN", "TENIENTE GENERAL", "GENERAL DE EJÉRCITO", "MARISCAL DE CAMPO",
 ]
-const MERITS: Array[int] = [0, 50, 200, 450, 800, 1200, 1700, 2400, 3200, 4000, 4800]
-const TOP: int = 10
+const MERITS: Array[int] = [0, 50, 200, 450, 800, 1200, 1700, 2400, 3200, 4000, 4800, 6000, 8000, 11000, 15000, 20000]
+const TOP: int = 15
+const REQUIRED = [0, 10, 15, 20, 25, 30]
 ## Misiones de la historia (2 bandos x 3 frentes x 8).
 const ALL_MISSIONS: int = 48
 
@@ -60,13 +62,13 @@ static func add(amount: int) -> void:
 
 ## Graduación actual (índice en NAMES).
 static func rank() -> int:
-	return rank_for(merits(), missions_won())
+	return rank_for(merits(), missions_won(), ServiceRecord.medals(ServiceRecord.data()).size())
 
 
-static func rank_for(points: int, won: int) -> int:
+static func rank_for(points: int, won: int, medals: int = 0) -> int:
 	var best: int = 0
 	for i in MERITS.size():
-		if points >= MERITS[i] and (i < TOP or won >= ALL_MISSIONS):
+		if points >= MERITS[i] and (i < 10 or (won >= ALL_MISSIONS and medals >= REQUIRED[i - 10])):
 			best = i
 	return best
 

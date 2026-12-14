@@ -23,6 +23,14 @@ extends Resource
 
 @export_group("Modelo")
 @export var hull_proportions: Vector3 = Vector3.ONE
+## Proporciones visuales y posición longitudinal sobre el casco (positivo hacia la zaga).
+@export_file("*.tscn", "*.glb", "*.gltf") var historical_model_path: String
+@export var turret_proportions: Vector3 = Vector3.ONE
+@export var turret_offset: float = 0.0
+@export var road_wheels: int = 6
+@export var road_wheel_radius: float = 0.24
+@export var return_rollers: int = 3
+@export var interleaved_wheels: bool = false
 @export var turret_scale: float = 1.0
 @export var barrel_count: int = 1
 @export var barrel_length: float = 1.0

@@ -1,5 +1,6 @@
 # Fuentes
 
+- `NotoSansJP-Extra.otf` contiene caracteres adicionales de Noto Sans CJK JP Regular (The Noto Project Authors / Adobe, SIL OFL 1.1).
 - `NotoSansJP-Subset.otf`: subconjunto (solo los caracteres que usa el juego) de Noto Sans CJK JP
   Medium. Copyright The Noto Project Authors / Adobe. Licencia SIL Open Font License 1.1
   (https://scripts.sil.org/OFL). Se usa como respaldo del japonés.
