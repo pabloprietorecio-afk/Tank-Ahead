@@ -7,6 +7,7 @@ import zipfile
 REQUIRED = {
     b"Lcom/unity3d/ads/UnityAds;": "Unity Ads SDK",
     b"Lcom/google/ads/mediation/unity/UnityMediationAdapter;": "Unity Ads mediation adapter",
+    b"Lcom/google/ads/mediation/facebook/FacebookMediationAdapter;": "Meta Audience Network mediation adapter",
 }
 
 def definitions(dex):

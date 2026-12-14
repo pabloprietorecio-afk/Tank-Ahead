@@ -17,6 +17,11 @@ const GRACE_ENDS: int = 0
 const ENDS_PER_AD: int = 3
 const MIN_INTERVAL_MS: int = 300000
 const FIRST_PLAY_MS: int = 600000
+## Antelación con la que se carga el intersticial: solo cuando el próximo final de partida ya
+## puede mostrarlo (un final menos del cap, y los tiempos de juego/intervalo a punto de cumplirse).
+## Cargar al arrancar y reintentar sin fin inflaba las solicitudes de AdMob (2,92 % de anuncios
+## mostrados el 30/11-14/12/2026): casi todo lo cargado caducaba sin llegar a pantalla.
+const LOAD_LEAD_MS: int = 120000
 ## Si un anuncio no llega a abrirse en este tiempo, se sigue sin él.
 const SHOW_TIMEOUT_S: float = 4.0
 ## Reintentos de carga y de consentimiento: cada vez más espaciados, hasta RETRY_MAX_S, pero sin
@@ -56,6 +61,11 @@ var _load_retries_i: int = 0
 var _load_retries_r: int = 0
 var _loading_i: bool = false
 var _loading_r: bool = false
+## Solo se carga (y se reintenta) el formato que de verdad se va a poder mostrar: el
+## intersticial cuando el cap está a punto de permitirlo y el recompensado cuando hay una
+## oferta en pantalla. Fuera de eso, ni una solicitud.
+var _wanted_i: bool = false
+var _wanted_r: bool = false
 var _reward_callback: Callable = Callable()
 var _reward_placement: String = ""
 var _reward_closed: bool = false
@@ -97,6 +107,7 @@ func _process(delta: float) -> void:
 		return
 	if Loading.current != null:
 		return
+	_maybe_load_interstitial()
 	var scene: Node = get_tree().current_scene
 	if scene != null and scene.scene_file_path == "res://levels/arena.tscn":
 		var mode := scene.get_node_or_null("GameMode") as GameMode
@@ -115,8 +126,13 @@ func event(name: String) -> void:
 	print("ADS_EVENT ", name)
 
 
+## Una oferta recompensada está en pantalla: es el momento de cargar (antes no, para no pedir
+## anuncios que nadie va a ver). La interfaz ya muestra «Cargando el anuncio…» y se actualiza
+## con la señal `changed` cuando el anuncio está listo.
 func reward_offer(placement: String) -> void:
 	event("rewarded_offer_shown_" + placement)
+	_wanted_r = true
+	_load_rewarded()
 
 
 ## El menú principal ya está en pantalla (después de la entrada y del idioma): ya se pueden
@@ -226,7 +242,15 @@ func interstitial_then(done: Callable) -> void:
 		return
 	_ends += 1
 	_since_ad += 1
-	if not interstitial_due(_since_ad, int(_play_ms), Time.get_ticks_msec() - _last_ad_ms) or not _interstitial_ok():
+	_maybe_load_interstitial()
+	if not interstitial_due(_since_ad, int(_play_ms), Time.get_ticks_msec() - _last_ad_ms):
+		done.call()
+		return
+	if not _interstitial_ok():
+		# Tocaba, pero no hay anuncio listo (sin relleno o carga tardía): se pide ahora para el
+		# próximo final en vez de precargarlo desde el arranque.
+		_wanted_i = true
+		_load_interstitial()
 		done.call()
 		return
 	_show_interstitial(done)
@@ -235,6 +259,20 @@ func interstitial_then(done: Callable) -> void:
 ## Regla pura, compartida con la verificación automatizada.
 func interstitial_due(ends: int, played_ms: int, elapsed_ms: int) -> bool:
 	return ends >= ENDS_PER_AD and played_ms >= FIRST_PLAY_MS and elapsed_ms >= MIN_INTERVAL_MS
+
+
+## ¿Merece ya la pena cargar el intersticial? Solo si el próximo final de partida puede
+## mostrarlo: un final menos del cap y los dos tiempos dentro de la antelación de carga.
+func interstitial_load_due(ends: int, played_ms: int, elapsed_ms: int) -> bool:
+	return ends >= ENDS_PER_AD - 1 and played_ms >= FIRST_PLAY_MS - LOAD_LEAD_MS and elapsed_ms >= MIN_INTERVAL_MS - LOAD_LEAD_MS
+
+
+func _maybe_load_interstitial() -> void:
+	if _wanted_i or not active() or _loading_i or _admob.is_interstitial_ad_loaded():
+		return
+	if interstitial_load_due(_since_ad, int(_play_ms), Time.get_ticks_msec() - _last_ad_ms):
+		_wanted_i = true
+		_load_interstitial()
 
 
 ## Nunca se muestra publicidad obligatoria al empezar una misión.
@@ -253,8 +291,8 @@ func _show_interstitial(done: Callable) -> void:
 		if generation == _show_generation and _after.is_valid() and not _ad_open:
 			_last_error = "intersticial: timeout al mostrar"
 			_admob.remove_interstitial_ad(_show_i_id)
-			_finish()
-			_load_interstitial())
+			_wanted_i = false
+			_finish())
 
 
 ## El callback de cada oferta queda ligado a esa solicitud, no a otra pantalla.
@@ -299,7 +337,10 @@ func _start() -> void:
 	_admob.is_real = AdsConfig.IS_REAL and not OS.is_debug_build()
 	_admob.android_real_interstitial_id = AdsConfig.INTERSTITIAL_ID
 	_admob.android_real_rewarded_id = AdsConfig.REWARDED_ID
-	_admob.enabled_networks = MediationNetwork.Flag.UNITY
+	# Unity y Meta: Meta figuraba en la mediación de AdMob pero su adaptador no iba en la app
+	# (0,98 % de respuesta y 0 impresiones el 30/11-14/12/2026). También va en
+	# addons/AdmobPlugin/android_export.cfg para que la dependencia entre en la exportación.
+	_admob.enabled_networks = MediationNetwork.Flag.UNITY | MediationNetwork.Flag.META
 	# Anuncios de hasta «Teen» (el juego es de guerra).
 	_admob.max_ad_content_rating = AdmobConfig.ContentRating.T
 	# Los anuncios de un solo uso se descartan al cerrarse; se carga otro después.
@@ -412,8 +453,10 @@ func _on_initialized(status: InitializationStatus) -> void:
 		_set_state(State.OFF)
 		return
 	_set_state(State.READY)
-	_load_interstitial()
-	_load_rewarded()
+	# Nada de precargar al arrancar: cada formato se pide cuando puede mostrarse.
+	_maybe_load_interstitial()
+	if _wanted_r:
+		_load_rewarded()
 	# Algunos adaptadores siguen inicializándose después del callback de Google.
 	get_tree().create_timer(15.0, true, false, true).timeout.connect(func() -> void:
 		if _admob != null and state == State.READY:
@@ -483,16 +526,18 @@ func _set_state(value: int) -> void:
 # ---------------------------------------------------------------- carga de anuncios
 
 func _load_interstitial() -> void:
-	if not active() or _loading_i or _admob.is_interstitial_ad_loaded():
+	if not _wanted_i or not active() or _loading_i or _admob.is_interstitial_ad_loaded():
 		return
 	_loading_i = true
+	event("interstitial_load_requested")
 	_admob.load_interstitial_ad()
 
 
 func _load_rewarded() -> void:
-	if not active() or _loading_r or _admob.is_rewarded_ad_loaded():
+	if not _wanted_r or not active() or _loading_r or _admob.is_rewarded_ad_loaded():
 		return
 	_loading_r = true
+	event("rewarded_load_requested")
 	_admob.load_rewarded_ad()
 
 
@@ -510,6 +555,7 @@ func _on_interstitial_load_failed(_info: AdInfo, error: LoadAdError) -> void:
 	event("interstitial_load_failed")
 	_loading_i = false
 	_load_retries_i += 1
+	# Reintento solo si el anuncio sigue haciendo falta; si el cap se ha alejado, se para.
 	get_tree().create_timer(_retry_delay(_load_retries_i)).timeout.connect(_load_interstitial)
 
 
@@ -560,8 +606,9 @@ func _on_interstitial_closed(info: AdInfo) -> void:
 		return
 	_last_ad_ms = Time.get_ticks_msec()
 	event("interstitial_closed")
+	# El siguiente intersticial está a 3 finales y 5 minutos: no se precarga otro ahora.
+	_wanted_i = false
 	_finish()
-	_load_interstitial()
 
 
 func _on_interstitial_show_failed(info: AdInfo, error: AdError) -> void:
@@ -570,8 +617,8 @@ func _on_interstitial_show_failed(info: AdInfo, error: AdError) -> void:
 	_last_error = "mostrar intersticial: %d %s" % [error.get_code(), error.get_message()]
 	event("interstitial_show_failed")
 	_admob.remove_interstitial_ad(_show_i_id)
+	_wanted_i = false
 	_finish()
-	_load_interstitial()
 
 
 ## Cierra la pausa publicitaria y deja continuar a quien la pidió (una sola vez).
@@ -630,7 +677,8 @@ func _end_rewarded(granted: bool) -> void:
 	_reward_callback = Callable()
 	_reward_placement = ""
 	event(("rewarded_completed_" if granted else "rewarded_failed_") + placement)
-	_load_rewarded()
+	# Sin recarga inmediata: el próximo recompensado se pide cuando haya otra oferta en pantalla.
+	_wanted_r = false
 	if done.is_valid():
 		done.call(granted)
 	elif placement == "premium_mission":
