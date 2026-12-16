@@ -41,6 +41,8 @@ varying float node_seed;
 // y la foto sigan de un tramo al siguiente sin costuras, y sin la arista entre tramos (x).
 uniform vec3 uv_shift = vec3(0.0);
 uniform float seam_edges = 1.0;
+uniform bool use_facade = false;
+uniform sampler2D normandy_facade : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 pat_pos;
 
 void vertex() {
@@ -331,6 +333,15 @@ void fragment() {
 		}
 		color *= mix(vec3(1.0), grain, close);
 		h += (dot(grain, vec3(0.33)) - 1.0) * 0.02 * close;
+	}
+
+	// Los laterales y la trasera llevan los alzados de la calle normanda.
+	// La fachada principal conserva el portal y el escaparate destructibles.
+	if (use_facade && scenery_photo > 0.0 && !top_face && local_normal.z < 0.5) {
+		float across = abs(local_normal.x) > 0.5 ? -local_pos.z * sign(local_normal.x) / half_size.z : -local_pos.x / half_size.x;
+		vec2 facade_uv = vec2(0.5 + 0.5 * across, 0.5 - 0.5 * local_pos.y / half_size.y);
+		color = texture(normandy_facade, facade_uv).rgb;
+		h = 0.0;
 	}
 
 	// Suciedad al pie de los muros y polvo encima.

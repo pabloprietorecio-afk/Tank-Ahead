@@ -559,20 +559,21 @@ static func lamp_post() -> Destructible:
 
 ## Manzano de Normandía: copa redonda.
 static func apple_tree(height: float) -> Destructible:
+	var trunk_width := clampf(height * 0.14, 1.1, 2.3)
 	var prop := _base(20.0, WOOD, 1.0)
 	prop.crushable = true
 	prop.topples = true
 	prop.burns = 16.0
 	var trunk := VectorMaterials.make_outlined(_trunk_mesh(), WOOD, WOOD.darkened(0.6), 1, 0.5)
 	trunk.material_override = Scenery.trunk_material(trunk.material_override, Color(0.78, 0.72, 0.66))
-	trunk.scale = Vector3(1.1, height * 0.5, 1.1)
+	trunk.scale = Vector3(trunk_width, height * 0.5, trunk_width)
 	trunk.position.y = height * 0.25
 	prop.add_child(trunk)
 	var core: Material = VectorMaterials.organic(Color(0.2, 0.35, 0.12), Color(0.33, 0.46, 0.15), 2, 0.25, 0.45, 0.012)
 	Scenery.add_crown(prop, _crown_mesh(randi() % 3), core, Color(0.56, 0.7, 0.54),
 			Vector3(height * 0.72, height * 0.62, height * 0.72), Vector3(0.0, height * 0.7, 0.0))
 	Scenery.add_branches(prop, trunk, height * 0.78, height * 0.4, 0.8)
-	_add_box_shape(prop, Vector3(0.8, height, 0.8), Vector3(0.0, height * 0.5, 0.0))
+	_add_box_shape(prop, Vector3(trunk_width * 0.73, height, trunk_width * 0.73), Vector3(0.0, height * 0.5, 0.0))
 	return prop
 
 
@@ -1385,6 +1386,12 @@ static func townhouse(size: Vector3, style: int = 0, allow_shop: bool = true) ->
 	prop.burns = 55.0 if style != 1 else 26.0
 	_add_box_shape(prop, size, Vector3(0.0, size.y * 0.5, 0.0))
 	var walls := VectorMaterials.make_box(size, plaster, 12 if style == 0 else 1, 3.0)
+	if style == 0 and Scenery.detailed():
+		var fronts := ["front0", "front2", "front3"]
+		var variant := floori(size.x * 17.0) % fronts.size()
+		var wall_material := walls.material_override as ShaderMaterial
+		wall_material.set_shader_parameter("normandy_facade", Scenery.texture("normandy/%s.jpg" % fronts[variant]))
+		wall_material.set_shader_parameter("use_facade", true)
 	walls.position.y = size.y * 0.5
 	prop.add_child(walls)
 	BuildingDamage.mark(prop, size, plaster, 9)
@@ -1411,6 +1418,17 @@ static func townhouse(size: Vector3, style: int = 0, allow_shop: bool = true) ->
 		_decor(prop, Vector3(size.x * 0.34, 1.7, 0.14), Vector3(size.x * 0.2, 1.35, size.z * 0.5 + 0.04), Color(0.22, 0.27, 0.32), 7, 1.4)
 		var awning := _decor(prop, Vector3(size.x * 0.4, 0.06, 1.1), Vector3(size.x * 0.2, 2.5, size.z * 0.5 + 0.5), door.lightened(0.15), 6, 0.3)
 		awning.rotation.x = 0.3
+		if style == 0 and Scenery.detailed():
+			var signs := ["cafe", "hotel", "pain"]
+			var sign := MeshInstance3D.new()
+			var panel := QuadMesh.new()
+			panel.size = Vector2(size.x * 0.4, 0.6)
+			var lettering := StandardMaterial3D.new()
+			lettering.albedo_texture = Scenery.texture("normandy/%s.jpg" % signs[floori(size.x * 13.0) % signs.size()])
+			panel.material = lettering
+			sign.mesh = panel
+			sign.position = Vector3(size.x * 0.2, 3.05, size.z * 0.5 + 0.06)
+			prop.add_child(sign)
 	return prop
 
 

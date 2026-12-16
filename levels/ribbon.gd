@@ -119,6 +119,8 @@ static func strip(base: Color, detail: Color, pattern: int, width: float, ragged
 	mat.set_shader_parameter("ragged", ragged)
 	if Scenery.detailed():
 		mat.set_shader_parameter("photo", 1.0)
+		if pattern == 8:
+			mat.set_shader_parameter("worn_asphalt", Scenery.texture("normandy/asphalt.jpg"))
 		mat.set_shader_parameter("dirt_detail", Scenery.texture("ground_dirt.jpg"))
 		mat.set_shader_parameter("gravel_detail", Scenery.texture("ground_gravel.jpg"))
 	return mat

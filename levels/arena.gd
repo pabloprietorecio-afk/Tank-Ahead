@@ -310,7 +310,7 @@ func _hedge_edge(length: float) -> Node3D:
 	root.add_child(PropFactory.hedge_foliage(length, 1.25))
 	var x: float = -length * 0.5 + _rng.randf_range(8.0, 30.0)
 	while x < length * 0.5 - 8.0:
-		var tree: Node3D = PropFactory.apple_tree(_rng.randf_range(7.0, 10.0))
+		var tree: Node3D = PropFactory.apple_tree(_rng.randf_range(9.0, 14.0))
 		tree.position = Vector3(x, 0.8, _rng.randf_range(-0.4, 0.4))
 		tree.rotation.y = _rng.randf() * TAU
 		root.add_child(tree)
@@ -1053,7 +1053,7 @@ func _build_beach_lane() -> void:
 	# La manzana separa el camino principal de una calle paralela con dos accesos.
 	var side_street := PackedVector2Array([Vector2(18, 24), Vector2(53, 24), Vector2(53, -15), Vector2(18, -15)])
 	for i in range(1, side_street.size()):
-		_road(side_street[i - 1], side_street[i], 4.1)
+		_road(side_street[i - 1], side_street[i], 4.1, 8, Color(0.35, 0.33, 0.30))
 	_place(PropFactory.townhouse(Vector3(12, 8.6, 9), 0, false), Vector2(36, 12), 8.0, 0)
 	_place(PropFactory.townhouse(Vector3(13, 6.3, 10)), Vector2(36, -4), 8.5, PI)
 	_place(FrontProps.repair_workshop(Vector3(9, 4.5, 15)), Vector2(64, 5), 9.0, PI * 0.5)
@@ -1061,8 +1061,11 @@ func _build_beach_lane() -> void:
 	# Setos escalonados con portillos, y manzanos que recortan la curva desde el carro.
 	for pos: Vector2 in [Vector2(-20, 110), Vector2(-26, 82), Vector2(6, 55), Vector2(7, -18)]:
 		_place(PropFactory.hedgerow(15.0), pos, 8.0, PI * 0.5)
-	for pos: Vector2 in [Vector2(-27, 98), Vector2(9, 64), Vector2(65, -12), Vector2(-27, -42), Vector2(58, 31), Vector2(66, 27), Vector2(7, 42), Vector2(-1, 49)]:
+	for pos: Vector2 in [Vector2(-27, 98), Vector2(58, 31), Vector2(66, 27), Vector2(-1, 49)]:
 		_place(PropFactory.apple_tree(5.5), pos, 4.0)
+	# Árboles maduros a intervalos en la carretera y a la entrada del pueblo.
+	for pos: Vector2 in [Vector2(9, 64), Vector2(65, -12), Vector2(-27, -42), Vector2(7, 42)]:
+		_place(PropFactory.apple_tree(10.0 + fposmod(pos.x, 3.0)), pos, 4.0)
 
 
 ## Camino de tierra de `from` a `to` (solo dibujo): nada del decorado se le pone encima.
@@ -1075,7 +1078,7 @@ func _road(from: Vector2, to: Vector2, half_width: float = 3.6, pattern: int = 0
 	for i in steps + 1:
 		points.append(from.lerp(to, float(i) / steps))
 	var dirt: Color = Fronts.ground_colors(GameSession.front)[2].lightened(0.08) if color.r < 0.0 else color
-	add_child(Ribbon.node(points, half_width, Ribbon.Y_ROAD, Ribbon.strip(dirt, dirt.darkened(0.4), pattern, half_width * 2.0, 0.0 if pattern == 1 else 0.6)))
+	add_child(Ribbon.node(points, half_width, Ribbon.Y_ROAD, Ribbon.strip(dirt, dirt.darkened(0.4), pattern, half_width * 2.0, 0.0 if pattern in [1, 8] else 0.6)))
 	for i in steps:
 		var a: Vector2 = points[i]
 		var b: Vector2 = points[i + 1]
@@ -1187,7 +1190,7 @@ func _build_town(origin: Vector2, kind: String, rail_ew: bool, rail_line: float)
 	# Calles, plaza y caminos que salen del pueblo.
 	var cobbles: bool = style == 0
 	var paving: Color = Color(0.44, 0.41, 0.37) if cobbles else Fronts.ground_colors(front)[2].lightened(0.1)
-	_road(origin - along * (main_half + 8.0), origin + along * (main_half + 8.0), street_half - 0.3, 1 if cobbles else 0, paving)
+	_road(origin - along * (main_half + 8.0), origin + along * (main_half + 8.0), street_half - 0.3, 8 if cobbles else 0, paving)
 	_road(origin - across * (cross_half + 8.0), origin + across * (cross_half + 8.0), street_half - 0.3, 1 if cobbles else 0, paving)
 	_road(origin - along * square, origin + along * square, square, 1 if cobbles else 0, paving)
 	for dir: Vector2 in [along, -along, across, -across]:
@@ -1210,6 +1213,10 @@ func _build_town(origin: Vector2, kind: String, rail_ew: bool, rail_line: float)
 		plant.rotation.y = _rng.randf() * TAU
 		add_child(plant)
 	if cobbles:
+		for side: float in [-1.0, 1.0]:
+			var entrance := origin + along * side * (main_half + 10.0) + across * side * (street_half + 5.0)
+			if _is_clear(Rect2(entrance - Vector2(3.0, 3.0), Vector2(6.0, 6.0))):
+				_place(PropFactory.apple_tree(11.5 + side), entrance, 1.0)
 		for i in 6:
 			var lamp := PropFactory.lamp_post()
 			var spot: Vector2 = origin + along * (square + 4.0 + (i / 2) * 22.0) * (1.0 if i % 2 == 0 else -1.0) + across * (street_half + 0.4) * (1.0 if i % 4 < 2 else -1.0)
@@ -1259,6 +1266,11 @@ func _street_lots(origin: Vector2, along: Vector2, across: Vector2, from: float,
 		house.position = Vector3(centre.x, 0.0, centre.y)
 		house.rotation.y = atan2(facing.x, facing.y)
 		add_child(house)
+		if style == 0:
+			var pavement := VectorMaterials.make_box(Vector3(width, 0.15, 1.45), Color(0.52, 0.50, 0.47), 2, 1.2)
+			pavement.rotation.y = house.rotation.y
+			pavement.position = house.position + Vector3(facing.x, 0.0, facing.y) * (depth * 0.5 + 0.73)
+			add_child(pavement)
 		# Sin holgura: las casas de una calle van casi pared con pared.
 		_obstacle_rects.append(rect)
 

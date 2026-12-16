@@ -20,6 +20,7 @@ uniform float ragged = 0.6;
 uniform float wet = 0.0;
 uniform float tint = 0.0;
 // Paisaje en MEDIO o ALTO (Scenery): grano fotográfico de tierra o de grava, como el terreno.
+uniform sampler2D worn_asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float photo = 0.0;
 uniform sampler2D dirt_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_detail : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -69,6 +70,11 @@ void fragment() {
 			if (sand * (1.0 - mark) > 0.75 + (fine.g - 0.5) * 0.15) { discard; }
 			color = mix(color, sand_color * (0.82 - mark * 0.6), sand);
 			h *= 1.0 - sand * 0.80;
+		}
+	} else if (pattern == 8) {
+		color = base_color * (0.65 + 0.13 * mid.g);
+		if (photo > 0.0) {
+			color = texture(worn_asphalt, vec2(UV.x, UV.y / width)).rgb;
 		}
 	} else if (pattern == 1) {
 		// Adoquines en hiladas trabadas: cada piedra algo distinta de tamaño y de tono, con la
@@ -129,7 +135,7 @@ void fragment() {
 		h = -boards * 0.03;
 		rough = 0.85;
 	}
-	if (photo > 0.0 && pattern != 1 && pattern != 6) {
+	if (photo > 0.0 && pattern != 1 && pattern != 6 && pattern != 8) {
 		float close = photo * detail_fade(VERTEX, 35.0, 170.0);
 		vec3 grain = pattern == 3 ? texture(gravel_detail, p * 0.45).rgb * 2.0 : texture(dirt_detail, p * 0.26 + vec2(0.2, 0.6)).rgb * 2.0;
 		// En los lechos secos y la playa solo el claroscuro: el matiz de la foto (brotes verdes) no va.
