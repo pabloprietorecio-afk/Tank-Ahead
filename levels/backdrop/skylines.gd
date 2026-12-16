@@ -133,7 +133,7 @@ static func windmill(b: Blocks, at: Vector3, yaw: float) -> void:
 static func poplars(b: Blocks, rng: RandomNumberGenerator, at: Vector3, count: int) -> void:
 	for i in count:
 		var h: float = rng.randf_range(16.0, 24.0)
-		b.ball(Color(0.13, 0.26, 0.1).lightened(rng.randf() * 0.1), Vector3(4.5, h, 4.5), at + Vector3(i * 7.0, h * 0.55, rng.randf_range(-1.5, 1.5)))
+		b.crown(Color(0.13, 0.26, 0.1).lightened(roundf(rng.randf() * 3.0) * 0.035), Vector3(4.5, h, 4.5), at + Vector3(i * 7.0, h * 0.55, rng.randf_range(-1.5, 1.5)), i * 2.4)
 
 
 static func palms(b: Blocks, rng: RandomNumberGenerator, at: Vector3, count: int) -> void:
@@ -148,7 +148,7 @@ static func palms(b: Blocks, rng: RandomNumberGenerator, at: Vector3, count: int
 static func trees(b: Blocks, rng: RandomNumberGenerator, at: Vector3, count: int, spread: float, tone: Color = Color(0.14, 0.27, 0.1)) -> void:
 	for i in count:
 		var size := Vector3(rng.randf_range(8.0, 13.0), rng.randf_range(8.0, 13.0), rng.randf_range(8.0, 13.0))
-		b.ball(tone.lightened(rng.randf() * 0.12), size, at + Vector3(rng.randf_range(-spread, spread), size.y * 0.55, rng.randf_range(-spread * 0.3, spread * 0.3)))
+		b.crown(tone.lightened(roundf(rng.randf() * 3.0) * 0.04), size, at + Vector3(rng.randf_range(-spread, spread), size.y * 0.55, rng.randf_range(-spread * 0.3, spread * 0.3)), i * 2.4)
 
 
 ## Caen vista desde el frente: la ciudad de las cien agujas, con las dos torres y la linterna de
