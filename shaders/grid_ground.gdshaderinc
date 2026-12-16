@@ -92,8 +92,8 @@ void fragment() {
 		// Prado normando: verde jugoso, con trébol oscuro y margaritas.
 		float clover = smoothstep(0.55, 0.75, noise4(p * 0.35 + 14.0).g);
 		turf = mix(turf, turf * vec3(0.78, 1.0, 0.8), clover * 0.5);
-		float daisy = smoothstep(0.93, 0.97, noise4(p * 7.0 + 2.0).b) * near;
-		turf = mix(turf, vec3(0.92, 0.92, 0.84), daisy * 0.7);
+		float daisy = smoothstep(0.93, 0.97, noise4(p * 7.0 + 2.0).b) * detail_fade(VERTEX, 3.0, 15.0) * clover;
+		turf = mix(turf, vec3(0.68, 0.65, 0.51), daisy * 0.45);
 	}
 	// Tierra: terrones y piedrecillas.
 	vec3 soil = dirt * (0.7 + mid.a * 0.35 + (micro.r - 0.5) * 0.3 * near);

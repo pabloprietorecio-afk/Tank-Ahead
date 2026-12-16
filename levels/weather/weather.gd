@@ -72,14 +72,15 @@ func setup(env: Environment, sky_mat: ProceduralSkyMaterial, sun_light: Directio
 	kind = (randi() % Kind.size()) as Kind if forced < 0 else forced as Kind
 	ground_material.set_shader_parameter("tint", 0.0)
 	ground_material.set_shader_parameter("wet", 0.0)
-	clouds = CloudDome.new()
-	clouds.name = "CloudDome"
-	add_child(clouds)
-	sky = SkyDome.new()
-	sky.follow = target
-	add_child(sky)
-	# Estrellas y luna: solo al atardecer.
-	sky.visible = kind == Kind.CLEAR
+	# Con lluvia y niebla basta el gradiente del cielo y la bruma de distancia.
+	if kind != Kind.FOG and kind != Kind.RAIN:
+		clouds = CloudDome.new()
+		clouds.name = "CloudDome"
+		add_child(clouds)
+	if kind == Kind.CLEAR:
+		sky = SkyDome.new()
+		sky.follow = target
+		add_child(sky)
 	var desert: bool = front == Fronts.Id.AFRICA
 	match kind:
 		Kind.SUNNY:
@@ -96,8 +97,8 @@ func setup(env: Environment, sky_mat: ProceduralSkyMaterial, sun_light: Directio
 					_aim_sun(44.0, -35.0)
 					_apply(Color(0.1, 0.3, 0.74), Color(0.78, 0.8, 0.76), Color(1.0, 0.94, 0.8), 1.65, 0.00055, Color(0.76, 0.77, 0.72), 0.9)
 				_:
-					_aim_sun(47.0, -35.0)
-					_apply(Color(0.2, 0.4, 0.74), Color(0.7, 0.8, 0.9), Color(0.98, 0.98, 0.95), 1.45, 0.0008, Color(0.68, 0.78, 0.88), 0.9)
+					_aim_sun(36.0, -52.0)
+					_apply(Color(0.2, 0.4, 0.74), Color(0.7, 0.8, 0.9), Color(1.0, 0.96, 0.89), 1.45, 0.0008, Color(0.68, 0.78, 0.88), 0.70)
 		Kind.CLOUDS:
 			# Sol y nubes: día luminoso con cúmulos que pasan; luz algo más suave.
 			match front:
@@ -118,13 +119,13 @@ func setup(env: Environment, sky_mat: ProceduralSkyMaterial, sun_light: Directio
 				# Tormenta de arena: niebla ocre y arena volando en horizontal.
 				_apply(Color(0.55, 0.42, 0.25), Color(0.75, 0.58, 0.35), Color(1.0, 0.8, 0.55), 0.6, 0.02, Color(0.7, 0.55, 0.35))
 				var gale: Vector3 = Fx.on(self).wind.normalized() * 24.0 + Vector3.DOWN * 1.5
-				_make_drops(1000, Vector2(0.03, 0.8), Color(1.0, 0.9, 0.68), 0.5, gale, 1.3, Vector3(20.0, 3.0, 20.0), false)
+				_make_drops(240, Vector2(0.03, 0.8), Color(1.0, 0.9, 0.68), 0.5, gale, 1.3, Vector3(20.0, 3.0, 20.0), false)
 			else:
 				_apply(Color(0.35, 0.38, 0.4), Color(0.55, 0.58, 0.58), Color(0.85, 0.88, 0.9), 0.5, 0.025, Color(0.55, 0.58, 0.58))
 		Kind.RAIN:
 			_apply(Color(0.08, 0.09, 0.11), Color(0.22, 0.25, 0.28), Color(0.6, 0.7, 0.8), 0.35, 0.012, Color(0.2, 0.23, 0.26))
-			_make_drops(2400, Vector2(0.018, 0.8), Color(0.75, 0.82, 0.95), 0.42, Fx.on(self).wind * 1.6 + Vector3.DOWN * 26.0, 0.7, Vector3(15.0, 0.5, 15.0), false)
-			_make_splashes(240)
+			_make_drops(720, Vector2(0.018, 0.8), Color(0.75, 0.82, 0.95), 0.42, Fx.on(self).wind * 1.6 + Vector3.DOWN * 26.0, 0.7, Vector3(10.0, 0.5, 10.0), false)
+			_make_splashes(48)
 			ground_material.set_shader_parameter("wet", 1.0)
 			_dress_strips(1.0, 0.0)
 			_rain_loop = AudioStreamPlayer.new()
@@ -202,10 +203,6 @@ func _setup_effects(top: Color, horizon: Color, light: Color, energy: float, fog
 			# sobre el azul oscuro) y fuego en el horizonte, no el cenit casi negro del cielo de fondo.
 			RenderingServer.global_shader_parameter_set(&"water_sky", Color(1.0, 0.58, 0.34))
 			RenderingServer.global_shader_parameter_set(&"water_sky_top", Color(0.4, 0.31, 0.43))
-		Kind.FOG:
-			clouds.setup(haze * 1.1, haze * 0.7, haze, 0.8, 0.45, fx.wind)
-		Kind.RAIN:
-			clouds.setup(Color(0.1, 0.115, 0.14), Color(0.022, 0.026, 0.034), haze, 0.97, 0.96, fx.wind)
 		Kind.SNOW:
 			clouds.setup(Color(0.62, 0.66, 0.72), Color(0.3, 0.33, 0.38), haze, 0.92, 0.85, fx.wind)
 	fx.sky = clouds
@@ -310,7 +307,7 @@ func _apply(top: Color, horizon: Color, light: Color, energy: float, fog: float,
 		environment.glow_bloom = 0.0
 		environment.adjustment_contrast = [1.1, 1.14, 1.1][_front]
 		# Verdes jugosos en Normandía, color quemado por el sol en el desierto.
-		environment.adjustment_saturation = [1.2, 1.04, 1.12][_front]
+		environment.adjustment_saturation = [1.05, 1.04, 1.12][_front]
 	_setup_effects(top, horizon, light, energy, fog)
 
 

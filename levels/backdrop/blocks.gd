@@ -10,6 +10,7 @@ static var _prism: PrismMesh
 static var _cyl: CylinderMesh
 static var _spire4: CylinderMesh
 static var _spire8: CylinderMesh
+static var _crown: ArrayMesh
 static var _ball: SphereMesh
 
 var _parts: Dictionary = {}
@@ -74,6 +75,21 @@ func spire(color: Color, radius: float, height: float, at: Vector3, sides: int =
 ## Bola o cúpula centrada en `at` (con `size` distinto en cada eje, un elipsoide).
 func ball(color: Color, size: Vector3, at: Vector3, yaw: float = 0.0) -> void:
 	_add(color, _ball, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(size), at))
+
+
+## Una copa irregular compartida por el arbolado lejano, con la misma topología que la esfera.
+func crown(color: Color, size: Vector3, at: Vector3, yaw: float) -> void:
+	if _crown == null:
+		var arrays := _ball.get_mesh_arrays()
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for i in points.size():
+			var p := points[i]
+			var lobe := sin(17.0 * p.x + 5.0 * p.y) * cos(13.0 * p.z - 7.0 * p.y)
+			points[i] = p * (1.0 + 0.22 * lobe) + Vector3(0.12 * p.y, 0, 0)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		_crown = ArrayMesh.new()
+		_crown.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_add(color, _crown, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(size), at))
 
 
 ## Casa: paredes y tejado a dos aguas (con `roof_color` transparente, azotea plana).
