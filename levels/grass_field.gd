@@ -1,6 +1,6 @@
 class_name GrassField
 extends MultiMeshInstance3D
-## Hierba en 3D alrededor de la cámara (paisaje ALTO; no en el desierto ni con nieve): una
+## Hierba en 3D alrededor de la cámara (paisaje ALTO; sin nieve): una
 ## rejilla de matas que acompaña a la cámara a saltos de una celda (grass.gdshader). Al montarse
 ## mira, cada 2 m del campo, si ahí puede crecer (no en ríos y orillas, caminos, calles, playa
 ## ni trigales) y a qué altura está el suelo, y lo pasa al shader en una textura.
@@ -15,6 +15,7 @@ var beach_dir: Vector2 = Vector2.ZERO
 var beach_from: float = 128.0
 var front: int = 0
 
+var _spacing: float = SPACING
 var _material: ShaderMaterial
 
 
@@ -24,12 +25,16 @@ func build() -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = _tuft_mesh()
-	var side: int = HALF_CELLS * 2 + 1
+	var half_cells := HALF_CELLS
+	if front == Fronts.Id.AFRICA:
+		_spacing = SPACING * 2.0
+		half_cells = ceili(RADIUS / _spacing)
+	var side: int = half_cells * 2 + 1
 	multimesh.instance_count = side * side
 	var i: int = 0
-	for x in range(-HALF_CELLS, HALF_CELLS + 1):
-		for z in range(-HALF_CELLS, HALF_CELLS + 1):
-			multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x * SPACING, 0.0, z * SPACING)))
+	for x in range(-half_cells, half_cells + 1):
+		for z in range(-half_cells, half_cells + 1):
+			multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x * _spacing, 0.0, z * _spacing)))
 			i += 1
 	self.multimesh = multimesh
 	# Que no la recorte la cámara por estar el nodo «en otro sitio».
@@ -38,16 +43,21 @@ func build() -> void:
 	_material.shader = load("res://shaders/grass.gdshader")
 	_material.set_shader_parameter("atlas", Scenery.texture("grass_atlas.png"))
 	_material.set_shader_parameter("radius", RADIUS)
-	_material.set_shader_parameter("spacing", SPACING)
+	_material.set_shader_parameter("spacing", _spacing)
 	# En la estepa, más alta y pajiza; en el prado normando, verde y más baja.
-	if front == Fronts.Id.KURSK:
-		_material.set_shader_parameter("tint", Color(1.12, 1.0, 0.72))
+	_material.set_shader_parameter("biome", front)
+	_material.set_shader_parameter("meadow", true)
+	if front == Fronts.Id.AFRICA:
+		_material.set_shader_parameter("tint", Color(0.95, 0.82, 0.59))
+		_material.set_shader_parameter("tall_min", 0.12)
+		_material.set_shader_parameter("tall_max", 0.42)
+	elif front == Fronts.Id.KURSK:
+		_material.set_shader_parameter("tint", Color(0.96, 0.91, 0.69))
 		_material.set_shader_parameter("tall_max", 0.75)
 	else:
 		_material.set_shader_parameter("tint", Color(0.86, 0.89, 0.74))
 		_material.set_shader_parameter("tall_min", 0.12)
 		_material.set_shader_parameter("tall_max", 0.43)
-		_material.set_shader_parameter("meadow", true)
 	material_override = _material
 	_build_map()
 
@@ -132,7 +142,7 @@ func _process(_delta: float) -> void:
 	if camera == null:
 		return
 	var at: Vector3 = camera.global_position
-	global_position = Vector3(snappedf(at.x, SPACING), 0.0, snappedf(at.z, SPACING))
+	global_position = Vector3(snappedf(at.x, _spacing), 0.0, snappedf(at.z, _spacing))
 	# Los tanques cercanos la aplastan.
 	var list := PackedVector4Array()
 	for node in get_tree().get_nodes_in_group(&"tanks"):

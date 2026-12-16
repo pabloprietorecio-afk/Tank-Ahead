@@ -1,3 +1,4 @@
+#include "res://shaders/front_cover.gdshaderinc"
 
 #include "res://shaders/surface_common.gdshaderinc"
 #include "res://shaders/far_common.gdshaderinc"
@@ -71,20 +72,28 @@ void fragment() {
 	turf *= 0.72 + tuft * 0.4 + (blades - 0.5) * 0.3 * near * (1.0 - photo * 0.8);
 	turf = mix(turf, turf * vec3(1.15, 1.1, 0.75), smoothstep(0.7, 0.9, fine.b) * 0.5 * near * (biome == 1 ? 0.0 : 1.0));
 	float sandy_patch = 0.0;
+	float cover = biome == 0 ? 1.0 : front_cover(p);
 	float ripple_h = 0.0;
 	if (biome == 1) {
-		// Desierto: nada de hierba. Arena con rizaduras del viento y alguna mata reseca.
+		// Dunas claras en los huecos; costra y grava donde arraiga el matorral.
 		float wave = sin((p.x * 0.8 + p.y * 0.35) * 3.2 + (mid.r + large) * 9.0) * 0.5 + 0.5;
 		ripple_h = wave * smoothstep(0.3, 0.6, mid.g);
 		turf = mix(grass, dry_grass, dry_f) * (0.9 + ripple_h * 0.14 * near + (mid.b - 0.5) * 0.12);
 		// Costras más claras, endurecidas, entre las rizaduras.
 		turf = mix(turf, turf * vec3(1.1, 1.07, 0.98), smoothstep(0.6, 0.8, noise4(p * 0.07 + 4.0).a) * 0.6);
+		float drift = 1.0 - smoothstep(0.20, 0.57, cover + 0.12 * (edge_n - 0.5));
+		turf = mix(turf, beach_color * vec3(1.12, 1.01, 0.81) * (0.85 + wave * 0.16 * near), drift * 0.67);
+		dirt_f *= 1.0 - drift;
+		gravel_f = max(gravel_f, smoothstep(0.56, 0.78, cover + (edge_m - 0.5) * 0.4) * 0.52);
 		tuft = 0.0;
 		blades = 0.0;
 	} else if (biome == 2) {
 		// Estepa: pasto alto y pajizo a mechones, con flores sueltas (amarillas, lilas, blancas).
 		float sweep = noise4(vec2(p.x * 0.5 + p.y * 1.7, p.y * 0.25)).r;
 		turf *= 0.9 + sweep * 0.22;
+		float stubble = 1.0 - smoothstep(0.22, 0.60, cover + (edge_n - 0.5) * 0.32);
+		turf = mix(turf, dry_grass * vec3(1.14, 1.06, 0.88), stubble * 0.75);
+		dirt_f = max(dirt_f, stubble * (0.68 + 0.28 * mid.r));
 		vec4 bloom = noise4(p * 6.5 + 31.0);
 		float flower = smoothstep(0.9, 0.95, bloom.r) * near * smoothstep(0.35, 0.6, mid.a);
 		vec3 petal = bloom.g < 0.4 ? vec3(0.9, 0.78, 0.2) : (bloom.g < 0.7 ? vec3(0.62, 0.5, 0.78) : vec3(0.92, 0.9, 0.82));
@@ -159,6 +168,11 @@ void fragment() {
 	float h = mix(tuft * 0.07 + blades * 0.03 * near + ripple_h * 0.035, mid.a * 0.05 + micro.r * 0.02 * near + pebble * 0.02, dirt_f);
 	h = mix(h, fine.g * 0.03 + micro.b * 0.03 * near, gravel_f);
 	h += photo_h;
+	if (biome == 2) {
+		h += tuft * cover * 0.095 * (1.0 - bare);
+	} else if (biome == 1) {
+		h += 0.036 * ripple_h * (1.0 - bare) + 0.045 * gravel_f * fine.g;
+	}
 	if (biome == 0) {
 		h += (tuft * 0.095 + 0.055 * mid.r) * (1.0 - bare) - sandy_patch * 0.045;
 	}
