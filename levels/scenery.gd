@@ -100,6 +100,16 @@ static func add_card(st: SurfaceTool, rng: RandomNumberGenerator, center: Vector
 		st.add_vertex(p)
 
 
+static var _hedge_interior: ShaderMaterial
+
+static func hedge_interior_material() -> ShaderMaterial:
+	if _hedge_interior == null:
+		_hedge_interior = ShaderMaterial.new()
+		_hedge_interior.shader = preload("res://shaders/hedge_interior.gdshader")
+		_hedge_interior.set_shader_parameter("leaves", texture("leaves_atlas.png"))
+	return _hedge_interior
+
+
 ## Ramilletes de un seto del bocage: `rings` son las secciones del seto (cada una, una lista de
 ## puntos de su contorno en el espacio del seto, con X a lo largo). Una tarjeta por punto y algo
 ## más arriba en la cresta.
