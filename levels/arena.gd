@@ -1049,10 +1049,17 @@ func _build_beach_lane() -> void:
 	_place(cottage, Vector2(-36, 96), 6.5, 0.62)
 	_place(PropFactory.townhouse(Vector3(10.0, 6.2, 7.5)), Vector2(-26, 47), 8.0, 0.34)
 	_place(PropFactory.house(Vector3(7.5, 4.1, 11.5)), Vector2(45, 54), 8.0, -0.75)
+	# La manzana separa el camino principal de una calle paralela con dos accesos.
+	var side_street := PackedVector2Array([Vector2(18, 24), Vector2(53, 24), Vector2(53, -15), Vector2(18, -15)])
+	for i in range(1, side_street.size()):
+		_road(side_street[i - 1], side_street[i], 4.1)
+	_place(PropFactory.townhouse(Vector3(12, 8.6, 9)), Vector2(36, 12), 8.0, 0)
+	_place(PropFactory.townhouse(Vector3(13, 6.3, 10)), Vector2(36, -4), 8.5, PI)
+	_place(PropFactory.townhouse(Vector3(9, 6.8, 15)), Vector2(64, 5), 9.0, PI * 0.5)
 	# Setos escalonados con portillos, y manzanos que recortan la curva desde el carro.
-	for pos: Vector2 in [Vector2(-20, 110), Vector2(-26, 82), Vector2(6, 55), Vector2(36, 16)]:
+	for pos: Vector2 in [Vector2(-20, 110), Vector2(-26, 82), Vector2(6, 55), Vector2(7, -18)]:
 		_place(PropFactory.hedgerow(15.0), pos, 8.0, PI * 0.5)
-	for pos: Vector2 in [Vector2(-27, 98), Vector2(9, 64), Vector2(39, 3), Vector2(-27, -42)]:
+	for pos: Vector2 in [Vector2(-27, 98), Vector2(9, 64), Vector2(65, -12), Vector2(-27, -42)]:
 		_place(PropFactory.apple_tree(5.5), pos, 4.0)
 
 
