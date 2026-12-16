@@ -675,6 +675,16 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 				for side in [-1.0, 1.0]:
 					g.at(Vector3(side * (_top_half - 0.18 * k), rear_y + 0.13 * k, rear_top - 0.5 * k))
 					g.box(Vector3(0.32 * k, 0.26 * k, 0.8 * k))
+			"US" when stats.id == "m4_sherman":
+				# Cubierta libre: las rejillas y la tapa del motor quedan a la vista.
+				# Dos anillas de izado en las esquinas de la plancha posterior.
+				_p(PAINT_DARK, MeshKit.CAST)
+				for side in [-1.0, 1.0]:
+					var anchor := Vector3(side * (_top_half - 0.12 * k), deck, rear_top - 0.10 * k)
+					for end in [-1.0, 1.0]:
+						g.at(anchor + Vector3(0, 0.065 * k, end * 0.10 * k), Vector3(end * -0.3, 0, 0))
+						g.tube(0.042 * k, 0.035 * k, 0.15 * k, 8)
+					_tube_z(anchor + Vector3.UP * 0.13 * k, 0.034 * k, 0.18 * k)
 			_:
 				# Petates y lonas atados en la zaga, y bidones.
 				_p(CANVAS, MeshKit.CANVAS)
@@ -816,16 +826,13 @@ func _turret_geometry() -> void:
 		roof_r = 0.36
 		var rings: int = 28 if _detail_quality >= 1 else 16
 		_p(PAINT, MeshKit.CAST)
+		# Una sola pieza de fundición: la nuca prolonga el cuerpo sin intersectar otra malla.
+		g.at(Vector3(0.0, 0.0, ts.z * 0.08))
 		g.lathe(PackedVector2Array([
-			Vector2(0.0, -h), Vector2(0.44, -h), Vector2(0.52, -0.75 * h),
-			Vector2(0.54, -0.15 * h), Vector2(0.51, 0.53 * h), Vector2(0.46, 0.82 * h),
-			Vector2(0.36, h), Vector2(0.0, h)
-		]), rings, ts.x, ts.z, true)
-		g.at(Vector3(0, 0.04 * h, 0.40 * ts.z))
-		g.lathe(PackedVector2Array([
-			Vector2(0, -0.62 * h), Vector2(0.37, -0.60 * h), Vector2(0.46, -0.32 * h),
-			Vector2(0.45, 0.50 * h), Vector2(0.34, 0.76 * h), Vector2(0, 0.78 * h)
-		]), rings, ts.x * 0.83, ts.z * 0.59, true)
+			Vector2(0.0, -h), Vector2(0.44, -h), Vector2(0.51, -0.85 * h),
+			Vector2(0.53, -0.52 * h), Vector2(0.52, 0.42 * h), Vector2(0.49, 0.77 * h),
+			Vector2(0.41, 0.96 * h), Vector2(0.34, h), Vector2(0.0, h)
+		]), rings, ts.x, ts.z * 1.16, true)
 	elif stats.round_turret:
 		# Torreta de fundición: redondeada, con nuca.
 		_side_r = Vector2(0.52, 0.5)
@@ -868,7 +875,7 @@ func _turret_geometry() -> void:
 			_p(PAINT_DARK, MeshKit.ARMOR)
 			g.at(Vector3(0.0, -h * 0.1, ts.z * 0.5 + 0.17 * k))
 			g.box(Vector3(ts.x * 0.55, ts.y * 0.6, 0.4 * k))
-		elif stats.nation != "SU" and stats.id != "churchill":
+		elif stats.nation != "SU" and stats.id not in ["churchill", "m4_sherman"]:
 			_p(CANVAS, MeshKit.CANVAS)
 			_g.at(Vector3(0.0, h * 0.2, ts.z * (0.66 if stats.round_turret else 0.5) + 0.12 * k), Vector3(0.0, 0.0, -PI * 0.5))
 			_g.tube(0.14 * k, 0.14 * k, ts.x * 0.6, 8)
