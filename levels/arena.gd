@@ -1034,7 +1034,10 @@ func _build_beach_lane() -> void:
 		Vector2(16, 29), Vector2(24, 3), Vector2(13, -25), Vector2(4, -52)
 	]))
 	var soil: Color = Fronts.ground_colors(Fronts.Id.NORMANDY)[2]
-	var lane := Ribbon.node(points, 4.1, Ribbon.Y_ROAD, Ribbon.strip(soil.lightened(0.10), soil.darkened(0.42), 0, 8.2, 1.0))
+	var road := Ribbon.strip(soil.lightened(0.10), soil.darkened(0.42), 7, 8.2, 1.0)
+	road.set_shader_parameter("beach_run", points[0].dot(_beach_dir) - BEACH_FROM)
+	road.set_shader_parameter("sand_color", Backdrop.beach_sand(GameSession.front))
+	var lane := Ribbon.node(points, 4.1, Ribbon.Y_ROAD, road)
 	lane.name = "BeachFarmLane"
 	add_child(lane)
 	for i in range(1, points.size()):

@@ -182,6 +182,10 @@ void fragment() {
 		rough = 0.9;
 	}
 
+	#ifndef HISTORICAL_FINISH
+	// Los materiales oscuros siguen leyéndose bajo una capa irregular de polvo.
+	dust *= mix(0.30, 0.76, smoothstep(0.32, 0.71, n_large));
+#endif
 	dust = clamp(dust * (0.5 + wear), 0.0, 0.8);
 	col = mix(col, dust_color * (0.8 + fine.a * 0.3), dust);
 	rough = mix(rough, 0.97, dust);
@@ -241,8 +245,9 @@ void fragment() {
 		if (mud > 0.001) {
 			// El caucho y la cresta del eslabón conservan material visible entre depósitos.
 			if (kind == 3 || kind == 4) {
-				mud *= mix(0.38, 0.85, smoothstep(0.36, 0.70, splash_n));
+				mud *= mix(0.18, 0.64, smoothstep(0.36, 0.70, splash_n));
 			}
+			mud *= mix(0.55, 1.0, smoothstep(0.32, 0.7, soil));
 			float thick = smoothstep(0.35, 0.9, mud);
 			vec3 mud_col = mud_color * (0.72 + soil * 0.5 + fine.r * 0.25);
 			// Seco y claro en el borde y por fuera; mojado (más oscuro y con brillo) en lo grueso.
