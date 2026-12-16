@@ -1054,12 +1054,6 @@ func _draw() -> void:
 		var power: float = clampf(target.stats.damage / 25.0, 0.0, 1.0)
 		draw_rect(Rect2(attack_bar.position, Vector2(attack_bar.size.x * power, attack_bar.size.y)), Color(1.0, 0.3, 0.2), true)
 		draw_string(font, attack_bar.position + Vector2(126.0, 7.0), "%d" % roundi(target.stats.damage), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, Color(1.0, 0.5, 0.4))
-	# Barra de recarga bajo la retícula
-	var ready_fraction: float = tank.weapon.ready_fraction()
-	var bar_color: Color = green if ready_fraction >= 1.0 else VectorMaterials.ORANGE
-	var bar_origin: Vector2 = center + Vector2(-30.0, 34.0)
-	draw_rect(Rect2(bar_origin, Vector2(60.0, 6.0)), Color(bar_color, 0.3), false, 1.0)
-	draw_rect(Rect2(bar_origin, Vector2(60.0 * ready_fraction, 6.0)), bar_color, true)
 	_draw_armor(center)
 	_draw_objectives()
 	_draw_flag_board()

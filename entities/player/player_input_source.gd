@@ -37,9 +37,13 @@ const ALIGN_GAIN: float = 2.2
 
 
 func _process(delta: float) -> void:
-	if tank == null or touch == null or tank.is_destroyed:
+	if touch == null:
+		return
+	if tank == null or tank.is_destroyed:
+		touch.reload_fraction = 0.0
 		return
 	if AaBattery.active != null:
+		touch.reload_fraction = -1.0
 		# En la batería antiaérea el cañón se lleva con la palanca izquierda (la de mover el
 		# tanque), para apuntar con un pulgar y disparar con el otro; arrastrar por la derecha
 		# también sirve, para el ajuste fino. El tanque se queda quieto.
@@ -53,6 +57,7 @@ func _process(delta: float) -> void:
 			AaBattery.active.aim(-push.x * AaBattery.LEVER_YAW * delta - sweep.x * look_sensitivity, push.y * AaBattery.LEVER_PITCH * delta - sweep.y * look_sensitivity)
 			AaBattery.active.trigger = touch.fire_held
 		return
+	touch.reload_fraction = tank.weapon.ready_fraction()
 	var stick: Vector2 = touch.move_vector
 	_turn = move_toward(_turn, stick.x, TURN_SMOOTHING * delta)
 	stick.x = _turn
