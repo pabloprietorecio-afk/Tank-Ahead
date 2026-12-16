@@ -42,6 +42,11 @@ func run() -> void:
 	print("SUN_SHADOW ", arena._sun.shadow_enabled)
 	arena._sun.shadow_enabled = false
 	await capture("control-sin-sombra")
+	arena._sun.shadow_enabled = true
+	var cottage: Node3D = arena.get_node("BeachLaneCottage")
+	cam.global_position = cottage.global_position + Vector3(12, 5, 16)
+	cam.look_at(cottage.global_position + Vector3.UP * 3)
+	await capture("caserio")
 	get_tree().quit()
 
 func capture(label: String) -> void:

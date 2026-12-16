@@ -80,6 +80,7 @@ void fragment() {
 	vec4 nz = noise4(uv * 0.9 / ps + pat_pos.yx * 0.31);
 	float grime = nz.r * 0.6 + noise4(uv * 2.7 / ps + 4.0).g * 0.4;
 	vec4 fine = noise4(uv * 9.0 + 1.7);
+	float wall_finish = 1.0;
 	float h = 0.0;
 	vec3 emission = vec3(0.0);
 	float rough = roughness_value;
@@ -113,6 +114,7 @@ void fragment() {
 			float frame = (1.0 - smoothstep(-aa, aa, wdist - 0.04)) * lod - window;
 			float mullion = window * max(1.0 - smoothstep(0.012, 0.012 + aa, abs(f.x - 0.5)), 1.0 - smoothstep(0.012, 0.012 + aa, abs(f.y - 0.62)));
 			float glass = window - mullion;
+			wall_finish = 1.0 - clamp(window + frame, 0.0, 1.0);
 			float sill = (1.0 - smoothstep(-aa, aa, max(abs(f.x - 0.5) - 0.27, abs(f.y - 0.245) - 0.025))) * lod;
 			float lit = step(0.72, hash(id + floor(half_size.xz * 3.0) + node_seed * 31.0));
 			float band = groove(cell.y, 0.025) * lod;
@@ -264,7 +266,12 @@ void fragment() {
 		bool earthy = base_color.r > base_color.b * 1.5 && base_color.r < 0.42;
 		vec2 puv = uv + node_seed * 3.7;
 		vec3 grain = vec3(1.0);
-		if (pattern == 0 || pattern == 1) {
+		if (pattern == 1 && !top_face) {
+			vec3 lime = texture(photo_plaster, puv / 2.8).rgb * 2.0;
+			grain = mix(vec3(1.0), lime, wall_finish);
+			float damp = (1.0 - smoothstep(0.1, 1.4 + nz.g * 0.8, local_pos.y + half_size.y)) * wall_finish;
+			color *= mix(vec3(1.0), vec3(0.56, 0.58, 0.49), damp * close);
+		} else if (pattern == 0 || pattern == 1) {
 			grain = earthy && pattern == 0 ? texture(photo_soil, puv * 0.3).rgb * 2.0 : texture(photo_concrete, puv * 0.33).rgb * 2.0;
 		} else if (pattern == 2) {
 			if (!top_face) {
@@ -280,6 +287,11 @@ void fragment() {
 			grain = mix(vec3(1.0), grain, 0.7);
 		} else if (pattern == 9) {
 			grain = texture(photo_plaster, puv / 3.0).rgb * 2.0;
+			if (!top_face) {
+				float damp = (1.0 - smoothstep(0.0, 1.35, local_pos.y + half_size.y)) * (0.45 + nz.g * 0.55);
+				color *= mix(vec3(1.0), vec3(0.53, 0.57, 0.47), damp * close);
+				rough = mix(rough, 0.76, damp * close);
+			}
 		} else if (pattern == 10) {
 			grain = mix(vec3(1.0), texture(photo_soil, puv * 0.5).rgb * 2.0, 0.6);
 		} else if (pattern == 4 || pattern == 6) {

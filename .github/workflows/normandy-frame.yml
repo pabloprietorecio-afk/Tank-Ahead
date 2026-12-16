@@ -27,4 +27,5 @@ jobs:
             normandia-juego.png
             sherman-lateral.png
             control-sin-sombra.png
+            caserio.png
           retention-days: 3

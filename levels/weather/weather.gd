@@ -97,8 +97,8 @@ func setup(env: Environment, sky_mat: ProceduralSkyMaterial, sun_light: Directio
 					_aim_sun(44.0, -35.0)
 					_apply(Color(0.1, 0.3, 0.74), Color(0.78, 0.8, 0.76), Color(1.0, 0.94, 0.8), 1.65, 0.00055, Color(0.76, 0.77, 0.72), 0.9)
 				_:
-					_aim_sun(32.0, 112.0)
-					_apply(Color(0.2, 0.4, 0.74), Color(0.7, 0.8, 0.9), Color(1.0, 0.96, 0.89), 1.65, 0.0008, Color(0.68, 0.78, 0.88), 0.44)
+					_aim_sun(36.0, 78.0)
+					_apply(Color(0.2, 0.4, 0.74), Color(0.7, 0.8, 0.9), Color(1.0, 0.96, 0.89), 1.65, 0.0008, Color(0.68, 0.78, 0.88), 0.55)
 		Kind.CLOUDS:
 			# Sol y nubes: día luminoso con cúmulos que pasan; luz algo más suave.
 			match front:
@@ -297,6 +297,10 @@ func _apply(top: Color, horizon: Color, light: Color, energy: float, fog: float,
 	sun.light_energy = energy
 	_sun_energy = energy
 	_ambient_energy = ambient
+	var clear_normandy := kind == Kind.SUNNY and _front == Fronts.Id.NORMANDY
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if clear_normandy else Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_color = Color(0.73, 0.71, 0.65)
+	environment.ambient_light_sky_contribution = 0.32 if clear_normandy else 1.0
 	environment.ambient_light_energy = ambient
 	environment.fog_density = fog
 	environment.fog_light_color = fog_color
