@@ -1038,14 +1038,13 @@ func _draw() -> void:
 	if tank == null:
 		return
 	_draw_armor(center)
-	var objectives_bottom := _draw_objectives()
-	var flags_bottom := _draw_flag_board()
-	if is_instance_valid(tank.aim_lock):
-		var top := maxf(_info.position.y + _info.size.y, maxf(objectives_bottom, flags_bottom))
-		_draw_locked_target(tank.aim_lock, Vector2(24.0, top + 8.0))
+	_draw_objectives()
+	_draw_flag_board()
 	_draw_raid_warning(center)
-	# Icono del tanque visto desde arriba (norte arriba): casco y cañón con su orientación real.
-	_draw_tank_icon(Vector2(center.x, 74.0), green)
+	var icon_center := Vector2(center.x, 74.0)
+	_draw_tank_icon(icon_center, green)
+	if is_instance_valid(tank.aim_lock):
+		_draw_locked_target(tank.aim_lock, icon_center + Vector2(44.0, -24.0))
 
 
 func _draw_locked_target(target: Tank, origin: Vector2) -> void:
@@ -1055,9 +1054,16 @@ func _draw_locked_target(target: Tank, origin: Vector2) -> void:
 	var armor := "%s  %d%%" % [Loc.t("BLINDAJE"), roundi(target.health.fraction() * 100.0)]
 	var width := maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x,
 			font.get_string_size(armor, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 20.0
-	draw_rect(Rect2(origin, Vector2(width, 48.0)), Color(0.04, 0.05, 0.04, 0.72))
-	draw_string(font, origin + Vector2(10, 19), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, VectorMaterials.ORANGE)
-	draw_string(font, origin + Vector2(10, 39), armor, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+	# Deja espacio a los prismáticos en las pantallas de menor anchura.
+	var available := _zoom_button.position.x - 8.0 - origin.x
+	var fit := minf(1.0, maxf(0.0, available) / width)
+	if fit <= 0.0:
+		return
+	draw_set_transform(origin + Vector2(0, 24.0 * (1.0 - fit)), 0.0, Vector2.ONE * fit)
+	draw_rect(Rect2(Vector2.ZERO, Vector2(width, 48.0)), Color(0.04, 0.05, 0.04, 0.72))
+	draw_string(font, Vector2(10, 19), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, VectorMaterials.ORANGE)
+	draw_string(font, Vector2(10, 39), armor, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Mira de la batería antiaérea: punto central y dos anillos para calcular el adelanto (al
@@ -1264,10 +1270,10 @@ func _draw_armor(center: Vector2) -> void:
 
 
 ## Captura la bandera: capturas de cada bando y quién tiene cada bandera, bajo el texto de estado.
-func _draw_flag_board() -> float:
+func _draw_flag_board() -> void:
 	var board: Dictionary = director.flag_board()
 	if board.is_empty():
-		return 0.0
+		return
 	var font: Font = ThemeDB.fallback_font
 	var origin := Vector2(18.0, 82.0)
 	var rows: Array = board["flags"]
@@ -1285,16 +1291,15 @@ func _draw_flag_board() -> float:
 			draw_colored_polygon(PackedVector2Array([at + Vector2(1.0, 1.0), at + Vector2(22.0, 7.0), at + Vector2(1.0, 14.0)]), color)
 		draw_string(font, at + Vector2(32.0, 13.0), row["title"], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, color.lightened(0.3))
 		draw_string(font, at + Vector2(32.0, 29.0), row["state"], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, Color(1.0, 0.9, 0.5) if row["alert"] else Color(0.9, 0.92, 0.9))
-	return origin.y + 34.0 + rows.size() * 34.0
 
 
 ## Lista de objetivos de la misión, bajo el texto de estado.
-func _draw_objectives() -> float:
+func _draw_objectives() -> void:
 	if not show_objectives:
-		return 0.0
+		return
 	var lines: Array[String] = director.objective_lines()
 	if lines.is_empty():
-		return 0.0
+		return
 	var font: Font = ThemeDB.fallback_font
 	var y: float = 100.0
 	draw_rect(Rect2(Vector2(18.0, y - 22.0), Vector2(330.0, 26.0 + lines.size() * 24.0)), Color(0.0, 0.0, 0.0, 0.45), true)
@@ -1303,7 +1308,6 @@ func _draw_objectives() -> float:
 		y += 24.0
 		var done: bool = line.begins_with("✔")
 		draw_string(font, Vector2(26.0, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, Color(0.5, 0.9, 0.5) if done else Color(1.0, 1.0, 1.0))
-	return 104.0 + lines.size() * 24.0
 
 
 ## Aviso grande si el jugador está dentro de una zona de bombardeo enemigo o del pasillo de un

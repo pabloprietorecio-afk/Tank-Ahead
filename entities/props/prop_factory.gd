@@ -656,7 +656,7 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 			var lobe := sin(i * 2.41 + j * 1.92 + length)
 			var vertex := Vector3(x + 0.23 * lobe * end, -0.10 + point.y * (tall + 0.18 * lobe) * scale, (point.x * fat + lobe * 0.22) * scale)
 			# Retraer el núcleo deja que las hojas exteriores rompan el contorno.
-			st.add_vertex(Vector3(vertex.x, vertex.y * 0.84, vertex.z * 0.76) if Scenery.detailed() else vertex)
+			st.add_vertex(Vector3(vertex.x, vertex.y * 0.90, vertex.z * 0.86) if Scenery.detailed() else vertex)
 			section.append(vertex)
 		sections.append(section)
 	for i in steps:
@@ -667,6 +667,10 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 			var d: int = c + 1
 			for index: int in [a, c, b, b, c, d]:
 				st.add_index(index)
+	# Cerrar los extremos impide ver el terreno a través del seto desde el camino.
+	for j in range(1, ring.size() - 1):
+		for index: int in [0, j, j + 1, steps * ring.size(), steps * ring.size() + j + 1, steps * ring.size() + j]:
+			st.add_index(index)
 	st.generate_normals()
 	var foliage := MeshInstance3D.new()
 	foliage.mesh = st.commit()
