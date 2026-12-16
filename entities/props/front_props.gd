@@ -628,13 +628,16 @@ static func unfinished_works() -> Destructible:
 	for i in 3:
 		PropFactory._decor(prop, Vector3(2.65, 0.18, 0.09), Vector3(-2.35, 0.45 + i * 0.23, -1.54), LOGS, 5, 0.6)
 	var tubes := MeshKit.new()
-	tubes.paint(concrete.darkened(0.17), MeshKit.MATTE)
+	tubes.paint(Color.WHITE, MeshKit.MATTE)
 	for pos in [Vector3(1.6, 0.46, 1.6), Vector3(1.6, 0.46, 2.54), Vector3(1.6, 1.27, 2.07)]:
 		tubes.at(pos, Vector3(0, 0, PI * 0.5))
-		tubes.lathe(PackedVector2Array([Vector2(0.46, -1.9), Vector2(0.46, 1.9), Vector2(0.34, 1.9), Vector2(0.34, -1.9), Vector2(0.46, -1.9)]), 16)
+		tubes.lathe(PackedVector2Array([Vector2(0.44, -1.9), Vector2(0.46, -1.88), Vector2(0.46, 1.88), Vector2(0.44, 1.9), Vector2(0.35, 1.9), Vector2(0.34, 1.88), Vector2(0.34, -1.88), Vector2(0.35, -1.9), Vector2(0.44, -1.9)]), 24)
 	var pipes := MeshInstance3D.new()
 	pipes.mesh = tubes.commit()
-	pipes.material_override = VectorMaterials.paint(concrete.darkened(0.17))
+	var cement := ShaderMaterial.new()
+	cement.shader = preload("res://shaders/drainpipe.gdshader")
+	cement.set_shader_parameter("noise_tex", VectorMaterials.noise())
+	pipes.material_override = cement
 	prop.add_child(pipes)
 	PropFactory._add_box_shape(prop, Vector3(3.8, 1.70, 1.86), Vector3(1.6, 0.85, 2.07))
 	return prop
