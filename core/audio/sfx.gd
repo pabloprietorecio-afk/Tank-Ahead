@@ -51,7 +51,16 @@ static func _pick(stream: AudioStream) -> AudioStream:
 		return EXPLOSION_REAL
 	return stream
 
+static func in_quiet_night(host: Node) -> bool:
+	while host != null:
+		if host.is_in_group(&"quiet_night_arena"):
+			return true
+		host = host.get_parent()
+	return false
+
 static func play_at(host: Node, stream: AudioStream, point: Vector3, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	if in_quiet_night(host):
+		return
 	var player := AudioStreamPlayer3D.new()
 	player.stream = _pick(stream)
 	player.bus = AudioSetup.SFX
@@ -68,6 +77,8 @@ static func play_at(host: Node, stream: AudioStream, point: Vector3, volume_db: 
 
 
 static func play_2d(host: Node, stream: AudioStream, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	if in_quiet_night(host):
+		return
 	var player := AudioStreamPlayer.new()
 	player.stream = _pick(stream)
 	player.bus = AudioSetup.SFX
@@ -102,6 +113,8 @@ static func _root(host: Node) -> Node:
 ## Hace sonar la explosión tal como esté elegida en los ajustes. Suena también con el juego en
 ## pausa: es la muestra del interruptor del menú.
 static func preview_explosion(host: Node) -> void:
+	if in_quiet_night(host):
+		return
 	var player := AudioStreamPlayer.new()
 	player.stream = _pick(EXPLOSION)
 	player.bus = AudioSetup.SFX

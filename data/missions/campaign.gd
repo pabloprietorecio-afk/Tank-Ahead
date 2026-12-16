@@ -39,7 +39,7 @@ const DATA: Dictionary = {
 			{"title": "CAZA AL TIGRE", "type": "boss", "observation_post": true, "count": 3, "allies": 2, "map": "bocage_dense", "backdrop": {"skyline": {"w": "village_fr"}, "smoke": 3},
 				"briefing": "Un comandante alemán con un carro pesado está frenando nuestro avance. Encuéntralo y destrúyelo junto a su escolta."},
 			{"title": "UNA LUZ EN LA NIEBLA", "type": "night_route", "solo": true, "map": "night_route",
-				"briefing": "Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}."},
+				"briefing": "Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas."},
 			{"title": "OPERACIÓN GOODWOOD", "type": "assault", "count": 6, "allies": 3, "map": "plain_village", "backdrop": {"skyline": {"w": "steelworks"}, "smoke": 7, "villages": 4},
 				"briefing": "18 de julio de 1944. Tres divisiones acorazadas británicas atacan al este de Caen hacia la cresta de Bourguébus, defendida por blindados y cañones alemanes. Destruye los carros que la protegen."},
 			{"title": "OPERACIÓN COBRA", "type": "breakthrough", "allies": 2, "map": "town", "backdrop": {"skyline": {"e": "stlo"}, "smoke": 6},

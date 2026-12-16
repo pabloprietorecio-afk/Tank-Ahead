@@ -442,7 +442,7 @@ func status_text() -> String:
 	match kind:
 		"night_route":
 			var lights := Loc.t("FAROS ENCENDIDOS") if night == null or night.headlights else Loc.t("FAROS APAGADOS")
-			return lights + " · %d/3 · " % (night.signs_read if night != null else 0) + _objective_line()
+			return lights + " · %d/3 · " % (night.signs_read if night != null else 0) + _objective_line() + ("\n" + night.guidance() if night != null else "")
 		"rescue":
 			return Loc.t("TRIPULACIÓN A BORDO · %d/5") % (rescue.aboard if rescue != null else 0)
 		"recon":

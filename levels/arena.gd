@@ -45,6 +45,9 @@ func _ready() -> void:
 	GameSession.resolve_front()
 	_mode = _create_mode()
 	_mode.name = "GameMode"
+	var quiet_night := _mode is StoryMode and (_mode as StoryMode).kind == "night_route"
+	if quiet_night:
+		add_to_group(&"quiet_night_arena")
 	var spawn: Transform3D = _mode.player_spawn()
 	_spawn_point = Vector2(spawn.origin.x, spawn.origin.z)
 	_obstacle_rects.append_array(_mode.reserved_zones())
@@ -89,7 +92,7 @@ func _ready() -> void:
 	await Loading.breathe()
 	_build_weather()
 	await Loading.step(0.76, "jugador y clima")
-	if _mode.wants_scenery() and not GameSession.debug_bare:
+	if not quiet_night and _mode.wants_scenery() and not GameSession.debug_bare:
 		# Aviones de paso, antiaérea y algún derribo lejano: solo ambiente.
 		var sky := SkyWar.new()
 		sky.name = "SkyWar"
@@ -103,7 +106,15 @@ func _ready() -> void:
 		spawner.player = _player
 		spawner.is_free_point = _mode.is_free_point
 		add_child(spawner)
-	if _mode.wants_scenery() and not GameSession.debug_bare:
+	if quiet_night:
+		var crickets := AudioStreamPlayer.new()
+		crickets.name = "Crickets"
+		crickets.stream = preload("res://assets/audio/night_crickets.ogg")
+		crickets.bus = AudioSetup.SFX
+		crickets.volume_db = -12.0
+		add_child(crickets)
+		crickets.play()
+	elif _mode.wants_scenery() and not GameSession.debug_bare:
 		# Fondo sonoro del frente (pájaros, viento, grillos) y, si hay mar, oleaje y gaviotas.
 		var ambience := Ambience.new()
 		ambience.name = "Ambience"
@@ -133,13 +144,14 @@ func _ready() -> void:
 	await Loading.breathe()
 	_build_ui()
 	await Loading.step(0.84, "interfaz")
-	var voice := VoiceManager.new()
-	voice.name = "VoiceManager"
-	voice.player = _player
-	add_child(voice)
-	var music := AudioSetup.music_player("res://assets/music/battle_theme.ogg")
-	music.volume_db = -6.0
-	add_child(music)
+	if not quiet_night:
+		var voice := VoiceManager.new()
+		voice.name = "VoiceManager"
+		voice.player = _player
+		add_child(voice)
+		var music := AudioSetup.music_player("res://assets/music/battle_theme.ogg")
+		music.volume_db = -6.0
+		add_child(music)
 	await Loading.step(0.88, "voz y música")
 	await _mode.start(_player, self)
 	var with_intro: bool = GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false)
