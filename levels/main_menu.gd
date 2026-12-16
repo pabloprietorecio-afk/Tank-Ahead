@@ -763,13 +763,12 @@ func _page_start() -> void:
 
 func _page_missions() -> void:
 	_clear(Loc.t("CAMPAÑA — %s — %s") % [Loc.t(Fronts.FACTION_NAMES[GameSession.faction]), Loc.t(Fronts.NAMES[GameSession.front_choice])])
-	var done: int = GameSession.completed_missions()
 	var list: Array[Dictionary] = GameSession.missions()
 	for i in list.size():
 		var mission: Dictionary = list[i]
 		var premium_locked: bool = GameSession.mission_locked(i)
-		var unlocked: bool = i <= done
-		var mark: String = "✔ " if i < done else ("" if unlocked else "🔒 ")
+		var unlocked: bool = GameSession.mission_available(i)
+		var mark: String = "✔ " if GameSession.mission_completed(i) else ("" if unlocked else "🔒 ")
 		if premium_locked:
 			mark = "★ "
 		var title: String = "%s%d. %s  ·  %s" % [mark, i + 1, Loc.t(mission["title"]), Loc.t(Fronts.NAMES[mission["front"]])]
@@ -801,7 +800,7 @@ func _page_premium(index: int = -1) -> void:
 	# Anuncio recompensado: abre esta misión una vez (solo la siguiente por jugar, no saltándose ninguna).
 	var reward_note: String = ""
 	# No se ofrece si se ha llegado aquí desde una misión gratuita (para cambiar de tanque).
-	if GameSession.mission_index >= 0 and GameSession.mission_index <= GameSession.completed_missions() and Premium.mission_locked(GameSession.mission_index) and Ads.rewarded_offered():
+	if GameSession.mission_index >= 0 and GameSession.mission_available(GameSession.mission_index) and Premium.mission_locked(GameSession.mission_index) and Ads.rewarded_offered():
 		var ready_ad: bool = Ads.rewarded_ready() and not _reward_busy
 		_button(Loc.t("VER UN ANUNCIO Y JUGAR ESTA MISIÓN"), _watch_ad, ready_ad)
 		_note_offer("premium_mission")

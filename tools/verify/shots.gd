@@ -624,7 +624,7 @@ class Runner extends Node:
 		var saved: Dictionary = _unlock_everything()
 		for faction in [Fronts.Faction.ALLIES, Fronts.Faction.AXIS]:
 			for front in [Fronts.Id.NORMANDY, Fronts.Id.AFRICA, Fronts.Id.KURSK]:
-				for i in Campaign.PER_CAMPAIGN:
+				for i in Campaign.missions(faction, front).size():
 					pages.append(["parte de misión superada %d (bando %d, frente %d)" % [i + 1, faction, front], func() -> void:
 						GameSession.mode = GameSession.Mode.STORY
 						GameSession.faction = faction
@@ -718,7 +718,8 @@ class Runner extends Node:
 		cfg.load(GameSession.PROGRESS_PATH)
 		for faction in 2:
 			for front in 3:
-				cfg.set_value("campaign", "f%d_c%d" % [faction, front], Campaign.PER_CAMPAIGN)
+				cfg.set_value("campaign", "f%d_c%d" % [faction, front], Campaign.missions(faction, front).size())
+		cfg.set_value("campaign", "normandy_convoy", true)
 		cfg.save(GameSession.PROGRESS_PATH)
 		return saved
 
@@ -997,7 +998,7 @@ class Runner extends Node:
 		for faction in 2:
 			for choice in 3:
 				var list: Array[Dictionary] = Campaign.missions(faction, choice)
-				var expected: int = Campaign.PER_CAMPAIGN
+				var expected := 9 if faction == Fronts.Faction.ALLIES and choice == Fronts.Id.NORMANDY else 8
 				if list.size() != expected:
 					push_error("Campaña %d/%d: %d misiones, se esperaban %d" % [faction, choice, list.size(), expected])
 				for mission in list:
@@ -1005,12 +1006,12 @@ class Runner extends Node:
 					for key in ["title", "type", "briefing", "front"]:
 						if not mission.has(key):
 							push_error("Misión sin «%s»: %s" % [key, mission])
-					if not mission["type"] in ["assault", "destroy", "sabotage", "defend", "boss", "liberate", "breakthrough", "sink"]:
+					if not mission["type"] in ["assault", "destroy", "sabotage", "defend", "boss", "liberate", "breakthrough", "sink", "rail_escort"]:
 						push_error("Tipo de misión desconocido: %s" % mission["type"])
 		print("CAMPAIGN OK ", total)
 		# Premium: en cada campaña, exactamente tres misiones gratuitas (por frente).
 		var bad_premium: int = 0
-		for size in [Campaign.PER_CAMPAIGN]:
+		for size in [8, 9]:
 			var free: int = 0
 			for i in size:
 				if Premium.mission_is_free(i):
@@ -1078,7 +1079,7 @@ class Runner extends Node:
 		var towns: int = 0
 		for faction in 2:
 			for front in 3:
-				for index in Campaign.PER_CAMPAIGN:
+				for index in Campaign.missions(faction, front).size():
 					GameSession.mode = GameSession.Mode.STORY
 					GameSession.faction = faction
 					GameSession.front_choice = front
@@ -3197,11 +3198,16 @@ class Runner extends Node:
 		if start != 620 or Ranks.rank() != 3:
 			bad += 1
 		print("RANGOS al estrenar: %d méritos, %s %s" % [start, Ranks.name_of(Ranks.rank()), "bien" if start == 620 and Ranks.rank() == 3 else "MAL"])
-		# Ganar la misión 3 de Normandía (aliados) por primera vez: +100; repetirla, nada.
+		# Repetir una misión antigua y ganar la nueva escolta por primera vez: +100.
 		GameSession.faction = 0
 		GameSession.front_choice = 0
+		# La escolta ocupa el segundo hueco, pero la partida antigua solo había ganado
+		# las tres misiones originales. Puede jugar la escolta o continuar la campaña.
+		if GameSession.mission_completed(1) or not GameSession.mission_available(1) or not GameSession.mission_completed(3) or not GameSession.mission_available(4):
+			bad += 1
 		GameSession.mark_mission_completed(3)
 		GameSession.mark_mission_completed(3)
+		GameSession.mark_mission_completed(1)
 		GameSession.mark_mission_completed(1)
 		var after: int = Ranks.merits()
 		if after != 720:
