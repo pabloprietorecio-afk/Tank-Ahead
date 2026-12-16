@@ -777,6 +777,21 @@ static func church() -> Node3D:
 	shaft.position.y = 6.0
 	tower.add_child(shaft)
 	BuildingDamage.mark(tower, Vector3(4.0, 12.0, 4.0), stone, 2)
+	if Scenery.detailed():
+		# Cornisas que marcan los pisos a contraluz y vano apuntado en la fachada del camino.
+		var masonry := Blocks.new()
+		var trim := stone.lightened(0.10)
+		masonry.box(stone.darkened(0.22), Vector3(4.32, 0.70, 4.32), Vector3.ZERO)
+		masonry.box(trim, Vector3(4.16, 0.20, 4.16), Vector3.UP * 5.85)
+		masonry.box(trim, Vector3(4.40, 0.32, 4.40), Vector3.UP * 11.68)
+		var recess := Color(0.17, 0.18, 0.17)
+		masonry.box(recess, Vector3(0.88, 2.00, 0.08), Vector3(0, 7.65, 2.04))
+		masonry.roof(recess, Vector3(0.88, 0.56, 0.08), Vector3(0, 9.65, 2.04))
+		for side in [-1.0, 1.0]:
+			masonry.box(trim, Vector3(0.17, 2.0, 0.26), Vector3(side * 0.53, 7.65, 2.03))
+			masonry.box(trim, Vector3(0.17, 0.83, 0.26), Vector3(side * 0.53, 9.63, 2.03), 0, side * 0.69)
+		masonry.box(trim, Vector3(1.35, 0.15, 0.38), Vector3(0, 7.50, 2.04))
+		masonry.commit(tower)
 	# Campanario abierto con la campana de bronce.
 	for x in [-1.7, 1.7]:
 		for z in [-1.7, 1.7]:
