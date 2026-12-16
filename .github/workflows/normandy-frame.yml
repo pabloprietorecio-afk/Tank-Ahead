@@ -19,10 +19,10 @@ jobs:
       - run: |
           set -o pipefail
           timeout -k 5 140 xvfb-run -a /tmp/ats-engine/Godot* --rendering-method mobile --rendering-driver vulkan --audio-driver Dummy --resolution 1200x540 --fixed-fps 30 res://tools/verify/normandy_capture.tscn 2>&1 | tee /tmp/frame.log || true
-          test -s seto.png
+          test -s stug-normal.png && test -s stug-prismaticos.png
       - uses: actions/upload-artifact@v4
         with:
           name: normandia
           path: |
-            seto.png
+            stug-*.png
           retention-days: 3

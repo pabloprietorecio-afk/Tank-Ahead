@@ -13,7 +13,7 @@ uniform float alpha_cut = 0.42;
 // 0 = viva, 1 = calcinada (las hojas que quedan, negras y escasas).
 uniform float charred = 0.0;
 
-varying vec3 ao;
+varying float ao;
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -23,7 +23,7 @@ void vertex() {
 	// Temblor fino de cada ramillete además del vaivén de la copa entera.
 	wind += vec3(sin(TIME * 4.7 + VERTEX.y * 9.0 + phase), sin(TIME * 5.3 + VERTEX.x * 7.0), 0.0) * 0.25;
 	VERTEX += wind * sway * lift;
-	ao = COLOR.rgb;
+	ao = COLOR.r;
 }
 
 void fragment() {
@@ -35,7 +35,7 @@ void fragment() {
 	// Las tarjetas vistas de canto se estiran en rayas: se desvanecen.
 	vec3 flat_n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	alpha *= smoothstep(0.12, 0.38, abs(dot(flat_n, VIEW)));
-	vec3 color = leaf.rgb * tint * mix(vec3(0.42), vec3(1.0), ao);
+	vec3 color = leaf.rgb * tint * mix(0.42, 1.0, ao);
 	color = mix(color, vec3(0.05, 0.045, 0.04) * (0.6 + leaf.g * 0.8), charred);
 	alpha *= 1.0 - charred * 0.45;
 	ALBEDO = color;

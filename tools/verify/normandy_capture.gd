@@ -27,14 +27,14 @@ func run() -> void:
 	for i in 12:
 		await get_tree().process_frame
 	var tank: Tank = arena._player
+	var spot := tank.global_position - tank.global_basis.z * 24.0
+	var enemy: Tank = arena._mode.spawn_tank(Fronts.tank("stug3"), GameMode.ENEMY_TEAM, Vector2(spot.x, spot.z), tank.rotation.y + 1.0)
 	get_tree().paused = true
-	var inspection := Camera3D.new()
-	add_child(inspection)
-	inspection.make_current()
-	inspection.global_position = Vector3(12.3, 2.45, 59.0)
-	inspection.look_at(Vector3(6, 1.50, 54.0), Vector3.UP)
-	await get_tree().process_frame
-	RenderingServer.force_draw()
-	var img := get_viewport().get_texture().get_image()
-	print("SAVE ", img.save_png("res://seto.png"))
+	for zoom in [false, true]:
+		tank.set_binoculars(zoom)
+		tank.camera.look_at(enemy.global_position + Vector3.UP, Vector3.UP)
+		await get_tree().process_frame
+		RenderingServer.force_draw()
+		var frame := get_viewport().get_texture().get_image()
+		frame.save_png("res://stug-prismaticos.png" if zoom else "res://stug-normal.png")
 	get_tree().quit()

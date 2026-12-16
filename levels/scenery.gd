@@ -77,7 +77,7 @@ static func leaf_crown_mesh(variant: int, cards: int = 120, spread: float = 1.0)
 ## Una tarjeta de ramillete en `st`: centrada en `center`, mirando hacia `facing`, de lado
 ## `size`, con oclusión `light` (0 oscuro..1 al sol). La normal sale de `middle` hacia fuera
 ## (escalada por `radius`), como si la copa fuera una esfera.
-static func add_card(st: SurfaceTool, rng: RandomNumberGenerator, center: Vector3, facing: Vector3, size: float, light: float, radius: Vector3, middle: Vector3, tone: Color = Color.WHITE) -> void:
+static func add_card(st: SurfaceTool, rng: RandomNumberGenerator, center: Vector3, facing: Vector3, size: float, light: float, radius: Vector3, middle: Vector3) -> void:
 	var side: Vector3 = facing.cross(Vector3.UP if absf(facing.y) < 0.95 else Vector3.RIGHT).normalized()
 	var up: Vector3 = side.cross(facing).normalized()
 	var spin: float = rng.randf() * TAU
@@ -95,7 +95,7 @@ static func add_card(st: SurfaceTool, rng: RandomNumberGenerator, center: Vector
 		var p: Vector3 = points[index]
 		var n: Vector3 = ((p - middle) / radius + Vector3(0.0, 0.35, 0.0)).normalized()
 		st.set_normal(n)
-		st.set_color(Color(light, light, light) * tone)
+		st.set_color(Color(light, light, light))
 		st.set_uv(uvs[index])
 		st.add_vertex(p)
 
@@ -106,7 +106,7 @@ static func hedge_interior_material() -> ShaderMaterial:
 	if _hedge_interior == null:
 		_hedge_interior = ShaderMaterial.new()
 		_hedge_interior.shader = preload("res://shaders/hedge_interior.gdshader")
-		_hedge_interior.set_shader_parameter("noise_tex", VectorMaterials.noise())
+		_hedge_interior.set_shader_parameter("leaves", texture("leaves_atlas.png"))
 	return _hedge_interior
 
 
@@ -118,9 +118,6 @@ static func hedge_cards(rings: Array) -> MeshInstance3D:
 	rng.seed = rings.size() * 7 + 3
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var twigs := SurfaceTool.new()
-	twigs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var has_twigs := false
 	for ring: Array in rings:
 		var top: float = 1.0
 		for point: Vector3 in ring:
@@ -130,61 +127,21 @@ static func hedge_cards(rings: Array) -> MeshInstance3D:
 		for point: Vector3 in ring:
 			if point.y < 0.0:
 				continue
-			var sun := smoothstep(-0.2, 0.9, sin(point.x * 0.93 + point.z + top))
-			var tone := Color.WHITE.lerp(Color(1.0, 0.84, 0.48), sun)
-			for k in 2:
+			for k in 3:
 				var spread := Vector3(rng.randf_range(-0.64, 0.64), rng.randf_range(-0.24, 0.35), rng.randf_range(-0.16, 0.16))
-				var center: Vector3 = middle.lerp(point, 0.90) + spread * 0.70
+				var center: Vector3 = point + (point - middle).normalized() * 0.20 + spread
 				var out: Vector3 = (center - middle).normalized()
 				var facing: Vector3 = (out + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.2, 0.7), rng.randf_range(-0.6, 0.6))).normalized()
 				var light: float = clampf(0.35 + (center.y - 1.0) / maxf(top - 1.0, 0.5) * 0.6, 0.0, 1.0)
-				add_card(st, rng, center, facing, rng.randf_range(0.73, 1.12), light, radius, middle, tone)
-			if point.y > top * 0.40 and rng.randf() < 0.24:
-				has_twigs = true
-				var outward := (point - middle).normalized()
-				var tip := point + outward * rng.randf_range(0.15, 0.39)
-				var fork := point.lerp(tip, 0.52)
-				var bud := tip + Vector3(rng.randf_range(-0.27, 0.27), 0.12, 0)
-				var bark := Color(0.22, 0.19, 0.12)
-				_hedge_sprig(twigs, point - outward * 0.28, tip, 0.025, bark)
-				_hedge_sprig(twigs, fork, bud, 0.015, bark)
-				add_card(st, rng, tip, outward, 0.54, 0.90, radius, middle, tone)
-				if sun > 0.48:
-					for flower in 7:
-						var at := bud + Vector3(rng.randf_range(-0.09, 0.09), rng.randf_range(-0.045, 0.07), rng.randf_range(-0.08, 0.08))
-						_hedge_sprig(twigs, at, at + Vector3(0.012, 0.028, 0.012), rng.randf_range(0.024, 0.040), Color(0.89, 0.85, 0.68))
+				add_card(st, rng, center, facing, rng.randf_range(0.72, 1.23), light, radius, middle)
 	var leaves := MeshInstance3D.new()
 	leaves.name = "Hojas"
 	leaves.mesh = st.commit()
-	leaves.material_override = leaf_material(Color(0.66, 0.63, 0.52), 0.012)
+	leaves.material_override = leaf_material(Color(0.55, 0.66, 0.48), 0.012)
 	leaves.set_meta(&"foliage", true)
 	leaves.set_meta(&"leaf_cards", true)
 	leaves.add_to_group(&"adaptive_foliage")
-	if has_twigs:
-		var sprigs := MeshInstance3D.new()
-		sprigs.mesh = twigs.commit()
-		if _sprig_material == null:
-			_sprig_material = StandardMaterial3D.new()
-			_sprig_material.vertex_color_use_as_albedo = true
-			_sprig_material.vertex_color_is_srgb = true
-			_sprig_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		sprigs.material_override = _sprig_material
-		sprigs.visibility_range_end = 42.0
-		leaves.add_child(sprigs)
 	return leaves
-
-
-static var _sprig_material: StandardMaterial3D
-
-## Dos caras cruzadas para ramillas finas y los pequeños grupos de flor del espino.
-static func _hedge_sprig(st: SurfaceTool, start: Vector3, end: Vector3, width: float, color: Color) -> void:
-	var axis := (end - start).normalized()
-	var side := axis.cross(Vector3.RIGHT if absf(axis.y) > 0.9 else Vector3.UP).normalized()
-	for cross_axis: Vector3 in [side, axis.cross(side)]:
-		for vertex: Vector3 in [start - cross_axis * width, start + cross_axis * width, end]:
-			st.set_normal(Vector3.UP)
-			st.set_color(color)
-			st.add_vertex(vertex)
 
 
 ## Penacho de palmera (paisaje MEDIO o ALTO): `fronds` hojas que salen de la cima, suben un poco
