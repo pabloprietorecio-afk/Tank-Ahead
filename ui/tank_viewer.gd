@@ -8,6 +8,8 @@ var _mouse_dragging: bool = false
 var _holder: Node3D
 var _viewport: SubViewport
 var _camera: Camera3D
+var _hangar: MeshInstance3D
+var _mission_bounds := AABB()
 static var _studio: Environment
 
 
@@ -73,7 +75,28 @@ static func _studio_environment() -> Environment:
 	return _studio
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _mission_bounds.has_volume():
+		_frame_mission_tank()
+
+
+func _frame_mission_tank() -> void:
+	var aspect := size.x / maxf(size.y, 1.0)
+	var radius := Vector2(_mission_bounds.size.x, _mission_bounds.size.z).length() * 0.5
+	var half_fov := tan(deg_to_rad(_camera.fov * 0.5))
+	var distance := maxf(7.7, radius * sqrt(1.0 + 1.0 / pow(half_fov * aspect, 2.0)) * 1.06)
+	var target := Vector3.UP * minf(_mission_bounds.size.y * 0.43, 1.45)
+	var offset := Vector3(0, 0.22, -1).normalized() * distance
+	_camera.transform = Transform3D(Basis.looking_at(-offset), target + offset)
+
+
 func show_tank(stats: TankStats, paint: Dictionary, mission_vehicle: bool = false) -> void:
+	_mission_bounds = AABB()
+	if mission_vehicle and _hangar == null:
+		_hangar = preload("res://ui/mission_hangar.gd").build()
+		_viewport.add_child(_hangar)
+	if _hangar:
+		_hangar.visible = mission_vehicle
 	for child in _holder.get_children():
 		_holder.remove_child(child)
 		child.queue_free()
@@ -91,11 +114,11 @@ func show_tank(stats: TankStats, paint: Dictionary, mission_vehicle: bool = fals
 				_fit_exhibit(model_root)
 				return
 	TankModel.build(model_root, stats, paint, mission_vehicle, not mission_vehicle)
-	_fit_exhibit(model_root)
+	_fit_exhibit(model_root, mission_vehicle)
 
 
 ## Encuadra los modelos importados aunque usen otra escala u origen.
-func _fit_exhibit(root: Node3D) -> void:
+func _fit_exhibit(root: Node3D, mission_vehicle: bool = false) -> void:
 	var bounds := AABB()
 	var inverse := root.global_transform.affine_inverse()
 	for node in root.find_children("*", "MeshInstance3D", true, false):
@@ -107,9 +130,16 @@ func _fit_exhibit(root: Node3D) -> void:
 	if span > 0.0:
 		# La cota vertical deja aire también sobre las antenas largas.
 		var model_scale: float = minf(6.8 / span, 4.15 / maxf(bounds.size.y, 0.01))
+		if mission_vehicle:
+			model_scale = 6.8 / maxf(bounds.size.x, bounds.size.z)
 		root.scale = Vector3.ONE * model_scale
 		var center := bounds.get_center()
 		root.position = -Vector3(center.x, bounds.position.y, center.z) * root.scale
+		if mission_vehicle:
+			_mission_bounds = AABB(Vector3.ZERO, bounds.size * model_scale)
+			_holder.rotation.y = deg_to_rad(50.0)
+			_frame_mission_tank()
+			return
 		var target := Vector3(0.0, maxf(1.15, bounds.size.y * model_scale * 0.49), 0.0)
 		var camera_offset := Vector3(7.8, 3.8, -7.65)
 		_camera.transform = Transform3D(Basis.looking_at(-camera_offset), target + camera_offset)
