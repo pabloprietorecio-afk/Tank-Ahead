@@ -576,7 +576,16 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 
 	# Escapes.
 	_p(RUST, MeshKit.STEEL)
-	if stats.nation == "DE" and k >= 1.3:
+	if stats.id == "stug3":
+		for side in [-1.0, 1.0]:
+			var silencer := Vector3(side * _hw * 0.54, lerpf(hull_bottom, _mid, 0.74), r + 0.13 * k)
+			_p(RUST, MeshKit.STEEL)
+			_tube_x(silencer, 0.13 * k, _hw * 0.82, 12)
+			_tube_z(silencer + Vector3(side * _hw * 0.27, -0.035 * k, 0.13 * k), 0.055 * k, 0.08 * k)
+			_p(DARK_METAL, MeshKit.STEEL)
+			for band in [-1.0, 1.0]:
+				_tube_x(silencer + Vector3.RIGHT * band * _hw * 0.26, 0.137 * k, 0.045 * k, 12)
+	elif stats.nation == "DE" and k >= 1.3:
 		for side in [-1.0, 1.0]:
 			g.at(Vector3(side * _hw * 0.42, _mid + 0.08 * k, r + 0.13 * k))
 			g.tube(0.13 * k, 0.13 * k, 0.55 * k, 10)
@@ -588,7 +597,27 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 
 	# Rejillas del motor: lamas a ambos lados de la cubierta trasera.
 	var deck_len: float = rear_top - (_turret_pos.z + _turret_size.z * 0.55)
-	if deck_len > 0.5 * k and (not stats.casemate or stats.id == "stug3"):
+	if stats.id == "stug3" and deck_len > 0.5 * k:
+		for side in [-1.0, 1.0]:
+			var lid := Vector3(side * _top_half * 0.40, deck + 0.018 * k, rear_top - deck_len * 0.51)
+			var size := Vector3(_top_half * 0.72, 0.03 * k, deck_len * 0.86)
+			_p(DARK_METAL, MeshKit.STEEL)
+			g.at(lid)
+			g.box(size)
+			_p(PAINT, MeshKit.ARMOR)
+			g.at(lid + Vector3.UP * 0.017 * k)
+			g.box(size - Vector3(0.035, 0.0, 0.035) * k)
+			for hinge in [-1.0, 1.0]:
+				_tube_z(lid + Vector3(side * size.x * 0.48, 0.035 * k, hinge * size.z * 0.26), 0.034 * k, 0.16 * k)
+			_p(DARK_METAL, MeshKit.STEEL)
+			g.at(Vector3(side * _top_half * 0.88, deck + 0.028 * k, lid.z))
+			g.box(Vector3(_top_half * 0.18, 0.05 * k, size.z))
+			if _detail_quality >= 1:
+				_p(PAINT_DARK, MeshKit.STEEL)
+				for rib in 8:
+					g.at(Vector3(side * _top_half * 0.88, deck + 0.06 * k, lid.z + (rib - 3.5) * size.z / 8.0))
+					g.box(Vector3(_top_half * 0.19, 0.025 * k, 0.035 * k))
+	elif deck_len > 0.5 * k and not stats.casemate:
 		var slats: int = clampi(int(deck_len / (0.13 * k)), 3, 7)
 		for side in [-1.0, 1.0]:
 			_p(DARK_METAL, MeshKit.STEEL)
@@ -697,7 +726,7 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 						_tube_z(Vector3(side * (_top_half - 0.04 * k), rear_y + 0.12 * k, r - 0.85 * k + band * k), 0.178 * k, 0.04 * k, 10)
 				_p(WOOD, MeshKit.WOOD)
 				_tube_z(Vector3(_top_half + 0.05 * k, rear_y - 0.03 * k, -0.2 * k), 0.1 * k, hull_size.z * 0.4, 8)
-			"DE":
+			"DE" when stats.id != "stug3":
 				# Bidones de combustible y gato.
 				_p(Color(0.36, 0.34, 0.29), MeshKit.MATTE)
 				for side in [-1.0, 1.0]:
@@ -721,7 +750,7 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 						g.at(anchor + Vector3(0, 0.065 * k, end * 0.10 * k), Vector3(end * -0.3, 0, 0))
 						g.tube(0.042 * k, 0.035 * k, 0.15 * k, 8)
 					_tube_z(anchor + Vector3.UP * 0.13 * k, 0.034 * k, 0.18 * k)
-			_:
+			_ when stats.id != "stug3":
 				# Petates y lonas atados en la zaga, y bidones.
 				_p(CANVAS, MeshKit.CANVAS)
 				g.at(Vector3(0.0, rear_y + 0.12 * k, rear_top - 0.2 * k))
