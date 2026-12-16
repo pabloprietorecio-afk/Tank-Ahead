@@ -84,14 +84,17 @@ const STEPS: Dictionary = {
 		{"id": "assist_b", "show": ["look"],
 			"text": "PASA LA MIRA SOBRE EL ENEMIGO:\nSE FIJA SOLO Y LA MIRA SE VUELVE NARANJA",
 			"hint": "ACERCA LA MIRA AL TANQUE ENEMIGO.\nSE FIJA A MENOS DE 150 METROS"},
-		{"id": "assist_c", "show": ["target_info", "release"],
-			"text": "FIJADO: SOBRE LA MIRA VES SU BLINDAJE Y SU ATAQUE.\nPULSA LA MIRA TACHADA PARA SOLTARLO",
-			"hint": "LA MIRA TACHADA ESTÁ ABAJO,\nA LA IZQUIERDA DEL DISPARO"},
+		{"id": "unlock_target", "show": ["target_info", "release"],
+			"text": "PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO",
+			"hint": "BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO"},
 	],
 	"zoom": [
 		{"id": "zoom_a", "show": ["zoom"],
 			"text": "PULSA LOS PRISMÁTICOS PARA VER DE LEJOS",
 			"hint": "LOS PRISMÁTICOS ESTÁN ARRIBA, A LA IZQUIERDA DE LA CÁMARA"},
+		{"id": "zoom_slider", "show": ["zoom_slider"],
+			"text": "MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×",
+			"hint": "CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR"},
 		{"id": "zoom_b", "show": ["missile", "strike"],
 			"text": "SOLO CON PRISMÁTICOS APARECEN MISIL Y AVIÓN.\nACIERTA A LA DIANA LEJANA",
 			"hint": "CON PRISMÁTICOS EL DEDO MUEVE LA MIRA MÁS FINO.\nCENTRA LA DIANA Y DISPARA"},
@@ -862,6 +865,9 @@ func _check_assist(_delta: float) -> bool:
 	return false
 
 
+var _initial_zoom: float
+
+
 func _setup_zoom() -> void:
 	_target(_spot(108.0, 0.0))
 
@@ -869,7 +875,12 @@ func _setup_zoom() -> void:
 func _check_zoom(_delta: float) -> bool:
 	if step == 0:
 		if player.binoculars:
+			_initial_zoom = hud._tank_zoom.value
 			_enter_step(1)
+		return false
+	if step == 1:
+		if player.binoculars and not is_equal_approx(hud._tank_zoom.value, _initial_zoom):
+			_enter_step(2)
 		return false
 	return not is_instance_valid(targets[0]) or targets[0].hits >= 1
 

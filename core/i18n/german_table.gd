@@ -4,11 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Vollbild",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Missionsziel im Feldzug nachlesen",
+	"SALA DE OFICIALES": "OFFIZIERSMESSE",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Tippe auf das offene Schloss, um das Ziel freizugeben",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Das Schloss ist links neben der Feuertaste",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Bewege den Zoomregler zwischen 1× und 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "Ziehe den Regler bei geöffnetem Fernglas",
 	"SELECCIONAR": "AUSWÄHLEN",
 	"LOS OJOS DEL DESIERTO": "DIE AUGEN DER WÜSTE",
 	"LOS OJOS DE LA ESTEPA": "DIE AUGEN DER STEPPE",
 	"UNA LUZ EN LA NIEBLA": "EIN LICHT IM NEBEL",
-	"Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}.": "Folge den Glocken bis zur Kreuzung. Beleuchte die drei Schilder der Reihe nach, damit der Fahrer den Weg findet. Gerät dein {tank} in den Lichtkegel einer Patrouille, wird er zerstört.",
+	"Cruce → derecha al puente → norte al puesto aliado": "Kreuzung → rechts zur Brücke → nach Norden zum alliierten Posten",
+	"Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas.": "Route: {route}. Beleuchte die drei Schilder der Reihe nach. Überquere die Brücke und meide die Suchscheinwerfer.",
 	"ILUMINA EL CARTEL DEL CRUCE": "BELEUCHTE DAS SCHILD AN DER KREUZUNG",
 	"ILUMINA EL CARTEL DEL PUENTE": "BELEUCHTE DAS BRÜCKENSCHILD",
 	"ILUMINA EL CARTEL DEL PUESTO": "BELEUCHTE DAS SCHILD AM POSTEN",

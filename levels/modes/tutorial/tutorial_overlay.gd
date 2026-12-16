@@ -164,7 +164,9 @@ func show_summary() -> void:
 		[HudIcon.Kind.CAMERA, Loc.t("CABINA Y EXTERIOR; LA FLECHA INCLINA LA CÁMARA")],
 		["RADAR", Loc.t("PUNTO ENEMIGO · CUADRO ALIADO · ROMBO OBJETIVO · CRUZ PREMIO")],
 		["", Loc.t("TÓCALO: SE AMPLÍA; PELLIZCA, ARRASTRA E INCLINA CON DOS DEDOS")],
-		[HudIcon.Kind.BINOCULARS, Loc.t("PRISMÁTICOS; CON ELLOS APARECEN MISIL Y AVIÓN")],
+		[HudIcon.Kind.BINOCULARS, Loc.t("MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×")],
+		[HudIcon.Kind.RELEASE, Loc.t("SOLTAR OBJETIVO")],
+		[Loc.t("ORDEN DE MISIÓN"), Loc.t("CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA")],
 		[HudIcon.Kind.MISSILE, Loc.t("PERSIGUE AL ENEMIGO FIJADO")],
 		[HudIcon.Kind.PLANE, Loc.t("BOMBARDEO ALIADO A MÁS DE 30 M DE TI")],
 		[Loc.t("TRES FLECHAS"), Loc.t("TODOS CONMIGO: LOS ALIADOS TE SIGUEN (OTRA VEZ: LIBRES)")],
@@ -247,6 +249,8 @@ func highlight_rect(key: String) -> Rect2:
 			return Rect2(Vector2(center.x - 240.0, size.y - 74.0), Vector2(480.0, 46.0))
 		"buffs":
 			return Rect2(Vector2(center.x - 240.0, size.y - 104.0), Vector2(480.0, 32.0))
+		"zoom_slider":
+			return hud._tank_zoom.get_global_rect() if hud != null and hud._tank_zoom.is_visible_in_tree() else Rect2()
 		"target_info":
 			return Rect2(center + Vector2(-150.0, -80.0), Vector2(310.0, 56.0))
 		"radar":

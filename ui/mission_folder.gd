@@ -49,7 +49,7 @@ func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
 	column.add_child(footer)
-	for line in [Loc.t(Fronts.NAMES[mission["front"]]), Loc.t(mission["title"]), Loc.t(mission["briefing"]).replace("{sign}", Loc.t(StoryMode.RECON_SIGNS[sign_index])).replace("{tank}", "T-34" if mission.front == Fronts.Id.KURSK else "Sherman")]:
+	for line in [Loc.t(Fronts.NAMES[mission["front"]]), Loc.t(mission["title"]), Loc.t(mission["briefing"]).replace("{route}", Loc.t(StoryMode.NightRoute.ROUTE)).replace("{sign}", Loc.t(StoryMode.RECON_SIGNS[sign_index])).replace("{tank}", "T-34" if mission.front == Fronts.Id.KURSK else "Sherman")]:
 		var label := Label.new()
 		var n := body.get_child_count()
 		body.add_child(label)

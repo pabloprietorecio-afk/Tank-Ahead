@@ -4,11 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Layar penuh",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Lihat tujuan saat menjalankan misi kampanye",
+	"SALA DE OFICIALES": "RUANG PERWIRA",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Ketuk gembok terbuka untuk melepas target",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Cari gembok di kiri tombol tembak",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Geser pengatur zoom antara 1× dan 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "Saat teropong terbuka, seret penggeser",
 	"SELECCIONAR": "PILIH",
 	"LOS OJOS DEL DESIERTO": "MATA GURUN",
 	"LOS OJOS DE LA ESTEPA": "MATA STEPA",
 	"UNA LUZ EN LA NIEBLA": "CAHAYA DALAM KABUT",
-	"Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}.": "Ikuti bunyi lonceng ke persimpangan. Sorot ketiga papan secara berurutan agar pengemudi dapat mengikuti rute. Hindari sorotan patroli. Jika tersorot, {tank} akan dihancurkan.",
+	"Cruce → derecha al puente → norte al puesto aliado": "Simpang → kanan ke jembatan → utara ke pos sekutu",
+	"Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas.": "Rute: {route}. Sorot ketiga papan secara berurutan. Seberangi jembatan dan hindari sorot lampu patroli.",
 	"ILUMINA EL CARTEL DEL CRUCE": "SOROT PAPAN DI PERSIMPANGAN",
 	"ILUMINA EL CARTEL DEL PUENTE": "SOROT PAPAN JEMBATAN",
 	"ILUMINA EL CARTEL DEL PUESTO": "SOROT PAPAN POS",

@@ -4,11 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Full screen",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Review your objective during a campaign mission",
+	"SALA DE OFICIALES": "OFFICERS’ MESS",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Tap the open padlock to release the target",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Find the padlock to the left of the fire button",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Move the zoom slider between 1× and 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "With binoculars open, drag the slider",
 	"SELECCIONAR": "SELECT",
 	"LOS OJOS DEL DESIERTO": "EYES OF THE DESERT",
 	"LOS OJOS DE LA ESTEPA": "EYES OF THE STEPPE",
 	"UNA LUZ EN LA NIEBLA": "A LIGHT IN THE FOG",
-	"Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}.": "Follow the bells to the junction. Light up all three signs in order so your driver can follow the route. Stay out of the patrol beams. If they light you up, your {tank} will be destroyed.",
+	"Cruce → derecha al puente → norte al puesto aliado": "Crossroads → right to the bridge → north to the Allied post",
+	"Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas.": "Route: {route}. Light the three signs in order. Cross the bridge and avoid the patrol beams.",
 	"ILUMINA EL CARTEL DEL CRUCE": "LIGHT UP THE SIGN AT THE JUNCTION",
 	"ILUMINA EL CARTEL DEL PUENTE": "LIGHT UP THE BRIDGE SIGN",
 	"ILUMINA EL CARTEL DEL PUESTO": "LIGHT UP THE OUTPOST SIGN",

@@ -4,11 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "全画面",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "作戦中に任務の目標を確認",
+	"SALA DE OFICIALES": "士官室",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "開いた錠をタップして目標のロックを解除",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "射撃ボタンの左にある錠を探そう",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "ズームバーを動かして1倍から10倍まで調整",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "双眼鏡を開いたままスライダーを動かそう",
 	"SELECCIONAR": "選択",
 	"LOS OJOS DEL DESIERTO": "砂漠の目",
 	"LOS OJOS DE LA ESTEPA": "草原の目",
 	"UNA LUZ EN LA NIEBLA": "霧の中の光",
-	"Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}.": "鐘の音を頼りに分岐へ進め。操縦手が道をたどれるよう、三つの標識を順番に照らせ。哨戒戦車の探照灯に照らされると{tank}は撃破される。",
+	"Cruce → derecha al puente → norte al puesto aliado": "交差点 → 右折して橋へ → 北の友軍哨所へ",
+	"Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas.": "経路：{route}。順番に3枚の標識を照らし、橋を渡ろう。巡回車の照明を避けること。",
 	"ILUMINA EL CARTEL DEL CRUCE": "分岐の標識を照らせ",
 	"ILUMINA EL CARTEL DEL PUENTE": "橋の標識を照らせ",
 	"ILUMINA EL CARTEL DEL PUESTO": "前哨地の標識を照らせ",

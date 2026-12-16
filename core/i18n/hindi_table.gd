@@ -4,11 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "पूर्ण स्क्रीन",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "अभियान के दौरान लक्ष्य देखें",
+	"SALA DE OFICIALES": "अधिकारी कक्ष",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "लक्ष्य छोड़ने के लिए खुले ताले पर टैप करें",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "फायर बटन के बाईं ओर ताला खोजें",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "ज़ूम स्लाइडर को 1× से 10× के बीच खिसकाएँ",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "दूरबीन खुली रखकर स्लाइडर खिसकाएँ",
 	"SELECCIONAR": "चुनें",
 	"LOS OJOS DEL DESIERTO": "रेगिस्तान की आँखें",
 	"LOS OJOS DE LA ESTEPA": "स्तेपी की आँखें",
 	"UNA LUZ EN LA NIEBLA": "कोहरे में एक रोशनी",
-	"Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}.": "घंटियों की आवाज़ सुनकर चौराहे तक जाओ। चालक को रास्ता दिखाने के लिए तीनों संकेत क्रम से रोशन करो। गश्ती टैंकों की रोशनी से बचो। उसकी चपेट में आए तो तुम्हारा {tank} नष्ट हो जाएगा।",
+	"Cruce → derecha al puente → norte al puesto aliado": "चौराहा → दाएँ पुल तक → उत्तर में मित्र चौकी",
+	"Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas.": "मार्ग: {route}। तीनों संकेत क्रम से रोशन करें। पुल पार करें और गश्ती रोशनी से बचें।",
 	"ILUMINA EL CARTEL DEL CRUCE": "चौराहे का संकेत रोशन करो",
 	"ILUMINA EL CARTEL DEL PUENTE": "पुल का संकेत रोशन करो",
 	"ILUMINA EL CARTEL DEL PUESTO": "चौकी का संकेत रोशन करो",

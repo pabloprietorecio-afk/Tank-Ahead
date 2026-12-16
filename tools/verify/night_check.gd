@@ -219,6 +219,14 @@ func run() -> void:
 		while mode.night==null:
 			await get_tree().physics_frame
 		var night=mode.night
+		assert(mode.status_text().contains(Loc.t(StoryMode.NightRoute.ROUTE)))
+		assert(arena.get_node("Crickets").stream.loop)
+		assert(not arena.has_node("SkyWar") and not arena.has_node("VoiceManager") and not arena.has_node("Ambience"))
+		assert(mode.player._engine_sound == null and mode.player._idle_sound == null)
+		for guard: Tank in night.patrols:
+			assert(guard._engine_sound != null)
+		for audio in arena.find_children("*", "AudioStreamPlayer", true, false):
+			assert(not audio.playing or audio.name == "Crickets")
 		assert(mode.player.position.distance_to(night.POST)>100)
 		assert(night.patrols.size() == 4 and not mode.player.weapon.fire())
 		mode.missiles = 1

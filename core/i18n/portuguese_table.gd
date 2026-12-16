@@ -4,11 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Tela cheia",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Consulte o objetivo durante a campanha",
+	"SALA DE OFICIALES": "SALA DOS OFICIAIS",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Toque no cadeado aberto para soltar o alvo",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Procure o cadeado à esquerda do botão de disparo",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Ajuste o zoom entre 1× e 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "Com os binóculos abertos, arraste o indicador",
 	"SELECCIONAR": "SELECIONAR",
 	"LOS OJOS DEL DESIERTO": "OS OLHOS DO DESERTO",
 	"LOS OJOS DE LA ESTEPA": "OS OLHOS DA ESTEPE",
 	"UNA LUZ EN LA NIEBLA": "UMA LUZ NA NEBLINA",
-	"Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}.": "Segue os sinos até ao cruzamento. Ilumina as três placas por ordem para guiar o condutor. Evita os feixes das patrulhas. Se te iluminarem, o teu {tank} será destruído.",
+	"Cruce → derecha al puente → norte al puesto aliado": "Cruzamento → direita até à ponte → norte até ao posto aliado",
+	"Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas.": "Rota: {route}. Ilumina as três placas por ordem. Atravessa a ponte e evita os holofotes.",
 	"ILUMINA EL CARTEL DEL CRUCE": "ILUMINA A PLACA DO CRUZAMENTO",
 	"ILUMINA EL CARTEL DEL PUENTE": "ILUMINA A PLACA DA PONTE",
 	"ILUMINA EL CARTEL DEL PUESTO": "ILUMINA A PLACA DO POSTO",

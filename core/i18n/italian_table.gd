@@ -4,11 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Schermo intero",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Consulta l’obiettivo durante la campagna",
+	"SALA DE OFICIALES": "SALA UFFICIALI",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Tocca il lucchetto aperto per sganciare il bersaglio",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Cerca il lucchetto a sinistra del pulsante di fuoco",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Regola lo zoom tra 1× e 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "Con il binocolo aperto, trascina il cursore",
 	"SELECCIONAR": "SELEZIONA",
 	"LOS OJOS DEL DESIERTO": "GLI OCCHI DEL DESERTO",
 	"LOS OJOS DE LA ESTEPA": "GLI OCCHI DELLA STEPPA",
 	"UNA LUZ EN LA NIEBLA": "UNA LUCE NELLA NEBBIA",
-	"Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}.": "Segui le campane fino al bivio. Illumina i tre cartelli in ordine per guidare il pilota. Evita i fari delle pattuglie. Se ti illuminano, il tuo {tank} verrà distrutto.",
+	"Cruce → derecha al puente → norte al puesto aliado": "Incrocio → a destra al ponte → a nord al posto alleato",
+	"Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas.": "Percorso: {route}. Illumina i tre cartelli in ordine. Attraversa il ponte ed evita i fari delle pattuglie.",
 	"ILUMINA EL CARTEL DEL CRUCE": "ILLUMINA IL CARTELLO AL BIVIO",
 	"ILUMINA EL CARTEL DEL PUENTE": "ILLUMINA IL CARTELLO DEL PONTE",
 	"ILUMINA EL CARTEL DEL PUESTO": "ILLUMINA IL CARTELLO DEL POSTO",

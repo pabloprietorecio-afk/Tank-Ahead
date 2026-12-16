@@ -128,7 +128,8 @@ func _ready() -> void:
 	_build_body()
 	_build_components()
 	_build_effects()
-	_build_sound()
+	if team == GameMode.ENEMY_TEAM or not Sfx.in_quiet_night(self):
+		_build_sound()
 	refresh_highlight()
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)

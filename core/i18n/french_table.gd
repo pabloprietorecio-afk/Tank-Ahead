@@ -4,11 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Plein écran",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Consultez votre objectif en mission de campagne",
+	"SALA DE OFICIALES": "MESS DES OFFICIERS",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Touchez le cadenas ouvert pour libérer la cible",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Le cadenas est à gauche du bouton de tir",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Réglez le zoom entre 1× et 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "Jumelles ouvertes, faites glisser le curseur",
 	"SELECCIONAR": "SÉLECTIONNER",
 	"LOS OJOS DEL DESIERTO": "LES YEUX DU DÉSERT",
 	"LOS OJOS DE LA ESTEPA": "LES YEUX DE LA STEPPE",
 	"UNA LUZ EN LA NIEBLA": "UNE LUMIÈRE DANS LE BROUILLARD",
-	"Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}.": "Suis les cloches jusqu’au carrefour. Éclaire les trois panneaux dans l’ordre pour guider le pilote. Évite les projecteurs des patrouilles. Si leur faisceau te touche, ton {tank} sera détruit.",
+	"Cruce → derecha al puente → norte al puesto aliado": "Carrefour → à droite vers le pont → au nord vers le poste allié",
+	"Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas.": "Itinéraire : {route}. Éclairez les trois panneaux dans l’ordre. Traversez le pont et évitez les projecteurs.",
 	"ILUMINA EL CARTEL DEL CRUCE": "ÉCLAIRE LE PANNEAU DU CARREFOUR",
 	"ILUMINA EL CARTEL DEL PUENTE": "ÉCLAIRE LE PANNEAU DU PONT",
 	"ILUMINA EL CARTEL DEL PUESTO": "ÉCLAIRE LE PANNEAU DU POSTE",

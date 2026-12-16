@@ -5,6 +5,7 @@ const POST := Vector3(42,0,-80)
 var mode: StoryMode
 var headlights := false
 var lamps := Node3D.new()
+const ROUTE := "Cruce → derecha al puente → norte al puesto aliado"
 const ROUTE_HINTS := ["ILUMINA EL CARTEL DEL CRUCE", "ILUMINA EL CARTEL DEL PUENTE", "ILUMINA EL CARTEL DEL PUESTO"]
 var signs_read := 0
 var read_time := 0.0
@@ -12,7 +13,6 @@ var stopped_at_sign := false
 var caught := false
 var patrols: Array[Tank] = []
 var signs: Array[Label3D] = []
-var bell_time := 1.0
 var crossed := false
 
 
@@ -122,10 +122,6 @@ func tick(delta: float) -> void:
 			elif player.position.z > stop_z + 2.0:
 				stopped_at_sign = false
 	var pos := player.position
-	bell_time -= delta
-	if bell_time <= 0 and pos.distance_to(CHURCH)<105:
-		Sfx.play_at(self,Sfx.BELL,CHURCH+Vector3.UP*6,7.0,.90)
-		bell_time = 9
 	if pos.z < -49 and not crossed:
 		crossed = true
 		mode.message.emit(Loc.t("PUESTO ALIADO AL NORTE DEL PUENTE"),false)
@@ -135,6 +131,16 @@ func tick(delta: float) -> void:
 
 func objective() -> String:
 	return Loc.t(ROUTE_HINTS[signs_read]) if signs_read < ROUTE_HINTS.size() else Loc.t("LLEGA AL PUESTO ALIADO")
+
+
+func guidance() -> String:
+	var destination: Vector3 = signs[signs_read].global_position if signs_read < signs.size() else POST
+	var offset := destination - mode.player.global_position
+	var distance := Vector2(offset.x, offset.z).length()
+	var local := mode.player.global_basis.inverse() * offset
+	var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
+	var arrow: String = arrows[posmod(roundi(atan2(local.x, -local.z) / (PI / 4)), 8)]
+	return "%s   %s %d m" % [Loc.t(ROUTE), arrow, roundi(distance)]
 
 
 func _patrol(guard: Tank) -> void:
