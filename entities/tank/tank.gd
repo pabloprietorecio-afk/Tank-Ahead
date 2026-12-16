@@ -325,6 +325,8 @@ func _animate_tracks(delta: float) -> void:
 	if absf(forward) < 0.01 and absf(turn) < 0.001:
 		return
 	var half_width: float = 1.7 * _scale_factor
+	if stats.id == "m4_sherman":
+		half_width = footprint.x * 0.5 - 0.22 * _scale_factor
 	var link: float = 0.17 * _scale_factor
 	_track_scroll.x = fposmod(_track_scroll.x - (forward - turn * half_width) * delta / link, 1.0)
 	_track_scroll.y = fposmod(_track_scroll.y - (forward + turn * half_width) * delta / link, 1.0)
@@ -638,6 +640,10 @@ func _build_body() -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(model.hull_size.x + 1.0 * k, 1.4 * k, model.hull_size.z)
+	if stats.id == "m4_sherman":
+		var hull_bounds := model.own[0].mesh.get_aabb()
+		box.size = Vector3(hull_bounds.size.x, box.size.y, hull_bounds.size.z)
+		shape.position.z = hull_bounds.get_center().z
 	footprint = Vector2(box.size.x, box.size.z)
 	shape.shape = box
 	shape.position.y = 0.75 * k
@@ -679,8 +685,11 @@ func _build_components() -> void:
 	var hurt_shape := CollisionShape3D.new()
 	var hurt_box := BoxShape3D.new()
 	hurt_box.size = Vector3(TankModel.HULL_SIZE.x * stats.hull_proportions.x * k + 1.2 * k, 2.6 * k, TankModel.HULL_SIZE.z * stats.hull_proportions.z * k + 0.2)
+	if stats.id == "m4_sherman":
+		hurt_box.size = Vector3(footprint.x, 2.74 * k, footprint.y)
+		hurt_shape.position.z = _meshes[0].mesh.get_aabb().get_center().z
 	hurt_shape.shape = hurt_box
-	hurt_shape.position.y = 1.3 * k
+	hurt_shape.position.y = hurt_box.size.y * 0.5
 	hurtbox.add_child(hurt_shape)
 	add_child(hurtbox)
 
