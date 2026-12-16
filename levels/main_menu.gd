@@ -953,7 +953,7 @@ func _page_briefing(index: int) -> void:
 
 	_mission_viewer = TankViewer.new()
 	_mission_viewer.name = "MissionTankPreview"
-	_mission_viewer.custom_minimum_size = Vector2(290, 252)
+	_mission_viewer.custom_minimum_size = Vector2(290, 440)
 	_mission_viewer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_mission_viewer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_page_columns.add_child(_mission_viewer)
