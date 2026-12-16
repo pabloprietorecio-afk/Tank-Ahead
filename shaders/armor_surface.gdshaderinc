@@ -227,6 +227,21 @@ void fragment() {
 
 #endif
 
+	// Bisel óptico de la plancha. La normal cambia de ángulo hacia el canto,
+	// así que el reflejo recorre el borde al girar el carro o la cámara.
+	if (kind <= 1) {
+		float near_view = detail_fade(VERTEX, 14.0, 40.0);
+		float bevel = (1.0 - smoothstep(0.0, 0.045, edge_d)) * has_edge;
+		h -= bevel * bevel * 0.020 * s * near_view;
+		// El hombro fundido ya tiene normales curvas y carece de UV de cara.
+		float shoulder = (1.0 - has_edge) * smoothstep(0.18, 0.52, n.y)
+			* (1.0 - smoothstep(0.80, 0.98, n.y));
+		float polished = max(bevel, shoulder) * (0.65 + 0.35 * nz.g)
+			* (1.0 - dust) * near_view;
+		rough = mix(rough, 0.23 + fine.g * 0.07, polished);
+		metal = mix(metal, 0.42, polished);
+	}
+
 	// Barro: sube por orugas, ruedas y faldones hasta una línea irregular de salpicaduras, con
 	// gotas sueltas por encima y pegotes en lo plano de los guardabarros. Mojado y oscuro en lo
 	// grueso, más claro y agrietado donde se ha secado.
