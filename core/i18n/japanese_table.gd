@@ -4,6 +4,14 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PROTEGE EL CONVOY": "輸送列車を護衛せよ",
+	"Un tren transporta un Sherman. Escolta la plataforma hasta la estación del norte. Si el enemigo alcanza el tren, lo dañará hasta que lo alejes.": "シャーマン戦車を積んだ列車が護衛を待っている。貨車に並走して北の駅まで送り届けよう。敵が列車に近づくと損害が出る。すぐに追い払おう。",
+	"ACOMPAÑA AL TREN HASTA LA ESTACIÓN": "駅まで列車を護衛せよ",
+	"TREN %d%%  ·  ESTACIÓN A %d m": "列車 %d%%  ·  駅まで %d m",
+	"¡TREN BAJO ATAQUE!": "列車が攻撃を受けている！",
+	"EL TREN TE ESPERA": "列車が待機中",
+	"CONVOY PERDIDO": "輸送列車を失った",
+	"CONVOY A SALVO": "輸送列車が無事到着",
 	"Guardado automático en Google Play Games": "Google Play Games に自動保存",
 	"Copia pendiente de sincronización": "クラウドへの保存待ち",
 	"EXPEDIENTE": "軍歴",

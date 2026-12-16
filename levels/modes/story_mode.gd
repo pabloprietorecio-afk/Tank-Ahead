@@ -11,6 +11,12 @@ const TARGET_CENTER := Vector3(0.0, 0.0, -110.0)
 const PENALTY_ARMOR: float = 10.0
 const PENALTY_POINTS: int = 200
 
+var convoy: RailConvoy
+var _escort_wave := 0
+var _raiders: Array[Tank] = []
+var _escort_state := ""
+const RAID_AT_Z := [92.0, 16.0, -70.0]
+
 var mission: Dictionary
 var kind: String
 var remaining: int = 0
@@ -84,6 +90,10 @@ func map_layout() -> String:
 
 
 func player_spawn() -> Transform3D:
+	if kind == "rail_escort":
+		var start := Vector3(0, 0.2, RailConvoy.START_Z + RailConvoy.CAR_GAP + 6.0)
+		var focus := Vector3(RailConvoy.RAIL_X, start.y, RailConvoy.START_Z + RailConvoy.CAR_GAP * 0.5)
+		return Transform3D(Basis.looking_at(focus - start), start)
 	if kind == "defend":
 		return Transform3D(Basis(), Vector3(0.0, 0.2, 8.0))
 	return Transform3D(Basis(), Vector3(0.0, 0.2, 150.0))
@@ -92,6 +102,8 @@ func player_spawn() -> Transform3D:
 func reserved_zones() -> Array[Rect2]:
 	var zones: Array[Rect2] = [Rect2(Vector2(-25.0, 125.0), Vector2(50.0, 50.0))]
 	match kind:
+		"rail_escort":
+			zones.append(Rect2(-8, -185, 26, 370))
 		"defend":
 			zones.append(Rect2(Vector2(-ZONE_RADIUS - 8.0, -ZONE_RADIUS - 8.0), Vector2.ONE * (ZONE_RADIUS + 8.0) * 2.0))
 		"destroy":
@@ -126,6 +138,11 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 		spawn_tank(_ally_stats(), PLAYER_TEAM, Vector2(spawn.x + side * rank * 9.0, spawn.z + 6.0 + (rank - 1) * 4.0))
 	allies_reserve = allies
 	match kind:
+		"rail_escort":
+			convoy = RailConvoy.new()
+			convoy.name = "RailConvoy"
+			convoy.position = Vector3(RailConvoy.RAIL_X, 0, RailConvoy.START_Z)
+			world.add_child(convoy)
 		"assault":
 			_to_spawn = maxi(roundi(mission["count"] * 2 * GameSettings.total_factor()), 2)
 			# Carros que esperan en posición (atrincherados o en apoyo) además de las oleadas.
@@ -302,6 +319,8 @@ func _guards(point: Vector2, count: int, min_radius: float = 15.0, max_radius: f
 
 func _objective_line() -> String:
 	match kind:
+		"rail_escort":
+			return Loc.t("ACOMPAÑA AL TREN HASTA LA ESTACIÓN")
 		"assault":
 			return Loc.t("DESTRUYE %d BLINDADOS") % remaining
 		"destroy":
@@ -322,6 +341,10 @@ func _objective_line() -> String:
 
 func status_text() -> String:
 	match kind:
+		"rail_escort":
+			if not is_instance_valid(convoy):
+				return Loc.t(mission["title"])
+			return Loc.t("TREN %d%%  ·  ESTACIÓN A %d m") % [ceili(convoy.integrity), ceili(convoy.position.z - RailConvoy.END_Z)]
 		"assault":
 			return Loc.t("%s   ENEMIGOS RESTANTES %d") % [Loc.t(mission["title"]), remaining]
 		"destroy", "sabotage", "liberate":
@@ -342,6 +365,8 @@ func objective_lines() -> Array[String]:
 	for i in _objectives.size():
 		var done: bool = not is_instance_valid(_objectives[i]) or _objectives[i].is_destroyed
 		lines.append("%s %s" % ["✘" if _escaped.has(_objective_names[i]) else ("✔" if done else "▢"), _objective_names[i]])
+	if kind == "rail_escort":
+		lines.append(Loc.t(_escort_state) if _escort_state != "" else _objective_line())
 	if kind == "breakthrough":
 		lines.append(Loc.t("%s ALCANZAR LA SALIDA (NORTE)") % ("✔" if is_over and _exit_distance() <= EXIT_RADIUS else "▢"))
 	if kind == "boss":
@@ -362,6 +387,8 @@ func penalize(_source: Node) -> void:
 
 func _process(delta: float) -> void:
 	if is_over:
+		if is_instance_valid(convoy):
+			convoy.moving = false
 		return
 	_penalty_cooldown = maxf(_penalty_cooldown - delta, 0.0)
 	_spawn_timer -= delta
@@ -376,6 +403,8 @@ func _process(delta: float) -> void:
 			if is_instance_valid(ship) and not ship.is_destroyed:
 				ship.sailing = true
 	match kind:
+		"rail_escort":
+			_tick_escort(delta)
 		"assault", "boss":
 			var group: int = mini(_to_spawn, WAVE_SIZE[GameSettings.difficulty])
 			if group > 0 and _spawn_timer <= 0.0 and _roaming() + group <= WAVE_ALIVE[GameSettings.difficulty]:
@@ -414,6 +443,49 @@ func _process(delta: float) -> void:
 				brain.hunt = false
 				brain.objective = Vector3.ZERO
 				brain.objective_radius = ZONE_RADIUS
+
+
+func _tick_escort(delta: float) -> void:
+	if not is_instance_valid(convoy) or not is_instance_valid(player):
+		return
+	var z := convoy.position.z
+	if _escort_wave < RAID_AT_Z.size() and z <= RAID_AT_Z[_escort_wave]:
+		var side := 1.0 if _escort_wave % 2 == 0 else -1.0
+		for i in GameSettings.batch(1 + int(_escort_wave == 2)):
+			var entry := Vector2(convoy.position.x + side * (55 + i * 10), z - 24)
+			var raider := _spawn_enemy(free_point_near(entry, 0, 14))
+			_raiders.append(raider)
+		_escort_wave += 1
+	var threatened := false
+	for i in range(_raiders.size() - 1, -1, -1):
+		if not is_instance_valid(_raiders[i]) or _raiders[i].is_destroyed:
+			_raiders.remove_at(i)
+			continue
+		var raider := _raiders[i]
+		var brain: AIBrain = raider.get_node("AIBrain")
+		brain.hunt = false
+		brain.objective = convoy.position + Vector3(6, 0, 10)
+		brain.objective_radius = 4.0
+		if convoy.escort_distance(raider.position) < 20.0:
+			threatened = true
+	if threatened:
+		convoy.integrity = maxf(0, convoy.integrity - delta * (0.8 + 0.3 * GameSettings.difficulty))
+	var close := convoy.escort_distance(player.position) < 42.0
+	convoy.moving = close and not threatened
+	var state := "ACOMPAÑA AL TREN HASTA LA ESTACIÓN"
+	if threatened:
+		state = "¡TREN BAJO ATAQUE!"
+	elif not close:
+		state = "EL TREN TE ESPERA"
+	if state != _escort_state:
+		_escort_state = state
+		message.emit(Loc.t(state), true)
+	if convoy.integrity <= 0.0:
+		convoy.moving = false
+		finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("CONVOY PERDIDO"))
+	elif z <= RailConvoy.END_Z and close and not threatened:
+		convoy.moving = false
+		_win(Loc.t("CONVOY A SALVO"))
 
 
 ## ¿Cae el punto en un trigal? (Un pozo de tirador en mitad del trigo no se vería.)
@@ -582,8 +654,7 @@ func _win(detail: String) -> void:
 		if is_instance_valid(player) and player.is_destroyed and not rewarded_revive_used:
 			_deferred_victory = detail
 		return
-	earned_merits = maxi(GameSession.mission_index + 1 - GameSession.completed_missions(), 0) * Ranks.MISSION
-	GameSession.mark_mission_completed(GameSession.mission_index)
+	earned_merits = GameSession.mark_mission_completed(GameSession.mission_index)
 	if kind == "liberate":
 		get_tree().call_group(&"voice", &"say", "liberation", VoiceManager.Priority.CRITICAL)
 	finish(true, Loc.t("¡MISIÓN CUMPLIDA!"), "%s — %s" % [Loc.t(mission["title"]), detail])

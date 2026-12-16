@@ -4,6 +4,14 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PROTEGE EL CONVOY": "DEN KONVOI ESKORTIEREN",
+	"Un tren transporta un Sherman. Escolta la plataforma hasta la estación del norte. Si el enemigo alcanza el tren, lo dañará hasta que lo alejes.": "Ein Zug mit einem Sherman wartet auf deine Eskorte. Fahre neben dem Waggon bis zum Nordbahnhof. Vertreibe Gegner in Zugnähe, bevor sie ihn zerstören.",
+	"ACOMPAÑA AL TREN HASTA LA ESTACIÓN": "BEGLEITE DEN ZUG ZUM BAHNHOF",
+	"TREN %d%%  ·  ESTACIÓN A %d m": "ZUG %d%%  ·  BAHNHOF IN %d m",
+	"¡TREN BAJO ATAQUE!": "ZUG UNTER BESCHUSS!",
+	"EL TREN TE ESPERA": "DER ZUG WARTET AUF DICH",
+	"CONVOY PERDIDO": "KONVOI VERLOREN",
+	"CONVOY A SALVO": "KONVOI IN SICHERHEIT",
 	"Guardado automático en Google Play Games": "Automatisch in Google Play Games speichern",
 	"Copia pendiente de sincronización": "Synchronisierung ausstehend",
 	"EXPEDIENTE": "AKTE",

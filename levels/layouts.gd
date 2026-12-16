@@ -34,6 +34,7 @@ const TABLE: Dictionary = {
 		"town_center": {"town": "center", "villages": 0, "hedges": 9, "woods": 4},
 		"river": {"water": "river_ew", "town": "river", "villages": 1, "hedges": 9},
 		"bridge": {"water": "river_ew", "river_at": [-52.0, -58.0, -46.0], "crossings": [[0.0, true], [-125.0, true], [125.0, true], [-62.0, false], [62.0, false]], "villages": 1, "hedges": 9, "gliders": 3},
+		"rail_corridor": {"escort_track": true, "wheat": 3, "villages": 2, "hedges": 3, "woods": 2},
 		"plain": {"wheat": 6, "hedges": 3, "woods": 2, "rail": "ew", "mounds": 2, "asparagus": 2},
 		# La llanura de Caen: trigales, la vía y los pueblos de piedra que la salpican.
 		"plain_village": {"wheat": 6, "hedges": 3, "woods": 2, "rail": "ew", "mounds": 2, "asparagus": 2, "town": "side", "villages": 2},

@@ -830,6 +830,10 @@ func _build_layout() -> void:
 			town_at = crossed if crossed != Vector2.INF else town_at
 	var rail: String = _layout.get("rail", "")
 	var rail_line: float = INF
+	if _layout.get("escort_track", false):
+		_lay_track(false, RailConvoy.RAIL_X)
+		_road(Vector2(0, 180), Vector2(0, -180))
+		_build_station(Vector2(RailConvoy.RAIL_X + 40, RailConvoy.END_Z - 24), false, RailConvoy.RAIL_X)
 	if rail != "":
 		rail_line = _build_rail(rail == "ew", town_at, 64.0 if town_kind == "center" else 50.0)
 	if town_at != Vector2.INF:
@@ -1093,6 +1097,24 @@ func _build_rail(ew: bool, town_at: Vector2, town_gap: float = 50.0) -> float:
 			break
 	if line == INF:
 		return INF
+	_lay_track(ew, line)
+	# Vagones parados en la vía, en uno o dos cortes.
+	for group in 2:
+		var along: float = _rng.randf_range(-150.0, 130.0)
+		for i in _rng.randi_range(1, 3):
+			var pos: Vector2 = Vector2(along + i * 9.6, line) if ew else Vector2(line, along + i * 9.6)
+			var rect: Rect2 = Rect2(pos - (Vector2(4.8, 2.0) if ew else Vector2(2.0, 4.8)), Vector2(9.6, 4.0) if ew else Vector2(4.0, 9.6))
+			if not _is_clear(rect.grow(2.0), false) or pos.distance_to(_spawn_point) < 30.0:
+				break
+			var wagon: Destructible = PropFactory.wagon()
+			wagon.position = Vector3(pos.x, 0.0, pos.y)
+			wagon.rotation.y = PI * 0.5 if ew else 0.0
+			add_child(wagon)
+			_obstacle_rects.append(rect.grow(1.0))
+	return line
+
+
+func _lay_track(ew: bool, line: float) -> void:
 	var reach: float = ARENA_HALF + 15.0
 	var from: Vector2 = Vector2(-reach, line) if ew else Vector2(line, -reach)
 	var to: Vector2 = Vector2(reach, line) if ew else Vector2(line, reach)
@@ -1108,20 +1130,6 @@ func _build_rail(ew: bool, town_at: Vector2, town_gap: float = 50.0) -> float:
 		rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		rail.position = Vector3(0.0, 0.26, line + side) if ew else Vector3(line + side, 0.26, 0.0)
 		add_child(rail)
-	# Vagones parados en la vía, en uno o dos cortes.
-	for group in 2:
-		var along: float = _rng.randf_range(-150.0, 130.0)
-		for i in _rng.randi_range(1, 3):
-			var pos: Vector2 = Vector2(along + i * 9.6, line) if ew else Vector2(line, along + i * 9.6)
-			var rect: Rect2 = Rect2(pos - (Vector2(4.8, 2.0) if ew else Vector2(2.0, 4.8)), Vector2(9.6, 4.0) if ew else Vector2(4.0, 9.6))
-			if not _is_clear(rect.grow(2.0), false) or pos.distance_to(_spawn_point) < 30.0:
-				break
-			var wagon: Destructible = PropFactory.wagon()
-			wagon.position = Vector3(pos.x, 0.0, pos.y)
-			wagon.rotation.y = PI * 0.5 if ew else 0.0
-			add_child(wagon)
-			_obstacle_rects.append(rect.grow(1.0))
-	return line
 
 
 ## Pueblo de verdad: calle mayor (de norte a sur) y travesía con las casas alineadas a los dos

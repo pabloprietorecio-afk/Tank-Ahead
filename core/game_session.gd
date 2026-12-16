@@ -62,7 +62,29 @@ static func chosen_weather(for_front: int) -> int:
 
 ## ¿Está ya superada la misión `index` de la campaña elegida?
 static func mission_completed(index: int) -> bool:
-	return index < completed_missions()
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	return _mission_won(cfg, index)
+
+
+static func _has_convoy() -> bool:
+	return faction == Fronts.Faction.ALLIES and front_choice == Fronts.Id.NORMANDY
+
+
+## El contador antiguo incluye solo la campaña original. Desde la inserción,
+## el total incluye también la escolta si el jugador ya la ha ganado.
+static func _mission_won(cfg: ConfigFile, index: int) -> bool:
+	var total := int(cfg.get_value("campaign", _campaign_key(), 0))
+	if not _has_convoy() or index == 0:
+		return index < total
+	var escorted := bool(cfg.get_value("campaign", "normandy_convoy", false))
+	if index == 1:
+		return escorted
+	return index - 1 < total - int(escorted)
+
+
+static func mission_available(index: int) -> bool:
+	return index == 0 or mission_completed(index - 1) or mission_completed(index)
 
 
 ## Repetir una misión con otro tanque: solo las ya superadas y solo con premium.
@@ -160,6 +182,11 @@ static var reward_unlock: String = ""
 
 
 static func _reward_key(index: int) -> String:
+	if _has_convoy():
+		if index == 1:
+			return "normandy_convoy"
+		if index > 1:
+			index -= 1
 	return "f%d_c%d_m%d" % [faction, front_choice, index]
 
 
@@ -187,15 +214,26 @@ static func completed_missions() -> int:
 	return cfg.get_value("campaign", _campaign_key(), 0)
 
 
-static func mark_mission_completed(index: int) -> void:
+static func mark_mission_completed(index: int) -> int:
 	Ranks.merits()  # (cuenta lo de antes, si aún no se había hecho, sin la misión de ahora)
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
 	var current: int = cfg.get_value("campaign", _campaign_key(), 0)
-	cfg.set_value("campaign", _campaign_key(), maxi(current, index + 1))
+	if _mission_won(cfg, index):
+		return 0
+	var total := maxi(current, index + 1)
+	if _has_convoy():
+		if index == 1:
+			cfg.set_value("campaign", "normandy_convoy", true)
+			total = current + 1
+		elif index > 1:
+			total = maxi(current, index + int(cfg.get_value("campaign", "normandy_convoy", false)))
+	cfg.set_value("campaign", _campaign_key(), total)
 	cfg.save(PROGRESS_PATH)
 	# Méritos solo la primera vez que se gana.
-	Ranks.add(maxi(index + 1 - current, 0) * Ranks.MISSION)
+	var earned := (total - current) * Ranks.MISSION
+	Ranks.add(earned)
+	return earned
 
 
 static func best_wave() -> int:
