@@ -120,7 +120,7 @@ func _ready() -> void:
 		add_child(marks)
 		marks.build(GameSession.front, _beach_dir, BEACH_FROM)
 	await Loading.breathe()
-	if Scenery.high() and GameSession.front != Fronts.Id.AFRICA and not GameSession.debug_bare \
+	if Scenery.high() and not GameSession.debug_bare \
 			and (get_node("Weather") as Weather).kind != Weather.Kind.SNOW:
 		# Hierba en 3D alrededor de la cámara.
 		var grass := GrassField.new()

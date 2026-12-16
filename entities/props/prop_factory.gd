@@ -695,6 +695,10 @@ static func desert_house(size: Vector3) -> Destructible:
 	for side in [-1.0, 1.0]:
 		_decor(prop, Vector3(size.x, 0.5, 0.25), Vector3(0.0, size.y + 0.25, side * (size.z * 0.5 - 0.125)), wall_color.darkened(0.06), 9, 1.5)
 		_decor(prop, Vector3(0.25, 0.5, size.z), Vector3(side * (size.x * 0.5 - 0.125), size.y + 0.25, 0.0), wall_color.darkened(0.06), 9, 1.5)
+	if Scenery.detailed():
+		# La cal se desgasta en la base; el umbral sobresale de la zona de polvo.
+		_decor(prop, Vector3(size.x + 0.06, 0.42, size.z + 0.06), Vector3.UP * 0.21, wall_color.darkened(0.24), 9, 2.4)
+		_decor(prop, Vector3(1.55, 0.18, 0.62), Vector3(0, 0.09, size.z * 0.5 + 0.25), wall_color.darkened(0.16), 3, 0.8)
 	# Vigas de madera que asoman bajo la azotea.
 	var beams: int = int(size.x / 1.1)
 	for i in beams:
@@ -722,10 +726,13 @@ static func izba(size: Vector3) -> Destructible:
 	walls.position.y = size.y * 0.5
 	prop.add_child(walls)
 	BuildingDamage.mark(prop, size, Color(0.42, 0.3, 0.18), 11)
-	var roof := VectorMaterials.make_outlined(_roof, Color(0.36, 0.33, 0.28), Color(0.2, 0.18, 0.15), 5, 0.6)
-	roof.scale = Vector3(size.x * 1.18, size.y * 0.7, size.z * 1.12)
-	roof.position.y = size.y + size.y * 0.35
-	prop.add_child(roof)
+	if Scenery.detailed():
+		_gable_roof(prop, size, size.y * 0.7, Color(0.36, 0.33, 0.28), Color(0.42, 0.3, 0.18), 11, 1.6, 0.48, 0.4)
+	else:
+		var roof := VectorMaterials.make_outlined(_roof, Color(0.36, 0.33, 0.28), Color(0.2, 0.18, 0.15), 5, 0.6)
+		roof.scale = Vector3(size.x * 1.18, size.y * 0.7, size.z * 1.12)
+		roof.position.y = size.y + size.y * 0.35
+		prop.add_child(roof)
 	var chimney := VectorMaterials.make_box(Vector3(0.7, 1.8, 0.7), BRICK.darkened(0.25), 2, 0.8)
 	chimney.position = Vector3(-size.x * 0.2, size.y + 1.2, size.z * 0.1)
 	prop.add_child(chimney)

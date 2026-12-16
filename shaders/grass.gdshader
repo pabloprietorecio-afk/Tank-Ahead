@@ -7,6 +7,8 @@ render_mode cull_disabled, depth_draw_opaque;
 // rejilla la hierba no «baila». `ground_map` dice dónde crece (R: 0 en ríos, caminos, playa,
 // trigales…) y a qué altura está el suelo (G, en las lomas). Se aplasta bajo los tanques y se
 // desvanece hacia el borde de la rejilla.
+#include "res://shaders/front_cover.gdshaderinc"
+uniform int biome = 0;
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_map : filter_linear, repeat_disable;
 uniform vec2 map_origin = vec2(-210.0);
@@ -47,7 +49,12 @@ void vertex() {
 	float fade = 1.0 - smoothstep(radius * 0.55, radius, dist);
 	float tall = mix(tall_min, tall_max, r3) * grow * fade * step(0.12, r4);
 	sun_dried = 0.0;
-	if (meadow) {
+	if (biome > 0) {
+		float cover = front_cover(world);
+		float clusters = smoothstep(biome == 1 ? 0.48 : 0.20, 0.78, cover);
+		tall *= clusters * mix(0.55, 1.2, r2);
+		sun_dried = mix(0.90, 0.32, cover);
+	} else if (meadow) {
 		vec2 patch = world * 0.19;
 		vec2 grid = floor(patch);
 		vec2 w = smoothstep(vec2(0.0), vec2(1.0), fract(patch));
@@ -87,6 +94,10 @@ void fragment() {
 	ALBEDO = tuft.rgb * tint * mix(0.6, 1.1, up);
 	// Un poco de luz propia: a la sombra de los árboles, las matas no se quedan negras.
 	ALBEDO *= mix(vec3(1.0), vec3(1.35, 0.86, 0.67), sun_dried);
+	if (biome > 0) {
+		float luma = dot(ALBEDO, vec3(0.30, 0.59, 0.11));
+		ALBEDO = mix(ALBEDO, luma * vec3(1.32, 1.19, 0.87), sun_dried * (0.32 + 0.62 * up));
+	}
 	EMISSION = ALBEDO * (meadow ? 0.035 : 0.12);
 	ALPHA = tuft.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
