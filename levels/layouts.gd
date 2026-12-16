@@ -27,6 +27,7 @@ const TABLE: Dictionary = {
 	Fronts.Id.NORMANDY: {
 		"bocage": {"water": "stream", "bocage": 62.0, "hedges": 3},
 		# Tras las playas del desembarco: el bocage y, a un lado, un pueblo de la costa.
+		"beach_lane": {"beach_lane": true, "bocage": 62.0, "water": "stream", "river_at": [-142.0, -138.0], "farm": 0, "villages": 1, "woods": 3, "hedges": 3},
 		"coast": {"water": "stream", "bocage": 62.0, "hedges": 3, "town": "side", "villages": 1},
 		"bocage_dense": {"bocage": 50.0, "hedges": 3, "woods": 7, "villages": 1},
 		"town": {"town": "north", "villages": 0, "hedges": 8, "woods": 4},

@@ -20,7 +20,7 @@ class_name Campaign
 const DATA: Dictionary = {
 	Fronts.Id.NORMANDY: {
 		Fronts.Faction.ALLIES: [
-			{"title": "TRAS LA PLAYA", "type": "assault", "count": 5, "allies": 2, "map": "coast", "backdrop": {"sea": "s", "sea_extras": ["fleet", "balloons", "landing"], "skyline": {"s": "bunkers"}, "smoke": 4},
+			{"title": "TRAS LA PLAYA", "type": "assault", "count": 5, "allies": 2, "map": "beach_lane", "backdrop": {"sea": "s", "sea_extras": ["fleet", "balloons", "landing"], "skyline": {"s": "bunkers"}, "smoke": 4},
 				"briefing": "Junio de 1944. Hemos salido de la playa y los setos del bocage esconden blindados alemanes. Limpia la zona para que avance la infantería."},
 			{"title": "EL AERÓDROMO DE CARPIQUET", "type": "sabotage", "target": "airfield", "allies": 1, "map": "plain_village", "backdrop": {"skyline": {"e": "caen"}, "smoke": 3},
 				"briefing": "Julio de 1944. El aeródromo de Carpiquet, junto a Caen, sigue en manos alemanas. Destruye hangares, torre de control y aviones."},

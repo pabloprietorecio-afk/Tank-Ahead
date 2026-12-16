@@ -819,6 +819,8 @@ func _build_scarp(base: float) -> void:
 func _build_layout() -> void:
 	if _layout.is_empty():
 		return
+	if _layout.get("beach_lane", false):
+		_build_beach_lane()
 	var town_kind: String = _layout.get("town", "")
 	var town_at := Vector2.INF
 	if town_kind != "":
@@ -1023,6 +1025,27 @@ func _course_distance(points: PackedVector2Array, value: float, ew: bool) -> flo
 			return run + step * (value - a) / (b - a)
 		run += step
 	return run * 0.5
+
+
+## Entrada de «Tras la playa»: el camino enlaza el desembarco, la granja y el campanario.
+func _build_beach_lane() -> void:
+	var points := Ribbon.smooth(PackedVector2Array([
+		Vector2(0, 156), Vector2(0, 118), Vector2(-14, 86), Vector2(-10, 58),
+		Vector2(16, 29), Vector2(24, 3), Vector2(13, -25), Vector2(4, -52)
+	]))
+	var soil: Color = Fronts.ground_colors(Fronts.Id.NORMANDY)[2]
+	var lane := Ribbon.node(points, 4.1, Ribbon.Y_ROAD, Ribbon.strip(soil.lightened(0.10), soil.darkened(0.42), 0, 8.2, 1.0))
+	lane.name = "BeachFarmLane"
+	add_child(lane)
+	for i in range(1, points.size()):
+		_keep_clear.append(Rect2(points[i - 1], Vector2.ZERO).expand(points[i]).grow(6.5))
+	_place(FrontProps.stone_farm(), Vector2(20, 84), 20.0, -0.3)
+	_place(PropFactory.church(), Vector2(-12, -57), 14.0, 0.18)
+	# Setos escalonados con portillos, y manzanos que recortan la curva desde el carro.
+	for pos: Vector2 in [Vector2(-20, 110), Vector2(-26, 82), Vector2(6, 55), Vector2(36, 16)]:
+		_place(PropFactory.hedgerow(15.0), pos, 8.0, PI * 0.5)
+	for pos: Vector2 in [Vector2(-27, 98), Vector2(9, 64), Vector2(39, 3), Vector2(-27, -42)]:
+		_place(PropFactory.apple_tree(5.5), pos, 4.0)
 
 
 ## Camino de tierra de `from` a `to` (solo dibujo): nada del decorado se le pone encima.

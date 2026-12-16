@@ -582,6 +582,23 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 				g.at(Vector3(side * _top_half * 0.66, deck + 0.04 * k, rear_top - 0.16 * k - i * 0.13 * k), Vector3(deg_to_rad(25.0), 0.0, 0.0))
 				g.box(Vector3(_top_half * 0.46, 0.015 * k, 0.1 * k))
 
+	if stats.id == "m4_sherman" and deck_len > 0.5 * k and _detail_quality >= 1:
+		# Tapa central de inspección entre las rejillas, junta, bisagras y tirador.
+		var panel := Vector3(0, deck, rear_top - deck_len * 0.50)
+		var cover := Vector3(_top_half * 0.70, 0.035 * k, deck_len * 0.72)
+		_p(DARK_METAL, MeshKit.STEEL)
+		g.at(panel + Vector3.UP * 0.015 * k)
+		g.box(cover + Vector3(0.045, 0, 0.045) * k)
+		_p(PAINT, MeshKit.ARMOR)
+		g.at(panel + Vector3.UP * 0.035 * k)
+		g.box(cover)
+		_p(PAINT_DARK, MeshKit.STEEL)
+		for side in [-1.0, 1.0]:
+			_tube_x(panel + Vector3(side * cover.x * 0.33, 0.07 * k, -cover.z * 0.46), 0.035 * k, 0.12 * k)
+			g.at(panel + Vector3(side * 0.09 * k, 0.085 * k, cover.z * 0.24))
+			g.box(Vector3(0.032, 0.07, 0.032) * k)
+		_tube_x(panel + Vector3(0, 0.12 * k, cover.z * 0.24), 0.020 * k, 0.21 * k)
+
 	# Escotillas de conductor y radio, visor y ametralladora de casco.
 	_p(PAINT_DARK, MeshKit.ARMOR)
 	if stats.sloped:
@@ -793,6 +810,22 @@ func _turret_geometry() -> void:
 			Vector2(0.0, -h), Vector2(0.45, -h), Vector2(0.50, -h * 0.75),
 			Vector2(0.50, h * 0.60), Vector2(0.46, h * 0.92), Vector2(0.42, h), Vector2(0.0, h),
 		]), 16, ts.x, ts.z, true)
+	elif stats.id == "m4_sherman":
+		# Fundición con hombros redondeados y la prolongación trasera de la torreta.
+		_side_r = Vector2(0.53, 0.47)
+		roof_r = 0.36
+		var rings: int = 28 if _detail_quality >= 1 else 16
+		_p(PAINT, MeshKit.CAST)
+		g.lathe(PackedVector2Array([
+			Vector2(0.0, -h), Vector2(0.44, -h), Vector2(0.52, -0.75 * h),
+			Vector2(0.54, -0.15 * h), Vector2(0.51, 0.53 * h), Vector2(0.46, 0.82 * h),
+			Vector2(0.36, h), Vector2(0.0, h)
+		]), rings, ts.x, ts.z, true)
+		g.at(Vector3(0, 0.04 * h, 0.40 * ts.z))
+		g.lathe(PackedVector2Array([
+			Vector2(0, -0.62 * h), Vector2(0.37, -0.60 * h), Vector2(0.46, -0.32 * h),
+			Vector2(0.45, 0.50 * h), Vector2(0.34, 0.76 * h), Vector2(0, 0.78 * h)
+		]), rings, ts.x * 0.83, ts.z * 0.59, true)
 	elif stats.round_turret:
 		# Torreta de fundición: redondeada, con nuca.
 		_side_r = Vector2(0.52, 0.5)

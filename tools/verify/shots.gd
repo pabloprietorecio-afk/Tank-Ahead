@@ -188,6 +188,7 @@ class Runner extends Node:
 			await _gallery_detail()
 		if only.contains("story"):
 			_campaign()
+			await _story(Fronts.Faction.ALLIES, Fronts.Id.NORMANDY, 0)
 			await _story(Fronts.Faction.ALLIES, Fronts.Id.NORMANDY, 6)
 			await _story(Fronts.Faction.AXIS, Fronts.Id.KURSK, 6)
 			await _story(Fronts.Faction.ALLIES, Fronts.Id.AFRICA, 5)
