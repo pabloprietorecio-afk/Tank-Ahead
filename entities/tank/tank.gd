@@ -640,7 +640,7 @@ func _build_body() -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(model.hull_size.x + 1.0 * k, 1.4 * k, model.hull_size.z)
-	if stats.id == "m4_sherman":
+	if stats.id in ["m4_sherman", "stug3"]:
 		var hull_bounds := model.own[0].mesh.get_aabb()
 		box.size = Vector3(hull_bounds.size.x, box.size.y, hull_bounds.size.z)
 		shape.position.z = hull_bounds.get_center().z
@@ -685,8 +685,9 @@ func _build_components() -> void:
 	var hurt_shape := CollisionShape3D.new()
 	var hurt_box := BoxShape3D.new()
 	hurt_box.size = Vector3(TankModel.HULL_SIZE.x * stats.hull_proportions.x * k + 1.2 * k, 2.6 * k, TankModel.HULL_SIZE.z * stats.hull_proportions.z * k + 0.2)
-	if stats.id == "m4_sherman":
-		hurt_box.size = Vector3(footprint.x, 2.74 * k, footprint.y)
+	if stats.id in ["m4_sherman", "stug3"]:
+		var height := 2.16 if stats.id == "stug3" else 2.74
+		hurt_box.size = Vector3(footprint.x, height * k, footprint.y)
 		hurt_shape.position.z = _meshes[0].mesh.get_aabb().get_center().z
 	hurt_shape.shape = hurt_box
 	hurt_shape.position.y = hurt_box.size.y * 0.5

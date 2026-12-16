@@ -393,16 +393,17 @@ func _running_gear(side: float) -> void:
 	# Faldones laterales (Schürzen): planchas colgadas con pequeñas separaciones.
 	if stats.skirts:
 		_p(PAINT, MeshKit.ARMOR)
+		var plate_x := 1.69 * k if stats.id == "stug3" else _hw + 0.56 * k
 		var plates: int = 5
 		var plate_len: float = hull_size.z * 0.86 / plates
 		for i in plates:
-			g.at(Vector3(side * (_hw + 0.56 * k), _mid - 0.2 * k + (0.015 * k if i % 2 == 0 else 0.0), -hull_size.z * 0.43 + plate_len * (i + 0.5)))
+			g.at(Vector3(side * plate_x, _mid - 0.2 * k + (0.015 * k if i % 2 == 0 else 0.0), -hull_size.z * 0.43 + plate_len * (i + 0.5)))
 			g.box(Vector3(0.03 * k, 0.5 * k, plate_len * 0.95))
 		# Soportes de los faldones.
 		_p(DARK_METAL, MeshKit.STEEL)
 		for i in plates + 1:
-			g.at(Vector3(side * (_hw + 0.51 * k), _mid + 0.04 * k, -hull_size.z * 0.43 + plate_len * i))
-			g.box(Vector3(0.1 * k, 0.03 * k, 0.04 * k))
+			g.at(Vector3(side * (_out + plate_x) * 0.5, _mid + 0.04 * k, -hull_size.z * 0.43 + plate_len * i))
+			g.box(Vector3(plate_x - _out, 0.03 * k, 0.04 * k))
 
 
 ## Rueda con llanta de goma (o de acero) y plato con buje.
@@ -522,6 +523,16 @@ func _casemate() -> void:
 		_p(Color(0.08, 0.1, 0.12), MeshKit.GLASS)
 		g.at(base + Vector3(-ts.x * 0.25, roof + 0.05 * k, -ts.z * 0.12))
 		g.box(Vector3(0.18 * k, 0.1 * k, 0.1 * k))
+		if stats.id == "stug3" and _detail_quality >= 1:
+			# Bisagras y asidero en la tapa del cargador, visibles con prismáticos.
+			var hatch := base + Vector3(-ts.x * 0.18, roof + 0.03 * k, ts.z * 0.2)
+			_p(PAINT_DARK, MeshKit.STEEL)
+			for offset: float in [-0.16, 0.16]:
+				_tube_z(hatch + Vector3(-0.24, 0.008, offset) * k, 0.026 * k, 0.12 * k)
+			for foot: float in [-0.08, 0.08]:
+				g.at(hatch + Vector3(foot, 0.03, 0) * k)
+				g.tube(0.018 * k, 0.018 * k, 0.06 * k, 6)
+			_tube_x(hatch + Vector3.UP * 0.06 * k, 0.018 * k, 0.19 * k)
 		if stats.has_dome:
 			_cupola(base + Vector3(ts.x * 0.2, roof, ts.z * 0.15))
 
@@ -577,7 +588,7 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 
 	# Rejillas del motor: lamas a ambos lados de la cubierta trasera.
 	var deck_len: float = rear_top - (_turret_pos.z + _turret_size.z * 0.55)
-	if deck_len > 0.5 * k and not stats.casemate:
+	if deck_len > 0.5 * k and (not stats.casemate or stats.id == "stug3"):
 		var slats: int = clampi(int(deck_len / (0.13 * k)), 3, 7)
 		for side in [-1.0, 1.0]:
 			_p(DARK_METAL, MeshKit.STEEL)
