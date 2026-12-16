@@ -12,8 +12,8 @@ static var auto_recenter: bool = false
 ## Movimiento fácil: el cañón se apunta libre en el mundo y el casco se alinea con él al avanzar.
 static var easy_drive: bool = true
 
-## Vista: 0 = cabina, 1 = detrás cerca, 2 = detrás lejos.
-static var camera_view: int = 0
+## Vista inicial exterior. El valor 2 de versiones anteriores se migra al cargar.
+static var camera_view: int = 1
 ## Picado de la vista exterior (0 = rasante, 1 = lo más picado); lo mueve la flecha de encima de
 ## FIRE. 0,35 equivale a la antigua vista «trasera lejana».
 static var camera_tilt: float = 0.0
