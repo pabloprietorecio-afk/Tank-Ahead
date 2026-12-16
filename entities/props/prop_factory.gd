@@ -655,7 +655,8 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 			var point := ring[j]
 			var lobe := sin(i * 2.41 + j * 1.92 + length)
 			var vertex := Vector3(x + 0.23 * lobe * end, -0.10 + point.y * (tall + 0.18 * lobe) * scale, (point.x * fat + lobe * 0.22) * scale)
-			st.add_vertex(vertex)
+			# Retraer el núcleo deja que las hojas exteriores rompan el contorno.
+			st.add_vertex(Vector3(vertex.x, vertex.y * 0.84, vertex.z * 0.76) if Scenery.detailed() else vertex)
 			section.append(vertex)
 		sections.append(section)
 	for i in steps:
@@ -672,7 +673,7 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 	foliage.material_override = VectorMaterials.organic(Color(0.15, 0.29, 0.1), Color(0.25, 0.4, 0.13), 2, 0.4, 0.3, 0.004)
 	if Scenery.detailed():
 		# El seto de siempre queda dentro, más oscuro, y por fuera los ramilletes de hojas.
-		foliage.material_override = VectorMaterials.organic(Color(0.09, 0.16, 0.06), Color(0.14, 0.22, 0.08), 2, 0.4, 0.3, 0.004)
+		foliage.material_override = Scenery.hedge_interior_material()
 		foliage.add_child(Scenery.hedge_cards(sections))
 	return foliage
 
