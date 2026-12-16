@@ -39,6 +39,10 @@ void fragment() {
 	vec4 fine = noise4(p * 2.4 + 11.0);
 	// Orilla comida por la hierba.
 	float edge = across + (mid.r - 0.5) * ragged * 0.5 + (fine.g - 0.5) * ragged * 0.2;
+	if (pattern == 0 || pattern == 7) {
+		// Siempre hay suelo bajo la cinta. Dejarlo asomar entre los trozos de arcén.
+		edge += 0.08 + 0.16 * mid.b + 0.12 * fine.r;
+	}
 	if (edge > 1.0) {
 		discard;
 	}
@@ -52,7 +56,11 @@ void fragment() {
 		color = mix(color, detail_color, rut * 0.6);
 		float pebble = smoothstep(0.82, 0.93, noise4(p * 17.0).b) * near;
 		color = mix(color, color * 1.4, pebble * 0.4);
-		h -= rut * 0.05;
+		float shoulder = smoothstep(0.40, 0.85, across);
+		float packed = rut * (0.65 + 0.35 * mid.b);
+		color = mix(color, base_color * vec3(1.15, 1.10, 0.99), packed * 0.58);
+		color = mix(color, color * vec3(0.84, 0.97, 0.70), shoulder * mid.a * 0.55);
+		h -= packed * 0.05;
 		if (pattern == 7) {
 			float sand = 1.0 - smoothstep(beach_run - 12.0, beach_run + 14.0, UV.y + (mid.r - 0.5) * 5.0);
 			float tread = 0.5 + 0.5 * cos(UV.y * 22.0 + mid.g);
@@ -129,6 +137,11 @@ void fragment() {
 			grain = vec3(dot(grain, vec3(0.333)));
 		}
 		grain = mix(vec3(1.0), grain, close);
+		if (pattern == 0 || pattern == 7) {
+			float wear = smoothstep(0.4, 0.8, mid.b);
+			grain = mix(grain, texture(gravel_detail, p * 0.38).rgb * 2.0, wear * 0.40 * close);
+			grain = mix(vec3(1.0), grain, 0.70);
+		}
 		color *= grain;
 		h += (dot(grain, vec3(0.33)) - 1.0) * 0.05;
 	}

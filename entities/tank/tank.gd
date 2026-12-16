@@ -270,7 +270,9 @@ func _process(delta: float) -> void:
 	if camera != null and _view > 0:
 		var target: Transform3D = _chase_transform()
 		var t: float = 1.0 - exp(-8.0 * delta)
-		camera.global_transform = Transform3D(camera.global_basis.slerp(target.basis, t).orthonormalized(), camera.global_position.lerp(target.origin, 1.0 - exp(-lerpf(28.0, 8.0, smoothstep(0.0, GameSettings.FAR_VIEW_TILT, camera_tilt)) * delta)))
+		var raised := smoothstep(0.0, GameSettings.FAR_VIEW_TILT, camera_tilt)
+		var follow := 1.0 - exp(-lerpf(28.0, 8.0, raised) * delta)
+		camera.global_transform = Transform3D(camera.global_basis.slerp(target.basis, t).orthonormalized(), camera.global_position.lerp(target.origin, follow))
 	if camera != null:
 		_shake = maxf(_shake - delta * 2.5, 0.0)
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.25

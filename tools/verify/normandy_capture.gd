@@ -61,6 +61,23 @@ func run() -> void:
 	tank.global_position = Vector3(53, tank.global_position.y, 23)
 	tank.camera.global_transform = tank._chase_transform()
 	await capture("calle")
+	tank.global_position = Vector3(12, tank.global_position.y, 53)
+	tank.camera.global_transform = tank._chase_transform()
+	await capture("prado")
+	# Mismo avance recto a 30 Hz con ambos seguimientos, sin depender de la IA.
+	var old_eye := tank.camera.global_position
+	for tick in 45:
+		tank.global_position.z -= 9.0 / 30.0
+		var goal := tank._chase_transform()
+		old_eye = old_eye.lerp(goal.origin, 1.0 - exp(-8.0 / 30.0))
+		tank._process(1.0 / 30.0)
+	var new_eye := tank.camera.global_position
+	for origin: Vector3 in [new_eye, old_eye]:
+		tank.camera.global_position = origin
+		var bottom := 0.0
+		for point in tank._chase_hull:
+			bottom = maxf(bottom, tank.camera.unproject_position(tank.chassis.global_transform * point).y)
+		print("MOVING_GAP ", 1.0 - bottom / tank.get_viewport().get_visible_rect().size.y)
 	get_tree().quit()
 
 func capture(label: String) -> void:

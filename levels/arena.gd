@@ -1059,7 +1059,7 @@ func _build_beach_lane() -> void:
 	# Setos escalonados con portillos, y manzanos que recortan la curva desde el carro.
 	for pos: Vector2 in [Vector2(-20, 110), Vector2(-26, 82), Vector2(6, 55), Vector2(7, -18)]:
 		_place(PropFactory.hedgerow(15.0), pos, 8.0, PI * 0.5)
-	for pos: Vector2 in [Vector2(-27, 98), Vector2(9, 64), Vector2(65, -12), Vector2(-27, -42)]:
+	for pos: Vector2 in [Vector2(-27, 98), Vector2(9, 64), Vector2(65, -12), Vector2(-27, -42), Vector2(58, 31), Vector2(66, 27), Vector2(7, 42), Vector2(-1, 49)]:
 		_place(PropFactory.apple_tree(5.5), pos, 4.0)
 
 
