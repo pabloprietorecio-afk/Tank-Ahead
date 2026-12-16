@@ -29,24 +29,28 @@ func run() -> void:
 	var tank: Tank = arena._player
 	get_tree().paused = true
 	await capture("normandia-juego")
-	arena._hud.get_parent().visible = false
-	var pivot := tank.global_position
-	var cam := Camera3D.new()
-	add_child(cam)
-	cam.fov = 48.0
-	cam.cull_mask = tank.camera.cull_mask
-	cam.global_position = pivot + Vector3(-3.7, 3.5, 6.4)
-	cam.look_at(pivot + Vector3.UP * 1.15)
-	cam.current = true
-	await capture("sherman-lateral")
-	print("SUN_SHADOW ", arena._sun.shadow_enabled)
-	arena._sun.shadow_enabled = false
-	await capture("control-sin-sombra")
-	arena._sun.shadow_enabled = true
-	var cottage: Node3D = arena.get_node("BeachLaneCottage")
-	cam.global_position = cottage.global_position + Vector3(12, 5, 16)
-	cam.look_at(cottage.global_position + Vector3.UP * 3)
-	await capture("caserio")
+	var space := tank.get_world_3d().direct_space_state
+	var cross := PhysicsRayQueryParameters3D.create(Vector3(22, 2, 12), Vector3(53, 2, 12), Tank.LAYER_WORLD)
+	var hit := space.intersect_ray(cross)
+	print("BLOCK_COVER ", hit.get("collider"))
+	if hit.is_empty():
+		get_tree().quit(1)
+		return
+	var route := PackedVector2Array([Vector2(18,24),Vector2(53,24),Vector2(53,-15),Vector2(18,-15)])
+	for i in range(1,route.size()):
+		var normal := (route[i]-route[i-1]).normalized().orthogonal()
+		for offset in [-1.7,0.0,1.7]:
+			var a := route[i-1]+normal*float(offset)
+			var b := route[i]+normal*float(offset)
+			var obstruction := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(a.x,1.2,a.y),Vector3(b.x,1.2,b.y),Tank.LAYER_WORLD))
+			if not obstruction.is_empty():
+				print("BLOCK_OBSTRUCTION ", obstruction)
+				get_tree().quit(1)
+				return
+	print("BLOCK_ROUTE_CLEAR")
+	tank.global_position = Vector3(53, tank.global_position.y, 23)
+	tank.camera.global_transform = tank._chase_transform()
+	await capture("calle")
 	get_tree().quit()
 
 func capture(label: String) -> void:
