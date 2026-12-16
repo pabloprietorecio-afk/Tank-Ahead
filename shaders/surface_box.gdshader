@@ -279,6 +279,13 @@ void fragment() {
 				vec3 photo = reddish ? texture(photo_brick, puv / 1.8).rgb * 2.0 : texture(photo_stone, puv / 2.6).rgb * 2.0;
 				color = mix(color, painted * (0.85 + grime * 0.3) * photo, close);
 				h = mix(h, (dot(photo, vec3(0.33)) - 0.7) * 0.03, close);
+				// Velos de cal y humedad: conservan las juntas y rompen la repetición de cada paño.
+				float from_base = local_pos.y + half_size.y;
+				float damp = (1.0 - smoothstep(0.10, 0.9 + nz.b * 1.2, from_base)) * close;
+				float lime = smoothstep(0.51, 0.76, grime + 0.12 * nz.b) * (reddish ? 0.24 : 0.12) * close;
+				color = mix(color, vec3(dot(color, vec3(0.30, 0.57, 0.13))) * 1.15 + 0.035, lime);
+				color *= mix(vec3(1.0), vec3(0.55, 0.59, 0.49), damp);
+				rough = mix(rough, 0.76, damp);
 			} else {
 				grain = texture(photo_concrete, puv * 0.33).rgb * 2.0;
 			}

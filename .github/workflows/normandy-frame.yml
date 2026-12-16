@@ -19,10 +19,13 @@ jobs:
       - run: |
           set -o pipefail
           xvfb-run -a /tmp/ats-engine/Godot* --rendering-method mobile --rendering-driver vulkan --audio-driver Dummy --resolution 960x540 --fixed-fps 30 res://tools/verify/normandy_capture.tscn 2>&1 | tee /tmp/frame.log
-          test -s parte.png
+          test -s normandia-juego.png && test -s sherman-lateral.png
       - uses: actions/upload-artifact@v4
         with:
           name: normandia
           path: |
-            parte.png
+            normandia-juego.png
+            sherman-lateral.png
+            control-sin-sombra.png
+            caserio.png
           retention-days: 3
