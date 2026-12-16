@@ -41,7 +41,7 @@ func run() -> void:
 
 func capture(label: String) -> void:
 	print("CAPTURE ", label)
-	for i in 3:
-		await RenderingServer.frame_post_draw
+	await get_tree().process_frame
+	RenderingServer.force_draw()
 	var frame := get_viewport().get_texture().get_image()
-	frame.save_png("res://" + label + ".png")
+	print("SAVED ", label, " ", frame.save_png("res://" + label + ".png"))
