@@ -9,6 +9,9 @@ render_mode cull_back;
 //          4 tierra removida (trinchera), 5 lecho seco de rambla, 6 tablones (puente).
 uniform vec3 base_color : source_color = vec3(0.34, 0.27, 0.18);
 uniform vec3 detail_color : source_color = vec3(0.22, 0.17, 0.11);
+// Patrón 7: camino que sale de la playa. Las primeras rodadas se abren en la arena.
+uniform float beach_run = 0.0;
+uniform vec3 sand_color : source_color = vec3(0.66, 0.6, 0.46);
 uniform int pattern = 0;
 uniform float width = 8.0;
 // Borde irregular (0 = recto, 1 = muy comido).
@@ -42,7 +45,7 @@ void fragment() {
 	vec3 color = base_color * (0.78 + mid.g * 0.3 + (fine.r - 0.5) * 0.2 * near);
 	float h = fine.r * 0.02;
 	float rough = 0.95;
-	if (pattern == 0) {
+	if (pattern == 0 || pattern == 7) {
 		// Dos rodadas a lo largo y piedrecillas.
 		float lane = abs(abs(UV.x - 0.5) * width - 1.5);
 		float rut = 1.0 - smoothstep(0.3, 0.7, lane);
@@ -50,6 +53,15 @@ void fragment() {
 		float pebble = smoothstep(0.82, 0.93, noise4(p * 17.0).b) * near;
 		color = mix(color, color * 1.4, pebble * 0.4);
 		h -= rut * 0.05;
+		if (pattern == 7) {
+			float sand = 1.0 - smoothstep(beach_run - 12.0, beach_run + 14.0, UV.y + (mid.r - 0.5) * 5.0);
+			float tread = 0.5 + 0.5 * cos(UV.y * 22.0 + mid.g);
+			float mark = rut * (0.35 + tread * 0.16 * near);
+			// En la arena solo se deposita tierra en las rodadas; entre ellas aflora el suelo real.
+			if (sand * (1.0 - mark) > 0.75 + (fine.g - 0.5) * 0.15) { discard; }
+			color = mix(color, sand_color * (0.82 - mark * 0.6), sand);
+			h *= 1.0 - sand * 0.80;
+		}
 	} else if (pattern == 1) {
 		// Adoquines en hiladas trabadas: cada piedra algo distinta de tamaño y de tono, con la
 		// cara abombada y gastada, juntas de tierra y, con el paisaje detallado, grano de piedra.

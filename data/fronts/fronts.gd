@@ -62,7 +62,7 @@ static func paint(front: int, faction: int, nation: String) -> Dictionary:
 		_:
 			if nation == "UK":
 				return {"base": Color(0.3, 0.31, 0.2), "mode": 1, "a": Color(0.2, 0.2, 0.15), "b": Color(0.28, 0.27, 0.2)}
-			return {"base": Color(0.31, 0.32, 0.2), "mode": 0, "a": Color.BLACK, "b": Color.BLACK}
+			return {"base": Color(0.235, 0.245, 0.166), "mode": 0, "a": Color.BLACK, "b": Color.BLACK}
 
 
 ## Colores del terreno: [hierba, hierba seca, tierra, grava].

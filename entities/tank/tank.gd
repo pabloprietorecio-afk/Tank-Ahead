@@ -20,7 +20,7 @@ const VISUAL_LAYER_OWN: int = 2
 ## los que mira]: de rasante y cerca (unos 5º de picado) a unos 35º desde 22 m de altura, pasando
 ## por la antigua «trasera lejana». A 35º aún se ven unos 200 m de campo por delante; con más
 ## picado los enemigos lejanos y la mira subían a la zona de los mensajes y del panel del tutorial.
-const CHASE_PATH: Array = [[0.0, 6.7, 3.8, 19.5], [0.35, 20.0, 9.0, 25.0], [1.0, 16.0, 22.0, 12.5]]
+const CHASE_PATH: Array = [[0.0, 5.25, 3.02, 12.1], [0.35, 20.0, 9.0, 25.0], [1.0, 16.0, 22.0, 12.5]]
 ## Segundos que arden los restos de un tanque de la máquina antes de hundirse y desaparecer.
 const WRECK_TIME: float = 25.0
 const WRECK_SINK: float = 2.5

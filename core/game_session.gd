@@ -72,13 +72,15 @@ static func can_choose_tank(index: int) -> bool:
 
 ## Tanque con el que se juega la partida en curso: el de serie, salvo que se repita una misión
 ## superada con otro de los del bando en ese frente.
-static func player_tank_id() -> String:
-	var standard: String = Fronts.PLAYER_TANK[front][faction]
-	if has_tank_trial(mission_index) and _trial_tank in Fronts.ROSTERS[front][faction]:
+static func player_tank_id(for_front: int = -1) -> String:
+	if for_front < 0:
+		for_front = front
+	var standard: String = Fronts.PLAYER_TANK[for_front][faction]
+	if has_tank_trial(mission_index) and _trial_tank in Fronts.ROSTERS[for_front][faction]:
 		return _trial_tank
 	if tank_choice == "" or not can_choose_tank(mission_index):
 		return standard
-	return tank_choice if tank_choice in Fronts.ROSTERS[front][faction] else standard
+	return tank_choice if tank_choice in Fronts.ROSTERS[for_front][faction] else standard
 
 
 static func has_repair(index: int) -> bool:

@@ -547,7 +547,10 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 		_p(Color(1.0, 0.95, 0.75), MeshKit.LIGHT)
 		g.at(lamp + Vector3(0.0, 0.0, -0.065 * k), Vector3(0.0, PI, 0.0))
 		g.disc(0.075 * k, 10)
-		_p(Color(1.0, 0.08, 0.05), MeshKit.LIGHT)
+		if stats.id == "m4_sherman":
+			_p(Color(0.35, 0.055, 0.04), MeshKit.GLASS)
+		else:
+			_p(Color(1.0, 0.08, 0.05), MeshKit.LIGHT)
 		g.at(Vector3(side * (_out - 0.22 * k), _mid + 0.06 * k, r - 0.03 * k))
 		g.box(Vector3(0.16 * k, 0.08 * k, 0.04 * k))
 		# Ganchos de remolque.
@@ -583,6 +586,25 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 				g.box(Vector3(_top_half * 0.46, 0.015 * k, 0.1 * k))
 
 	if stats.id == "m4_sherman" and deck_len > 0.5 * k and _detail_quality >= 1:
+		# La unión soldada sigue la arista y enmarca los dos soportes de eslabones.
+		_p(PAINT_DARK, MeshKit.CAST)
+		_tube_x(Vector3(0, deck, rear_top), 0.024 * k, 1.94 * _top_half)
+		var rear_slope := atan2(r - 0.05 * k - rear_top, deck - _mid)
+		var plate_rot := Vector3(-rear_slope, 0, 0)
+		var plate_basis := Basis.from_euler(plate_rot)
+		for side in [-1.0, 1.0]:
+			var rack := Vector3(side * _top_half * 0.58, lerpf(_mid, deck, 0.50), lerpf(r - 0.05 * k, rear_top, 0.50))
+			_p(DARK_METAL, MeshKit.STEEL)
+			g.at(rack, plate_rot)
+			g.box(Vector3(0.50, 0.43, 0.08) * k)
+			for row in [-1, 0, 1]:
+				var shoe := rack + plate_basis * Vector3(0, row * 0.14, 0.08) * k
+				_p(DARK_METAL, MeshKit.STEEL)
+				g.at(shoe, plate_rot)
+				g.box(Vector3(0.44, 0.125, 0.095) * k)
+				_p(RUBBER, MeshKit.RUBBER)
+				g.at(shoe + plate_basis.z * 0.065 * k, plate_rot)
+				g.box(Vector3(0.32, 0.10, 0.065) * k)
 		# Tapa central de inspección entre las rejillas, junta, bisagras y tirador.
 		var panel := Vector3(0, deck, rear_top - deck_len * 0.50)
 		var cover := Vector3(_top_half * 0.70, 0.035 * k, deck_len * 0.72)
@@ -675,6 +697,16 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 				for side in [-1.0, 1.0]:
 					g.at(Vector3(side * (_top_half - 0.18 * k), rear_y + 0.13 * k, rear_top - 0.5 * k))
 					g.box(Vector3(0.32 * k, 0.26 * k, 0.8 * k))
+			"US" when stats.id == "m4_sherman":
+				# Cubierta libre: las rejillas y la tapa del motor quedan a la vista.
+				# Dos anillas de izado en las esquinas de la plancha posterior.
+				_p(PAINT_DARK, MeshKit.CAST)
+				for side in [-1.0, 1.0]:
+					var anchor := Vector3(side * (_top_half - 0.12 * k), deck, rear_top - 0.10 * k)
+					for end in [-1.0, 1.0]:
+						g.at(anchor + Vector3(0, 0.065 * k, end * 0.10 * k), Vector3(end * -0.3, 0, 0))
+						g.tube(0.042 * k, 0.035 * k, 0.15 * k, 8)
+					_tube_z(anchor + Vector3.UP * 0.13 * k, 0.034 * k, 0.18 * k)
 			_:
 				# Petates y lonas atados en la zaga, y bidones.
 				_p(CANVAS, MeshKit.CANVAS)
@@ -816,16 +848,29 @@ func _turret_geometry() -> void:
 		roof_r = 0.36
 		var rings: int = 28 if _detail_quality >= 1 else 16
 		_p(PAINT, MeshKit.CAST)
+		# Una sola pieza de fundición: la nuca prolonga el cuerpo sin intersectar otra malla.
+		g.at(Vector3(0.0, 0.0, ts.z * 0.08))
 		g.lathe(PackedVector2Array([
-			Vector2(0.0, -h), Vector2(0.44, -h), Vector2(0.52, -0.75 * h),
-			Vector2(0.54, -0.15 * h), Vector2(0.51, 0.53 * h), Vector2(0.46, 0.82 * h),
-			Vector2(0.36, h), Vector2(0.0, h)
-		]), rings, ts.x, ts.z, true)
-		g.at(Vector3(0, 0.04 * h, 0.40 * ts.z))
-		g.lathe(PackedVector2Array([
-			Vector2(0, -0.62 * h), Vector2(0.37, -0.60 * h), Vector2(0.46, -0.32 * h),
-			Vector2(0.45, 0.50 * h), Vector2(0.34, 0.76 * h), Vector2(0, 0.78 * h)
-		]), rings, ts.x * 0.83, ts.z * 0.59, true)
+			Vector2(0.0, -h), Vector2(0.44, -h), Vector2(0.51, -0.85 * h),
+			Vector2(0.53, -0.52 * h), Vector2(0.52, 0.42 * h), Vector2(0.49, 0.77 * h),
+			Vector2(0.41, 0.96 * h), Vector2(0.34, h), Vector2(0.0, h)
+		]), rings, ts.x, ts.z * 1.16, true)
+		if _detail_quality >= 1:
+			# Portezuela lateral y orejetas traseras, solidarias con la torreta.
+			var port := Vector3(-ts.x * 0.507, h * 0.06, ts.z * 0.20)
+			_p(PAINT_DARK, MeshKit.CAST)
+			g.at(port, Vector3(0, 0.12, -0.07))
+			g.box(Vector3(0.10, 0.32, 0.46) * k)
+			_p(PAINT, MeshKit.CAST)
+			g.at(port + Vector3.LEFT * 0.04 * k, Vector3(0, 0.12, -0.07))
+			g.box(Vector3(0.055, 0.26, 0.39) * k)
+			_tube_z(port + Vector3(-0.06, 0.15, 0) * k, 0.035 * k, 0.34 * k)
+			for side in [-1, 1]:
+				var lug := Vector3(side * ts.x * 0.24, h * 0.84, ts.z * 0.48)
+				for end in [-1, 1]:
+					g.at(lug + Vector3(end * 0.072, 0.045, 0) * k)
+					g.tube(0.034 * k, 0.031 * k, 0.15 * k, 8)
+				_tube_x(lug + Vector3.UP * 0.117 * k, 0.03 * k, 0.18 * k)
 	elif stats.round_turret:
 		# Torreta de fundición: redondeada, con nuca.
 		_side_r = Vector2(0.52, 0.5)
@@ -868,7 +913,7 @@ func _turret_geometry() -> void:
 			_p(PAINT_DARK, MeshKit.ARMOR)
 			g.at(Vector3(0.0, -h * 0.1, ts.z * 0.5 + 0.17 * k))
 			g.box(Vector3(ts.x * 0.55, ts.y * 0.6, 0.4 * k))
-		elif stats.nation != "SU" and stats.id != "churchill":
+		elif stats.nation != "SU" and stats.id not in ["churchill", "m4_sherman"]:
 			_p(CANVAS, MeshKit.CANVAS)
 			_g.at(Vector3(0.0, h * 0.2, ts.z * (0.66 if stats.round_turret else 0.5) + 0.12 * k), Vector3(0.0, 0.0, -PI * 0.5))
 			_g.tube(0.14 * k, 0.14 * k, ts.x * 0.6, 8)
@@ -887,7 +932,9 @@ func _turret_geometry() -> void:
 		g.at(Vector3(0.0, roof, ts.z * roof_r * 0.75))
 		g.blob(Vector3(0.14 * k, 0.07 * k, 0.14 * k), 8, 3)
 		var hatch := Vector3(ts.x * roof_r * 0.5, roof, ts.z * 0.14)
-		if stats.has_dome:
+		if stats.id == "m4_sherman" and (_player or _display_detail):
+			_sherman_hatch(hatch)
+		elif stats.has_dome:
 			_cupola(hatch)
 		else:
 			_p(PAINT_DARK, MeshKit.ARMOR)
@@ -934,6 +981,29 @@ func _turret_markings() -> void:
 
 
 ## Cúpula del comandante con mirillas.
+func _sherman_hatch(base: Vector3) -> void:
+	var g := _g
+	var segments := 12 if _detail_quality == 0 else 20
+	_p(PAINT_DARK, MeshKit.CAST)
+	g.at(base)
+	g.lathe(PackedVector2Array([Vector2(0.34, 0), Vector2(0.34, 0.07), Vector2(0.31, 0.145), Vector2(0.28, 0.15), Vector2(0, 0.15)]), segments, k, k)
+	_p(PAINT, MeshKit.ARMOR)
+	g.at(base + Vector3.UP * 0.16 * k)
+	g.tube(0.28 * k, 0.27 * k, 0.04 * k, segments)
+	_p(DARK_METAL, MeshKit.STEEL)
+	g.at(base + Vector3.UP * 0.182 * k)
+	g.box(Vector3(0.025, 0.008, 0.53) * k)
+	if _detail_quality >= 1:
+		for side in [-1, 1]:
+			_tube_z(base + Vector3(side * 0.25, 0.18, 0) * k, 0.035 * k, 0.22 * k)
+		_p(PAINT_DARK, MeshKit.CAST)
+		g.at(base + Vector3(0.12, 0.21, -0.035) * k)
+		g.box(Vector3(0.15, 0.085, 0.16) * k)
+		_p(Color(0.05, 0.08, 0.085), MeshKit.GLASS)
+		g.at(base + Vector3(0.12, 0.22, -0.118) * k)
+		g.box(Vector3(0.12, 0.04, 0.015) * k)
+
+
 func _cupola(base: Vector3) -> void:
 	var g: MeshKit = _g
 	_p(PAINT_DARK, MeshKit.CAST)
