@@ -29,6 +29,7 @@ fire_cone_deg = 5.0
 aim_error_deg = 5.0
 lead_factor = 0.4
 retreat_fraction = 0.2
+reference_height = 2.74
 hull_proportions = Vector3(0.4444, 1.52, 1.14)
 round_turret = true
 bow_mg = true

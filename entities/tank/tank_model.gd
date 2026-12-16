@@ -62,7 +62,7 @@ static func build(owner_tank: Node3D, tank_stats: TankStats, tank_paint: Diction
 	model.tank = owner_tank
 	model.stats = tank_stats
 	model.paint = tank_paint
-	model.k = tank_stats.body_scale
+	model.k = tank_stats.body_scale * tank_stats.model_unit_factor
 	model._player = is_player
 	model._display_detail = display_detail
 	GameSettings.ensure_loaded()
@@ -97,14 +97,17 @@ func _build() -> void:
 	var meshes: Array = [] if _display_detail else _cache.get(key, [])
 	if meshes.is_empty():
 		_g = MeshKit.new()
+		_g.bevel_plates = _detail_quality >= 2
 		_g.display_detail = _display_detail
 		_hull_geometry()
 		var hull_mesh: ArrayMesh = _g.commit()
 		_g = MeshKit.new()
+		_g.bevel_plates = _detail_quality >= 2
 		_g.display_detail = _display_detail
 		_turret_geometry()
 		var turret_mesh: ArrayMesh = _g.commit()
 		_g = MeshKit.new()
+		_g.bevel_plates = _detail_quality >= 2
 		_g.display_detail = _display_detail
 		_gun_geometry()
 		var gun_mesh: ArrayMesh = _g.commit()
@@ -141,7 +144,7 @@ func _layout() -> void:
 		_turret_size = Vector3(hull_size.x * 0.95, hull_size.y * 0.8, hull_size.z * 0.55) * stats.turret_proportions
 	_turret_pos = Vector3(0.0, deck + _turret_size.y * 0.5, hull_size.z * stats.turret_offset)
 	if stats.id == "churchill":
-		# Mk IV: torreta de fundición alta sobre una barcaza entre las orugas.
+		# Mk VII: torreta de fundición alta sobre una barcaza entre las orugas.
 		deck = 1.49 * k
 		_turret_size = Vector3(1.86, 0.79, 1.85) * k
 		_turret_pos = Vector3(0.0, deck + _turret_size.y * 0.5, -0.37 * k)
@@ -330,7 +333,7 @@ func _running_gear(side: float) -> void:
 		"tiger1":
 			wheel_layers = 3
 		"panther":
-			count = 9
+			count = 8
 			wheel_layers = 2
 		"tiger2", "elefant", "marder3", "panzer4":
 			wheel_layers = 2
@@ -364,7 +367,7 @@ func _running_gear(side: float) -> void:
 		for layer in wheel_layers:
 			var layer_x: float = x + side * (float(layer) - float(wheel_layers - 1) * 0.5) * 0.16 * k
 			var layer_z: float = z + (0.045 * k if layer % 2 == 1 else 0.0)
-			_wheel(Vector3(layer_x, rw + th, layer_z), rw, 0.16 * k, side, not (stats.nation == "SU" and k >= 1.2))
+			_wheel(Vector3(layer_x, rw + th, layer_z), rw, 0.16 * k, side, not (stats.nation == "SU" and stats.body_scale >= 1.2))
 	# Bogies de los carros americanos y británicos pequeños: soporte entre cada par de ruedas.
 	if stats.id in ["m4_sherman", "m10_wolverine"]:
 		_p(PAINT_DARK, MeshKit.CAST)
@@ -399,11 +402,19 @@ func _running_gear(side: float) -> void:
 		for i in plates:
 			g.at(Vector3(side * plate_x, _mid - 0.2 * k + (0.015 * k if i % 2 == 0 else 0.0), -hull_size.z * 0.43 + plate_len * (i + 0.5)))
 			g.box(Vector3(0.03 * k, 0.5 * k, plate_len * 0.95))
-		# Soportes de los faldones.
-		_p(DARK_METAL, MeshKit.STEEL)
-		for i in plates + 1:
-			g.at(Vector3(side * (_out + plate_x) * 0.5, _mid + 0.04 * k, -hull_size.z * 0.43 + plate_len * i))
-			g.box(Vector3(plate_x - _out, 0.03 * k, 0.04 * k))
+		# El carril recorre el interior de las planchas. En el StuG tres ménsulas
+		# retranqueadas sujetan el conjunto sin sobresalir por la zaga.
+		_p(PAINT_DARK, MeshKit.STEEL)
+		if stats.id == "stug3":
+			g.at(Vector3(side * (plate_x - 0.035 * k), _mid + 0.025 * k, 0.0))
+			g.box(Vector3(0.035 * k, 0.06 * k, plate_len * 4.85))
+			for station in [-1, 0, 1]:
+				g.at(Vector3(side * (_out + plate_x) * 0.5, _mid - 0.015 * k, station * plate_len * 1.65))
+				g.box(Vector3(plate_x - _out, 0.055 * k, 0.10 * k))
+		else:
+			for i in plates + 1:
+				g.at(Vector3(side * (_out + plate_x) * 0.5, _mid + 0.04 * k, -hull_size.z * 0.43 + plate_len * i))
+				g.box(Vector3(plate_x - _out, 0.03 * k, 0.04 * k))
 
 
 ## Rueda con llanta de goma (o de acero) y plato con buje.
@@ -514,6 +525,11 @@ func _casemate() -> void:
 		g.at(base)
 		g.taper(bottom, top, ts.y, Vector3.ZERO, Vector2(0.0, ts.z * 0.07))
 		_side_r = Vector2(bottom.x * 0.5 / ts.x, top.x * 0.5 / ts.x)
+		if _detail_quality >= 1:
+			# Cordones en la unión de las planchas laterales con el techo.
+			_p(PAINT_DARK, MeshKit.CAST)
+			for side in [-1, 1]:
+				_tube_z(base + Vector3(side * (top.x * 0.5 - 0.012 * k), ts.y, ts.z * 0.07), 0.018 * k, top.y * 0.96, 6)
 		var roof: float = ts.y
 		# Escotillas, periscopios y ventilador del techo.
 		_p(PAINT_DARK, MeshKit.ARMOR)
@@ -561,10 +577,7 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 		_p(Color(1.0, 0.95, 0.75), MeshKit.LIGHT)
 		g.at(lamp + Vector3(0.0, 0.0, -0.065 * k), Vector3(0.0, PI, 0.0))
 		g.disc(0.075 * k, 10)
-		if stats.id == "m4_sherman":
-			_p(Color(0.35, 0.055, 0.04), MeshKit.GLASS)
-		else:
-			_p(Color(1.0, 0.08, 0.05), MeshKit.LIGHT)
+		_p(Color(0.35, 0.055, 0.04), MeshKit.GLASS)
 		g.at(Vector3(side * (_out - 0.22 * k), _mid + 0.06 * k, r - 0.03 * k))
 		g.box(Vector3(0.16 * k, 0.08 * k, 0.04 * k))
 		# Ganchos de remolque.
@@ -585,7 +598,7 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 			_p(DARK_METAL, MeshKit.STEEL)
 			for band in [-1.0, 1.0]:
 				_tube_x(silencer + Vector3.RIGHT * band * _hw * 0.26, 0.137 * k, 0.045 * k, 12)
-	elif stats.nation == "DE" and k >= 1.3:
+	elif stats.nation == "DE" and stats.body_scale >= 1.3:
 		for side in [-1.0, 1.0]:
 			g.at(Vector3(side * _hw * 0.42, _mid + 0.08 * k, r + 0.13 * k))
 			g.tube(0.13 * k, 0.13 * k, 0.55 * k, 10)
@@ -690,10 +703,11 @@ func _hull_details(zm: float, front_top: float, rear_top: float) -> void:
 	# Equipo y microdetalles: se omiten en AUTO bajo para ahorrar geometría.
 	if _detail_quality >= 1:
 		# Eslabones de repuesto sobre el frontal.
-		_p(TRACK_METAL, MeshKit.STEEL)
-		for i in 5:
-			g.at(_glacis_point(0.32, 0.03 * k) + Vector3((i - 2) * 0.24 * k, 0.0, 0.0), slope)
-			g.box(Vector3(0.2 * k, 0.05 * k, 0.16 * k))
+		if _tracked:
+			_p(TRACK_METAL, MeshKit.STEEL)
+			for i in 5:
+				g.at(_glacis_point(0.32, 0.03 * k) + Vector3((i - 2) * 0.24 * k, 0.0, 0.0), slope)
+				g.box(Vector3(0.2 * k, 0.05 * k, 0.16 * k))
 
 		# Herramientas: pala y palanca sobre el costado derecho, taco de madera a la izquierda.
 		var tool_y: float = deck + 0.035 * k
@@ -943,7 +957,7 @@ func _turret_geometry() -> void:
 		g.taper(Vector2(ts.x * 0.8, 0.3 * k), Vector2(ts.x * 0.7, 0.16 * k), ts.y * 0.8, Vector3(0.0, -h * 0.8, 0.0))
 	else:
 		# Torreta soldada de ocho caras.
-		var top: float = 0.5 if (stats.nation == "DE" and k >= 1.3 and not stats.sloped) else 0.42
+		var top: float = 0.5 if (stats.nation == "DE" and stats.body_scale >= 1.3 and not stats.sloped) else 0.42
 		_side_r = Vector2(0.52, top) * facet
 		roof_r = top * 0.95
 		_p(PAINT, MeshKit.ARMOR)
