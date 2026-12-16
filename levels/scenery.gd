@@ -134,25 +134,25 @@ static func hedge_cards(rings: Array) -> MeshInstance3D:
 			var tone := Color.WHITE.lerp(Color(1.0, 0.84, 0.48), sun)
 			for k in 2:
 				var spread := Vector3(rng.randf_range(-0.64, 0.64), rng.randf_range(-0.24, 0.35), rng.randf_range(-0.16, 0.16))
-				var center: Vector3 = point + (point - middle).normalized() * 0.20 + spread
+				var center: Vector3 = middle.lerp(point, 0.90) + spread * 0.70
 				var out: Vector3 = (center - middle).normalized()
 				var facing: Vector3 = (out + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.2, 0.7), rng.randf_range(-0.6, 0.6))).normalized()
 				var light: float = clampf(0.35 + (center.y - 1.0) / maxf(top - 1.0, 0.5) * 0.6, 0.0, 1.0)
-				add_card(st, rng, center, facing, rng.randf_range(0.55, 0.90), light, radius, middle, tone)
+				add_card(st, rng, center, facing, rng.randf_range(0.73, 1.12), light, radius, middle, tone)
 			if point.y > top * 0.40 and rng.randf() < 0.24:
 				has_twigs = true
 				var outward := (point - middle).normalized()
-				var tip := point + outward * rng.randf_range(0.24, 0.53)
+				var tip := point + outward * rng.randf_range(0.15, 0.39)
 				var fork := point.lerp(tip, 0.52)
 				var bud := tip + Vector3(rng.randf_range(-0.27, 0.27), 0.12, 0)
 				var bark := Color(0.22, 0.19, 0.12)
 				_hedge_sprig(twigs, point - outward * 0.28, tip, 0.025, bark)
 				_hedge_sprig(twigs, fork, bud, 0.015, bark)
 				add_card(st, rng, tip, outward, 0.54, 0.90, radius, middle, tone)
-				if sun > 0.58:
+				if sun > 0.48:
 					for flower in 7:
 						var at := bud + Vector3(rng.randf_range(-0.09, 0.09), rng.randf_range(-0.045, 0.07), rng.randf_range(-0.08, 0.08))
-						_hedge_sprig(twigs, at, at + Vector3(0.012, 0.028, 0.012), rng.randf_range(0.017, 0.031), Color(0.89, 0.85, 0.68))
+						_hedge_sprig(twigs, at, at + Vector3(0.012, 0.028, 0.012), rng.randf_range(0.024, 0.040), Color(0.89, 0.85, 0.68))
 	var leaves := MeshInstance3D.new()
 	leaves.name = "Hojas"
 	leaves.mesh = st.commit()
