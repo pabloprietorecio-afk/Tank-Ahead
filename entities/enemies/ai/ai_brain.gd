@@ -18,6 +18,7 @@ var machine: StateMachine
 var objective: Vector3 = Vector3.INF
 ## Si no ve a nadie, persigue al hostil más cercano aunque esté lejos (supervivencia).
 var hunt: bool = true
+var shares_contact_on_hit := true
 ## Atrincherado: no se mueve de su sitio (apunta, dispara y, si es de casamata, gira el casco).
 var hold_position: bool = false
 ## Distancia a la que se queda del objetivo al llegar (defensores: patrullan alrededor).
@@ -55,6 +56,8 @@ const BRAKE_FAR: float = 11.0
 const FOLLOW_RETREAT: float = 0.4
 ## Enemigo al que debe atacar sin distraerse (lo marca el jugador para todo su bando).
 var forced_target: Tank = null
+var train_target: RailConvoy
+var train_car_offset := 0.0
 
 ## Navegación con rodeo de obstáculos (la usan los tanques del bando del jugador). Dos capas:
 ## una ruta sobre el mapa de celdas (NavGrid), que evita edificios, setos, colinas y callejones
@@ -214,6 +217,8 @@ func order(point: Vector3, radius: float, focus: bool = false, priority: Tank = 
 
 ## Dispara sobre la marcha al objetivo actual si lo ve y lo tiene a tiro. Devuelve si apunta a alguien.
 func fire_on_the_move(delta: float) -> bool:
+	if is_instance_valid(train_target):
+		return _fire_at_train()
 	if not has_target() or not perception.can_see:
 		tank.trigger_held = false
 		return false
@@ -222,6 +227,24 @@ func fire_on_the_move(delta: float) -> bool:
 		_move_aim = aim_interval
 		aim_with_error()
 	tank.trigger_held = perception.distance <= tank.stats.attack_range * 1.25 and tank.turret_controller.is_aligned(deg_to_rad(tank.stats.fire_cone_deg))
+	return true
+
+
+func _fire_at_train() -> bool:
+	tank.trigger_held = false
+	if train_target.integrity <= 0:
+		return false
+	var origin := tank.muzzle.global_position
+	var distance := origin.distance_to(train_target.global_position + Vector3.BACK * train_car_offset)
+	if distance > tank.stats.attack_range * 1.25:
+		return false
+	var point := train_target.shot_target(train_car_offset, distance, tank.weapon.projectile_speed)
+	var ray := PhysicsRayQueryParameters3D.create(origin, point, Tank.LAYER_WORLD | Terrain.LAYER)
+	var hit := tank.get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty() and hit.collider != train_target:
+		return false
+	tank.turret_controller.aim_at(point)
+	tank.trigger_held = (-tank.muzzle.global_basis.z).angle_to(origin.direction_to(point)) < deg_to_rad(3)
 	return true
 
 
@@ -576,6 +599,8 @@ func _on_tank_damaged(_amount: float, source: Node) -> void:
 			machine.change_to(&"Search")
 		return
 	alert(attacker, true)
+	if not shares_contact_on_hit:
+		return
 	for node in get_tree().get_nodes_in_group(&"ai_brains"):
 		var other: AIBrain = node as AIBrain
 		if other == null or other == self or other.tank == null or other.tank.is_destroyed or other.tank.team != tank.team:

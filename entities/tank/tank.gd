@@ -61,6 +61,8 @@ var is_destroyed: bool = false
 var footprint: Vector2 = Vector2(3.0, 6.0)
 ## Enemigo fijado por la ayuda de apuntado (solo jugador).
 var aim_lock: Tank = null
+## Patrullas de incógnito que se identifican solo a simple vista.
+var concealed_from_instruments := false
 
 var _scale_factor: float = 1.0
 var _shake: float = 0.0
@@ -162,6 +164,8 @@ func _apply_buffs() -> void:
 
 const ZOOM_FOV: float = 16.0
 const NORMAL_FOV: float = 75.0
+var inspection_detail := false
+var binocular_fov := ZOOM_FOV
 var binoculars: bool = false
 var _view_before_zoom: int = 0
 
@@ -197,7 +201,7 @@ func set_binoculars(on: bool) -> void:
 	if on:
 		_view_before_zoom = _view
 		set_view(0)
-	camera.fov = ZOOM_FOV if on else NORMAL_FOV
+	camera.fov = binocular_fov if on else NORMAL_FOV
 	if not on:
 		set_view(_view_before_zoom)
 
@@ -338,7 +342,7 @@ func _animate_tracks(delta: float) -> void:
 ## tanques enteros y nunca en el del jugador.
 func refresh_highlight() -> void:
 	var overlay: Material = null
-	if not is_player and not is_destroyed:
+	if not concealed_from_instruments and not is_player and not is_destroyed and (not inspection_detail or is_objective):
 		if is_objective and GameSettings.highlight_objectives:
 			overlay = VectorMaterials.outline(VectorMaterials.OBJECTIVE_OUTLINE, 0.04, 1.8)
 		elif GameSettings.highlight_enemies and team != 0:
@@ -615,7 +619,7 @@ func _build_body() -> void:
 	chassis = Node3D.new()
 	chassis.name = "Chassis"
 	add_child(chassis)
-	var model: TankModel = TankModel.build(chassis, stats, paint, is_player)
+	var model: TankModel = TankModel.build(chassis, stats, paint, is_player, false, inspection_detail)
 	turret = model.turret
 	gun_pivot = model.gun_pivot
 	muzzle = model.muzzle

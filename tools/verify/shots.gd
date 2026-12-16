@@ -998,7 +998,7 @@ class Runner extends Node:
 		for faction in 2:
 			for choice in 3:
 				var list: Array[Dictionary] = Campaign.missions(faction, choice)
-				var expected := 9 if faction == Fronts.Faction.ALLIES and choice == Fronts.Id.NORMANDY else 8
+				var expected := 13 if faction == Fronts.Faction.ALLIES and choice == Fronts.Id.NORMANDY else 8
 				if list.size() != expected:
 					push_error("Campaña %d/%d: %d misiones, se esperaban %d" % [faction, choice, list.size(), expected])
 				for mission in list:
@@ -1006,12 +1006,12 @@ class Runner extends Node:
 					for key in ["title", "type", "briefing", "front"]:
 						if not mission.has(key):
 							push_error("Misión sin «%s»: %s" % [key, mission])
-					if not mission["type"] in ["assault", "destroy", "sabotage", "defend", "boss", "liberate", "breakthrough", "sink", "rail_escort"]:
+					if not mission["type"] in ["assault", "destroy", "sabotage", "defend", "boss", "liberate", "breakthrough", "sink", "rail_escort", "infiltration", "recon", "rescue", "night_route"]:
 						push_error("Tipo de misión desconocido: %s" % mission["type"])
 		print("CAMPAIGN OK ", total)
 		# Premium: en cada campaña, exactamente tres misiones gratuitas (por frente).
 		var bad_premium: int = 0
-		for size in [8, 9]:
+		for size in [8, 13]:
 			var free: int = 0
 			for i in size:
 				if Premium.mission_is_free(i):

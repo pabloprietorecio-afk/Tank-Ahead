@@ -35,6 +35,7 @@ var hull_size: Vector3
 var hull_bottom: float
 var deck: float
 
+var _gallery_material := false
 var _display_detail: bool = false
 var _player: bool = false
 var _tracked: bool = true
@@ -58,16 +59,17 @@ var _side_r: Vector2 = Vector2(0.5, 0.5)
 var _g: MeshKit
 
 
-static func build(owner_tank: Node3D, tank_stats: TankStats, tank_paint: Dictionary, is_player: bool, display_detail: bool = false) -> TankModel:
+static func build(owner_tank: Node3D, tank_stats: TankStats, tank_paint: Dictionary, is_player: bool, display_detail: bool = false, inspection_detail: bool = false) -> TankModel:
 	var model := TankModel.new()
 	model.tank = owner_tank
 	model.stats = tank_stats
 	model.paint = tank_paint
 	model.k = tank_stats.body_scale * tank_stats.model_unit_factor
 	model._player = is_player
-	model._display_detail = display_detail
+	model._display_detail = display_detail or inspection_detail
+	model._gallery_material = display_detail
 	GameSettings.ensure_loaded()
-	model._detail_quality = 2 if display_detail else clampi(GameSettings.active_scenery, 0, 2)
+	model._detail_quality = 2 if model._display_detail else clampi(GameSettings.active_scenery, 0, 2)
 	model._build()
 	return model
 
@@ -117,8 +119,8 @@ func _build() -> void:
 		if stats.id != "" and not _display_detail:
 			_cache[key] = meshes
 
-	var dust: Color = Color(0.27, 0.24, 0.20) if _display_detail else Fronts.ground_colors(GameSession.front)[2]
-	material = VectorMaterials.armor(paint, k, dust, _display_detail)
+	var dust: Color = Color(0.27, 0.24, 0.20) if _gallery_material else Fronts.ground_colors(GameSession.front)[2]
+	material = VectorMaterials.armor(paint, k, dust, _gallery_material)
 	material.set_shader_parameter("paint_base", paint.get("base", Color(0.35, 0.38, 0.25)))
 	var parents: Array[Node3D] = [tank, turret, gun_pivot]
 	for i in 3:

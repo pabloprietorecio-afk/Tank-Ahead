@@ -191,7 +191,7 @@ static func draw_marks(canvas: CanvasItem, tree: SceneTree, to_screen: Callable,
 static func draw_tanks(canvas: CanvasItem, tree: SceneTree, player: Tank, to_screen: Callable, hide_far_enemies: bool, keep: Callable = Callable()) -> void:
 	for node in tree.get_nodes_in_group(&"tanks"):
 		var other := node as Tank
-		if other == null or other == player or other.is_destroyed:
+		if other == null or other == player or other.is_destroyed or other.concealed_from_instruments:
 			continue
 		var offset: Vector3 = other.global_position - player.global_position
 		var out_of_range: bool = Vector2(offset.x, offset.z).length() > RANGE

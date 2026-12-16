@@ -37,7 +37,7 @@ func _draw() -> void:
 	var c: Vector2 = size * 0.5
 	var fade: float = 0.35 if dim else 1.0
 	if ribbon >= 0:
-		var silk := Color(["994543","385f88","716149","35615a","674878","864121","255164","59662c"][ribbon], fade)
+		var silk := Color(["994543","385f88","716149","35615a","674878","864121","255164","59662c","476b70"][ribbon], fade)
 		draw_rect(Rect2(c.x-r*0.56, c.y-r, r*1.12, r*0.95), silk)
 		for edge in [-0.4,0.4]:
 			draw_rect(Rect2(c.x+r*edge-r*0.05, c.y-r, r*0.1, r*0.84), Color(GOLD,fade))

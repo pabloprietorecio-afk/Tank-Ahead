@@ -58,7 +58,7 @@ class MedalRibbon extends Control:
 		tooltip_text = ServiceRecord.title(id)
 
 	func _draw() -> void:
-		var silk := Color(["994543","385f88","716149","35615a","674878","864121","255164","59662c"][family])
+		var silk := Color(["994543","385f88","716149","35615a","674878","864121","255164","59662c","863b39"][family])
 		draw_rect(Rect2(4,11,86,30),Color("35281566"))
 		draw_rect(Rect2(2,8,86,30),silk)
 		for x in [9,15,72,78]:

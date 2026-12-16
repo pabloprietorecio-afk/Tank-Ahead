@@ -55,6 +55,17 @@ var _message_time: float = 0.0
 var _flash: float = 0.0
 ## Velo de pantalla: esquinas oscurecidas y bordes rojos al recibir un impacto.
 var _overlay: ColorRect
+const ReconBoard := preload("res://ui/hud/recon_board.gd")
+var _orders_button: Button
+var _orders_overlay: ColorRect
+var _suspicion_label: Label
+var _tank_zoom: VSlider
+var _tank_power: Label
+var _scope_zoom: VSlider
+var _scope_power: Label
+var _headlight_button: HudIcon
+var _recon_clock: ReconBoard
+var _mark_button: Button
 var _release: HudIcon
 ## Botones del HUD por nombre: gear, cam, zoom, missile, strike, release.
 var controls: Dictionary = {}
@@ -95,9 +106,74 @@ func _ready() -> void:
 	tank.damaged.connect(func(amount: float, _s: Node) -> void: _flash = minf(_flash + amount / 40.0, 0.6))
 	director.message.connect(_show_message)
 	director.ended.connect(_on_ended)
+	if director is StoryMode and director.kind == "rail_escort":
+		director.gun_post_offered.connect(_offer_train_gun)
 	GameSettings.ensure_loaded()
 	_build_settings()
 	_build_pause_and_history()
+
+	if GameSession.mode == GameSession.Mode.STORY:
+		_build_orders_button()
+		if director is StoryMode and director.kind == "infiltration":
+			_suspicion_label = _make_label(34,Vector2.ZERO)
+			_suspicion_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_suspicion_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+			_suspicion_label.offset_left = 22
+			_suspicion_label.offset_top = -66
+
+
+func _build_orders_button() -> void:
+	_orders_button = Button.new()
+	_orders_button.text = Loc.t("ORDEN DE MISIÓN")
+	_orders_button.add_theme_font_size_override("font_size", 21)
+	var dossier := preload("res://ui/dossier.gd")
+	_orders_button.icon = preload("res://ui/hud/orders.svg")
+	_orders_button.add_theme_font_override("font", dossier.font(dossier.TYPE))
+	for state in ["normal","hover","pressed","hover_pressed"]:
+		_orders_button.add_theme_stylebox_override(state,dossier.box(Color("333526ed") if state == "normal" else Color("514d38"),9))
+	_orders_button.position = Vector2(20,155)
+	_orders_button.custom_minimum_size = Vector2(155,58)
+	add_child(_orders_button)
+	_orders_button.pressed.connect(_open_orders)
+	if touch != null:
+		touch.exclusions.append(_orders_button)
+
+
+func _open_orders() -> void:
+	if get_tree().paused or director.is_over:
+		return
+	if touch != null:
+		touch.reset_contacts()
+	get_tree().paused = true
+	_orders_overlay = ColorRect.new()
+	_orders_overlay.color = Color("19170f80")
+	_orders_overlay.z_index = 32
+	add_child(_orders_overlay)
+	_orders_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if touch != null:
+		touch.exclusions.append(_orders_overlay)
+	var layout := VBoxContainer.new()
+	_orders_overlay.add_child(layout)
+	layout.anchor_left = 0.10
+	layout.anchor_right = 0.90
+	layout.anchor_top = 0.015
+	layout.anchor_bottom = 0.985
+	var folder := preload("res://ui/mission_folder.gd").new()
+	folder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(folder)
+	folder.populate(GameSession.current_mission(),false,director.recon_sign if director is StoryMode else 0)
+	var resume := folder.action(Loc.t("CONTINUAR"),_close_orders,folder.footer)
+	resume.grab_focus()
+
+
+func _close_orders() -> void:
+	if touch != null:
+		touch.exclusions.erase(_orders_overlay)
+		touch.reset_contacts()
+	_orders_overlay.hide()
+	_orders_overlay.queue_free()
+	_orders_overlay = null
+	get_tree().paused = false
 
 
 func _build_settings() -> void:
@@ -153,10 +229,12 @@ func _build_settings() -> void:
 
 	_release = HudIcon.create(HudIcon.Kind.RELEASE)
 	_release.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_release.offset_left = -560.0
-	_release.offset_top = -200.0
-	_release.offset_right = -470.0
-	_release.offset_bottom = -110.0
+	_release.offset_left = -385.0
+	_release.offset_top = -211.0
+	_release.offset_right = -263.0
+	_release.offset_bottom = -89.0
+	_release.flat = true
+	_release.accessibility_name = Loc.t("SOLTAR OBJETIVO")
 	_release.visible = false
 	_release.pressed.connect(func() -> void:
 		if input_source != null:
@@ -164,6 +242,65 @@ func _build_settings() -> void:
 	add_child(_release)
 	controls["gear"] = gear
 	controls["cam"] = view_button
+	if director is StoryMode and director.kind == "night_route":
+		_headlight_button = HudIcon.create(HudIcon.Kind.HEADLIGHT)
+		_headlight_button.tooltip_text = Loc.t("FAROS")
+		_headlight_button.accessibility_name = Loc.t("FAROS")
+		_headlight_button.active = false
+		add_child(_headlight_button)
+		_headlight_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		_headlight_button.offset_left = -204
+		_headlight_button.offset_right = -96
+		_headlight_button.offset_top = -204
+		_headlight_button.offset_bottom = -96
+		_headlight_button.pressed.connect(func() -> void:
+			if is_instance_valid(director.night):
+				director.night.toggle()
+				_headlight_button.active = director.night.headlights)
+		if touch != null:
+			touch.show_fire_control = false
+			touch.exclusions.append(_headlight_button)
+	_tank_zoom = _zoom_slider(-220,-190)
+	_tank_power = _power_label(_tank_zoom)
+	_tank_zoom.min_value = 1
+	_tank_zoom.max_value = 10
+	_tank_zoom.step = 0.1
+	_tank_zoom.value_changed.connect(func(power: float) -> void:
+		tank.binocular_fov = rad_to_deg(2 * atan(tan(deg_to_rad(Tank.NORMAL_FOV/2)) / power))
+		if tank.binoculars:
+			tank.camera.fov = tank.binocular_fov)
+	_tank_zoom.value = clampf(tan(deg_to_rad(Tank.NORMAL_FOV/2)) / tan(deg_to_rad(tank.binocular_fov/2)),1,10)
+	if director is StoryMode and (director.kind == "recon" or director.mission.get("observation_post",false)):
+		_scope_zoom = _zoom_slider(0,0)
+		_scope_power = _power_label(_scope_zoom)
+		_scope_zoom.min_value = 2
+		_scope_zoom.max_value = 24
+		_scope_zoom.step = 0.1
+		_scope_zoom.value = 2
+		_scope_zoom.value_changed.connect(func(power: float) -> void:
+			if director.recon_tower != null:
+				director.recon_tower.set_zoom(power))
+		if director.kind == "recon":
+			_recon_clock = ReconBoard.new()
+			add_child(_recon_clock)
+			_recon_clock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+			_recon_clock.offset_left = -140
+			_recon_clock.offset_right = 140
+			_recon_clock.offset_top = 8
+			_recon_clock.offset_bottom = 96
+		_mark_button = Button.new()
+		_mark_button.text = Loc.t("MARCAR" if director.kind == "recon" else "◀ VOLVER")
+		_mark_button.add_theme_font_size_override("font_size", 28)
+		add_child(_mark_button)
+		_mark_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_mark_button.offset_left = -84
+		_mark_button.offset_right = 84
+		_mark_button.offset_top = 65
+		_mark_button.offset_bottom = 120
+		_mark_button.hide()
+		_mark_button.pressed.connect(director.mark_recon if director.kind == "recon" else director.leave_observation)
+		if touch != null:
+			touch.exclusions.append(_mark_button)
 	controls["release"] = _release
 	if touch != null:
 		touch.exclusions.append_array([gear, view_button, _release, tilt_slider])
@@ -236,6 +373,43 @@ func _menu_button(text: String, font_size: int, minimum: Vector2) -> Button:
 
 ## Menú de opciones (pausa): a la izquierda las acciones, a la derecha sonido, ayudas y gráficos.
 ## La letra y los interruptores van al mayor tamaño que quepa en la pantalla (_fit_pause_menu).
+func _zoom_slider(horizontal_shift: int, vertical_shift: int) -> VSlider:
+	var slider := VSlider.new()
+	add_child(slider)
+	slider.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	slider.offset_left = -158 + horizontal_shift
+	slider.offset_right = -50 + horizontal_shift
+	slider.offset_top = -348 + vertical_shift
+	slider.offset_bottom = -60 + vertical_shift
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("272b23")
+	track.set_corner_radius_all(10)
+	track.set_border_width_all(2)
+	track.border_color = Color("a99d79")
+	track.content_margin_left = 12
+	track.content_margin_right = 12
+	slider.add_theme_stylebox_override("slider",track)
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = Color("819363")
+	for state in ["grabber_area","grabber_area_highlight"]:
+		slider.add_theme_stylebox_override(state,fill)
+	if touch != null:
+		touch.exclusions.append(slider)
+	slider.hide()
+	return slider
+
+func _power_label(slider: VSlider) -> Label:
+	var label := _make_label(26,Vector2.ZERO)
+	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	label.offset_left = slider.offset_left
+	label.offset_right = slider.offset_right
+	label.offset_top = slider.offset_top - 35
+	label.offset_bottom = slider.offset_top + 4
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.hide()
+	return label
+
 func _build_pause_and_history() -> void:
 	# Las órdenes por voz se crean ya: el menú de opciones lleva su interruptor.
 	voice_orders = VoiceOrders.new()
@@ -636,9 +810,37 @@ func _to_menu() -> void:
 	get_tree().change_scene_to_file("res://levels/main_menu.tscn")
 
 
+func _offer_train_gun() -> void:
+	var modal := ColorRect.new()
+	modal.name = "TrainGunOffer"
+	modal.color = Color(0.02,0.03,0.02,0.76)
+	modal.process_mode = Node.PROCESS_MODE_ALWAYS
+	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(modal)
+	var panel := _centered_panel()
+	panel.reparent(modal, false)
+	panel.show()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation",18)
+	panel.add_child(box)
+	box.add_child(RankPanel._label(Loc.t("AÚN PUEDES CUMPLIR LA MISIÓN"),36,RankPanel.GOLD,true))
+	box.add_child(RankPanel._label(Loc.t("Defiende el tren hasta la estación."),24,Color.WHITE,true))
+	var button := _button(Loc.t("OCUPAR EL CAÑÓN"))
+	box.add_child(button)
+	button.pressed.connect(func() -> void:
+		button.disabled = true
+		modal.queue_free()
+		touch.reset_contacts()
+		director.occupy_train_gun())
+
+
 func _on_ended(victory: bool, title_text: String, detail: String) -> void:
+	if AaBattery.active != null and AaBattery.active.on_train:
+		AaBattery.active.trigger = false
+		AaBattery.active._stop_fire()
+		touch.fire_enabled = false
 	# En una derrota bonificable, congela el estado del combate para poder recuperarlo.
-	if not victory and director is StoryMode and tank.is_destroyed and Ads.rewarded_offered():
+	if not victory and director is StoryMode and tank.is_destroyed and director.escort_post == StoryMode.EscortPost.SHERMAN and Ads.rewarded_offered():
 		get_tree().paused = true
 	_reward_buttons.clear()
 	_failure_reward_claimed = false
@@ -651,6 +853,13 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	title.add_theme_font_size_override("font_size", 44)
 	title.add_theme_color_override("font_color", VectorMaterials.GREEN if victory else VectorMaterials.ORANGE)
 	box.add_child(title)
+	if victory and director is StoryMode and director.kind == "recon" and director.recon_marked:
+		_recon_clock.confirmed = true
+		_recon_clock.queue_redraw()
+		var tally := ReconBoard.new()
+		tally.confirmed = true
+		tally.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(tally)
 	var info := Label.new()
 	info.text = detail
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -679,12 +888,12 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	if director is StoryMode and Ads.rewarded_offered():
 		_add_story_rewards(box, victory)
 	if story_win and (director as StoryMode).has_next_mission():
-		var next_locked: bool = GameSession.mission_locked(GameSession.mission_index + 1)
+		var next_locked: bool = GameSession.mission_locked(GameSession.next_story_index())
 		var next := _button(Loc.t("SIGUIENTE MISIÓN (PREMIUM)") if next_locked else Loc.t("SIGUIENTE MISIÓN"))
 		next.pressed.connect(func() -> void:
 			if _ad_busy or _reward_busy:
 				return
-			GameSession.mission_index += 1
+			GameSession.mission_index = GameSession.next_story_index()
 			if next_locked:
 				GameSession.menu_page = "premium"
 				_with_ad(_to_menu, false)
@@ -707,7 +916,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		else:
 			_with_ad(_restart, ad_after))
 	box.add_child(retry)
-	if story_win:
+	if story_win and not GameSession.current_mission().has("vehicle_faction"):
 		# Repetir la misión recién superada con otro tanque del bando (premium): se elige en el
 		# parte de la misión. Sin premium lleva a la pantalla que lo explica.
 		var premium: bool = Premium.is_premium()
@@ -755,7 +964,7 @@ func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
 				CloudSave.queue_save()
 				RankPanel.show_pending_promotion(self))
 	elif not victory:
-		if tank.is_destroyed and not story.rewarded_revive_used:
+		if tank.is_destroyed and not (story.night != null and story.night.caught) and not story.rewarded_revive_used and story.escort_post == StoryMode.EscortPost.SHERMAN:
 			_add_reward_button(box, Loc.t("VER ANUNCIO: CONTINUAR CON 50% DE BLINDAJE"), "revive",
 				func() -> void:
 					if _failure_reward_claimed or not story.revive_after_reward():
@@ -929,8 +1138,38 @@ func _warn_border(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _headlight_button != null:
+		if touch != null and is_instance_valid(tank) and touch.fire_enabled != tank.weapon.authorized:
+			touch.fire_enabled = tank.weapon.authorized
+		if touch != null and is_instance_valid(tank):
+			touch.show_fire_control = tank.weapon.authorized
+		_headlight_button.visible = not director.is_over and not get_tree().paused
+	var observing: bool = _scope_zoom != null and director.observing()
+	if _scope_zoom != null:
+		_scope_zoom.visible = observing and not get_tree().paused
+		_scope_power.visible = _scope_zoom.visible
+		_scope_power.text = "%.1f×" % _scope_zoom.value
+		if touch != null:
+			touch.show_fire_control = not observing
+		if _recon_clock == null:
+			_mark_button.visible = _scope_zoom.visible
+	if _recon_clock != null:
+		var recon := director as StoryMode
+		_recon_clock.visible = not get_tree().paused and ((not recon.recon_marked and not recon.is_over) or (_recon_clock.confirmed and not _end_panel.visible and not _roaming))
+		var seconds := ceili(recon.recon_seconds)
+		if seconds != _recon_clock.seconds:
+			_recon_clock.seconds = seconds
+			_recon_clock.queue_redraw()
+		_mark_button.visible = not get_tree().paused and recon.can_mark_recon()
 	_message_time = maxf(_message_time - delta, 0.0)
 	# La mira va por encima de todo, así que se quita cuando hay un menú delante.
+	if _suspicion_label != null:
+		var infiltration := director as StoryMode
+		_suspicion_label.visible = infiltration._phase == StoryMode.InfiltrationPhase.COLUMN and not director.is_over and not get_tree().paused
+		_suspicion_label.text = Loc.t("SOSPECHA %d%%") % ceili(infiltration._suspicion)
+		_suspicion_label.add_theme_color_override("font_color", Color("f1d596").lerp(Color("ff6846"),infiltration._suspicion / 100.0))
+	if _orders_button != null:
+		_orders_button.visible = not director.is_over and not get_tree().paused
 	_sight.visible = (not get_tree().paused or _tilt_paused) and not _end_panel.visible and not _pause_panel.visible
 	if _tilt_paused and is_instance_valid(tank) and tank.camera != null and GameSettings.camera_view == 1:
 		# Con el juego en pausa el tanque no se procesa: la cámara sigue al ajuste desde aquí.
@@ -970,16 +1209,19 @@ func _process(delta: float) -> void:
 		_reticle_at = reticle_goal
 	_reticle_set = true
 	_release.visible = tank.aim_lock != null and not director.is_over and AaBattery.active == null
-	_zoom_button.visible = AaBattery.active == null
-	_view_button.visible = AaBattery.active == null
+	_zoom_button.visible = not observing and AaBattery.active == null
+	_view_button.visible = not observing and AaBattery.active == null
 	# La flecha del picado solo tiene sentido en la vista exterior.
-	tilt_slider.visible = GameSettings.camera_view == 1 and AaBattery.active == null and not tank.binoculars and not tank.air_mode and (not director.is_over or _roaming)
+	tilt_slider.visible = not observing and GameSettings.camera_view == 1 and AaBattery.active == null and not tank.binoculars and not tank.air_mode and (not director.is_over or _roaming)
 	tilt_slider.locked = focus_active and not focus.has("cam")
 	_history_button.visible = _release.visible and not get_tree().paused
 	_missile_button.count = director.missiles
 	_missile_button.disabled = director.missiles <= 0
 	_strike_button.count = director.strikes
 	_strike_button.disabled = director.strikes <= 0
+	_tank_zoom.visible = tank.binoculars and not observing and not get_tree().paused and not director.is_over and AaBattery.active == null
+	_tank_power.visible = _tank_zoom.visible
+	_tank_power.text = "%.1f×" % _tank_zoom.value
 	_zoom_button.active = tank.binoculars
 	_view_button.active = GameSettings.camera_view == 0
 	# Misil y aviación solo se ofrecen con los prismáticos puestos.
@@ -1002,7 +1244,7 @@ func _process(delta: float) -> void:
 	if focus_active:
 		_apply_focus()
 	voice_orders.allowed = _mic_button.visible and not _mic_button.disabled
-	_binocular_mask.visible = tank.binoculars
+	_binocular_mask.visible = observing or tank.binoculars
 	if _binocular_mask.visible:
 		(_binocular_mask.material as ShaderMaterial).set_shader_parameter("screen_size", size)
 	var sky: String = weather.display_name() if weather != null else ""
@@ -1035,7 +1277,7 @@ func _draw() -> void:
 				var edge: float = 0.0 if stop < 0 else size.x - 8.0
 				draw_rect(Rect2(edge, 0.0, 8.0, size.y), Color(1.0, 0.45, 0.1, 0.55))
 		return
-	if tank == null:
+	if tank == null or (_scope_zoom != null and director.observing()):
 		return
 	_draw_armor(center)
 	_draw_objectives()
@@ -1091,6 +1333,10 @@ func _draw_aa_sight(aim: Vector2) -> void:
 ## donde están esos textos, y la mira quedaba debajo de ellos.
 func _draw_sight() -> void:
 	if AaBattery.active != null:
+		return
+	if _scope_zoom != null and director.observing():
+		for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			_sight.draw_line(size * 0.5 + direction * 24, size * 0.5 + direction * 47, Color("3b362c"), 2, true)
 		return
 	_draw_reticle(_reticle_at if _reticle_set else _aim_screen_point(size * 0.5), tank != null and tank.aim_lock != null)
 
@@ -1165,6 +1411,8 @@ func _draw_tank_icon(origin: Vector2, green: Color) -> void:
 
 ## En las vistas exteriores la retícula marca dónde caerá el disparo (proyectado en pantalla).
 func _aim_screen_point(center: Vector2) -> Vector2:
+	if _scope_zoom != null and director.observing():
+		return center
 	if AaBattery.active != null:
 		# En la batería antiaérea la mira va con su cañón.
 		var battery: AaBattery = AaBattery.active

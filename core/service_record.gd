@@ -6,6 +6,7 @@ const KEYS = ["missions", "wave", "games", "wins", "flags", "streak", "ctf", "we
 const TARGETS = [[1,8,16,32,48],[3,5,10,20,30],[1,10,50,100,500],[1,10,50,100,500],
 	[1,5,10,25,50],[2,3,5,7,10],[1,5,10,25,50],[1,2,4,8,12]]
 const TITLES = ["CAMPAÑA","SUPERVIVENCIA","VETERANO","VICTORIAS","BANDERAS","INVICTO","VICTORIAS CTF","SEMANAS"]
+const RESCUE_MEDAL := 40
 static var challenge := 0
 static var awards: Array[int] = []
 
@@ -47,18 +48,24 @@ static func medals(d: Dictionary) -> Array[int]:
 		for j in 5:
 			if d[KEYS[i]] >= TARGETS[i][j]:
 				result.append(i * 5 + j)
+	if d.get("rescue",0) > 0:
+		result.append(RESCUE_MEDAL)
 	return result
 
 static func title(id: int) -> String:
+	if id == RESCUE_MEDAL:
+		return Loc.t("MEDALLA DE SALVAMENTO")
 	var family := floori(id / 5.0)
 	return Loc.t(TITLES[family]) + "  " + ["I","II","III","IV","V"][id % 5]
 
-static func record(mode: int, win: bool, flags: int, seconds: int, tank: String, score: int, prior: Array[int]) -> void:
+static func record(mode: int, win: bool, flags: int, seconds: int, tank: String, score: int, prior: Array[int], rescued := 0) -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(GameSession.PROGRESS_PATH) not in [OK, ERR_FILE_NOT_FOUND]:
 		return
 	var before := Ranks.rank()
 	var d := data()
+	if win and rescued == 5:
+		d.rescue = 1
 	d.games += 1
 	d.seconds = d.get("seconds", 0) + seconds
 	var vehicles: Dictionary = d.get("vehicles", {})

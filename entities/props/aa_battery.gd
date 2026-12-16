@@ -39,6 +39,8 @@ var gun_name: String = ""
 var trigger: bool = false
 var camera: Camera3D
 var shots: int = 0
+var on_train := false
+var _burst_shots := 0
 
 ## Mitad del arco de giro (rad). PI = vuelta completa; en supervivencia, un semicírculo (90º a
 ## cada lado del centro, `arc_center`) por donde vendrán los aviones.
@@ -68,34 +70,17 @@ var _ghost: StandardMaterial3D
 var _solid: Dictionary = {}
 
 
-static func make(nation: String) -> AaBattery:
+static func make(nation: String, mounted_on_train: bool = false) -> AaBattery:
 	var battery := AaBattery.new()
+	battery.on_train = mounted_on_train
 	battery.gun_name = NAMES.get(nation, NAMES["US"])
 	battery._build(PAINT.get(nation, PAINT["US"]))
 	return battery
 
 
 func _build(paint: Color) -> void:
-	# Pozo de sacos terreros: dos hiladas en corro, con una entrada por detrás.
-	var bag := Color(0.62, 0.55, 0.4)
-	for row in 2:
-		for i in 13:
-			var angle: float = TAU * (i + row * 0.5) / 14.0 + 0.25
-			var sack := VectorMaterials.make_box(Vector3(1.75, 0.46, 0.85), bag.darkened(0.06 * ((i + row) % 3)), 10, 0.9)
-			sack.position = Vector3(sin(angle) * 3.7, 0.23 + row * 0.45, cos(angle) * 3.7)
-			sack.rotation.y = angle
-			add_child(sack)
-	var body := StaticBody3D.new()
-	body.collision_layer = 1
-	body.collision_mask = 0
-	var shape := CollisionShape3D.new()
-	var ring := CylinderShape3D.new()
-	ring.radius = RADIUS
-	ring.height = 1.6
-	shape.shape = ring
-	shape.position.y = 0.8
-	body.add_child(shape)
-	add_child(body)
+	if not on_train:
+		_build_emplacement()
 	# Afuste: cruz de apoyo, pivote y plataforma que gira con el cañón.
 	var dark: Color = paint.darkened(0.35)
 	for turn: float in [0.0, PI * 0.5]:
@@ -170,7 +155,7 @@ func _build(paint: Color) -> void:
 	_pitch_node.add_child(_muzzle)
 	# El ojo del apuntador: detrás del cajón, un poco por encima del eje del cañón.
 	_eye = Marker3D.new()
-	_eye.position = Vector3(0.0, 0.34, 1.05)
+	_eye.position = Vector3(0.0, 0.65 if on_train else 0.34, 1.05)
 	_pitch_node.add_child(_eye)
 	camera = Camera3D.new()
 	camera.top_level = true
@@ -187,6 +172,29 @@ func _build(paint: Color) -> void:
 	_fire_loop.volume_db = 2.0
 	_pitch_node.add_child(_fire_loop)
 	_apply_aim()
+
+
+func _build_emplacement() -> void:
+	# Pozo de sacos terreros: dos hiladas en corro, con una entrada por detrás.
+	var bag := Color(0.62, 0.55, 0.4)
+	for row in 2:
+		for i in 13:
+			var angle: float = TAU * (i + row * 0.5) / 14.0 + 0.25
+			var sack := VectorMaterials.make_box(Vector3(1.75, 0.46, 0.85), bag.darkened(0.06 * ((i + row) % 3)), 10, 0.9)
+			sack.position = Vector3(sin(angle) * 3.7, 0.23 + row * 0.45, cos(angle) * 3.7)
+			sack.rotation.y = angle
+			add_child(sack)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var ring := CylinderShape3D.new()
+	ring.radius = RADIUS
+	ring.height = 1.6
+	shape.shape = ring
+	shape.position.y = 0.8
+	body.add_child(shape)
+	add_child(body)
 
 
 func _add_tube(parent: Node3D, radius: float, height: float, at: Vector3, color: Color) -> MeshInstance3D:
@@ -221,7 +229,7 @@ func man(player: Tank, from: Camera3D, toward: Vector3) -> void:
 		_aim_yaw = atan2(-flat.x, -flat.y)
 	_yaw = _aim_yaw
 	arc_center = _aim_yaw
-	_aim_pitch = 0.42
+	_aim_pitch = -0.035 if on_train else 0.42
 	_pitch = _aim_pitch
 	_apply_aim()
 	_blend = 0.0
@@ -270,7 +278,7 @@ func aim(delta_yaw: float, delta_pitch: float) -> void:
 	_aim_yaw = wrapf(_aim_yaw + delta_yaw, -PI, PI)
 	if arc_half < PI:
 		_aim_yaw = arc_center + clampf(angle_difference(arc_center, _aim_yaw), -arc_half, arc_half)
-	_aim_pitch = clampf(_aim_pitch + delta_pitch, MIN_PITCH, MAX_PITCH)
+	_aim_pitch = clampf(_aim_pitch + delta_pitch, deg_to_rad(-22.0) if on_train else MIN_PITCH, MAX_PITCH)
 
 
 ## -1 o 1 si la mira está en el tope izquierdo o derecho del arco, 0 si no (o sin arco).
@@ -302,8 +310,8 @@ func _apply_aim() -> void:
 
 func _process(delta: float) -> void:
 	# El cañón sigue a la mira con la rapidez de sus volantes.
-	_yaw = rotate_toward(_yaw, _aim_yaw, TURN_SPEED * delta)
-	_pitch = move_toward(_pitch, _aim_pitch, TURN_SPEED * delta)
+	_yaw = _aim_yaw if on_train else rotate_toward(_yaw, _aim_yaw, TURN_SPEED * delta)
+	_pitch = _aim_pitch if on_train else move_toward(_pitch, _aim_pitch, TURN_SPEED * delta)
 	_apply_aim()
 	_recoil = move_toward(_recoil, 0.0, delta * 1.6)
 	_barrel.position.z = _recoil
@@ -323,7 +331,8 @@ func _process(delta: float) -> void:
 		camera.fov = lerpf(_from_fov, 62.0, weight)
 		if _moving > 0 and _blend >= 1.0:
 			_moving = 0
-			_set_ghost(true)
+			if not on_train:
+				_set_ghost(true)
 		elif _moving < 0 and _blend <= 0.0:
 			_moving = 0
 			active = null
@@ -334,13 +343,21 @@ func _process(delta: float) -> void:
 	camera.global_transform = eye
 	_cooldown -= delta
 	if trigger:
-		if not _firing:
+		if not _firing and _cooldown <= 0.0:
 			_firing = true
 			_fire_loop.play()
 		while _cooldown <= 0.0:
 			_cooldown += FIRE_INTERVAL
 			_fire()
+			if on_train:
+				_burst_shots += 1
+				if _burst_shots == 4:
+					_burst_shots = 0
+					_cooldown += 0.55
+					_stop_fire()
+					break
 	else:
+		_burst_shots = 0
 		_cooldown = maxf(_cooldown, 0.0)
 		_stop_fire()
 

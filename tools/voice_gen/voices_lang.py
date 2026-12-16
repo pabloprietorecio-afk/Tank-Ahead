@@ -27,6 +27,7 @@ VOICES = {
 SPEED = {"ja": 1.0, "hi": 1.0}
 # Eventos que dice la tripulación dentro del tanque; el resto, la radio de la base.
 CREW = {
+    "recon_identified", "train_gun",
     "armor_low", "bonus", "cease_fire", "hit_1", "hit_2", "kill_1", "kill_2", "kill_3", "locked",
     "missile", "pickup", "radar_1", "radar_2", "radar_report", "shot_down_1", "shot_down_2",
     "follow_on", "follow_off", "focus_fire", "focus_none",

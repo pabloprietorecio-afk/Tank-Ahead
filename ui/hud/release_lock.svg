@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+ <defs>
+  <linearGradient id="rim" x2=".65" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f8df99"/><stop offset=".24" stop-color="#a08752"/><stop offset=".49" stop-color="#655537"/><stop offset=".72" stop-color="#dac18a"/><stop offset="1" stop-color="#6b5838"/></linearGradient>
+  <radialGradient id="face" cx=".35" cy=".27" r=".8"><stop stop-color="#566052"/><stop offset=".68" stop-color="#343c31"/><stop offset="1" stop-color="#1b201d"/></radialGradient>
+ </defs>
+ <circle cx="80" cy="82" r="75" fill="#141711"/>
+ <circle cx="80" cy="79" r="73" fill="url(#rim)" stroke="#4b412e" stroke-width="2"/>
+ <circle cx="80" cy="79" r="66" fill="url(#face)" stroke="#252820" stroke-width="3"/>
+ <circle cx="80" cy="79" r="60" fill="none" stroke="#8a805d" stroke-width="1.5"/>
+ <g fill="#e1cd96" stroke="#514633" stroke-width="1.5"><circle cx="31" cy="31" r="4"/><circle cx="128" cy="31" r="4"/><circle cx="31" cy="128" r="4"/><circle cx="128" cy="128" r="4"/></g>
+ <path d="m29 33 4-4m93 4 4-4m-101 101 4-4m93 4 4-4" stroke="#574c38" stroke-width="1.7"/>
+ <g fill="none" stroke="#efe3b6" stroke-width="4" stroke-linecap="round"><path d="M56 42H43v14m63 62h12v-14m-76-3v16h15"/><path d="M61 60a27 27 0 1 0 42 27" opacity=".8"/></g>
+ <path d="M66 78v-8a13 13 0 0 1 24-7" fill="none" stroke="#f8eaca" stroke-width="6" stroke-linecap="round"/>
+ <rect x="61" y="77" width="32" height="24" rx="4" fill="url(#rim)" stroke="#201f18" stroke-width="2"/><path d="M77 85v9" stroke="#322e23" stroke-width="4" stroke-linecap="round"/>
+ <path d="m94 74 22-24m-16 1 17-2-1 17" fill="none" stroke="#301f15" stroke-width="10" stroke-linejoin="round"/><path d="m94 73 22-24m-16 1 17-2-1 17" fill="none" stroke="#ffac59" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

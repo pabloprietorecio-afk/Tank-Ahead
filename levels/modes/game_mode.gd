@@ -144,6 +144,10 @@ func _exit_tree() -> void:
 	if _pending_loss:
 		_commit_result(false)
 
+func rescue_count() -> int:
+	return 0
+
+
 func _commit_result(win: bool) -> void:
 	var mode := GameSession.Mode.STORY
 	var flags := 0
@@ -152,7 +156,8 @@ func _commit_result(win: bool) -> void:
 		flags = (self as CtfMode).captures[PLAYER_TEAM]
 	elif self is SurvivalMode:
 		mode = GameSession.Mode.SURVIVAL
-	ServiceRecord.record(mode, win, flags, int(_service_time), _vehicle, score, _prior_medals)
+	var rescued: int = rescue_count()
+	ServiceRecord.record(mode, win, flags, int(_service_time), _vehicle, score, _prior_medals, rescued)
 
 func start(player_tank: Tank, world_root: Node3D) -> void:
 	_prior_medals = ServiceRecord.medals(ServiceRecord.data())
@@ -346,7 +351,7 @@ func air_reward(_where: Vector3) -> void:
 
 ## Misil guiado: va a por el objetivo fijado (si lo hay).
 func fire_missile() -> bool:
-	if missiles <= 0 or is_over or player.is_destroyed:
+	if not player.weapon.authorized or missiles <= 0 or is_over or player.is_destroyed:
 		return false
 	missiles -= 1
 	Missile.fire(player, player.aim_lock)
@@ -357,7 +362,7 @@ func fire_missile() -> bool:
 
 ## Bombardeo aliado sobre el punto al que apunta el cañón (o el objetivo fijado).
 func call_air_strike() -> bool:
-	if strikes <= 0 or is_over or player.is_destroyed:
+	if not player.weapon.authorized or strikes <= 0 or is_over or player.is_destroyed:
 		return false
 	var point: Vector3
 	if is_instance_valid(player.aim_lock):
@@ -406,7 +411,7 @@ func status_text() -> String:
 
 
 ## Crea un tanque controlado por la máquina.
-func spawn_tank(stats: TankStats, team: int, pos: Vector2, yaw: float = 0.0) -> Tank:
+func spawn_tank(stats: TankStats, team: int, pos: Vector2, yaw: float = 0.0, inspection_detail: bool = false) -> Tank:
 	var level: int = GameSettings.effective_difficulty()
 	if team == ENEMY_TEAM and level != 1:
 		# La dificultad cambia la pericia de las tripulaciones enemigas (en NORMAL, la de siempre).
@@ -419,6 +424,7 @@ func spawn_tank(stats: TankStats, team: int, pos: Vector2, yaw: float = 0.0) -> 
 	if not fits(pos):
 		pos = free_point_near(pos, 0.0, 12.0)
 	var tank := Tank.new()
+	tank.inspection_detail = inspection_detail
 	tank.name = "Tank"
 	tank.stats = stats
 	tank.team = team

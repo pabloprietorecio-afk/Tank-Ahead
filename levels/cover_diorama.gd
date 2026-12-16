@@ -141,7 +141,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	var sway: float = sin(_time * 0.06)
 	_camera.position = Vector3(-4.0 + sway * 3.0, 4.2, 20.0)
-	_camera.look_at(Vector3(-3.0 + sway * 2.0, 2.2, -4.0))
+	_camera.look_at(Vector3(7.5 + sway * 1.5, 1.8, 4.0))
 	_fire_light.light_energy = 3.0 + sin(_time * 13.0) * 0.8 + sin(_time * 7.3) * 0.6
 	_boom_timer -= delta
 	if _boom_timer <= 0.0:

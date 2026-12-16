@@ -21,6 +21,8 @@ const FINE_RECENTER_SPEED: float = 0.5
 ## Suavizado del giro del casco (unidades de joystick por segundo).
 const TURN_SMOOTHING: float = 5.0
 
+const ReconTower := preload("res://levels/modes/recon_tower.gd")
+var observation_post: ReconTower
 var _fine_yaw: float = 0.0
 var _idle_time: float = 0.0
 var _turn: float = 0.0
@@ -39,8 +41,13 @@ const ALIGN_GAIN: float = 2.2
 func _process(delta: float) -> void:
 	if touch == null:
 		return
-	if tank == null or tank.is_destroyed:
+	if tank == null or (tank.is_destroyed and (AaBattery.active == null or not AaBattery.active.on_train)):
 		touch.reload_fraction = 0.0
+		return
+	if is_instance_valid(observation_post):
+		tank.drive_input = Vector2.ZERO
+		tank.trigger_held = false
+		observation_post.pan(touch.consume_look_delta(),touch.move_vector,delta)
 		return
 	if AaBattery.active != null:
 		touch.reload_fraction = -1.0
@@ -66,9 +73,12 @@ func _process(delta: float) -> void:
 	var look: Vector2 = touch.consume_look_delta()
 	# Con prismáticos, el dedo mueve la mira mucho más fino.
 	if tank.binoculars:
-		look *= Tank.ZOOM_FOV / Tank.NORMAL_FOV
+		look *= tank.binocular_fov / Tank.NORMAL_FOV
 	_relock_cooldown = maxf(_relock_cooldown - delta, 0.0)
-	if GameSettings.aim_assist:
+	if tank.has_meta(&"manual_general_aim"):
+		if tank.aim_lock != null:
+			release_lock()
+	elif GameSettings.aim_assist:
 		_update_lock()
 	elif tank.aim_lock != null:
 		if not _voice_lock or not is_instance_valid(tank.aim_lock) or tank.aim_lock.is_destroyed:
@@ -107,7 +117,7 @@ func lock_nearest() -> Tank:
 	var best_distance: float = LOCATE_RANGE
 	for node in get_tree().get_nodes_in_group(&"tanks"):
 		var enemy: Tank = node as Tank
-		if enemy == null or enemy.is_destroyed or not tank.is_hostile_to(enemy):
+		if enemy == null or enemy.concealed_from_instruments or enemy.is_destroyed or not tank.is_hostile_to(enemy):
 			continue
 		var distance: float = tank.global_position.distance_to(enemy.global_position)
 		if distance < best_distance and _in_sight(enemy):
@@ -166,7 +176,7 @@ func _update_lock() -> void:
 
 
 func _lock_valid(enemy: Tank) -> bool:
-	if not is_instance_valid(enemy) or enemy.is_destroyed:
+	if not is_instance_valid(enemy) or enemy.is_destroyed or enemy.concealed_from_instruments:
 		return false
 	var origin: Vector3 = tank.muzzle.global_position
 	var point: Vector3 = _lock_point(enemy)

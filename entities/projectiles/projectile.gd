@@ -5,6 +5,8 @@ extends Node3D
 ## Se reutilizan mediante un pequeño pool para evitar crear y destruir nodos.
 ## Se ve como una trazadora: una estela de luz con la cabeza incandescente.
 
+signal resolved(collider: Object)
+
 const MASK_WORLD: int = 1
 const MASK_HURTBOX: int = 4
 const LIFETIME: float = 3.0
@@ -133,7 +135,7 @@ func _physics_process(delta: float) -> void:
 				_ignore.append(hurtbox.get_rid())
 				continue
 		_impact(collider, result["position"], result.get("normal", Vector3.UP))
-		_release()
+		_release(collider)
 		return
 	_advance(to, delta)
 
@@ -153,6 +155,9 @@ func _impact(collider: Object, point: Vector3, normal: Vector3) -> void:
 		(collider as Hurtbox).take_hit(damage, shooter, point)
 		# La zona de impacto envuelve al vehículo con holgura: las chispas saltan del blindaje.
 		fx.shell_armor(point + velocity.normalized() * 0.3, normal, power)
+	elif collider is RailConvoy:
+		collider.take_hit(damage, shooter, point)
+		fx.shell_armor(point + normal * 0.1, normal, power)
 	elif collider.has_method("take_hit"):
 		# Árboles, casas, vallas...: el propio objeto pone su polvo y sus cascotes.
 		collider.take_hit(damage, shooter, point)
@@ -172,10 +177,11 @@ func _impact(collider: Object, point: Vector3, normal: Vector3) -> void:
 	Sfx.play_at(self, Sfx.HIT, point, 2.0)
 
 
-func _release() -> void:
+func _release(collider: Object = null) -> void:
 	if _released:
 		return
 	_released = true
+	resolved.emit(collider)
 	set_physics_process(false)
 	visible = false
 	_return_to_pool.call_deferred()

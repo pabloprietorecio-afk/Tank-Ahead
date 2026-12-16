@@ -82,27 +82,49 @@ static func show_pending_promotion(host: Control) -> bool:
 
 
 static func show_promotion(host: Control, index: int) -> Control:
+	var medals := ServiceRecord.awards.duplicate()
+	ServiceRecord.awards.clear()
+	return _present_award(host,index,medals)
+
+
+static func preview_medal(host: Control) -> void:
+	var medals: Array[int] = [ServiceRecord.RESCUE_MEDAL]
+	_present_award(host,-1,medals)
+
+
+static func _present_award(host: Control, index: int, medals: Array[int]) -> Control:
 	var layer := _cover(host)
+	layer.color = Color("26201a")
+	const Art := preload("res://ui/campaign_art.gd")
+	var picture := Art.photo(Art.CASE,Rect2(0,180,864,1170))
+	layer.add_child(picture)
+	picture.anchor_right = 0.48
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 14)
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(column)
-	var medals := ServiceRecord.awards.duplicate()
-	ServiceRecord.awards.clear()
+	column.anchor_left = 0.50
+	column.offset_right = -24
 	var caption := Loc.t("¡ASCENSO!") if index >= 0 else Loc.t("CONDECORACIÓN")
 	var title := _label(caption, 54, GOLD, true)
 	title.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
 	title.add_theme_constant_override("outline_size", 10)
 	column.add_child(title)
-	var holder := CenterContainer.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(holder)
-	var badge := RankBadge.create(index if index >= 0 else 11 + medals[0] % 5, 190.0)
+	var badge := RankBadge.create(index if index >= 0 else 11 + medals[0] % 5, 120)
 	if index < 0:
 		badge.ribbon = floori(medals[0] / 5.0)
-	holder.add_child(badge)
+	picture.add_child(badge)
+	var place := func() -> void:
+		var ratio := minf(picture.size.x / 864.0, picture.size.y / 1170.0)
+		badge.size = Vector2.ONE * 195 * ratio
+		badge.custom_minimum_size = Vector2.ZERO
+		badge.pivot_offset = badge.size * 0.5
+		badge.position = picture.size * 0.5 + Vector2(16,202) * ratio - badge.size * 0.5
+	picture.resized.connect(place)
+	place.call()
 	if index >= 0:
 		column.add_child(_label(Loc.t("AHORA ERES %s") % Ranks.name_of(index), 34, TEXT, true))
 	if not medals.is_empty():
@@ -116,11 +138,11 @@ static func show_promotion(host: Control, index: int) -> Control:
 	column.add_child(_label(Loc.t("TOCA PARA CONTINUAR"), 16, MUTED, true))
 	# La chapa entra creciendo, como si la prendieran en la guerrera.
 	layer.modulate.a = 0.0
-	badge.pivot_offset = Vector2(95.0, 95.0)
+	badge.rotation_degrees = -10.0
 	badge.scale = Vector2(0.3, 0.3)
 	var tween := layer.create_tween().set_parallel(true)
 	tween.tween_property(layer, "modulate:a", 1.0, 0.35)
-	tween.tween_property(badge, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(badge, "scale", Vector2(1.0,0.82), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if index >= 0:
 		host.get_tree().call_group(&"voice", &"say", "promotion", VoiceManager.Priority.CRITICAL)
 	# Se va sola a los 7 s.

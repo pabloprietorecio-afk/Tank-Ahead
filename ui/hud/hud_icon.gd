@@ -7,7 +7,7 @@ extends Button
 ## (mira tachada), HISTORY la ficha histórica del vehículo (libro abierto) y FIRE el proyectil del
 ## disparo (solo en la leyenda del tutorial: el botón de disparo lo dibuja TouchControls).
 
-enum Kind { GEAR, BINOCULARS, CAMERA, MISSILE, PLANE, RELEASE, HISTORY, FIRE }
+enum Kind { GEAR, BINOCULARS, CAMERA, MISSILE, PLANE, RELEASE, HISTORY, FIRE, HEADLIGHT }
 
 const IDLE := Color(0.86, 0.9, 0.84)
 const ON := Color(1.0, 0.68, 0.22)
@@ -73,9 +73,11 @@ func _draw() -> void:
 		Kind.PLANE:
 			_plane(c, r, color)
 		Kind.RELEASE:
-			_release(c, r, color, w)
+			draw_texture_rect(preload("res://ui/hud/release_lock.svg"),Rect2(c - Vector2.ONE * box * .5,Vector2.ONE * box),false)
 		Kind.HISTORY:
 			_book(c, r, color, w)
+		Kind.HEADLIGHT:
+			_headlight(c, r, color, w)
 		Kind.FIRE:
 			_shell(c, r, color)
 	if count >= 0:
@@ -140,15 +142,6 @@ func _plane(c: Vector2, r: float, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.4, r * 0.55), c + Vector2(r * 0.4, r * 0.55), c + Vector2(r * 0.35, r * 0.7), c + Vector2(-r * 0.35, r * 0.7)]), color)
 
 
-func _release(c: Vector2, r: float, color: Color, w: float) -> void:
-	# Mira tachada: dejar de seguir el objetivo fijado.
-	draw_arc(c, r * 0.6, 0.0, TAU, 32, color, w, true)
-	for i in 4:
-		var d := Vector2.from_angle(i * PI * 0.5)
-		draw_line(c + d * r * 0.35, c + d * r * 0.9, color, w)
-	draw_line(c + Vector2(-r * 0.8, -r * 0.8), c + Vector2(r * 0.8, r * 0.8), Color(1.0, 0.35, 0.2), w * 1.4)
-
-
 func _book(c: Vector2, r: float, color: Color, w: float) -> void:
 	# Libro abierto con renglones.
 	for side: float in [-1.0, 1.0]:
@@ -165,3 +158,14 @@ func _shell(c: Vector2, r: float, color: Color) -> void:
 	var shell := PackedVector2Array([c + Vector2(-11.0, 30.0) * k, c + Vector2(-11.0, -6.0) * k, c + Vector2(-7.0, -22.0) * k, c + Vector2(0.0, -34.0) * k, c + Vector2(7.0, -22.0) * k, c + Vector2(11.0, -6.0) * k, c + Vector2(11.0, 30.0) * k])
 	draw_colored_polygon(shell, color)
 	draw_line(c + Vector2(-13.0, 30.0) * k, c + Vector2(13.0, 30.0) * k, color, maxf(4.0 * k, 1.5))
+
+func _headlight(c: Vector2, r: float, color: Color, w: float) -> void:
+	var lens := c + Vector2(r * 0.14, 0)
+	draw_line(lens + Vector2.UP*r*0.68, lens + Vector2.DOWN*r*0.68, color, w, true)
+	draw_arc(lens, r*0.68, -PI/2, PI/2, 24, color, w, true)
+	if active:
+		for row in [-1,0,1]:
+			var tip := lens + Vector2(-0.25, row*0.39)*r
+			draw_line(tip, tip + Vector2(-0.84,0.19)*r, color, w, true)
+	else:
+		draw_line(c + Vector2(-0.88,0.69)*r, c + Vector2(-0.22,-0.69)*r, color, w, true)

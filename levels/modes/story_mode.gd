@@ -11,11 +11,28 @@ const TARGET_CENTER := Vector3(0.0, 0.0, -110.0)
 const PENALTY_ARMOR: float = 10.0
 const PENALTY_POINTS: int = 200
 
+enum InfiltrationPhase { COLUMN, SEARCH, CONTACT, ESCAPE }
+var _phase := InfiltrationPhase.COLUMN
+var _column: Array[Tank] = []
+var _suspicion := 0.0
+const GENERAL_POST := Vector2(89, -12)
+var _general: Node3D
+var _general_hitbox: Hurtbox
+var _right_guards: Array[Tank] = []
+var _shot_pending := false
+const RECON_SIGNS := ["27 BLANCO","CALAVERA BLANCA","Z ROJA"]
+static var next_recon_sign := randi_range(0,2)
+var recon_sign := 0
+const COLUMN_GAP := 15.0
+
+signal gun_post_offered
+enum EscortPost { SHERMAN, OFFER, GUN }
+var escort_post := EscortPost.SHERMAN
 var convoy: RailConvoy
-var _escort_wave := 0
 var _raiders: Array[Tank] = []
 var _escort_state := ""
-const RAID_AT_Z := [92.0, 16.0, -70.0]
+const RAID_AT_Z := [105.0, 70.0, 30.0, -12.0, -52.0, -96.0, -136.0]
+const RAID_SIZES := [2, 2, 3, 2, 3, 3, 4]
 
 var mission: Dictionary
 var kind: String
@@ -25,6 +42,15 @@ var alive: int = 0
 
 var _to_spawn: int = 0
 var _spawn_timer: float = 3.0
+const NightRoute := preload("res://levels/modes/night_route.gd")
+var night: NightRoute
+const RescueParty := preload("res://levels/modes/rescue_party.gd")
+var rescue: RescueParty
+const ReconTower := preload("res://levels/modes/recon_tower.gd")
+var recon_tower: ReconTower
+var recon_seconds := 90.0
+var recon_marked := false
+var _recon_guards: Array[Tank] = []
 var _commander: Tank
 var _objectives: Array[Destructible] = []
 var _objective_names: Array[String] = []
@@ -76,9 +102,23 @@ func _init() -> void:
 	kind = mission["type"]
 
 
+func forced_weather() -> int:
+	if kind == "night_route":
+		return Weather.Kind.FOG
+	return Weather.Kind.CLEAR if kind in ["rescue", "recon"] else super.forced_weather()
+
+
+func rescue_count() -> int:
+	return rescue.aboard if is_instance_valid(rescue) else 0
+
+
+func raids_active() -> bool:
+	return kind not in ["rescue", "recon", "infiltration", "night_route"] or _phase == InfiltrationPhase.ESCAPE
+
+
 ## Los cazas ametrallan desde la tercera misión de cada campaña.
 func strafes_active() -> bool:
-	return GameSession.mission_index >= 2
+	return kind not in ["rescue", "recon", "infiltration", "night_route"] and GameSession.mission_index >= 2
 
 
 func backdrop() -> Dictionary:
@@ -91,8 +131,8 @@ func map_layout() -> String:
 
 func player_spawn() -> Transform3D:
 	if kind == "rail_escort":
-		var start := Vector3(0, 0.2, RailConvoy.START_Z + RailConvoy.CAR_GAP + 6.0)
-		var focus := Vector3(RailConvoy.RAIL_X, start.y, RailConvoy.START_Z + RailConvoy.CAR_GAP * 0.5)
+		var start := Vector3(0, 0.2, RailConvoy.START_Z + RailConvoy.PROTECTED_Z + 4.0)
+		var focus := Vector3(RailConvoy.RAIL_X, start.y, RailConvoy.START_Z + RailConvoy.PROTECTED_Z - 10.0)
 		return Transform3D(Basis.looking_at(focus - start), start)
 	if kind == "defend":
 		return Transform3D(Basis(), Vector3(0.0, 0.2, 8.0))
@@ -102,6 +142,16 @@ func player_spawn() -> Transform3D:
 func reserved_zones() -> Array[Rect2]:
 	var zones: Array[Rect2] = [Rect2(Vector2(-25.0, 125.0), Vector2(50.0, 50.0))]
 	match kind:
+		"night_route":
+			zones.append(Rect2(-60,45,115,44))
+			zones.append(Rect2(28,-94,32,28))
+		"rescue":
+			zones.append(Rect2(-30,-113,60,57))
+		"recon":
+			zones.append(Rect2(-70, -30, 140, 171))
+		"infiltration":
+			zones.append(Rect2(-18, -184, 46, 364))
+			zones.append(Rect2(18,-22,82,60))
 		"rail_escort":
 			zones.append(Rect2(-8, -185, 26, 370))
 		"defend":
@@ -138,11 +188,50 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 		spawn_tank(_ally_stats(), PLAYER_TEAM, Vector2(spawn.x + side * rank * 9.0, spawn.z + 6.0 + (rank - 1) * 4.0))
 	allies_reserve = allies
 	match kind:
+		"night_route":
+			night = NightRoute.new()
+			world.add_child(night)
+			night.setup(self)
+		"rescue":
+			rescue = RescueParty.new()
+			world.add_child(rescue)
+			rescue.setup(self)
+		"recon":
+			recon_sign = next_recon_sign
+			next_recon_sign = (recon_sign + randi_range(1,2)) % RECON_SIGNS.size()
+			_start_observation()
+			var flank := -1 if randf() < 0.5 else 1
+			_commander = spawn_tank(Fronts.tank("panzer4"), ENEMY_TEAM, Vector2(flank * 36 - 1, -12), flank * 1.15, true)
+			_commander.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
+			_commander.health.invulnerable = true
+			_commander.remove_from_group(&"tanks")
+			for side: float in [-1,1]:
+				var number := Sprite3D.new()
+				number.texture = preload("res://assets/recon_signs.svg")
+				number.region_enabled = true
+				number.region_rect = Rect2(120 * recon_sign,0,120,88)
+				number.pixel_size = .0064
+				number.shaded = true
+				# Follow the aft side panel of the Panzer IV turret screen.
+				var stats := _commander.stats
+				var dims := TankModel.TURRET_SIZE * stats.turret_proportions * stats.turret_scale * stats.body_scale * stats.model_unit_factor
+				var panel := Vector2(-0.16 * dims.x * side, 0.43 * dims.z)
+				number.rotation.y = side * PI / 2 + atan2(panel.x, panel.y)
+				number.position = Vector3(side * 0.54 * dims.x, 0.03 * dims.y, 0.375 * dims.z) + number.basis.z * 0.035
+				_commander.turret.add_child(number)
+			_commander.refresh_highlight()
+			for entry in [Vector2(-95,-46), Vector2(94,-35)]:
+				var guard := _spawn_enemy(free_point_near(entry,0,12))
+				guard.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
+				_recon_guards.append(guard)
+		"infiltration":
+			_start_column()
 		"rail_escort":
 			convoy = RailConvoy.new()
 			convoy.name = "RailConvoy"
 			convoy.position = Vector3(RailConvoy.RAIL_X, 0, RailConvoy.START_Z)
 			world.add_child(convoy)
+			await _deploy_escort_raiders()
 		"assault":
 			_to_spawn = maxi(roundi(mission["count"] * 2 * GameSettings.total_factor()), 2)
 			# Carros que esperan en posición (atrincherados o en apoyo) además de las oleadas.
@@ -194,6 +283,8 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 			boss_stats.display_name = Loc.t("COMANDANTE (%s)") % heaviest.display_name
 			boss_stats.score_value *= 3
 			_commander = spawn_tank(boss_stats, ENEMY_TEAM, Vector2(randf_range(-60.0, 60.0), -150.0), 0.0)
+			if mission.get("observation_post",false):
+				_start_observation()
 			_commander.is_objective = true
 			_commander.refresh_highlight()
 			_commander.add_to_group(&"radar_marks")
@@ -319,6 +410,14 @@ func _guards(point: Vector2, count: int, min_radius: float = 15.0, max_radius: f
 
 func _objective_line() -> String:
 	match kind:
+		"night_route":
+			return night.objective() if night != null else Loc.t("ILUMINA EL CARTEL DEL CRUCE")
+		"rescue":
+			return Loc.t("REGRESA AL PUESTO AZUL") if rescue != null and rescue.aboard >= 3 else Loc.t("DETENTE JUNTO A LA BENGALA ROJA")
+		"recon":
+			return Loc.t("DESTRUYE EL PANZER IV") if recon_marked else Loc.t("TORRE · %s · 10× O MÁS") % Loc.t(RECON_SIGNS[recon_sign])
+		"infiltration":
+			return Loc.t(["MANTÉN TU PUESTO EN LA COLUMNA", "BUSCA AL GENERAL CON LOS PRISMÁTICOS, A LA DERECHA", "DISPARA AL GENERAL A PIE", "HUYE HACIA EL ROMBO AZUL DEL NORTE"][_phase])
 		"rail_escort":
 			return Loc.t("ACOMPAÑA AL TREN HASTA LA ESTACIÓN")
 		"assault":
@@ -341,10 +440,22 @@ func _objective_line() -> String:
 
 func status_text() -> String:
 	match kind:
+		"night_route":
+			var lights := Loc.t("FAROS ENCENDIDOS") if night == null or night.headlights else Loc.t("FAROS APAGADOS")
+			return lights + " · %d/3 · " % (night.signs_read if night != null else 0) + _objective_line()
+		"rescue":
+			return Loc.t("TRIPULACIÓN A BORDO · %d/5") % (rescue.aboard if rescue != null else 0)
+		"recon":
+			return _objective_line()
+		"infiltration":
+			return _objective_line()
 		"rail_escort":
-			if not is_instance_valid(convoy):
+			if not is_instance_valid(convoy) or not is_instance_valid(player):
 				return Loc.t(mission["title"])
-			return Loc.t("TREN %d%%  ·  ESTACIÓN A %d m") % [ceili(convoy.integrity), ceili(convoy.position.z - RailConvoy.END_Z)]
+			var progress := Loc.t("TREN %d%%  ·  ESTACIÓN A %d m") % [ceili(convoy.integrity), ceili(convoy.position.z - RailConvoy.END_Z)]
+			if escort_post == EscortPost.GUN:
+				return progress
+			return progress + "  ·  " + Loc.t("VAGÓN %d/300 m") % ceili(convoy.protected_offset(player.position).length())
 		"assault":
 			return Loc.t("%s   ENEMIGOS RESTANTES %d") % [Loc.t(mission["title"]), remaining]
 		"destroy", "sabotage", "liberate":
@@ -365,6 +476,10 @@ func objective_lines() -> Array[String]:
 	for i in _objectives.size():
 		var done: bool = not is_instance_valid(_objectives[i]) or _objectives[i].is_destroyed
 		lines.append("%s %s" % ["✘" if _escaped.has(_objective_names[i]) else ("✔" if done else "▢"), _objective_names[i]])
+	if kind == "rescue":
+		lines.append(_objective_line())
+	if kind == "infiltration" and _phase == InfiltrationPhase.COLUMN:
+		lines.append(_objective_line())
 	if kind == "rail_escort":
 		lines.append(Loc.t(_escort_state) if _escort_state != "" else _objective_line())
 	if kind == "breakthrough":
@@ -403,8 +518,25 @@ func _process(delta: float) -> void:
 			if is_instance_valid(ship) and not ship.is_destroyed:
 				ship.sailing = true
 	match kind:
+		"night_route":
+			if is_instance_valid(night):
+				night.tick(delta)
+		"rescue":
+			if is_instance_valid(rescue):
+				rescue.tick(delta)
+		"recon":
+			if is_instance_valid(_commander) and not recon_marked:
+				var before := recon_seconds
+				recon_seconds = maxf(0, recon_seconds - delta)
+				if before > 65 and recon_seconds <= 65:
+					var hint := "PRUEBA EL PORTILLO IZQUIERDO" if _commander.position.x < 0 else "PRUEBA EL PORTILLO DERECHO"
+					message.emit(Loc.t(hint), false)
+				if recon_seconds == 0:
+					finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("EL BLINDADO HA ESCAPADO SIN IDENTIFICAR"))
 		"rail_escort":
 			_tick_escort(delta)
+		"infiltration":
+			_tick_infiltration(delta)
 		"assault", "boss":
 			var group: int = mini(_to_spawn, WAVE_SIZE[GameSettings.difficulty])
 			if group > 0 and _spawn_timer <= 0.0 and _roaming() + group <= WAVE_ALIVE[GameSettings.difficulty]:
@@ -445,17 +577,201 @@ func _process(delta: float) -> void:
 				brain.objective_radius = ZONE_RADIUS
 
 
+func _start_observation() -> void:
+	recon_tower = ReconTower.new()
+	recon_tower.position = Terrain.on_ground(Vector3(8,0,143))
+	world.add_child(recon_tower)
+	world.get_node("PlayerInputSource").observation_post = recon_tower
+	player.weapon.authorized = false
+
+func observing() -> bool:
+	return is_instance_valid(recon_tower) and recon_tower.optics.current and not is_over
+
+func leave_observation() -> void:
+	world.get_node("PlayerInputSource").observation_post = null
+	player.camera.make_current()
+	player.weapon.authorized = true
+
+func can_mark_recon() -> bool:
+	if kind != "recon" or recon_marked or is_over or not is_instance_valid(_commander):
+		return false
+	if recon_tower == null or not recon_tower.optics.current or recon_tower.magnification < 10 or player.is_destroyed:
+		return false
+	var camera := recon_tower.optics
+	var point := _commander.global_position + Vector3.UP * 1.6
+	var origin := camera.global_position
+	if (-camera.global_basis.z).angle_to(point - origin) > deg_to_rad(camera.fov * 0.18):
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(origin, point, Tank.LAYER_WORLD | Terrain.LAYER)
+	return world.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+var _tower_radar: Radar
+
+func bind_ui(_hud: Hud, _touch: TouchControls, radar: Radar, _input: PlayerInputSource) -> void:
+	if kind == "recon":
+		_tower_radar = radar
+		radar.hide()
+
+
+func mark_recon() -> void:
+	if not can_mark_recon():
+		return
+	recon_marked = true
+	leave_observation()
+	if is_instance_valid(_tower_radar):
+		_tower_radar.show()
+	_commander.set_meta("radar_shape","diamond")
+	_commander.set_meta("radar_color",Color("#ffb444"))
+	for guard in _recon_guards:
+		if is_instance_valid(guard) and not guard.is_destroyed:
+			guard.get_node("AIBrain").process_mode = Node.PROCESS_MODE_INHERIT
+	_commander.add_to_group(&"tanks")
+	_commander.add_to_group(&"radar_marks")
+	_commander.is_objective = true
+	_commander.health.invulnerable = false
+	_commander.refresh_highlight()
+	_commander.get_node("AIBrain").process_mode = Node.PROCESS_MODE_INHERIT
+	var report := Loc.t("TRIPULACIÓN · %s IDENTIFICADO") % _commander.stats.display_name
+	message.emit(report, true)
+	get_tree().call_group(&"voice", &"mission_line", "recon_identified", "locked")
+
+
+
+func _start_column() -> void:
+	for offset: float in [-COLUMN_GAP, COLUMN_GAP, -2 * COLUMN_GAP, -3 * COLUMN_GAP]:
+		var guard := spawn_tank(Fronts.tank("panzer4"), ENEMY_TEAM, Vector2(0, player.position.z + offset))
+		guard.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
+		_column.append(guard)
+		alive += 1
+	_commander = spawn_tank(Fronts.tank("stug3"), ENEMY_TEAM, GENERAL_POST)
+	_commander.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
+	alive += 1
+	var officer := preload("res://entities/rescue/crewman.gd").new()
+	officer.officer_uniform = true
+	world.add_child(officer)
+	officer.position = Terrain.on_ground(_commander.position + Vector3(-2,0,6))
+	officer.rotation.y = 1.94
+	officer.pose(0.0)
+	_general = officer
+	_general_hitbox = Hurtbox.new()
+	_general_hitbox.team = ENEMY_TEAM
+	_general_hitbox.collision_layer = Tank.LAYER_HURTBOX
+	_general_hitbox.collision_mask = 0
+	officer.add_child(_general_hitbox)
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = .35
+	capsule.height = 1.65
+	shape.shape = capsule
+	shape.position.y = .825
+	_general_hitbox.add_child(shape)
+	for post in [Vector2(70,-33),Vector2(107,16)]:
+		var guard := spawn_tank(Fronts.tank("panzer4"), ENEMY_TEAM,post)
+		guard.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
+		_right_guards.append(guard)
+		alive += 1
+	player.weapon.shell_launched.connect(_on_column_shot)
+
+
+func _on_column_shot(shell: Projectile) -> void:
+	if is_over:
+		return
+	if _phase < InfiltrationPhase.CONTACT:
+		finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("TE HAN DESCUBIERTO"))
+	elif _phase == InfiltrationPhase.CONTACT and not _shot_pending:
+		_shot_pending = true
+		shell.resolved.connect(_resolve_general_shot,CONNECT_ONE_SHOT)
+
+func _resolve_general_shot(collider: Object) -> void:
+	if is_over:
+		return
+	_general.hide()
+	_general_hitbox.set_deferred("collision_layer",0)
+	if collider != _general_hitbox:
+		finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("EL GENERAL HA ESCAPADO"))
+		return
+	_phase = InfiltrationPhase.ESCAPE
+	player.remove_meta(&"manual_general_aim")
+	for guard in _column + _right_guards:
+		if is_instance_valid(guard) and not guard.is_destroyed:
+			var brain := guard.get_node("AIBrain") as AIBrain
+			brain.process_mode = Node.PROCESS_MODE_INHERIT
+			brain.forced_target = player
+	_build_exit()
+	message.emit(_objective_line(),true)
+
+func _tick_infiltration(delta: float) -> void:
+	if _column.is_empty() or not is_instance_valid(player) or player.is_destroyed:
+		return
+	match _phase:
+		InfiltrationPhase.COLUMN:
+			var lead := _column[0]
+			var tail := _column[1]
+			if not is_instance_valid(lead) or lead.is_destroyed or not is_instance_valid(tail) or tail.is_destroyed:
+				finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("TE HAN DESCUBIERTO"))
+				return
+			var slot := lead.position + Vector3.BACK * COLUMN_GAP
+			var pace := 0.58 if lead.position.z > 77 or lead.position.z < 40 else 0.30
+			lead.drive_input.y = pace if lead.position.z > 10 else 0.0
+			for i in range(2,_column.size()):
+				var forward_guard := _column[i]
+				var spacing_error := forward_guard.position.z - (lead.position.z - COLUMN_GAP * (i-1))
+				forward_guard.drive_input.y = clampf(lead.drive_input.y + spacing_error * 0.12,0,0.8)
+			tail.drive_input.y = clampf((tail.position.z - slot.z - COLUMN_GAP) * 0.12 + pace, 0.0, 0.7)
+			var error := Vector2(slot.x - player.position.x, slot.z - player.position.z).length()
+			_suspicion = clampf(_suspicion + delta * (12.0 if error > 7.0 else -6.0), 0.0, 100.0)
+			if _suspicion >= 100:
+				finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("TE HAN DESCUBIERTO"))
+			elif lead.position.z <= 10:
+				lead.drive_input = Vector2.ZERO
+				tail.drive_input = Vector2.ZERO
+				# Espera al jugador si llega un poco rezagado.
+				if error <= 8:
+					for guard in _column:
+						guard.drive_input = Vector2.ZERO
+					_phase = InfiltrationPhase.SEARCH
+					player.set_meta(&"manual_general_aim",true)
+					message.emit(_objective_line(), true)
+		InfiltrationPhase.SEARCH:
+			if player.binoculars and player.camera != null:
+				var target := _general.global_position + Vector3.UP
+				var direction := player.camera.global_position.direction_to(target)
+				var brain: AIBrain = _commander.get_node("AIBrain")
+				if direction.dot(-player.camera.global_basis.z) > cos(deg_to_rad(5.0)) and player.global_position.distance_to(target) < 155 and brain.perception.line_of_sight(player):
+					_phase = InfiltrationPhase.CONTACT
+					message.emit(_objective_line(), true)
+		InfiltrationPhase.ESCAPE:
+			if _exit_distance() <= EXIT_RADIUS:
+				_win(Loc.t("EVASIÓN COMPLETADA"))
+
+
+func _deploy_escort_raiders() -> void:
+	for wave in RAID_AT_Z.size():
+		for i in GameSettings.batch(RAID_SIZES[wave]):
+			var side := 1 if (wave + i) % 2 == 0 else -1
+			var car := (wave + i * 2) % (RailConvoy.CAR_COUNT + 1)
+			var offset := Vector3(side * 5, 0, car * RailConvoy.CAR_GAP)
+			var entry := Vector2(RailConvoy.RAIL_X + side * (64 + i * 8), clampf(RAID_AT_Z[wave] + offset.z - 25, -175, 175))
+			var raider := _spawn_enemy(free_point_near(entry, 0, 14))
+			raider.set_meta("escort_offset", offset)
+			raider.set_meta("attacks_train", i % 2 == 0)
+			raider.set_meta("departure_z", RAID_AT_Z[wave])
+			raider.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
+			_raiders.append(raider)
+			await Loading.breathe()
+
+
 func _tick_escort(delta: float) -> void:
 	if not is_instance_valid(convoy) or not is_instance_valid(player):
 		return
+	var offset_to_car := convoy.protected_offset(player.position)
+	var distance := offset_to_car.length() if escort_post == EscortPost.SHERMAN else 0.0
+	if distance > RailConvoy.ESCORT_LIMIT:
+		convoy.moving = false
+		finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("HAS SUPERADO LOS 300 m DEL VAGÓN"))
+		return
 	var z := convoy.position.z
-	if _escort_wave < RAID_AT_Z.size() and z <= RAID_AT_Z[_escort_wave]:
-		var side := 1.0 if _escort_wave % 2 == 0 else -1.0
-		for i in GameSettings.batch(1 + int(_escort_wave == 2)):
-			var entry := Vector2(convoy.position.x + side * (55 + i * 10), z - 24)
-			var raider := _spawn_enemy(free_point_near(entry, 0, 14))
-			_raiders.append(raider)
-		_escort_wave += 1
 	var threatened := false
 	for i in range(_raiders.size() - 1, -1, -1):
 		if not is_instance_valid(_raiders[i]) or _raiders[i].is_destroyed:
@@ -463,27 +779,34 @@ func _tick_escort(delta: float) -> void:
 			continue
 		var raider := _raiders[i]
 		var brain: AIBrain = raider.get_node("AIBrain")
+		if z > float(raider.get_meta("departure_z")):
+			continue
+		brain.process_mode = Node.PROCESS_MODE_INHERIT
 		brain.hunt = false
-		brain.objective = convoy.position + Vector3(6, 0, 10)
-		brain.objective_radius = 4.0
+		var offset: Vector3 = raider.get_meta("escort_offset")
+		if raider.get_meta("attacks_train") or escort_post == EscortPost.GUN:
+			brain.train_target = convoy
+			brain.train_car_offset = offset.z
+			var approach := convoy.position + Vector3(signf(offset.x) * 31, 0, offset.z)
+			brain.order(approach, 4.0, true)
+		else:
+			brain.objective = convoy.position + offset
+			brain.objective_radius = 4.0
 		if convoy.escort_distance(raider.position) < 20.0:
 			threatened = true
-	if threatened:
-		convoy.integrity = maxf(0, convoy.integrity - delta * (0.8 + 0.3 * GameSettings.difficulty))
-	var close := convoy.escort_distance(player.position) < 42.0
-	convoy.moving = close and not threatened
-	var state := "ACOMPAÑA AL TREN HASTA LA ESTACIÓN"
-	if threatened:
+	convoy.moving = escort_post == EscortPost.GUN or not threatened
+	var state := "Defiende el tren hasta la estación." if escort_post == EscortPost.GUN else "ACOMPAÑA AL TREN HASTA LA ESTACIÓN"
+	if distance >= RailConvoy.ESCORT_LIMIT * 0.9:
+		state = "ACÉRCATE AL VAGÓN · LÍMITE 300 m"
+	elif threatened:
 		state = "¡TREN BAJO ATAQUE!"
-	elif not close:
-		state = "EL TREN TE ESPERA"
 	if state != _escort_state:
 		_escort_state = state
 		message.emit(Loc.t(state), true)
 	if convoy.integrity <= 0.0:
 		convoy.moving = false
 		finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("CONVOY PERDIDO"))
-	elif z <= RailConvoy.END_Z and close and not threatened:
+	elif z <= RailConvoy.END_Z and (escort_post == EscortPost.GUN or not threatened):
 		convoy.moving = false
 		_win(Loc.t("CONVOY A SALVO"))
 
@@ -632,7 +955,14 @@ func _on_tank_destroyed(tank: Tank, killer: Node) -> void:
 	alive -= 1
 	if tank.has_meta(&"waiting"):
 		_waiting -= 1
+	if kind == "recon" and tank == _commander:
+		if recon_marked:
+			_commander.remove_from_group(&"radar_marks")
+			_win(Loc.t("PANZER IV DESTRUIDO"))
+		return
 	if tank == _commander:
+		if kind == "infiltration":
+			return
 		_commander.remove_from_group(&"radar_marks")
 		get_tree().call_group(&"voice", &"say", "commander", VoiceManager.Priority.HIGH)
 		_win(Loc.t("COMANDANTE ABATIDO"))
@@ -660,13 +990,43 @@ func _win(detail: String) -> void:
 	finish(true, Loc.t("¡MISIÓN CUMPLIDA!"), "%s — %s" % [Loc.t(mission["title"]), detail])
 
 
+func occupy_train_gun() -> void:
+	if is_over or escort_post != EscortPost.OFFER:
+		return
+	escort_post = EscortPost.GUN
+	player.set_binoculars(false)
+	var toward := convoy.position + Vector3(60,0,-15)
+	var nearest := INF
+	for raider in _raiders:
+		if is_instance_valid(raider) and not raider.is_destroyed:
+			var distance := convoy.battery.global_position.distance_squared_to(raider.position)
+			if distance < nearest:
+				nearest = distance
+				toward = raider.position
+	convoy.battery.man(player, player.camera, toward)
+	_escort_state = "Defiende el tren hasta la estación."
+	message.emit(Loc.t(_escort_state), true)
+	get_tree().paused = false
+
+
 func _on_player_destroyed(_tank: Tank, _killer: Node) -> void:
+	if is_over:
+		return
+	if kind == "night_route" and night != null and night.caught:
+		finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("EL FARO ENEMIGO TE HA DESCUBIERTO"))
+		return
+	if kind == "rail_escort" and is_instance_valid(convoy) and convoy.integrity > 0 and escort_post == EscortPost.SHERMAN:
+		escort_post = EscortPost.OFFER
+		get_tree().paused = true
+		get_tree().call_group(&"voice", &"mission_line", "train_gun", "")
+		gun_post_offered.emit()
+		return
 	finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("%s — TU TANQUE HA SIDO DESTRUIDO") % Loc.t(mission["title"]))
 
 
 ## Recuperación en la misma arena; no se reinician los objetivos ni las tropas.
 func revive_after_reward() -> bool:
-	if not is_over or rewarded_revive_used or not is_instance_valid(player) or not player.is_destroyed:
+	if (kind == "night_route" and night != null and night.caught) or escort_post != EscortPost.SHERMAN or not is_over or rewarded_revive_used or not is_instance_valid(player) or not player.is_destroyed:
 		return false
 	rewarded_revive_used = true
 	_pending_loss = false
@@ -692,4 +1052,4 @@ func revive_after_reward() -> bool:
 
 
 func has_next_mission() -> bool:
-	return GameSession.mission_index + 1 < GameSession.missions().size()
+	return GameSession.next_story_index() < GameSession.missions().size()
