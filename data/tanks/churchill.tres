@@ -36,5 +36,5 @@ turret_scale = 1.0
 round_turret = true
 has_dome = true
 barrel_length = 0.98892
-barrel_thickness = 0.30
+barrel_thickness = 0.62
 bow_mg = true

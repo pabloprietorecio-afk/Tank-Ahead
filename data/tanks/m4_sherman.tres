@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = "m4_sherman"
-history = "El tanque medio de Estados Unidos y el más usado por los Aliados occidentales: se fabricaron unos 49.000. Sencillo, fiable y fácil de reparar; lo usaron también británicos y soviéticos."
+history = "M4 temprano de casco soldado y cañón de 75 mm. El tanque medio de Estados Unidos y el más usado por los Aliados occidentales: se fabricaron unos 49.000. Sencillo, fiable y fácil de reparar; lo usaron también británicos y soviéticos."
 display_name = "M4 SHERMAN"
 nation = "US"
 color = Color(1, 0.85, 0.2, 1)
@@ -30,10 +30,10 @@ aim_error_deg = 5.0
 lead_factor = 0.4
 retreat_fraction = 0.2
 reference_height = 2.74
-hull_proportions = Vector3(0.4444, 1.52, 1.14)
+hull_proportions = Vector3(0.4444, 1.52, 1.1565)
 round_turret = true
 bow_mg = true
-barrel_length = 0.85
+barrel_length = 0.638
 has_antenna = true
 sloped = true
 turret_proportions = Vector3(1.11, 1.24, 1.03)

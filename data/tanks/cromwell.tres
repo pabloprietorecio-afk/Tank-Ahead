@@ -37,5 +37,5 @@ bow_mg = true
 turret_proportions = Vector3(1.12, 1.2688, 1.04)
 turret_offset = -0.025
 road_wheels = 5
-road_wheel_radius = 0.37
+road_wheel_radius = 0.405
 return_rollers = 0
