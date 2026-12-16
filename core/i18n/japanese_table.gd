@@ -4,6 +4,13 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "全画面",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "作戦中に任務の目標を確認",
+	"SALA DE OFICIALES": "士官室",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "開いた錠をタップして目標のロックを解除",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "射撃ボタンの左にある錠を探そう",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "ズームバーを動かして1倍から10倍まで調整",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "双眼鏡を開いたままスライダーを動かそう",
 	"SELECCIONAR": "選択",
 	"LOS OJOS DEL DESIERTO": "砂漠の目",
 	"LOS OJOS DE LA ESTEPA": "草原の目",

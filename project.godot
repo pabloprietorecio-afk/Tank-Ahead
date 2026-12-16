@@ -18,6 +18,7 @@ config/version="0.0.0"
 general/text_to_speech=true
 
 [autoload]
+PressFeedback="*res://ui/press_feedback.gd"
 
 CloudSave="*res://core/cloud_save.gd"
 PremiumStore="*res://core/premium_store.gd"

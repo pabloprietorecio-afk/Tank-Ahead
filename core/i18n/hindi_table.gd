@@ -4,6 +4,13 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "पूर्ण स्क्रीन",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "अभियान के दौरान लक्ष्य देखें",
+	"SALA DE OFICIALES": "अधिकारी कक्ष",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "लक्ष्य छोड़ने के लिए खुले ताले पर टैप करें",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "फायर बटन के बाईं ओर ताला खोजें",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "ज़ूम स्लाइडर को 1× से 10× के बीच खिसकाएँ",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "दूरबीन खुली रखकर स्लाइडर खिसकाएँ",
 	"SELECCIONAR": "चुनें",
 	"LOS OJOS DEL DESIERTO": "रेगिस्तान की आँखें",
 	"LOS OJOS DE LA ESTEPA": "स्तेपी की आँखें",

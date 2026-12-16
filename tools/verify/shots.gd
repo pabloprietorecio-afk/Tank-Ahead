@@ -693,15 +693,9 @@ class Runner extends Node:
 					var rect: Rect2 = card.get_global_rect()
 					fits = fits and viewport.encloses(rect) and not rect.intersects(flag) and not rect.intersects(rank)
 					fits = fits and is_equal_approx(rect.position.x, play_rect.position.x) and is_equal_approx(rect.size.x, play_rect.size.x)
-				if code == "es":
-					var font: Font = play.get_theme_font("font")
-					var detail: String = play.text.get_slice("\n", 1)
-					var detail_width: float = font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, play.get_theme_font_size("font_size")).x
-					var insets: float = play.get_theme_stylebox("normal").get_minimum_size().x
-					fits = fits and detail.strip_edges() == "Historia · Captura la bandera · Supervivencia"
-					fits = fits and detail_width <= play_rect.size.x - insets
-					if screen.y == 576:
-						await _snap("portada_es_1280x576")
+					fits = fits and not card.text.contains("\n") and card.get_theme_font_size("font_size") >= 30
+				if code == "es" and screen.y == 576:
+					await _snap("portada_es_1280x576")
 				if not fits:
 					bad += 1
 					print("PORTADA MAL %s %s: ventana %s, área %s, Jugar %s, rango %s, bandera %s" % [code, screen, get_window().size, viewport, play_rect, rank, flag])
@@ -741,6 +735,18 @@ class Runner extends Node:
 		var viewer: TankViewer = gallery._viewer
 		var entries: Array[Dictionary] = VehicleGallery.entries()
 		var failures: int = 0 if entries.size() == 22 else 1
+		gallery._open_projection()
+		await _frames(2)
+		if viewer.size.x < menu.get_viewport_rect().size.x * 0.9:
+			failures += 1
+		var full_screen_close: Button = viewer.get_parent().get_parent().get_child(1)
+		full_screen_close.button_down.emit()
+		if full_screen_close.get_child_count(true) == 0:
+			failures += 1
+		full_screen_close.pressed.emit()
+		await _frames(2)
+		if viewer.get_parent() != gallery._screen_frame:
+			failures += 1
 		for i in entries.size():
 			var id: String = entries[i]["id"]
 			gallery.show_index(i)

@@ -147,6 +147,9 @@ func _do_zoom() -> void:
 	if mode.step == 0:
 		_press("zoom")
 		return
+	if mode.step == 1:
+		hud._tank_zoom.value = 6.0 if hud._tank_zoom.value < 5.0 else 4.0
+		return
 	var target: PracticeProps.Target = mode.targets[0]
 	if is_instance_valid(target):
 		_aim(target.center())
@@ -265,7 +268,7 @@ func _aim(point: Vector3) -> void:
 	var current_yaw: float = player.global_rotation.y + tc._target_local
 	if GameSettings.easy_drive:
 		current_yaw = tc.world_yaw if is_nan(input._aim_world) else input._aim_world
-	var zoom: float = Tank.ZOOM_FOV / Tank.NORMAL_FOV if player.binoculars else 1.0
+	var zoom: float = player.binocular_fov / Tank.NORMAL_FOV if player.binoculars else 1.0
 	var sens: float = input.look_sensitivity * zoom
 	touch._look_delta = Vector2(-angle_difference(current_yaw, desired_yaw), -(desired_pitch - tc._target_pitch)) / sens
 

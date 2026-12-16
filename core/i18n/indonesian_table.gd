@@ -4,6 +4,13 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Layar penuh",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Lihat tujuan saat menjalankan misi kampanye",
+	"SALA DE OFICIALES": "RUANG PERWIRA",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Ketuk gembok terbuka untuk melepas target",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Cari gembok di kiri tombol tembak",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Geser pengatur zoom antara 1× dan 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "Saat teropong terbuka, seret penggeser",
 	"SELECCIONAR": "PILIH",
 	"LOS OJOS DEL DESIERTO": "MATA GURUN",
 	"LOS OJOS DE LA ESTEPA": "MATA STEPA",

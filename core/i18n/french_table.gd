@@ -4,6 +4,13 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Plein écran",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Consultez votre objectif en mission de campagne",
+	"SALA DE OFICIALES": "MESS DES OFFICIERS",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Touchez le cadenas ouvert pour libérer la cible",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Le cadenas est à gauche du bouton de tir",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Réglez le zoom entre 1× et 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "Jumelles ouvertes, faites glisser le curseur",
 	"SELECCIONAR": "SÉLECTIONNER",
 	"LOS OJOS DEL DESIERTO": "LES YEUX DU DÉSERT",
 	"LOS OJOS DE LA ESTEPA": "LES YEUX DE LA STEPPE",

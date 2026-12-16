@@ -4,6 +4,13 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"PANTALLA COMPLETA": "Во весь экран",
+	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Посмотри задачу во время миссии кампании",
+	"SALA DE OFICIALES": "ОФИЦЕРСКИЙ ЗАЛ",
+	"PULSA EL CANDADO ABIERTO PARA SOLTAR EL OBJETIVO": "Нажми на открытый замок, чтобы снять захват цели",
+	"BUSCA EL CANDADO A LA IZQUIERDA DEL DISPARO": "Замок находится слева от кнопки огня",
+	"MUEVE LA BARRA DE ZOOM ENTRE 1× Y 10×": "Передвинь ползунок увеличения от 1× до 10×",
+	"CON LOS PRISMÁTICOS ABIERTOS, DESLIZA EL INDICADOR": "Открой бинокль и передвинь ползунок",
 	"SELECCIONAR": "ВЫБРАТЬ",
 	"LOS OJOS DEL DESIERTO": "ГЛАЗА ПУСТЫНИ",
 	"LOS OJOS DE LA ESTEPA": "ГЛАЗА СТЕПИ",

@@ -225,6 +225,8 @@ func _gui_input(event: InputEvent) -> void:
 			origin = point
 			tap_candidate = true
 			pressed_row = _row_at(point)
+			if pressed_row != null:
+				PressFeedback.flash(pressed_row)
 	elif pointer == active_pointer:
 		active_pointer = -2
 		var distance := point-origin

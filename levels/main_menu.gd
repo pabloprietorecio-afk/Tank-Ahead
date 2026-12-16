@@ -396,7 +396,7 @@ func _fit() -> void:
 			over -= before - height
 			for button: Button in row:
 				button.custom_minimum_size.y = minf(button.custom_minimum_size.y, height)
-				if height < 62.0 and button.get_theme_font_size("font_size") > 24:
+				if not menu_sheet.visible and height < 62.0 and button.get_theme_font_size("font_size") > 24:
 					button.add_theme_font_size_override("font_size", 24)
 
 
@@ -485,9 +485,9 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 	return button
 
 ## Botón principal de portada: icono reconocible, jerarquía clara y relieve discreto.
-func _feature_button(title: String, detail: String, action: Callable, tint: Color, marker: String) -> Button:
+func _feature_button(title: String, action: Callable, tint: Color, marker: String) -> Button:
 	var button := Button.new()
-	button.text = "  %s    %s\n       %s" % [marker, title, detail] if marker != "" else title + "\n" + detail
+	button.text = marker + "   " + title if marker != "" else title
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size = Vector2(FEATURE_WIDTH, 68.0)
@@ -512,7 +512,7 @@ func _feature_button(title: String, detail: String, action: Callable, tint: Colo
 	if menu_sheet.visible:
 		_paper_button(button,75 if marker.is_empty() else 16)
 		button.custom_minimum_size = Vector2(828,61)
-		button.add_theme_font_size_override("font_size",22)
+		button.add_theme_font_size_override("font_size",32)
 	button.pressed.connect(action)
 	_content.add_child(button)
 	return button
@@ -606,20 +606,20 @@ func _page_mode() -> void:
 	_clear(Loc.t("MENÚ PRINCIPAL"))
 	_use_menu_sheet()
 	_subtitle.text = "A TANK STORY  ·  " + Loc.t("MENÚ PRINCIPAL")
-	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "▶")
+	_feature_button(Loc.t("JUGAR"), _page_play, TINT_PLAY, "▶")
 	_content.add_theme_constant_override("separation", 6)
-	var world := _feature_button(Loc.t("COMPETICIÓN MUNDIAL"), Loc.t("Reto semanal · Clasificaciones"), _open_competition, GOLD, "")
+	var world := _feature_button(Loc.t("COMPETICIÓN MUNDIAL"), _open_competition, GOLD, "")
 	world.name = "WorldCompetitionButton"
 	world.add_theme_color_override("font_color", FolderInk.RED)
 	_menu_icon(world, WorldTrophy.new())
-	var record := _feature_button(Loc.t("MI HISTORIAL MILITAR"), Loc.t("Rangos · Medallas · Estadísticas"), _open_service_record, Color("64bfb7"), "")
+	var record := _feature_button(Loc.t("MI HISTORIAL MILITAR"), _open_service_record, Color("64bfb7"), "")
 	record.name = "ServiceRecordButton"
 	var medal := RankBadge.create(13, 52.0)
 	medal.ribbon = 0
 	_menu_icon(record, medal)
-	_feature_button(Loc.t("TUTORIAL"), Loc.t("Aprende a manejar el tanque%s") % ("  ·  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "◎")
-	_feature_button(Loc.t("OPCIONES"), Loc.t("Sonido · Gráficos · Idioma · Ayudas"), _page_options, TINT_OPTIONS, "⚙")
-	_feature_button(Loc.t("VEHÍCULOS"), Loc.t("Fichas históricas y características"), _page_vehicles, TINT_HISTORY, "▣")
+	_feature_button(Loc.t("TUTORIAL") + ("  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "◎")
+	_feature_button(Loc.t("OPCIONES"), _page_options, TINT_OPTIONS, "⚙")
+	_feature_button(Loc.t("VEHÍCULOS"), _page_vehicles, TINT_HISTORY, "▣")
 
 
 func _menu_icon(card: Button, icon: Control) -> void:
@@ -832,8 +832,12 @@ func _page_sound() -> void:
 
 ## Fichas históricas de todos los vehículos del juego.
 func _page_vehicles() -> void:
-	_clear(Loc.t("VEHÍCULOS DEL JUEGO"))
-	var gallery := VehicleGallery.new()
+	_clear(Loc.t("SALA DE OFICIALES"))
+	_title.hide()
+	_era.hide()
+	_version.hide()
+	_center.add_theme_constant_override("margin_top", 88)
+	var gallery := VehicleGallery.new(true)
 	gallery.compact()
 	gallery.closed.connect(_page_mode)
 	_content.add_child(gallery)
