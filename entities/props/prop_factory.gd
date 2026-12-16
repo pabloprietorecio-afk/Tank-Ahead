@@ -639,8 +639,12 @@ static func hedgerow(length: float) -> Destructible:
 ## El follaje de un seto: una sola tira continua de espino y avellano, de alto y grueso
 ## irregulares, que va sobre el talud. `scale` la hace más alta y ancha (el seto del borde).
 static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lobe_mesh := SphereMesh.new()
+	lobe_mesh.radius = 1.0
+	lobe_mesh.height = 2.0
+	lobe_mesh.radial_segments = 8
+	lobe_mesh.rings = 3
+	var lobes: Array = []
 	var steps: int = maxi(ceili(length / 1.3), 2)
 	var ring: Array[Vector2] = [
 		Vector2(-1.08, 0), Vector2(-1.22, 0.62), Vector2(-1.04, 1.48),
@@ -658,25 +662,18 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 			var point := ring[j]
 			var lobe := sin(x * 1.2 + j * 0.77 + length)
 			var vertex := Vector3(x + 0.23 * lobe * end, -0.10 + point.y * (tall + 0.18 * lobe) * scale, (point.x * fat + lobe * 0.22) * scale)
-			# Retraer el núcleo deja que las hojas exteriores rompan el contorno.
-			st.add_vertex(Vector3(vertex.x, vertex.y * 0.84, vertex.z * 0.80) if Scenery.detailed() else vertex)
 			section.append(vertex)
 		sections.append(section)
-	for i in steps:
-		for j in ring.size() - 1:
-			var a: int = i * ring.size() + j
-			var b: int = a + 1
-			var c: int = a + ring.size()
-			var d: int = c + 1
-			for index: int in [a, c, b, b, c, d]:
-				st.add_index(index)
-	# Cerrar los extremos impide ver el terreno a través del seto desde el camino.
-	for j in range(1, ring.size() - 1):
-		for index: int in [0, j, j + 1, steps * ring.size(), steps * ring.size() + j + 1, steps * ring.size() + j]:
-			st.add_index(index)
-	st.generate_normals()
+		# Tres matas solapadas por sección. Las copas laterales llegan a distinta altura.
+		var shift := sin(x * 1.12 + length)
+		for j in 3:
+			var side := float(j - 1)
+			var height := (1.66 + 0.53 * (1.0 - absf(side)) + side * shift * 0.34) * tall * scale
+			var radius := Vector3((1.12 + 0.23 * sin(x + j)) * end, height * 0.60, (0.66 + 0.14 * cos(x + j)) * fat * scale)
+			var center := Vector3(x + side * 0.30 * end, height - radius.y - 0.05, side * fat * scale * 0.59)
+			lobes.append([lobe_mesh, Transform3D(Basis.from_scale(radius), center)])
 	var foliage := MeshInstance3D.new()
-	foliage.mesh = st.commit()
+	foliage.mesh = _merge(lobes)
 	foliage.material_override = Scenery.hedge_interior_material()
 	if Scenery.detailed():
 		# El seto de siempre queda dentro, más oscuro, y por fuera los ramilletes de hojas.
