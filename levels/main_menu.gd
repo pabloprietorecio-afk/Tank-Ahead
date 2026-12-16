@@ -30,6 +30,8 @@ const BOTTOM_MARGIN: float = 12.0
 var fit_height: float = 0.0
 
 var _content: VBoxContainer
+var _page_columns: HBoxContainer
+var _mission_viewer: TankViewer
 ## Bandera de idioma (arriba a la derecha): lleva a la pantalla del título a elegirlo.
 var _flag: FlagButton
 ## Chapa con la graduación del jugador (RankPanel), junto a la bandera.
@@ -104,7 +106,11 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_theme_constant_override("separation", 8)
-	center.add_child(column)
+	_page_columns = HBoxContainer.new()
+	_page_columns.add_theme_constant_override("separation", 20)
+	center.add_theme_constant_override("margin_right", 16)
+	center.add_child(_page_columns)
+	_page_columns.add_child(column)
 	_title = _label("A TANK STORY", 72, GOLD)
 	_title.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
 	_title.add_theme_constant_override("outline_size", 14)
@@ -230,6 +236,10 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 
 
 func _clear(subtitle: String) -> void:
+	if _mission_viewer != null:
+		_page_columns.remove_child(_mission_viewer)
+		_mission_viewer.queue_free()
+		_mission_viewer = null
 	_subtitle.text = subtitle
 	_on_options = false
 	_showing_premium = false
@@ -464,7 +474,8 @@ func _tank_picker(index: int, note: Label) -> Control:
 	describe.call(current)
 	var picker: OptionButton = UiKit.dropdown(names, ids.find(current), func(choice: int) -> void:
 		GameSession.tank_choice = "" if ids[choice] == standard else ids[choice]
-		describe.call(ids[choice]), 26, Loc.t("TANQUE: %s"))
+		describe.call(ids[choice])
+		_refresh_mission_vehicle(), 26, Loc.t("TANQUE: %s"))
 	picker.custom_minimum_size = Vector2(370.0, ROW_HEIGHT)
 	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return picker
@@ -939,6 +950,23 @@ func _page_briefing(index: int) -> void:
 	if Ads.rewarded_offered():
 		_button(Loc.t("APOYO OPCIONAL"), _open_reward_support)
 	_footer(_page_missions, Loc.t("▶ COMENZAR"), _play_mission)
+
+	_mission_viewer = TankViewer.new()
+	_mission_viewer.name = "MissionTankPreview"
+	_mission_viewer.custom_minimum_size = Vector2(290, 252)
+	_mission_viewer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mission_viewer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_page_columns.add_child(_mission_viewer)
+	_refresh_mission_vehicle()
+
+
+func _refresh_mission_vehicle() -> void:
+	if _mission_viewer == null:
+		return
+	var front: int = GameSession.current_mission()["front"]
+	var faction: int = GameSession.faction
+	var stats := Fronts.player_stats(front, faction, GameSession.player_tank_id(front))
+	_mission_viewer.show_tank(stats, Fronts.paint(front, faction, stats.nation), true)
 
 
 func _note_offer(placement: String) -> void:

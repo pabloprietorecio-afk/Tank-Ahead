@@ -288,11 +288,13 @@ void fragment() {
 			// Tejado: hiladas paralelas a la cumbrera. Pizarra si el tejado es oscuro.
 			bool along_z = abs(n.x) > abs(n.z);
 			float run = along_z ? m.z : m.x;
-			float slope = m.y / max(abs(n.y), 0.3);
+			float slope = dot(vec2(along_z ? m.x : m.z, m.y), normalize(vec2(n.y, -(along_z ? n.x : n.z))));
 			bool slate = base_color.r < base_color.b * 1.3;
 			vec3 tiles = slate ? texture(photo_slate, vec2(run, slope) / 2.2).rgb * 2.0 : texture(photo_roof, vec2(run, slope) / 2.4).rgb * 2.0;
 			color = mix(color, painted * (0.9 + nz.r * 0.2) * tiles * mix(1.0, 0.85, lp.y + 0.5), close * 0.85);
-			h = mix(h, (dot(tiles, vec3(0.33)) - 0.6) * 0.03, close);
+			float relief = dot(tiles, vec3(0.33));
+			h = mix(h, (relief - 0.6) * 0.024, close);
+			rough = mix(rough, clamp((slate ? 0.57 : 0.83) + (1.0 - relief) * 0.14, 0.46, 0.97), close);
 		} else if (base_color.r > 0.45 && base_color.g > 0.35 && base_color.b < 0.3) {
 			// Paja (almiares, tejados de paja): hebras finas en vez de vetas de madera.
 			float straw = noise4(vec2((m.x + m.z) * 14.0, m.y * 1.6)).r * 0.6 + noise4(vec2((m.x - m.z) * 33.0, m.y * 3.0)).g * 0.4;

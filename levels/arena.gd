@@ -1044,6 +1044,11 @@ func _build_beach_lane() -> void:
 		_keep_clear.append(Rect2(points[i - 1], Vector2.ZERO).expand(points[i]).grow(6.5))
 	_place(FrontProps.stone_farm(), Vector2(20, 84), 20.0, -0.3)
 	_place(PropFactory.church(), Vector2(-12, -57), 14.0, 0.18)
+	var cottage := PropFactory.house(Vector3(8.8, 4.9, 7.2))
+	cottage.name = "BeachLaneCottage"
+	_place(cottage, Vector2(-36, 96), 6.5, 0.62)
+	_place(PropFactory.townhouse(Vector3(10.0, 6.2, 7.5)), Vector2(-26, 47), 8.0, 0.34)
+	_place(PropFactory.house(Vector3(7.5, 4.1, 11.5)), Vector2(45, 54), 8.0, -0.75)
 	# Setos escalonados con portillos, y manzanos que recortan la curva desde el carro.
 	for pos: Vector2 in [Vector2(-20, 110), Vector2(-26, 82), Vector2(6, 55), Vector2(36, 16)]:
 		_place(PropFactory.hedgerow(15.0), pos, 8.0, PI * 0.5)
