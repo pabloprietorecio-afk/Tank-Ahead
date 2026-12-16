@@ -7,7 +7,7 @@ render_mode cull_back;
 // Caja iluminada con textura procedural en relieve.
 // pattern: 0 hormigón, 1 fachada con ventanas, 2 ladrillo/sillares, 3 orugas, 4 placas de acero,
 //          5 tablones, 6 chapa ondulada, 7 ventana, 8 puerta, 9 enlucido desconchado,
-//          10 sacos terreros, 11 troncos.
+//          10 sacos terreros, 11 troncos, 12 casa normanda con planta baja independiente.
 uniform vec3 half_size = vec3(1.0);
 uniform vec3 base_color : source_color = vec3(0.5);
 uniform int pattern = 0;
@@ -99,33 +99,49 @@ void fragment() {
 			color *= 1.0 - streak * 0.3;
 		}
 		rough = 0.93;
-	} else if (pattern == 1) {
+	} else if (pattern == 1 || pattern == 12) {
 		if (top_face) {
 			color = painted * (0.45 + fine.r * 0.2);
 		} else {
-			vec2 cell = vec2(uv.x / (ps * 0.9), uv.y / ps);
+			// Ajustar filas y columnas completas a cada paño deja machones en ambas esquinas.
+			vec2 extent = face_half * 2.0;
+			vec2 count = max(vec2(1.0), floor(extent / vec2(ps * 0.9, ps) + 0.5));
+			vec2 cell = (uv + face_half) * count / extent;
+			// En las casas normandas el portal y el posible escaparate son piezas de la fachada.
+			float openings = 1.0;
+			if (pattern == 12) {
+				float floor_index = floor(cell.y);
+				openings = step(1.0, floor_index);
+				if (floor_index >= 2.0) {
+					float bays = max(1.0, count.x - 1.0);
+					cell.x = (uv.x + face_half.x) * bays / extent.x;
+				}
+			}
 			vec2 f = fract(cell);
 			vec2 id = floor(cell);
 			float aa = fwidth(cell.x) + fwidth(cell.y) + 0.004;
 			float lod = clamp(1.3 - aa * 3.0, 0.0, 1.0);
 			vec2 wd = abs(f - vec2(0.5, 0.54)) - vec2(0.21, 0.24);
 			float wdist = max(wd.x, wd.y);
-			float window = (1.0 - smoothstep(-aa, aa, wdist)) * lod;
-			float frame = (1.0 - smoothstep(-aa, aa, wdist - 0.04)) * lod - window;
+			float window = openings * (1.0 - smoothstep(-aa, aa, wdist)) * lod;
+			float frame = openings * (1.0 - smoothstep(-aa, aa, wdist - 0.04)) * lod - window;
 			float mullion = window * max(1.0 - smoothstep(0.012, 0.012 + aa, abs(f.x - 0.5)), 1.0 - smoothstep(0.012, 0.012 + aa, abs(f.y - 0.62)));
 			float glass = window - mullion;
 			wall_finish = 1.0 - clamp(window + frame, 0.0, 1.0);
-			float sill = (1.0 - smoothstep(-aa, aa, max(abs(f.x - 0.5) - 0.27, abs(f.y - 0.245) - 0.025))) * lod;
+			float sill = openings * (1.0 - smoothstep(-aa, aa, max(abs(f.x - 0.5) - 0.27, abs(f.y - 0.245) - 0.025))) * lod;
 			float lit = step(0.72, hash(id + floor(half_size.xz * 3.0) + node_seed * 31.0));
 			float band = groove(cell.y, 0.025) * lod;
-			color *= 1.0 - band * 0.25;
+			// Zócalo salpicado y sombra de contacto bajo dinteles y alféizares.
+			float rising_damp = 1.0 - smoothstep(0.12, 1.35, uv.y + face_half.y + (grime - 0.5) * 0.72);
+			float sill_shadow = (1.0 - smoothstep(0.25, 0.31, abs(f.x - 0.5))) * smoothstep(0.15, 0.23, f.y) * (1.0 - smoothstep(0.23, 0.25, f.y));
+			color *= (1.0 - band * 0.25) * (1.0 - rising_damp * 0.29 - sill_shadow * openings * lod * 0.26);
 			// Chorretones bajo los alféizares.
 			float drip = smoothstep(0.3, 0.0, abs(f.x - 0.5) - 0.2) * smoothstep(0.24, 0.05, f.y) * noise4(vec2(uv.x * 6.0, uv.y * 0.4)).g;
-			color *= 1.0 - drip * 0.3 * lod;
+			color *= 1.0 - drip * openings * 0.3 * lod;
 			color = mix(color, painted * 1.25 + 0.04, clamp(frame + mullion + sill, 0.0, 1.0));
 			vec3 glass_color = mix(vec3(0.02, 0.03, 0.045), vec3(0.1, 0.14, 0.2), f.y);
 			color = mix(color, glass_color, glass);
-			emission = glass * lit * vec3(1.0, 0.72, 0.38) * (0.5 + 0.5 * hash(id + 7.0));
+			emission = glass * lit * vec3(0.52, 0.32, 0.15) * (0.4 + 0.4 * hash(id + 7.0));
 			rough = mix(0.9, 0.1, glass);
 			h = -window * 0.06 + (frame + sill) * 0.025 - band * 0.01 + fine.g * 0.002 * (1.0 - window);
 		}
@@ -266,12 +282,12 @@ void fragment() {
 		bool earthy = base_color.r > base_color.b * 1.5 && base_color.r < 0.42;
 		vec2 puv = uv + node_seed * 3.7;
 		vec3 grain = vec3(1.0);
-		if (pattern == 1 && !top_face) {
+		if ((pattern == 1 || pattern == 12) && !top_face) {
 			vec3 lime = texture(photo_plaster, puv / 2.8).rgb * 2.0;
 			grain = mix(vec3(1.0), lime, wall_finish);
 			float damp = (1.0 - smoothstep(0.1, 1.4 + nz.g * 0.8, local_pos.y + half_size.y)) * wall_finish;
 			color *= mix(vec3(1.0), vec3(0.56, 0.58, 0.49), damp * close);
-		} else if (pattern == 0 || pattern == 1) {
+		} else if (pattern == 0 || pattern == 1 || pattern == 12) {
 			grain = earthy && pattern == 0 ? texture(photo_soil, puv * 0.3).rgb * 2.0 : texture(photo_concrete, puv * 0.33).rgb * 2.0;
 		} else if (pattern == 2) {
 			if (!top_face) {

@@ -587,3 +587,57 @@ static func asparagus(size: Vector2) -> Node3D:
 		x += 9.0
 	b.commit(root)
 	return root
+
+
+## Taller de ladrillo: portón de vehículos, hojas correderas y ventana corrida bajo cubierta.
+static func repair_workshop(size: Vector3) -> Destructible:
+	var brick := Color(0.52, 0.34, 0.26)
+	var prop := PropFactory._base(185.0, brick, size.y)
+	prop.name = "Taller"
+	var walls := VectorMaterials.make_box(size, brick, 2, 1.1)
+	walls.position.y = size.y * 0.5
+	prop.add_child(walls)
+	PropFactory._add_box_shape(prop, size, walls.position)
+	BuildingDamage.mark(prop, size, brick, 2)
+	PropFactory._gable_roof(prop, size, size.x * 0.17, Color(0.32, 0.34, 0.33), brick, 2, 1.1, 0.32, 0.35, 6)
+	var front := size.z * 0.5
+	for side: float in [-1.0, 1.0]:
+		PropFactory._decor(prop, Vector3(1.56, 3.05, 0.14), Vector3(side * 0.81, 1.525, front + 0.08), LOGS, 5, 0.62)
+		PropFactory._decor(prop, Vector3(0.13, 3.21, 0.12), Vector3(side * 0.81, 1.52, front + 0.17), LOGS.darkened(0.22), 5, 0.8).rotation.z = side * 0.42
+		for i in 3:
+			var z := (i - 1) * size.z * 0.30
+			PropFactory._decor(prop, Vector3(0.10, 0.98, size.z * 0.22), Vector3(side * (size.x * 0.5 + 0.04), size.y - 0.80, z), Color(0.22, 0.27, 0.25), 7, 0.9)
+	PropFactory._decor(prop, Vector3(3.55, 0.12, 0.25), Vector3(0, 3.18, front + 0.08), Color(0.22, 0.22, 0.21), 4, 1.0)
+	return prop
+
+
+## Obra interrumpida: cimentación a medio levantar, encofrado y tubos de desagüe apilados.
+static func unfinished_works() -> Destructible:
+	var concrete := Color(0.53, 0.50, 0.43)
+	var prop := PropFactory._base(140.0, concrete, 2.1)
+	prop.name = "ObraAbandonada"
+	for spec in [[Vector3(7.8, 0.34, 0.55), Vector3(0, 0.17, -2.0)],
+			[Vector3(0.45, 1.7, 3.6), Vector3(-3.65, 0.85, -0.3)],
+			[Vector3(2.5, 2.1, 0.44), Vector3(-2.6, 1.05, -2.0)]]:
+		var wall := VectorMaterials.make_box(spec[0], concrete, 0, 1.3)
+		wall.position = spec[1]
+		prop.add_child(wall)
+		PropFactory._add_box_shape(prop, spec[0], wall.position)
+	for i in 4:
+		PropFactory._decor(prop, Vector3(0.12, 1.9, 0.12), Vector3(-3.4 + i * 0.72, 1.05, -1.65), LOGS, 5, 0.6)
+	for i in 3:
+		PropFactory._decor(prop, Vector3(2.65, 0.18, 0.09), Vector3(-2.35, 0.45 + i * 0.23, -1.54), LOGS, 5, 0.6)
+	var tubes := MeshKit.new()
+	tubes.paint(Color.WHITE, MeshKit.MATTE)
+	for pos in [Vector3(1.6, 0.46, 1.6), Vector3(1.6, 0.46, 2.54), Vector3(1.6, 1.27, 2.07)]:
+		tubes.at(pos, Vector3(0, 0, PI * 0.5))
+		tubes.lathe(PackedVector2Array([Vector2(0.44, -1.9), Vector2(0.46, -1.88), Vector2(0.46, 1.88), Vector2(0.44, 1.9), Vector2(0.35, 1.9), Vector2(0.34, 1.88), Vector2(0.34, -1.88), Vector2(0.35, -1.9), Vector2(0.44, -1.9)]), 24)
+	var pipes := MeshInstance3D.new()
+	pipes.mesh = tubes.commit()
+	var cement := ShaderMaterial.new()
+	cement.shader = preload("res://shaders/drainpipe.gdshader")
+	cement.set_shader_parameter("noise_tex", VectorMaterials.noise())
+	pipes.material_override = cement
+	prop.add_child(pipes)
+	PropFactory._add_box_shape(prop, Vector3(3.8, 1.70, 1.86), Vector3(1.6, 0.85, 2.07))
+	return prop

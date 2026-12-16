@@ -631,9 +631,6 @@ static func palm(height: float) -> Destructible:
 static func hedgerow(length: float) -> Destructible:
 	var prop := _base(90.0, Color(0.3, 0.4, 0.15), 1.5)
 	prop.burns = 10.0
-	var bank := VectorMaterials.make_box(Vector3(length, 1.2, 2.2), Color(0.3, 0.24, 0.15), 0, 1.0)
-	bank.position.y = 0.6
-	prop.add_child(bank)
 	prop.add_child(hedge_foliage(length, 1.0))
 	_add_box_shape(prop, Vector3(length, 3.0, 2.4), Vector3(0.0, 1.5, 0.0))
 	return prop
@@ -644,8 +641,8 @@ static func hedgerow(length: float) -> Destructible:
 static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps: int = maxi(int(length / 2.2), 2)
-	var ring: Array[Vector2] = [Vector2(-1.1, 0.0), Vector2(-1.5, 0.8), Vector2(-1.0, 1.7), Vector2(0.0, 2.1), Vector2(1.0, 1.7), Vector2(1.5, 0.8), Vector2(1.1, 0.0)]
+	var steps: int = maxi(ceili(length / 1.3), 2)
+	var ring: Array[Vector2] = [Vector2(-1.35, 0.0), Vector2(-1.15, 0.65), Vector2(-0.88, 1.65), Vector2(0.0, 2.65), Vector2(0.88, 1.65), Vector2(1.15, 0.65), Vector2(1.35, 0.0)]
 	var sections: Array = []
 	for i in steps + 1:
 		var x: float = -length * 0.5 + i * length / steps
@@ -654,9 +651,12 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 		var tall: float = (0.8 + 0.25 * absf(sin(i * 0.37 + length)) + 0.25 * randf()) * end
 		var fat: float = (0.85 + 0.3 * randf()) * end
 		var section: Array = []
-		for point in ring:
-			var vertex := Vector3(x, 1.0 + point.y * tall * scale, point.x * fat * scale)
-			st.add_vertex(vertex)
+		for j in ring.size():
+			var point := ring[j]
+			var lobe := sin(i * 2.41 + j * 1.92 + length)
+			var vertex := Vector3(x + 0.23 * lobe * end, -0.10 + point.y * (tall + 0.18 * lobe) * scale, (point.x * fat + lobe * 0.22) * scale)
+			# Retraer el núcleo deja que las hojas exteriores rompan el contorno.
+			st.add_vertex(Vector3(vertex.x, vertex.y * 0.84, vertex.z * 0.76) if Scenery.detailed() else vertex)
 			section.append(vertex)
 		sections.append(section)
 	for i in steps:
@@ -673,7 +673,7 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 	foliage.material_override = VectorMaterials.organic(Color(0.15, 0.29, 0.1), Color(0.25, 0.4, 0.13), 2, 0.4, 0.3, 0.004)
 	if Scenery.detailed():
 		# El seto de siempre queda dentro, más oscuro, y por fuera los ramilletes de hojas.
-		foliage.material_override = VectorMaterials.organic(Color(0.09, 0.16, 0.06), Color(0.14, 0.22, 0.08), 2, 0.4, 0.3, 0.004)
+		foliage.material_override = Scenery.hedge_interior_material()
 		foliage.add_child(Scenery.hedge_cards(sections))
 	return foliage
 
@@ -1362,7 +1362,7 @@ static func wheat_field(size: Vector2, ripe: Color = Color(0.74, 0.6, 0.26)) -> 
 ## Casa de pueblo de dos plantas, entre medianeras: fachada con hileras de ventanas (las pinta
 ## el propio material), tejado, chimenea y portal. `style`: 0 normanda, 1 del desierto (azotea),
 ## 2 rusa de ladrillo encalado.
-static func townhouse(size: Vector3, style: int = 0) -> Destructible:
+static func townhouse(size: Vector3, style: int = 0, allow_shop: bool = true) -> Destructible:
 	if _roof == null:
 		_roof = PrismMesh.new()
 		_roof.size = Vector3.ONE
@@ -1374,7 +1374,7 @@ static func townhouse(size: Vector3, style: int = 0) -> Destructible:
 	var prop := _base(200.0, plaster.darkened(0.2), size.y)
 	prop.burns = 55.0 if style != 1 else 26.0
 	_add_box_shape(prop, size, Vector3(0.0, size.y * 0.5, 0.0))
-	var walls := VectorMaterials.make_box(size, plaster, 1, 3.0)
+	var walls := VectorMaterials.make_box(size, plaster, 12 if style == 0 else 1, 3.0)
 	walls.position.y = size.y * 0.5
 	prop.add_child(walls)
 	BuildingDamage.mark(prop, size, plaster, 9)
@@ -1397,7 +1397,7 @@ static func townhouse(size: Vector3, style: int = 0) -> Destructible:
 	# Portal y escaparate o portón en la fachada (+Z).
 	var door: Color = [Color(0.2, 0.32, 0.24), Color(0.25, 0.3, 0.42), Color(0.45, 0.2, 0.16), Color(0.3, 0.22, 0.14)].pick_random()
 	_decor(prop, Vector3(1.3, 2.3, 0.14), Vector3(-size.x * 0.25, 1.15, size.z * 0.5 + 0.04), door, 8, 0.8)
-	if randf() < 0.5 and style != 1:
+	if randf() < 0.5 and style != 1 and allow_shop:
 		_decor(prop, Vector3(size.x * 0.34, 1.7, 0.14), Vector3(size.x * 0.2, 1.35, size.z * 0.5 + 0.04), Color(0.22, 0.27, 0.32), 7, 1.4)
 		var awning := _decor(prop, Vector3(size.x * 0.4, 0.06, 1.1), Vector3(size.x * 0.2, 2.5, size.z * 0.5 + 0.5), door.lightened(0.15), 6, 0.3)
 		awning.rotation.x = 0.3

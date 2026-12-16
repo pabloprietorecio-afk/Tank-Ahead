@@ -973,7 +973,7 @@ func _process(delta: float) -> void:
 	_zoom_button.visible = AaBattery.active == null
 	_view_button.visible = AaBattery.active == null
 	# La flecha del picado solo tiene sentido en la vista exterior.
-	tilt_slider.visible = GameSettings.camera_view == 1 and AaBattery.active == null and not tank.binoculars and not tank.air_mode and not director.is_over
+	tilt_slider.visible = GameSettings.camera_view == 1 and AaBattery.active == null and not tank.binoculars and not tank.air_mode and (not director.is_over or _roaming)
 	tilt_slider.locked = focus_active and not focus.has("cam")
 	_history_button.visible = _release.visible and not get_tree().paused
 	_missile_button.count = director.missiles
