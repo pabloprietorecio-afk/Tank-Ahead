@@ -73,7 +73,7 @@ static func _studio_environment() -> Environment:
 	return _studio
 
 
-func show_tank(stats: TankStats, paint: Dictionary) -> void:
+func show_tank(stats: TankStats, paint: Dictionary, mission_vehicle: bool = false) -> void:
 	for child in _holder.get_children():
 		_holder.remove_child(child)
 		child.queue_free()
@@ -82,7 +82,7 @@ func show_tank(stats: TankStats, paint: Dictionary) -> void:
 	_holder.rotation.y = 0.0
 	_finger = -1
 	_mouse_dragging = false
-	if not stats.historical_model_path.is_empty():
+	if not mission_vehicle and not stats.historical_model_path.is_empty():
 		var scene := load(stats.historical_model_path) as PackedScene
 		if scene:
 			var exhibit := scene.instantiate() as Node3D
@@ -90,7 +90,7 @@ func show_tank(stats: TankStats, paint: Dictionary) -> void:
 				model_root.add_child(exhibit)
 				_fit_exhibit(model_root)
 				return
-	TankModel.build(model_root, stats, paint, false, true)
+	TankModel.build(model_root, stats, paint, mission_vehicle, not mission_vehicle)
 	_fit_exhibit(model_root)
 
 
