@@ -112,17 +112,18 @@ static func hedge_cards(rings: Array) -> MeshInstance3D:
 		var top: float = 1.0
 		for point: Vector3 in ring:
 			top = maxf(top, point.y)
-		var middle := Vector3(ring[0].x, 1.0 + (top - 1.0) * 0.4, 0.0)
+		var middle := Vector3(ring[0].x, top * 0.44, 0.0)
 		var radius := Vector3(1.6, maxf(top - 1.0, 0.5) * 0.65, 1.6)
 		for point: Vector3 in ring:
-			if point.y < 1.15:
+			if point.y < 0.0:
 				continue
-			for k in 2:
-				var center: Vector3 = point + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.25, 0.2), rng.randf_range(-0.2, 0.2))
+			for k in 3:
+				var spread := Vector3(rng.randf_range(-0.64, 0.64), rng.randf_range(-0.24, 0.35), rng.randf_range(-0.16, 0.16))
+				var center: Vector3 = point + (point - middle).normalized() * 0.20 + spread
 				var out: Vector3 = (center - middle).normalized()
 				var facing: Vector3 = (out + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.2, 0.7), rng.randf_range(-0.6, 0.6))).normalized()
 				var light: float = clampf(0.35 + (center.y - 1.0) / maxf(top - 1.0, 0.5) * 0.6, 0.0, 1.0)
-				add_card(st, rng, center, facing, rng.randf_range(1.0, 1.4), light, radius, middle)
+				add_card(st, rng, center, facing, rng.randf_range(0.72, 1.23), light, radius, middle)
 	var leaves := MeshInstance3D.new()
 	leaves.name = "Hojas"
 	leaves.mesh = st.commit()

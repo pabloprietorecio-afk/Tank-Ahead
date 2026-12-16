@@ -631,9 +631,6 @@ static func palm(height: float) -> Destructible:
 static func hedgerow(length: float) -> Destructible:
 	var prop := _base(90.0, Color(0.3, 0.4, 0.15), 1.5)
 	prop.burns = 10.0
-	var bank := VectorMaterials.make_box(Vector3(length, 1.2, 2.2), Color(0.3, 0.24, 0.15), 0, 1.0)
-	bank.position.y = 0.6
-	prop.add_child(bank)
 	prop.add_child(hedge_foliage(length, 1.0))
 	_add_box_shape(prop, Vector3(length, 3.0, 2.4), Vector3(0.0, 1.5, 0.0))
 	return prop
@@ -644,8 +641,8 @@ static func hedgerow(length: float) -> Destructible:
 static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps: int = maxi(int(length / 2.2), 2)
-	var ring: Array[Vector2] = [Vector2(-1.1, 0.0), Vector2(-1.5, 0.8), Vector2(-1.0, 1.7), Vector2(0.0, 2.1), Vector2(1.0, 1.7), Vector2(1.5, 0.8), Vector2(1.1, 0.0)]
+	var steps: int = maxi(ceili(length / 1.3), 2)
+	var ring: Array[Vector2] = [Vector2(-1.35, 0.0), Vector2(-1.15, 0.65), Vector2(-0.88, 1.65), Vector2(0.0, 2.65), Vector2(0.88, 1.65), Vector2(1.15, 0.65), Vector2(1.35, 0.0)]
 	var sections: Array = []
 	for i in steps + 1:
 		var x: float = -length * 0.5 + i * length / steps
@@ -654,8 +651,10 @@ static func hedge_foliage(length: float, scale: float) -> MeshInstance3D:
 		var tall: float = (0.8 + 0.25 * absf(sin(i * 0.37 + length)) + 0.25 * randf()) * end
 		var fat: float = (0.85 + 0.3 * randf()) * end
 		var section: Array = []
-		for point in ring:
-			var vertex := Vector3(x, 1.0 + point.y * tall * scale, point.x * fat * scale)
+		for j in ring.size():
+			var point := ring[j]
+			var lobe := sin(i * 2.41 + j * 1.92 + length)
+			var vertex := Vector3(x + 0.23 * lobe * end, -0.10 + point.y * (tall + 0.18 * lobe) * scale, (point.x * fat + lobe * 0.22) * scale)
 			st.add_vertex(vertex)
 			section.append(vertex)
 		sections.append(section)

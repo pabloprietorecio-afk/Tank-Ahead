@@ -70,6 +70,7 @@ void fragment() {
 	vec3 turf = mix(grass, dry_grass, dry_f);
 	turf *= 0.72 + tuft * 0.4 + (blades - 0.5) * 0.3 * near * (1.0 - photo * 0.8);
 	turf = mix(turf, turf * vec3(1.15, 1.1, 0.75), smoothstep(0.7, 0.9, fine.b) * 0.5 * near * (biome == 1 ? 0.0 : 1.0));
+	float sandy_patch = 0.0;
 	float ripple_h = 0.0;
 	if (biome == 1) {
 		// Desierto: nada de hierba. Arena con rizaduras del viento y alguna mata reseca.
@@ -94,7 +95,10 @@ void fragment() {
 		turf = mix(turf, turf * vec3(0.78, 1.0, 0.8), clover * 0.5);
 		// Franjas de pasto ralo dejan entrever la tierra a distintas escalas.
 		float worn = smoothstep(0.49, 0.76, 0.50 * medium + 0.32 * mid.a + 0.18 * edge_n);
-		dirt_f = max(dirt_f, worn * 0.78);
+		// Lenguas de arena descubierta entre terrones de césped.
+		float opening = medium * 0.38 + mid.a * 0.36 + edge_m * 0.26;
+		sandy_patch = smoothstep(0.47, 0.63, opening + 0.12 * (fine.g - 0.5));
+		dirt_f = max(dirt_f, max(worn * 0.78, sandy_patch));
 		turf = mix(turf, dry_grass * vec3(1.06, 0.96, 0.82), worn * 0.53);
 		float daisy = smoothstep(0.93, 0.97, noise4(p * 7.0 + 2.0).b) * detail_fade(VERTEX, 3.0, 15.0) * clover;
 		turf = mix(turf, vec3(0.68, 0.65, 0.51), daisy * 0.45);
@@ -145,12 +149,19 @@ void fragment() {
 		float lum_d = dot(d_fine, vec3(0.33));
 		photo_h = mix(lum_g * 0.06, lum_d * 0.05, dirt_f) * close;
 	}
+	if (biome == 0) {
+		vec3 pale_soil = mix(dirt, beach_color, 0.38) * (0.77 + 0.32 * mid.r + 0.12 * fine.r * near);
+		soil = mix(soil, pale_soil, sandy_patch);
+	}
 	vec3 color = mix(turf, soil, dirt_f);
 	color = mix(color, stones, gravel_f);
 	float bare = max(dirt_f, gravel_f);
 	float h = mix(tuft * 0.07 + blades * 0.03 * near + ripple_h * 0.035, mid.a * 0.05 + micro.r * 0.02 * near + pebble * 0.02, dirt_f);
 	h = mix(h, fine.g * 0.03 + micro.b * 0.03 * near, gravel_f);
 	h += photo_h;
+	if (biome == 0) {
+		h += (tuft * 0.095 + 0.055 * mid.r) * (1.0 - bare) - sandy_patch * 0.045;
+	}
 
 	// Playa: la hierba se acaba en una orla de dunas bajas y, hasta el agua, arena lisa con las
 	// rizaduras de la marea y alguna raya de algas y conchas.
