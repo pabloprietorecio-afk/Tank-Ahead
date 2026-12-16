@@ -27,4 +27,6 @@ jobs:
             normandia-juego.png
             calle.png
             prado.png
+            obra.png
+            taller.png
           retention-days: 3

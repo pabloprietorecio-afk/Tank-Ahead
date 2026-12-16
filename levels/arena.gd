@@ -477,7 +477,7 @@ func _village(center: Vector2, houses: int, house_factory: Callable, bombed_fact
 
 
 func _house_size() -> Vector3:
-	return Vector3(_rng.randf_range(5.0, 8.0), _rng.randf_range(3.5, 5.0), _rng.randf_range(6.0, 9.0))
+	return Vector3(_rng.randf_range(6.5, 9.5), _rng.randf_range(3.4, 4.4), _rng.randf_range(7.0, 10.0))
 
 
 ## Loma de medio ancho `radius`; con `stretch` > 1, alargada (duna, cresta) y de rumbo al azar.
@@ -1052,7 +1052,8 @@ func _build_beach_lane() -> void:
 		_road(side_street[i - 1], side_street[i], 4.1)
 	_place(PropFactory.townhouse(Vector3(12, 8.6, 9)), Vector2(36, 12), 8.0, 0)
 	_place(PropFactory.townhouse(Vector3(13, 6.3, 10)), Vector2(36, -4), 8.5, PI)
-	_place(PropFactory.townhouse(Vector3(9, 6.8, 15)), Vector2(64, 5), 9.0, PI * 0.5)
+	_place(FrontProps.repair_workshop(Vector3(9, 4.5, 15)), Vector2(64, 5), 9.0, PI * 0.5)
+	_place(FrontProps.unfinished_works(), Vector2(35, 38), 8.5, 0.12)
 	# Setos escalonados con portillos, y manzanos que recortan la curva desde el carro.
 	for pos: Vector2 in [Vector2(-20, 110), Vector2(-26, 82), Vector2(6, 55), Vector2(7, -18)]:
 		_place(PropFactory.hedgerow(15.0), pos, 8.0, PI * 0.5)
@@ -1235,6 +1236,8 @@ func _street_lots(origin: Vector2, along: Vector2, across: Vector2, from: float,
 		var house: Destructible
 		if roll < 0.12:
 			house = PropFactory.bombed_house(Vector3(width, _rng.randf_range(4.2, 5.5), depth), style)
+		elif style == 0 and not tall and roll > 0.72:
+			house = FrontProps.repair_workshop(Vector3(width, 3.8, depth))
 		elif tall:
 			house = PropFactory.townhouse(Vector3(width, _rng.randf_range(6.4, 8.0), depth), style)
 		elif style == 0:

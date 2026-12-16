@@ -155,6 +155,9 @@ func _layout() -> void:
 		_out = _hw
 		_nose_y = lerpf(hull_bottom, _mid, 0.5)
 	_top_half = _out - (deck - _mid) * (0.75 if stats.sloped else 0.12)
+	if stats.id == "m4_sherman":
+		# La cubierta sostiene todo el anillo de la torreta sobre los voladizos laterales.
+		_top_half = maxf(_top_half, minf(_turret_size.x, _turret_size.z) * 0.44)
 	_glacis_len = hull_size.z * (0.27 if stats.sloped else 0.13)
 	_glacis_angle = atan2(deck - _nose_y, _glacis_len)
 

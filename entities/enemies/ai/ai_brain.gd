@@ -493,7 +493,7 @@ func _choose_heading(goal_dir: Vector3, dist: float) -> void:
 ## casco) y uno más alto. No cuentan lo que el tanque puede aplastar ni su propio objetivo.
 func _clearance(dir: Vector3, reach: float) -> float:
 	var k: float = tank.stats.body_scale
-	var half_width: float = (TankModel.HULL_SIZE.x * tank.stats.hull_proportions.x + 1.0) * k * 0.5 + 0.35
+	var half_width: float = tank.footprint.x * 0.5 + 0.35
 	var right: Vector3 = dir.cross(Vector3.UP) * half_width
 	var base: Vector3 = tank.global_position
 	var space: PhysicsDirectSpaceState3D = tank.get_world_3d().direct_space_state
