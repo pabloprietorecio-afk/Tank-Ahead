@@ -1050,7 +1050,7 @@ func _build_beach_lane() -> void:
 	var side_street := PackedVector2Array([Vector2(18, 24), Vector2(53, 24), Vector2(53, -15), Vector2(18, -15)])
 	for i in range(1, side_street.size()):
 		_road(side_street[i - 1], side_street[i], 4.1)
-	_place(PropFactory.townhouse(Vector3(12, 8.6, 9)), Vector2(36, 12), 8.0, 0)
+	_place(PropFactory.townhouse(Vector3(12, 8.6, 9), 0, false), Vector2(36, 12), 8.0, 0)
 	_place(PropFactory.townhouse(Vector3(13, 6.3, 10)), Vector2(36, -4), 8.5, PI)
 	_place(FrontProps.repair_workshop(Vector3(9, 4.5, 15)), Vector2(64, 5), 9.0, PI * 0.5)
 	_place(FrontProps.unfinished_works(), Vector2(35, 38), 8.5, 0.12)
