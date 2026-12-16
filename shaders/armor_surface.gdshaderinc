@@ -216,6 +216,13 @@ void fragment() {
 		col = mix(col, col * vec3(0.62, 0.55, 0.48), grime * 0.48 * wear * close);
 		rough = clamp(rough + ((grain - 1.0) * 0.28 + grime * 0.12 - 0.09) * close, 0.25, 0.98);
 		h += (grain - 1.0) * (kind == 1 ? 0.009 : 0.003) * s * close;
+		if (kind <= 1) {
+			// Pintura satinada en las zonas limpias; mate donde se acumulan tierra y óxido.
+			float clean = (1.0 - grime) * (1.0 - dust);
+			float sheen = clamp(clean * (0.32 + 0.52 * nz.r) + (1.0 - smoothstep(0.0, 0.035, edge_d)) * has_edge * 0.35, 0.0, 1.0);
+			rough = mix(rough, 0.32 + 0.14 * fine.g, sheen * close);
+			col *= mix(1.0, 0.81 + 0.26 * nz.b, close);
+		}
 	}
 
 #endif

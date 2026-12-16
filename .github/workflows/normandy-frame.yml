@@ -26,4 +26,5 @@ jobs:
           path: |
             normandia-juego.png
             sherman-lateral.png
+            control-sin-sombra.png
           retention-days: 3

@@ -97,8 +97,8 @@ func setup(env: Environment, sky_mat: ProceduralSkyMaterial, sun_light: Directio
 					_aim_sun(44.0, -35.0)
 					_apply(Color(0.1, 0.3, 0.74), Color(0.78, 0.8, 0.76), Color(1.0, 0.94, 0.8), 1.65, 0.00055, Color(0.76, 0.77, 0.72), 0.9)
 				_:
-					_aim_sun(36.0, -52.0)
-					_apply(Color(0.2, 0.4, 0.74), Color(0.7, 0.8, 0.9), Color(1.0, 0.96, 0.89), 1.45, 0.0008, Color(0.68, 0.78, 0.88), 0.70)
+					_aim_sun(32.0, 112.0)
+					_apply(Color(0.2, 0.4, 0.74), Color(0.7, 0.8, 0.9), Color(1.0, 0.96, 0.89), 1.65, 0.0008, Color(0.68, 0.78, 0.88), 0.44)
 		Kind.CLOUDS:
 			# Sol y nubes: día luminoso con cúmulos que pasan; luz algo más suave.
 			match front:

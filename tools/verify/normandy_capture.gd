@@ -9,6 +9,7 @@ func run() -> void:
 	GameSettings.camera_view = 1
 	GameSettings.camera_tilt = 0.0
 	GameSettings.graphics_auto = false
+	GameSettings.shadows = true
 	GameSettings.scenery = 2
 	GameSettings.effects = 2
 	GameSession.debug_seed = 69
@@ -38,6 +39,9 @@ func run() -> void:
 	cam.look_at(pivot + Vector3.UP * 1.15)
 	cam.current = true
 	await capture("sherman-lateral")
+	print("SUN_SHADOW ", arena._sun.shadow_enabled)
+	arena._sun.shadow_enabled = false
+	await capture("control-sin-sombra")
 	get_tree().quit()
 
 func capture(label: String) -> void:
