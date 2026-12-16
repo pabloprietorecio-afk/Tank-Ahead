@@ -18,8 +18,8 @@ jobs:
           /tmp/ats-engine/Godot* --headless --import > /tmp/ats-import.log 2>&1
       - run: |
           set -o pipefail
-          xvfb-run -a /tmp/ats-engine/Godot* --rendering-method mobile --rendering-driver vulkan --audio-driver Dummy --resolution 1200x540 --fixed-fps 30 res://tools/verify/normandy_capture.tscn 2>&1 | tee /tmp/frame.log
-          test -s normandia-juego.png && test -s calle.png && test -s prado.png
+          timeout 160 xvfb-run -a /tmp/ats-engine/Godot* --rendering-method mobile --rendering-driver vulkan --audio-driver Dummy --resolution 1200x540 --fixed-fps 30 res://tools/verify/normandy_capture.tscn 2>&1 | tee /tmp/frame.log
+          test -s obra.png && test -s taller.png
       - uses: actions/upload-artifact@v4
         with:
           name: normandia
