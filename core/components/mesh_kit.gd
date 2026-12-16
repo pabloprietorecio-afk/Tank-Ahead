@@ -10,6 +10,7 @@ enum { ARMOR, CAST, STEEL, TRACK, RUBBER, WOOD, CANVAS, LIGHT, DECAL, GLASS, MAT
 
 ## Transformación, color y tipo que se aplican a las piezas que se añadan a continuación.
 var display_detail: bool = false
+var bevel_plates: bool = false
 var xf := Transform3D.IDENTITY
 var color := Color.WHITE
 var kind: int = ARMOR
@@ -57,7 +58,8 @@ func commit() -> ArrayMesh:
 ## Caja centrada en `center`.
 func box(size: Vector3, center: Vector3 = Vector3.ZERO) -> void:
 	var h: Vector3 = size * 0.5
-	if display_detail and kind in [ARMOR, CAST, STEEL] and size[size.min_axis_index()] > 0.01:
+	var large_plate := bevel_plates and kind == ARMOR and size.length_squared() > 0.50 and size[size.min_axis_index()] >= 0.03
+	if large_plate or (display_detail and kind in [ARMOR, CAST, STEEL] and size[size.min_axis_index()] > 0.01):
 		_beveled_box(h, center)
 		return
 	hexa([
@@ -108,6 +110,38 @@ func taper(bottom: Vector2, top: Vector2, height: float, base_center: Vector3 = 
 		c + Vector3(-b.x, 0.0, -b.y), c + Vector3(b.x, 0.0, -b.y), c + Vector3(b.x, 0.0, b.y), c + Vector3(-b.x, 0.0, b.y),
 		u + Vector3(-t.x, 0.0, -t.y), u + Vector3(t.x, 0.0, -t.y), u + Vector3(t.x, 0.0, t.y), u + Vector3(-t.x, 0.0, t.y),
 	])
+
+
+## Volumen de planchas a partir de media planta convexa, desde el morro hacia la zaga.
+## Cada estación expresa semiancho y posición longitudinal relativos al tamaño del cuerpo.
+func plate_shell(stations: Array[Vector2], size: Vector3, roof_scale: Vector2, roof_shift: float = 0.0, open: bool = false) -> void:
+	var plan := stations.duplicate()
+	for i in range(stations.size() - 1, -1, -1):
+		var station := stations[i]
+		if station.x > 0.0:
+			plan.append(Vector2(-station.x, station.y))
+	var base: Array[Vector3] = []
+	var roof: Array[Vector3] = []
+	var lip: Array[Vector3] = []
+	var floor_ring: Array[Vector3] = []
+	for station in plan:
+		var low := Vector3(station.x * size.x, 0, station.y * size.z)
+		var high := Vector3(low.x * roof_scale.x, size.y, low.z * roof_scale.y + roof_shift)
+		base.append(low)
+		roof.append(high)
+		if open:
+			lip.append(Vector3(high.x * 0.93, high.y, high.z * 0.93))
+			floor_ring.append(Vector3(low.x * 0.88, size.y * 0.10, low.z * 0.88))
+	for i in base.size():
+		var j := (i + 1) % base.size()
+		var edge := base[j] - base[i]
+		var outward := Vector3(edge.z, 0, -edge.x)
+		face([base[i], roof[i], roof[j], base[j]], outward)
+		if open:
+			face([roof[i], lip[i], lip[j], roof[j]], Vector3.UP)
+			face([lip[i], floor_ring[i], floor_ring[j], lip[j]], -outward)
+	face(base, Vector3.DOWN)
+	face(floor_ring if open else roof, Vector3.UP)
 
 
 ## Hexaedro convexo: 4 esquinas de abajo y las 4 de arriba en el mismo orden.
@@ -196,7 +230,7 @@ func face(pts: Array, hint: Vector3, tris: PackedInt32Array = PackedInt32Array()
 ## Pieza torneada alrededor del eje Y. `profile` son puntos (radio, altura) recorridos desde
 ## el centro de abajo, hacia fuera, hacia arriba y de vuelta al centro. `sx` y `sz` la
 ## achatan (torretas ovaladas). Con `flat` cada cara es una plancha (torretas soldadas).
-func lathe(profile: PackedVector2Array, segments: int, sx: float = 1.0, sz: float = 1.0, smooth: bool = false, flat: bool = false, turn: float = 0.0) -> void:
+func lathe(profile: PackedVector2Array, segments: int, sx: float = 1.0, sz: float = 1.0, smooth: bool = false, flat: bool = false, turn: float = 0.0, rear_scale: float = 1.0) -> void:
 	if display_detail and smooth and not flat:
 		segments *= 2
 	var count: int = profile.size()
@@ -224,32 +258,32 @@ func lathe(profile: PackedVector2Array, segments: int, sx: float = 1.0, sz: floa
 			var rim: Vector2 = p0 if p0.x > 0.0 else p1
 			var cap: Array = []
 			for j in segments:
-				cap.append(_ring(rim, turn + TAU * j / segments, sx, sz))
+				cap.append(_ring(rim, turn + TAU * j / segments, sx, sz, rear_scale))
 			face(cap, Vector3(0.0, seg_normals[k].y, 0.0))
 			run += length
 			continue
 		for j in segments:
 			var a0: float = turn + TAU * j / segments
 			var a1: float = turn + TAU * (j + 1) / segments
-			var pa: Vector3 = _ring(p0, a0, sx, sz)
-			var pb: Vector3 = _ring(p0, a1, sx, sz)
-			var pc: Vector3 = _ring(p1, a1, sx, sz)
-			var pd: Vector3 = _ring(p1, a0, sx, sz)
+			var pa: Vector3 = _ring(p0, a0, sx, sz, rear_scale)
+			var pb: Vector3 = _ring(p0, a1, sx, sz, rear_scale)
+			var pc: Vector3 = _ring(p1, a1, sx, sz, rear_scale)
+			var pd: Vector3 = _ring(p1, a0, sx, sz, rear_scale)
 			if flat:
 				var am: float = (a0 + a1) * 0.5
 				var pts: Array = [pa, pb, pc, pd] if p0.x > 0.0 else [pa, pc, pd]
 				if p1.x <= 0.0:
 					pts = [pa, pb, pc]
-				face(pts, _ring_normal(seg_normals[k], am, sx, sz))
+				face(pts, _ring_normal(seg_normals[k], am, sx, sz, rear_scale))
 				continue
 			var ua := Vector2(a0 * girth, run)
 			var ub := Vector2(a1 * girth, run)
 			var uc := Vector2(a1 * girth, run + length)
 			var ud := Vector2(a0 * girth, run + length)
-			var na: Vector3 = _ring_normal(n0, a0, sx, sz)
-			var nb: Vector3 = _ring_normal(n0, a1, sx, sz)
-			var nc: Vector3 = _ring_normal(n1, a1, sx, sz)
-			var nd: Vector3 = _ring_normal(n1, a0, sx, sz)
+			var na: Vector3 = _ring_normal(n0, a0, sx, sz, rear_scale)
+			var nb: Vector3 = _ring_normal(n0, a1, sx, sz, rear_scale)
+			var nc: Vector3 = _ring_normal(n1, a1, sx, sz, rear_scale)
+			var nd: Vector3 = _ring_normal(n1, a0, sx, sz, rear_scale)
 			_tri(pa, pb, pc, na, nb, nc, ua, ub, uc, Vector2.ZERO)
 			_tri(pa, pc, pd, na, nc, nd, ua, uc, ud, Vector2.ZERO)
 		run += length
@@ -352,12 +386,12 @@ func star(radius: float, z: float = 0.0) -> void:
 
 # ---------------------------------------------------------------- interno
 
-func _ring(p: Vector2, angle: float, sx: float, sz: float) -> Vector3:
-	return Vector3(cos(angle) * p.x * sx, p.y, sin(angle) * p.x * sz)
+func _ring(p: Vector2, angle: float, sx: float, sz: float, rear_scale: float = 1.0) -> Vector3:
+	return Vector3(cos(angle) * p.x * sx, p.y, sin(angle) * p.x * sz * (rear_scale if sin(angle) > 0.0 else 1.0))
 
 
-func _ring_normal(n: Vector2, angle: float, sx: float, sz: float) -> Vector3:
-	var result := Vector3(cos(angle) * n.x / sx, n.y, sin(angle) * n.x / sz)
+func _ring_normal(n: Vector2, angle: float, sx: float, sz: float, rear_scale: float = 1.0) -> Vector3:
+	var result := Vector3(cos(angle) * n.x / sx, n.y, sin(angle) * n.x / (sz * (rear_scale if sin(angle) > 0.0 else 1.0)))
 	return result.normalized() if result.length_squared() > 0.0000001 else Vector3.UP
 
 

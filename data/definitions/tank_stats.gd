@@ -22,6 +22,10 @@ extends Resource
 @export_multiline var history: String = ""
 
 @export_group("Modelo")
+## Ajuste de las piezas del modelo independiente de la categoría de juego.
+@export var model_unit_factor: float = 1.0
+## Altura de referencia del vehículo en metros, sin antena ni tripulación.
+@export var reference_height: float = 0.0
 @export var hull_proportions: Vector3 = Vector3.ONE
 ## Proporciones visuales y posición longitudinal sobre el casco (positivo hacia la zaga).
 @export_file("*.tscn", "*.glb", "*.gltf") var historical_model_path: String

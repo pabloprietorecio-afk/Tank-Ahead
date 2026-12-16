@@ -325,8 +325,8 @@ func _animate_tracks(delta: float) -> void:
 	if absf(forward) < 0.01 and absf(turn) < 0.001:
 		return
 	var half_width: float = 1.7 * _scale_factor
-	if stats.id == "m4_sherman":
-		half_width = footprint.x * 0.5 - 0.22 * _scale_factor
+	if stats.reference_height > 0.0:
+		half_width = footprint.x * 0.5 - 0.22 * _scale_factor * stats.model_unit_factor
 	var link: float = 0.17 * _scale_factor
 	_track_scroll.x = fposmod(_track_scroll.x - (forward - turn * half_width) * delta / link, 1.0)
 	_track_scroll.y = fposmod(_track_scroll.y - (forward + turn * half_width) * delta / link, 1.0)
@@ -408,7 +408,7 @@ func _set_sound_running(running: bool) -> void:
 
 
 func _build_effects() -> void:
-	var k: float = _scale_factor
+	var k: float = _scale_factor * stats.model_unit_factor
 	var rear: float = TankModel.HULL_SIZE.z * stats.hull_proportions.z * k * 0.5
 	var half_width: float = TankModel.HULL_SIZE.x * stats.hull_proportions.x * k * 0.5
 	_exhaust_at = Vector3(half_width * 0.45, 1.15 * k, rear * 0.98)
@@ -624,7 +624,7 @@ func _build_body() -> void:
 	_last_yaw = global_rotation.y
 	for mesh in _meshes:
 		_materials.append(mesh.material_override)
-	var k: float = _scale_factor
+	var k: float = model.k
 	if contact_shadow_enabled:
 		# Sombra de contacto: va con el chasis, así que se inclina con él en las lomas.
 		var patch := PlaneMesh.new()
@@ -640,7 +640,7 @@ func _build_body() -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(model.hull_size.x + 1.0 * k, 1.4 * k, model.hull_size.z)
-	if stats.id == "m4_sherman":
+	if stats.reference_height > 0.0:
 		var hull_bounds := model.own[0].mesh.get_aabb()
 		box.size = Vector3(hull_bounds.size.x, box.size.y, hull_bounds.size.z)
 		shape.position.z = hull_bounds.get_center().z
@@ -685,8 +685,8 @@ func _build_components() -> void:
 	var hurt_shape := CollisionShape3D.new()
 	var hurt_box := BoxShape3D.new()
 	hurt_box.size = Vector3(TankModel.HULL_SIZE.x * stats.hull_proportions.x * k + 1.2 * k, 2.6 * k, TankModel.HULL_SIZE.z * stats.hull_proportions.z * k + 0.2)
-	if stats.id == "m4_sherman":
-		hurt_box.size = Vector3(footprint.x, 2.74 * k, footprint.y)
+	if stats.reference_height > 0.0:
+		hurt_box.size = Vector3(footprint.x, stats.reference_height, footprint.y)
 		hurt_shape.position.z = _meshes[0].mesh.get_aabb().get_center().z
 	hurt_shape.shape = hurt_box
 	hurt_shape.position.y = hurt_box.size.y * 0.5
