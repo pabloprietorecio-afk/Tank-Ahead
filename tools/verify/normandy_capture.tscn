@@ -2,6 +2,6 @@
 
 [ext_resource type="Script" path="res://tools/verify/normandy_capture.gd" id="1"]
 
-[node name="Capture" type="Node"]
+[node name="Capture" type="Node3D"]
 script = ExtResource("1")
 
