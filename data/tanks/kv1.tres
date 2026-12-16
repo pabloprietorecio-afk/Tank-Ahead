@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = "kv1"
-history = "Tanque pesado soviético de 1939, con un blindaje que los cañones alemanes de 1941 apenas podían perforar. Era lento y su transmisión daba problemas."
+history = "KV-1 modelo 1941 con torreta soldada. Tanque pesado soviético de la familia iniciada en 1939, con un blindaje que los cañones alemanes de 1941 apenas podían perforar. Era lento y su transmisión daba problemas."
 display_name = "KV-1"
 nation = "SU"
 color = Color(1, 0.5, 0.1, 1)
