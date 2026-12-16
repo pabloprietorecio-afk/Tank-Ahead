@@ -10,6 +10,7 @@ enum { ARMOR, CAST, STEEL, TRACK, RUBBER, WOOD, CANVAS, LIGHT, DECAL, GLASS, MAT
 
 ## Transformación, color y tipo que se aplican a las piezas que se añadan a continuación.
 var display_detail: bool = false
+var bevel_plates: bool = false
 var xf := Transform3D.IDENTITY
 var color := Color.WHITE
 var kind: int = ARMOR
@@ -57,7 +58,8 @@ func commit() -> ArrayMesh:
 ## Caja centrada en `center`.
 func box(size: Vector3, center: Vector3 = Vector3.ZERO) -> void:
 	var h: Vector3 = size * 0.5
-	if display_detail and kind in [ARMOR, CAST, STEEL] and size[size.min_axis_index()] > 0.01:
+	var large_plate := bevel_plates and kind == ARMOR and size.length_squared() > 0.50 and size[size.min_axis_index()] >= 0.03
+	if large_plate or (display_detail and kind in [ARMOR, CAST, STEEL] and size[size.min_axis_index()] > 0.01):
 		_beveled_box(h, center)
 		return
 	hexa([

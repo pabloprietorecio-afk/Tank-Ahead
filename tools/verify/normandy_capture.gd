@@ -29,24 +29,26 @@ func run() -> void:
 	sun.shadow_enabled = true
 	sun.light_energy = 1.3
 	add_child(sun)
-	for i in 2:
-		var root := Node3D.new()
-		add_child(root)
-		root.position.x = -2.35 if i == 0 else 2.35
-		var stats := Fronts.tank("m4_sherman" if i == 0 else "stug3")
-		var faction := Fronts.Faction.ALLIES if i == 0 else Fronts.Faction.AXIS
-		TankModel.build(root, stats, Fronts.paint(Fronts.Id.NORMANDY, faction, stats.nation), false)
 	var camera := Camera3D.new()
 	add_child(camera)
 	camera.make_current()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 4.65
-	for elevated in [false, true]:
-		camera.position = Vector3(0, 7.2 if elevated else 3.2, 11)
-		camera.look_at(Vector3(0, 1.05, 0), Vector3.UP)
-		for frame in 5:
+	camera.size = 6.35
+	for filename in DirAccess.get_files_at("res://data/tanks"):
+		if not filename.ends_with(".tres"):
+			continue
+		var root := Node3D.new()
+		add_child(root)
+		var stats: TankStats = load("res://data/tanks/" + filename)
+		var faction := Fronts.Faction.AXIS if stats.nation == "DE" else Fronts.Faction.ALLIES
+		TankModel.build(root, stats, Fronts.paint(Fronts.Id.NORMANDY, faction, stats.nation), false)
+		for rear in [false, true]:
+			camera.position = Vector3(9, 5.3, -9) if not rear else Vector3(-3.2, 5.2, 11)
+			camera.look_at(Vector3(0, 1.35, -0.5), Vector3.UP)
 			await get_tree().process_frame
-		RenderingServer.force_draw()
-		var img := get_viewport().get_texture().get_image()
-		img.save_png("res://stug-cubierta.png" if elevated else "res://stug-trasera.png")
+			RenderingServer.force_draw()
+			var img := get_viewport().get_texture().get_image()
+			var view := "trasera" if rear else "frontal"
+			img.save_png("res://flota-%s-%s.png" % [stats.id, view])
+		root.free()
 	get_tree().quit()
