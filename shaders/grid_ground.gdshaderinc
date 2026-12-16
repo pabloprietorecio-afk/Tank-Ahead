@@ -92,6 +92,10 @@ void fragment() {
 		// Prado normando: verde jugoso, con trébol oscuro y margaritas.
 		float clover = smoothstep(0.55, 0.75, noise4(p * 0.35 + 14.0).g);
 		turf = mix(turf, turf * vec3(0.78, 1.0, 0.8), clover * 0.5);
+		// Franjas de pasto ralo dejan entrever la tierra a distintas escalas.
+		float worn = smoothstep(0.49, 0.76, 0.50 * medium + 0.32 * mid.a + 0.18 * edge_n);
+		dirt_f = max(dirt_f, worn * 0.78);
+		turf = mix(turf, dry_grass * vec3(1.06, 0.96, 0.82), worn * 0.53);
 		float daisy = smoothstep(0.93, 0.97, noise4(p * 7.0 + 2.0).b) * detail_fade(VERTEX, 3.0, 15.0) * clover;
 		turf = mix(turf, vec3(0.68, 0.65, 0.51), daisy * 0.45);
 	}
@@ -115,7 +119,7 @@ void fragment() {
 		// Dos escalas de la misma foto para que no se note la repetición; de cerca la fina.
 		float close = photo * detail_fade(VERTEX, 35.0, 170.0);
 		vec3 g_fine = texture(grass_detail, p * 0.29).rgb * 2.0;
-		vec3 g_wide = texture(grass_detail, p * 0.047 + vec2(0.31, 0.77)).rgb * 2.0;
+		vec3 g_wide = texture(grass_detail, pr * 0.071 + vec2(0.31, 0.77)).rgb * 2.0;
 		vec3 d_fine = texture(dirt_detail, p * 0.24 + vec2(0.5, 0.1)).rgb * 2.0;
 		vec3 d_wide = texture(dirt_detail, p * 0.041).rgb * 2.0;
 		vec3 s_fine = texture(gravel_detail, p * 0.45).rgb * 2.0;
@@ -126,6 +130,11 @@ void fragment() {
 			grass_d = mix(vec3(1.0), vec3(dot(dirt_d, vec3(0.333))), 0.45);
 			// Y la tierra del desierto, sin el matiz de la foto (que la ponía rosada).
 			dirt_d = vec3(dot(dirt_d, vec3(0.333)));
+		}
+		if (biome == 0) {
+			// Conservar el grano de la foto sin multiplicar dos veces su tinte verde.
+			float grey = dot(grass_d, vec3(0.299, 0.587, 0.114));
+			grass_d = mix(vec3(1.0), mix(vec3(grey), grass_d, 0.38), 0.78);
 		}
 		turf *= grass_d;
 		// La arena de la playa, con el claroscuro de la tierra (sin su matiz).

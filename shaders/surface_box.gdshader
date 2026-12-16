@@ -103,7 +103,10 @@ void fragment() {
 		if (top_face) {
 			color = painted * (0.45 + fine.r * 0.2);
 		} else {
-			vec2 cell = vec2(uv.x / (ps * 0.9), uv.y / ps);
+			// Ajustar filas y columnas completas a cada paño deja machones en ambas esquinas.
+			vec2 extent = face_half * 2.0;
+			vec2 count = max(vec2(1.0), floor(extent / vec2(ps * 0.9, ps) + 0.5));
+			vec2 cell = (uv + face_half) * count / extent;
 			vec2 f = fract(cell);
 			vec2 id = floor(cell);
 			float aa = fwidth(cell.x) + fwidth(cell.y) + 0.004;

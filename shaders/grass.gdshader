@@ -16,6 +16,8 @@ uniform float radius = 17.0;
 uniform float spacing = 0.75;
 uniform float tall_min = 0.25;
 uniform float tall_max = 0.6;
+uniform bool meadow = false;
+varying float sun_dried;
 uniform float alpha_cut = 0.42;
 // Tanques cercanos: xy = posición, z = radio de lo que aplastan.
 uniform vec4 tanks[8];
@@ -44,6 +46,16 @@ void vertex() {
 	float dist = length(world - CAMERA_POSITION_WORLD.xz);
 	float fade = 1.0 - smoothstep(radius * 0.55, radius, dist);
 	float tall = mix(tall_min, tall_max, r3) * grow * fade * step(0.12, r4);
+	sun_dried = 0.0;
+	if (meadow) {
+		vec2 patch = world * 0.19;
+		vec2 grid = floor(patch);
+		vec2 w = smoothstep(vec2(0.0), vec2(1.0), fract(patch));
+		float density = mix(mix(hash12(grid), hash12(grid + vec2(1, 0)), w.x),
+			mix(hash12(grid + vec2(0, 1)), hash12(grid + vec2(1, 1)), w.x), w.y);
+		tall *= mix(0.28, 1.18, density);
+		sun_dried = (1.0 - density) * (0.4 + 0.4 * r2);
+	}
 	for (int i = 0; i < tank_count; i++) {
 		float d = length(world - tanks[i].xy);
 		tall *= mix(0.08, 1.0, smoothstep(tanks[i].z * 0.7, tanks[i].z * 1.15, d));
@@ -70,7 +82,8 @@ void fragment() {
 	float up = clamp(1.0 - fract(UV.y * 2.0 - 0.0005), 0.0, 1.0);
 	ALBEDO = tuft.rgb * tint * mix(0.6, 1.1, up);
 	// Un poco de luz propia: a la sombra de los árboles, las matas no se quedan negras.
-	EMISSION = ALBEDO * 0.12;
+	ALBEDO *= mix(vec3(1.0), vec3(1.35, 0.86, 0.67), sun_dried);
+	EMISSION = ALBEDO * (meadow ? 0.035 : 0.12);
 	ALPHA = tuft.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 0.85;

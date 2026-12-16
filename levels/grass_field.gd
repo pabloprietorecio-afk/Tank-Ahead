@@ -44,7 +44,10 @@ func build() -> void:
 		_material.set_shader_parameter("tint", Color(1.12, 1.0, 0.72))
 		_material.set_shader_parameter("tall_max", 0.75)
 	else:
-		_material.set_shader_parameter("tint", Color(0.9, 1.12, 0.84))
+		_material.set_shader_parameter("tint", Color(0.86, 0.89, 0.74))
+		_material.set_shader_parameter("tall_min", 0.12)
+		_material.set_shader_parameter("tall_max", 0.43)
+		_material.set_shader_parameter("meadow", true)
 	material_override = _material
 	_build_map()
 

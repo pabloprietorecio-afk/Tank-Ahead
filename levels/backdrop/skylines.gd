@@ -129,11 +129,16 @@ static func windmill(b: Blocks, at: Vector3, yaw: float) -> void:
 		b._add(LOGS.lightened(0.25), Blocks._box, Transform3D(blade * Basis.from_scale(Vector3(2.2, 13.0, 0.3)), at + Vector3(0.0, 13.0, 0.0) + face + blade * Vector3(0.0, 6.5, 0.0)))
 
 
-## Hilera de chopos: agujas verdes, altas y estrechas.
+## Hilera de chopos con tronco visible y copas de anchuras distintas.
 static func poplars(b: Blocks, rng: RandomNumberGenerator, at: Vector3, count: int) -> void:
 	for i in count:
 		var h: float = rng.randf_range(16.0, 24.0)
-		b.crown(Color(0.13, 0.26, 0.1).lightened(roundf(rng.randf() * 3.0) * 0.035), Vector3(4.5, h, 4.5), at + Vector3(i * 7.0, h * 0.55, rng.randf_range(-1.5, 1.5)), i * 2.4)
+		var tone := Color(0.13, 0.24, 0.10).lightened(roundf(rng.randf() * 3.0) * 0.027)
+		var base := at + Vector3(i * 7.0 + sin(i * 2.1), 0.0, rng.randf_range(-1.5, 1.5))
+		var width := 5.2 + 2.8 * (0.5 + 0.5 * sin(i * 4.1))
+		b.box(Color(0.21, 0.19, 0.14), Vector3(0.55, h * 0.46, 0.55), base)
+		b.crown(tone, Vector3(width, h * 0.74, width), base + Vector3.UP * h * 0.60, i * 2.4)
+		b.crown(tone, Vector3(width * 0.76, h * 0.48, width * 0.84), base + Vector3(width * 0.27, h * 0.48, 0), i * 1.7)
 
 
 static func palms(b: Blocks, rng: RandomNumberGenerator, at: Vector3, count: int) -> void:

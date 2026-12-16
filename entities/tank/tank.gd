@@ -74,6 +74,7 @@ var buffs: Dictionary = {}
 ## Efectos: puntos del casco de donde salen (en coordenadas del tanque) y cuentas de emisión.
 var _fx: Fx
 var _exhaust_at: Vector3
+var _chase_hull := PackedVector3Array()
 var _track_at: Vector3
 var _mark_from: Vector3 = Vector3.INF
 var _deck_at: Vector3
@@ -225,7 +226,18 @@ func _chase_transform() -> Transform3D:
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var eye: Vector3 = global_position - forward * offset.x + Vector3.UP * offset.y
 	var look: Vector3 = global_position + forward * frame.z + Vector3.UP * 1.5
-	return Transform3D(Basis.looking_at(look - eye, Vector3.UP), eye)
+	var orientation := Basis.looking_at(look - eye, Vector3.UP)
+	# En la vista rasante, apoyar la silueta real del casco en el borde inferior.
+	var close_view := 1.0 - smoothstep(0.0, GameSettings.FAR_VIEW_TILT, camera_tilt)
+	if close_view > 0.0 and not _chase_hull.is_empty():
+		var pitch := atan2(eye.y - look.y, offset.x + frame.z)
+		var slope := tan(pitch + deg_to_rad(camera.fov * 0.5))
+		var distance := 0.0
+		for point in _chase_hull:
+			var relative := chassis.global_transform * point - global_position
+			distance = maxf(distance, (offset.y - relative.y) / slope - forward.dot(relative))
+		eye += forward * (offset.x - distance) * close_view
+	return Transform3D(orientation, eye)
 
 
 ## Dónde va la cámara exterior con el picado `tilt` (0..1): x = metros hacia atrás, y = altura,
@@ -258,7 +270,7 @@ func _process(delta: float) -> void:
 	if camera != null and _view > 0:
 		var target: Transform3D = _chase_transform()
 		var t: float = 1.0 - exp(-8.0 * delta)
-		camera.global_transform = Transform3D(camera.global_basis.slerp(target.basis, t).orthonormalized(), camera.global_position.lerp(target.origin, t))
+		camera.global_transform = Transform3D(camera.global_basis.slerp(target.basis, t).orthonormalized(), camera.global_position.lerp(target.origin, 1.0 - exp(-lerpf(28.0, 8.0, smoothstep(0.0, GameSettings.FAR_VIEW_TILT, camera_tilt)) * delta)))
 	if camera != null:
 		_shake = maxf(_shake - delta * 2.5, 0.0)
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.25
@@ -630,6 +642,9 @@ func _build_body() -> void:
 	add_child(shape)
 
 	if is_player:
+		var hull := model.own[0].mesh.create_convex_shape(true, false)
+		if hull:
+			_chase_hull = hull.points
 		for mesh in _meshes:
 			mesh.layers = VISUAL_LAYER_OWN
 		if _contact_shadow != null:
