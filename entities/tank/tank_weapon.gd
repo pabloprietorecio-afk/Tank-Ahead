@@ -18,6 +18,7 @@ var damage_mult: float = 1.0
 var reload_mult: float = 1.0
 
 var _cooldown: float = 0.0
+var _shot_reload_time: float = 0.0
 
 
 func _process(delta: float) -> void:
@@ -30,8 +31,7 @@ func can_fire() -> bool:
 
 ## 0 = recién disparado, 1 = listo.
 func ready_fraction() -> float:
-	var total: float = reload_time * reload_mult
-	return 1.0 - clampf(_cooldown / total, 0.0, 1.0) if total > 0.0 else 1.0
+	return 1.0 - clampf(_cooldown / _shot_reload_time, 0.0, 1.0) if _shot_reload_time > 0.0 else 1.0
 
 
 func fire() -> bool:
@@ -41,6 +41,7 @@ func fire() -> bool:
 	var shell: Projectile = Projectile.acquire(projectile_scene, scene if scene != null else get_tree().root)
 	var direction: Vector3 = -muzzle.global_transform.basis.z
 	shell.launch(muzzle.global_position, direction * projectile_speed, damage * damage_mult, get_parent(), ignore_rids, team)
-	_cooldown = reload_time * reload_mult
+	_shot_reload_time = reload_time * reload_mult
+	_cooldown = _shot_reload_time
 	fired.emit()
 	return true
