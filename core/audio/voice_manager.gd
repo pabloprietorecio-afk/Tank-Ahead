@@ -117,6 +117,14 @@ func is_talking() -> bool:
 	return _player != null and _player.playing
 
 
+func mission_line(id: String, fallback: String) -> void:
+	var path := "%s/%s.ogg" % [Loc.voice_dir(), id]
+	if ResourceLoader.exists(path):
+		say_stream(load(path), Priority.CRITICAL)
+	elif not fallback.is_empty():
+		say_stream(_streams[fallback], Priority.CRITICAL)
+
+
 func say_stream(stream: AudioStream, priority: int = Priority.HIGH) -> void:
 	if stream == null:
 		return
@@ -151,7 +159,7 @@ func _process(delta: float) -> void:
 	var contacts: bool = false
 	for node in get_tree().get_nodes_in_group(&"tanks"):
 		var tank := node as Tank
-		if tank != null and not tank.is_destroyed and player.is_hostile_to(tank) and tank.global_position.distance_to(player.global_position) <= RADAR_RANGE:
+		if tank != null and not tank.concealed_from_instruments and not tank.is_destroyed and player.is_hostile_to(tank) and tank.global_position.distance_to(player.global_position) <= RADAR_RANGE:
 			contacts = true
 			break
 	if contacts and not _had_contacts:

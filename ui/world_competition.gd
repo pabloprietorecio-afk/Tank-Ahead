@@ -38,11 +38,18 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var page := VBoxContainer.new()
 	add_child(page)
-	D.sheet(self)
+	var board := preload("res://ui/campaign_art.gd").Noticeboard.new()
+	add_child(board)
+	board.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.z_index = 1
 	move_child(page,0)
 	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 32)
-	page.add_theme_constant_override("separation", 18)
+	page.offset_top = 79
+	page.offset_bottom = -63
+	page.offset_left = 52
+	page.offset_right = -49
+	page.add_theme_constant_override("separation", 8)
 	var top := HBoxContainer.new()
 	page.add_child(top)
 	top.add_child(WorldTrophy.new())
@@ -90,7 +97,7 @@ func _column(parent: Container, ratio: float) -> VBoxContainer:
 	parent.add_child(panel)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation",14)
+	column.add_theme_constant_override("separation",8)
 	panel.add_child(column)
 	return column
 

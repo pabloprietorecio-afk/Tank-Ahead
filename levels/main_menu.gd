@@ -31,6 +31,7 @@ var fit_height: float = 0.0
 
 var _content: VBoxContainer
 var _page_columns: HBoxContainer
+var _mission_desk: Control
 var _mission_viewer: TankViewer
 ## Bandera de idioma (arriba a la derecha): lleva a la pantalla del título a elegirlo.
 var _flag: FlagButton
@@ -47,6 +48,10 @@ var _support_notice: String = ""
 var _recorded_offers: Dictionary = {}
 ## Hay una pausa publicitaria en curso antes de empezar una misión (un solo toque en COMENZAR).
 var _start_ad_busy: bool = false
+const CampaignArt := preload("res://ui/campaign_art.gd")
+var atlas: Control
+var desk_screen := TextureRect.new()
+var desk_art: TextureRect
 var _center: MarginContainer
 var _title: Label
 var _subtitle: Label
@@ -75,24 +80,82 @@ const RADIO_DB: Array[float] = [-4.0, -4.0]
 const FILM_STRENGTH: float = 0.28
 
 
+const FolderInk := preload("res://ui/dossier.gd")
+var menu_sheet := Control.new()
+var sheet_surface := Control.new()
+var menu_scroll: ScrollContainer
+var cover_viewport := SubViewport.new()
+
+func _build_menu_sheet() -> void:
+	add_child(menu_sheet)
+	menu_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_sheet.add_child(sheet_surface)
+	sheet_surface.size = Vector2(1600,720)
+	desk_art = CampaignArt.photo(preload("res://assets/dossier/service_desk.jpg"))
+	sheet_surface.add_child(desk_art)
+	var compass := TextureRect.new()
+	compass.texture = preload("res://assets/campaign_art/desk_compass.webp")
+	compass.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	compass.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	compass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	compass.position = Vector2(1111,517)
+	compass.size = Vector2(182,122)
+	sheet_surface.add_child(compass)
+	var screen := desk_screen
+	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.position = Vector2(1178,141)
+	screen.size = Vector2(285,204)
+	var crt := ShaderMaterial.new()
+	crt.shader = preload("res://shaders/desk_crt.gdshader")
+	screen.material = crt
+	cover_viewport.size = Vector2i(570,408)
+	cover_viewport.own_world_3d = true
+	sheet_surface.add_child(cover_viewport)
+	cover_viewport.add_child(CoverDiorama.new())
+	screen.texture = cover_viewport.get_texture()
+	sheet_surface.add_child(screen)
+	_build_film()
+	resized.connect(_size_menu_sheet)
+	_size_menu_sheet()
+
+func _size_menu_sheet() -> void:
+	var factor := minf(size.x/1600.0,size.y/720.0)
+	sheet_surface.scale = Vector2.ONE*factor
+	sheet_surface.position = (size-sheet_surface.size*factor)*0.5
+
+func _use_menu_sheet() -> void:
+	menu_sheet.show()
+	menu_scroll.reparent(sheet_surface,false)
+	menu_scroll.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	menu_scroll.position = Vector2(122,126)
+	menu_scroll.size = Vector2(852,450)
+	_center.add_theme_constant_override("margin_left",0)
+	_center.add_theme_constant_override("margin_top",0)
+	_cover_active(true)
+	_era.hide()
+	_version.hide()
+	_title.hide()
+	_subtitle.add_theme_font_override("font",FolderInk.TYPE)
+	_subtitle.add_theme_color_override("font_color",FolderInk.INK)
+	_subtitle.add_theme_constant_override("outline_size",0)
+
+func _cover_active(active: bool) -> void:
+	cover_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+	cover_viewport.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+
 func _ready() -> void:
 	ServiceRecord.challenge = 0
 	GameSettings.ensure_loaded()
 	# Hasta aquí no sale la ventana de consentimiento de los anuncios (ver Ads.menu_reached).
 	Ads.menu_reached()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_build_film()
-	if OS.is_debug_build() and OS.get_name() == "Android":
+	if OS.is_debug_build() and OS.get_name() == "Android" and not GameSession.test_missions_only():
 		_toggle_ads_overlay.call_deferred()
-	# Portada en 3D detrás del menú y un velo oscuro para que se lea el texto.
-	add_child(CoverDiorama.new())
-	var veil := ColorRect.new()
-	veil.color = Color(0.0, 0.0, 0.0, 0.34)
-	veil.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	veil.offset_right = FEATURE_WIDTH + 100.0
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(veil)
+	add_child(CampaignArt.photo(preload("res://assets/campaign_art/front_desk.jpg")))
+	_build_menu_sheet()
 	var scroll := ScrollContainer.new()
+	menu_scroll = scroll
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
@@ -144,7 +207,14 @@ func _ready() -> void:
 	Ads.rewarded_result.connect(_on_rewarded_result)
 	var page: String = GameSession.menu_page
 	GameSession.menu_page = ""
-	if page == "story":
+	if GameSession.test_missions_only():
+		GameSession.mode = GameSession.Mode.STORY
+		GameSession.faction = Fronts.Faction.ALLIES
+		if page == "briefing" and GameSession.mission_index >= 0 and GameSession.mission_index < GameSession.missions().size():
+			_page_briefing(GameSession.mission_index)
+		else:
+			_page_front()
+	elif page == "story":
 		# Viene del final del tutorial: directo a la campaña (falta elegir bando y frente).
 		_choose_mode(GameSession.Mode.STORY)
 	elif page == "premium":
@@ -175,7 +245,7 @@ func _build_film() -> void:
 	var reel := CanvasLayer.new()
 	reel.name = "Pelicula"
 	reel.layer = 40
-	add_child(reel)
+	cover_viewport.add_child(reel)
 	var view := ColorRect.new()
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -236,10 +306,37 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 
 
 func _clear(subtitle: String) -> void:
-	if _mission_viewer != null:
-		_page_columns.remove_child(_mission_viewer)
-		_mission_viewer.queue_free()
+	if menu_scroll.get_parent() == sheet_surface:
+		menu_scroll.reparent(self,false)
+		move_child(menu_scroll,menu_sheet.get_index()+1)
+		menu_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_sheet.hide()
+	_cover_active(false)
+	_center.add_theme_constant_override("margin_left",50)
+	_subtitle.remove_theme_font_override("font")
+	_subtitle.add_theme_color_override("font_color",AMBER)
+	_subtitle.add_theme_constant_override("outline_size",3)
+	_version.show()
+	_subtitle.show()
+	(_center.get_parent() as ScrollContainer).scroll_vertical = 0
+	if is_instance_valid(atlas):
+		atlas.hide()
+		atlas.queue_free()
+		atlas = null
+		desk_screen.texture = cover_viewport.get_texture()
+		desk_art.texture = preload("res://assets/dossier/service_desk.jpg")
+		menu_scroll.show()
+	_center.add_theme_constant_override("margin_top", 14)
+	_page_columns.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_title.show()
+	_era.show()
+	_subtitle.add_theme_font_size_override("font_size", 26)
+	if is_instance_valid(_mission_desk):
+		_mission_desk.hide()
+		_mission_desk.queue_free()
+		_mission_desk = null
 		_mission_viewer = null
+		_center.get_parent().show()
 	_subtitle.text = subtitle
 	_on_options = false
 	_showing_premium = false
@@ -264,7 +361,7 @@ func needed_height() -> float:
 ## cabe, junta las filas y las hace más bajas, lo justo y hasta un mínimo cómodo para el dedo.
 ## Las listas largas (las misiones de una campaña) siguen pudiendo desplazarse.
 func _fit() -> void:
-	var screen: float = fit_height if fit_height > 0.0 else size.y
+	var screen: float = menu_scroll.size.y if menu_sheet.visible else (fit_height if fit_height > 0.0 else size.y)
 	var over: float = needed_height() - screen
 	if over <= 0.0:
 		return
@@ -357,6 +454,19 @@ func _group_gap() -> void:
 	_content.add_child(gap)
 
 
+func _paper_button(button: Button, inset: int = 16) -> void:
+	button.add_theme_font_override("font",FolderInk.TYPE)
+	for state in ["normal","pressed","hover","focus","disabled"]:
+		var ink := StyleBoxFlat.new()
+		ink.bg_color = Color("7a491819") if state != "normal" else Color.TRANSPARENT
+		ink.border_width_bottom = 1
+		ink.border_color = Color("72471d55")
+		ink.content_margin_left = inset
+		ink.content_margin_right = 10
+		button.add_theme_stylebox_override(state,ink)
+	for key in ["font_color","font_focus_color","font_pressed_color","font_hover_color"]:
+		button.add_theme_color_override(key,FolderInk.INK)
+
 func _button(text: String, action: Callable, enabled: bool = true, tint: Color = Color(0.0, 0.0, 0.0, 0.0)) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -370,6 +480,8 @@ func _button(text: String, action: Callable, enabled: bool = true, tint: Color =
 	button.modulate = Color(1.0, 1.0, 1.0, 0.92)
 	button.pressed.connect(action)
 	_content.add_child(button)
+	if menu_sheet.visible:
+		_paper_button(button)
 	return button
 
 ## Botón principal de portada: icono reconocible, jerarquía clara y relieve discreto.
@@ -397,6 +509,10 @@ func _feature_button(title: String, detail: String, action: Callable, tint: Colo
 		style.content_margin_top = 3.0
 		style.content_margin_bottom = 3.0
 		button.add_theme_stylebox_override(state, style)
+	if menu_sheet.visible:
+		_paper_button(button,75 if marker.is_empty() else 16)
+		button.custom_minimum_size = Vector2(828,61)
+		button.add_theme_font_size_override("font_size",22)
 	button.pressed.connect(action)
 	_content.add_child(button)
 	return button
@@ -449,7 +565,7 @@ func _weather_picker(front: int) -> OptionButton:
 ## premium es un botón que lleva a la pantalla premium; si la misión aún no se ha superado no
 ## hay nada que elegir (devuelve null). `note` muestra los datos del tanque elegido.
 func _tank_picker(index: int, note: Label) -> Control:
-	if not GameSession.mission_completed(index):
+	if GameSession.current_mission().has("vehicle_faction") or not GameSession.mission_completed(index):
 		return null
 	if not Premium.is_premium():
 		var locked := Button.new()
@@ -484,12 +600,17 @@ func _tank_picker(index: int, note: Label) -> Control:
 ## Portada principal con toda la superficie de cada tarjeta clicable.
 ## Los modos de combate se agrupan en JUGAR; las fichas históricas quedan como sección propia.
 func _page_mode() -> void:
+	if GameSession.test_missions_only():
+		_page_missions()
+		return
 	_clear(Loc.t("MENÚ PRINCIPAL"))
+	_use_menu_sheet()
+	_subtitle.text = "A TANK STORY  ·  " + Loc.t("MENÚ PRINCIPAL")
 	_feature_button(Loc.t("JUGAR"), Loc.t("Historia · Captura la bandera · Supervivencia"), _page_play, TINT_PLAY, "▶")
 	_content.add_theme_constant_override("separation", 6)
 	var world := _feature_button(Loc.t("COMPETICIÓN MUNDIAL"), Loc.t("Reto semanal · Clasificaciones"), _open_competition, GOLD, "")
 	world.name = "WorldCompetitionButton"
-	world.add_theme_color_override("font_color", GOLD)
+	world.add_theme_color_override("font_color", FolderInk.RED)
 	_menu_icon(world, WorldTrophy.new())
 	var record := _feature_button(Loc.t("MI HISTORIAL MILITAR"), Loc.t("Rangos · Medallas · Estadísticas"), _open_service_record, Color("64bfb7"), "")
 	record.name = "ServiceRecordButton"
@@ -521,6 +642,7 @@ func _open_service_record() -> void:
 ## Selección de modo: segunda pantalla dentro de JUGAR.
 func _page_play() -> void:
 	_clear(Loc.t("ELIGE MODO DE JUEGO"))
+	_use_menu_sheet()
 	_button(Loc.t("HISTORIA — campañas con misiones"), func() -> void: _choose_mode(GameSession.Mode.STORY), true, TINT_PLAY)
 	_button(Loc.t("CAPTURA LA BANDERA — 4 contra 4"), func() -> void: _choose_mode(GameSession.Mode.CTF), true, TINT_PLAY)
 	var best: int = GameSession.best_wave()
@@ -531,6 +653,7 @@ func _page_play() -> void:
 ## Primera vez que se abre el juego: se ofrece el tutorial (solo una vez).
 func _page_tutorial_offer() -> void:
 	_clear(Loc.t("¿QUIERES APRENDER A MANEJAR EL TANQUE?"))
+	_use_menu_sheet()
 	_button(Loc.t("SÍ — tutorial de prácticas"), func() -> void:
 		GameSession.mark_tutorial("offered")
 		_play_tutorial())
@@ -604,6 +727,7 @@ func _retranslate() -> void:
 
 func _page_options() -> void:
 	_clear(Loc.t("OPCIONES"))
+	_use_menu_sheet()
 	_on_options = true
 	GameSettings.ensure_loaded()
 	_button(Loc.t("Dificultad y ayudas"), _page_assists)
@@ -723,6 +847,7 @@ func _choose_mode(mode: int) -> void:
 
 func _page_faction() -> void:
 	_clear(Loc.t("%s — ELIGE BANDO") % Loc.t(GameSession.MODE_NAMES[GameSession.mode]))
+	_use_menu_sheet()
 	_button(Loc.t("ALIADOS — Estados Unidos, Reino Unido y Unión Soviética"), func() -> void: _choose_faction(Fronts.Faction.ALLIES))
 	_button(Loc.t("ALEMANIA — Wehrmacht"), func() -> void: _choose_faction(Fronts.Faction.AXIS))
 	_back(_page_play)
@@ -735,11 +860,34 @@ func _choose_faction(faction: int) -> void:
 
 func _page_front() -> void:
 	_clear(Loc.t("%s — %s — ELIGE FRENTE") % [Loc.t(GameSession.MODE_NAMES[GameSession.mode]), Loc.t(Fronts.FACTION_NAMES[GameSession.faction])])
-	for front in [Fronts.Id.NORMANDY, Fronts.Id.AFRICA, Fronts.Id.KURSK]:
-		var tank_name: String = Fronts.tank(Fronts.PLAYER_TANK[front][GameSession.faction]).display_name
-		_button(Loc.t("%s  ·  tu tanque: %s") % [Loc.t(Fronts.NAMES[front]), tank_name], _choose_front.bind(front))
-	_back(_page_faction)
+	var pages := _open_atlas()
+	pages.selected.connect(_choose_front)
+	pages.back.connect(_page_faction)
+	if GameSession.test_missions_only():
+		var extras := HBoxContainer.new()
+		pages.add_child(extras)
+		extras.position = Vector2(1010,532)
+		for item in [[Loc.t("CONDECORACIÓN"), RankPanel.preview_medal.bind(self)], [Loc.t("COMPETICIÓN MUNDIAL"), _open_competition]]:
+			var button := Button.new()
+			button.text = item[0]
+			button.pressed.connect(item[1])
+			extras.add_child(button)
 
+
+
+func _open_atlas(missions: Array[int] = []) -> Control:
+	_use_menu_sheet()
+	menu_scroll.hide()
+	_cover_active(false)
+	desk_art.texture = preload("res://assets/campaign_art/atlas_desk.webp")
+	var pages := preload("res://ui/front_atlas.gd").new()
+	atlas = pages
+	pages.missions = missions
+	pages.index = GameSession.front_choice if missions.is_empty() else maxi(0,missions.find(GameSession.mission_index))
+	sheet_surface.add_child(pages)
+	pages.position = Vector2(90,125)
+	desk_screen.texture = pages.relief.get_texture()
+	return pages
 
 func _choose_front(front: int) -> void:
 	GameSession.front_choice = front
@@ -763,18 +911,22 @@ func _page_start() -> void:
 
 func _page_missions() -> void:
 	_clear(Loc.t("CAMPAÑA — %s — %s") % [Loc.t(Fronts.FACTION_NAMES[GameSession.faction]), Loc.t(Fronts.NAMES[GameSession.front_choice])])
-	var list: Array[Dictionary] = GameSession.missions()
-	for i in list.size():
-		var mission: Dictionary = list[i]
-		var premium_locked: bool = GameSession.mission_locked(i)
-		var unlocked: bool = GameSession.mission_available(i)
-		var mark: String = "✔ " if GameSession.mission_completed(i) else ("" if unlocked else "🔒 ")
-		if premium_locked:
-			mark = "★ "
-		var title: String = "%s%d. %s  ·  %s" % [mark, i + 1, Loc.t(mission["title"]), Loc.t(Fronts.NAMES[mission["front"]])]
-		# Las de premium se pueden tocar siempre: llevan a la pantalla que explica el nivel premium.
-		_button(title, _page_premium.bind(i) if premium_locked else _page_briefing.bind(i), unlocked or premium_locked)
-	_back(_page_front)
+	var ids: Array[int] = []
+	for i in GameSession.missions().size():
+		ids.append(i)
+	var pages := _open_atlas(ids)
+	pages.back.connect(_page_front)
+	pages.selected.connect(func(i: int):
+		if GameSession.mission_locked(i):
+			_page_premium(i)
+		elif GameSession.test_missions_only() or GameSession.mission_available(i):
+			_page_briefing(i))
+	if GameSession.test_missions_only():
+		var vehicles := Button.new()
+		vehicles.text = Loc.t("VEHÍCULOS")
+		vehicles.position = Vector2(1220,531)
+		vehicles.pressed.connect(_page_vehicles)
+		pages.add_child(vehicles)
 
 
 ## Pantalla del nivel premium (se llega al tocar una misión de pago o al acabar la anterior).
@@ -930,32 +1082,53 @@ func _page_briefing(index: int) -> void:
 	GameSession.mission_index = index
 	var mission: Dictionary = GameSession.current_mission()
 	_clear(Loc.t("MISIÓN %d — %s") % [index + 1, Loc.t(mission["title"])])
-	var text := _label(Loc.t(mission["briefing"]), 26, Color(0.85, 0.9, 0.85))
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(760.0, 0.0)
-	_content.add_child(text)
-	_content.add_child(_label(Loc.t("Frente: %s") % Loc.t(Fronts.NAMES[mission["front"]]), 22, AMBER))
-	# El clima de la partida y, en las misiones ya superadas, el tanque con el que repetirla.
-	var choices := _row()
-	choices.add_child(_weather_picker(mission["front"]))
-	var tank_note := _label("", 20, Color(0.85, 0.9, 0.85))
-	var tank_picker: Control = _tank_picker(index, tank_note)
-	if tank_picker != null:
-		choices.add_child(tank_picker)
+	_title.hide()
+	_era.hide()
+	_subtitle.hide()
+	_version.hide()
+	var report := preload("res://ui/mission_folder.gd").new()
+	var desk := preload("res://ui/desk_monitor.gd").new()
+	_mission_desk = desk
+	var backing := ColorRect.new()
+	backing.color = Color("251a12")
+	desk.add_child(backing)
+	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(desk)
+	desk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	desk.setup(true)
+	_center.get_parent().hide()
+	desk.surface.add_child(report)
+	report.position = Vector2(320,218)
+	report.size = Vector2(414,435)
+	report.populate(mission,true)
+	var choices := VBoxContainer.new()
+	report.footer.add_child(choices)
+	if mission["type"] == "night_route":
+		var night_note := _label(Loc.t("NOCHE CON NIEBLA"),20,report.Dossier.FADED)
+		night_note.add_theme_font_override("font",report.Dossier.font(report.Dossier.TYPE))
+		night_note.add_theme_constant_override("outline_size",0)
+		choices.add_child(night_note)
+	else:
+		choices.add_child(report.ink(_weather_picker(mission.front)))
+	var tank_note := _label("",19,report.Dossier.INK)
+	tank_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tank_note.add_theme_constant_override("outline_size",0)
+	var tank_picker := _tank_picker(index,tank_note) as Button
+	if tank_picker:
+		choices.add_child(report.ink(tank_picker))
 	if tank_note.text != "":
-		_content.add_child(tank_note)
+		report.body.add_child(tank_note)
 	else:
 		tank_note.free()
 	if Ads.rewarded_offered():
-		_button(Loc.t("APOYO OPCIONAL"), _open_reward_support)
-	_footer(_page_missions, Loc.t("▶ COMENZAR"), _play_mission)
+		report.action(Loc.t("APOYO OPCIONAL"),_open_reward_support,report.footer)
+	var actions := HBoxContainer.new()
+	report.footer.add_child(actions)
+	report.action(Loc.t("◀ VOLVER").trim_prefix("◀ "),_page_missions,actions)
+	report.action(Loc.t("▶ COMENZAR").trim_prefix("▶ "),_play_mission,actions)
 
-	_mission_viewer = TankViewer.new()
+	_mission_viewer = desk.viewer
 	_mission_viewer.name = "MissionTankPreview"
-	_mission_viewer.custom_minimum_size = Vector2(290, 440)
-	_mission_viewer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_mission_viewer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_page_columns.add_child(_mission_viewer)
 	_refresh_mission_vehicle()
 
 
@@ -963,8 +1136,8 @@ func _refresh_mission_vehicle() -> void:
 	if _mission_viewer == null:
 		return
 	var front: int = GameSession.current_mission()["front"]
-	var faction: int = GameSession.faction
-	var stats := Fronts.player_stats(front, faction, GameSession.player_tank_id(front))
+	var faction: int = GameSession.current_mission().get("vehicle_faction", GameSession.faction)
+	var stats := Fronts.player_stats(front, faction, GameSession.player_tank_id(front) if faction == GameSession.faction else "")
 	_mission_viewer.show_tank(stats, Fronts.paint(front, faction, stats.nation), true)
 
 
@@ -998,7 +1171,7 @@ func _page_reward_support() -> void:
 	var faction: int = GameSession.faction
 	var ids: Array = Fronts.ROSTERS[front][faction].duplicate()
 	ids.erase(Fronts.PLAYER_TANK[front][faction])
-	if not ids.is_empty():
+	if not GameSession.current_mission().has("vehicle_faction") and not ids.is_empty():
 		if not (_support_tank in ids):
 			_support_tank = str(ids[0])
 		var names: Array = []

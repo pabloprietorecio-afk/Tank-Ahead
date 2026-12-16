@@ -142,7 +142,7 @@ func _ready() -> void:
 	add_child(music)
 	await Loading.step(0.88, "voz y música")
 	await _mode.start(_player, self)
-	var with_intro: bool = GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare
+	var with_intro: bool = GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false)
 	if Loading.current != null:
 		# Con pantalla de carga: se retira cuando el campo ya está pintado debajo; la partida
 		# (en pausa mientras se montaba) arranca entonces, o lo hace la entrada aérea.
@@ -813,6 +813,20 @@ func _build_scarp(base: float) -> void:
 
 ## Monta los rasgos del trazado de esta partida (ver Layouts): río o arroyo, vía de tren,
 ## pueblo con calles, líneas de trincheras y trigales.
+func _route_cover(length: float) -> Destructible:
+	if GameSession.front == Fronts.Id.NORMANDY:
+		return PropFactory.hedgerow(length)
+	return PropFactory.earth_bank(length, 2.45, 5.0, Fronts.ground_colors(GameSession.front)[2])
+
+
+func _recon_hedge(x: float, z: float, length: float, height_scale: float) -> void:
+	var hedge := _route_cover(length / height_scale)
+	hedge.scale = Vector3.ONE * height_scale
+	hedge.position = Terrain.on_ground(Vector3(x,0,z))
+	add_child(hedge)
+	_obstacle_rects.append(Rect2(x - length / 2,z - 2,length,4))
+
+
 func _build_layout() -> void:
 	if _layout.is_empty():
 		return
@@ -830,10 +844,33 @@ func _build_layout() -> void:
 			town_at = crossed if crossed != Vector2.INF else town_at
 	var rail: String = _layout.get("rail", "")
 	var rail_line: float = INF
+	if _layout.get("night_route", false):
+		_road(Vector2(0,170),Vector2(0,65))
+		_road(Vector2(-70,65),Vector2(42,65))
+	if _layout.get("recon", false):
+		# Two field gates give different sightlines onto the far hedge.
+		_recon_hedge(0, 92, 42, 1.35)
+		for side in [-1, 1]:
+			_recon_hedge(side * 50, 92, 28, 1.05)
+			_road(Vector2(side * 6, 135),Vector2(side * 30, 94),2.2)
+			_road(Vector2(side * 30, 94),Vector2(side * 55, 62),2.2)
+			_recon_hedge(side * 54, 7, 37, 1.18)
+			_recon_hedge(side * 24, -23, 35, 1.12)
+		_recon_hedge(0, 7, 57, 1.38)
+	if _layout.get("column_road", false):
+		_road(Vector2(0, 180), Vector2(0, -180))
 	if _layout.get("escort_track", false):
 		_lay_track(false, RailConvoy.RAIL_X)
 		_road(Vector2(0, 180), Vector2(0, -180))
 		_build_station(Vector2(RailConvoy.RAIL_X + 40, RailConvoy.END_Z - 24), false, RailConvoy.RAIL_X)
+		for point in [Vector2(-13, 118), Vector2(28, 68), Vector2(-14, 14), Vector2(28, -38), Vector2(-14, -92)]:
+			var hedge_rect := Rect2(point - Vector2(2, 9), Vector2(4, 18))
+			if _is_clear(hedge_rect):
+				var hedge := _route_cover(18.0)
+				hedge.position = Vector3(point.x, 0, point.y)
+				hedge.rotation.y = PI / 2
+				add_child(hedge)
+				_obstacle_rects.append(hedge_rect)
 	if rail != "":
 		rail_line = _build_rail(rail == "ew", town_at, 64.0 if town_kind == "center" else 50.0)
 	if town_at != Vector2.INF:
@@ -932,6 +969,8 @@ func _build_water(kind: String, through: Vector2) -> Vector2:
 				raw.append(Vector2(along, offset) if ew else Vector2(offset, along))
 				along += _rng.randf_range(42.0, 60.0)
 		course.points = Ribbon.smooth(raw, 2)
+		if _layout.get("night_route",false):
+			course.points = PackedVector2Array([Vector2(-300,-40),Vector2(300,-40)])
 		if _course_fits(course):
 			found = true
 			break
@@ -1286,7 +1325,7 @@ func _build_station(town_at: Vector2, rail_ew: bool, rail_line: float) -> void:
 	var rect := Rect2(centre - half, half * 2.0)
 	if not _is_clear(rect, false):
 		return
-	var station: Destructible = PropFactory.station()
+	var station: Destructible = PropFactory.station(_layout.get("escort_track", false))
 	station.position = Vector3(centre.x, 0.0, centre.y)
 	# La fachada con el andén (+Z) mira a la vía.
 	var facing: Vector2 = Vector2(0.0, -toward) if rail_ew else Vector2(-toward, 0.0)
@@ -1332,8 +1371,12 @@ func _spawn_player(spawn: Transform3D) -> void:
 	_player.name = "PlayerTank"
 	_player.is_player = true
 	_player.team = GameMode.PLAYER_TEAM
-	_player.stats = Fronts.player_stats(GameSession.front, GameSession.faction, GameSession.player_tank_id())
-	_player.paint = Fronts.paint(GameSession.front, GameSession.faction, _player.stats.nation)
+	var livery := GameSession.faction
+	if GameSession.mode == GameSession.Mode.STORY:
+		livery = GameSession.current_mission().get("vehicle_faction", livery)
+	var vehicle := GameSession.player_tank_id() if livery == GameSession.faction else ""
+	_player.stats = Fronts.player_stats(GameSession.front, livery, vehicle)
+	_player.paint = Fronts.paint(GameSession.front, livery, _player.stats.nation)
 	_player.transform = spawn
 	add_child(_player)
 	if GameSession.consume_reward_support():

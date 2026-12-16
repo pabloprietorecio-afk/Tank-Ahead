@@ -21,6 +21,8 @@ SPEED = 1.05
 
 # id -> (voz, texto)
 LINES = {
+    "recon_identified": (CREW, "Panzer four. Target identified."),
+    "train_gun": (CREW, "We can still make it. Man the gun on the flatcar!"),
     "air_clear": (RADIO, "Air attack repelled. The skies are clear."),
     "air_phase": (RADIO, "Air attack! Enemy fighters and bombers inbound. Shoot them down!"),
     "armor_low": (CREW, "Armour critical! One more hit and we're done!"),

@@ -6,6 +6,13 @@ const Portrait := preload("res://ui/service_portrait.gd")
 const GOLD := D.RED
 const TEXT := D.INK
 const MUTED := D.FADED
+var surface := Control.new()
+var monitor_photo := TextureRect.new()
+var remove_photo: Button
+var tracking := -1
+var start_point := Vector2.ZERO
+var gesture_area := Rect2(92,88,910,518)
+var page_slide: Tween
 var current := -1
 var signature: Label
 var rustle: AudioStreamPlayer
@@ -34,8 +41,17 @@ func _button(title: String, action: Callable) -> Button:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	color = Color("46432a")
-	D.sheet(self, 78)
+	color = Color("2a1b12")
+	add_child(surface)
+	surface.size = Vector2(1600,720)
+	var art := TextureRect.new()
+	art.texture = preload("res://assets/dossier/service_desk.jpg")
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.mouse_filter = MOUSE_FILTER_IGNORE
+	surface.add_child(art)
+	art.size = surface.size
+	resized.connect(_fit_desk)
+	_fit_desk()
 	theme = Theme.new()
 	theme.default_font = D.font(D.TYPE)
 	rustle = AudioStreamPlayer.new()
@@ -48,11 +64,12 @@ func _ready() -> void:
 	stats = ServiceRecord.data()
 	earned = ServiceRecord.medals(stats)
 	var page := VBoxContainer.new()
-	add_child(page)
-	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 26)
-	page.add_theme_constant_override("separation", 16)
+	surface.add_child(page)
+	page.position = Vector2(110,166)
+	page.size = Vector2(865,412)
+	page.add_theme_constant_override("separation", 12)
 	tabs = HBoxContainer.new()
-	var names := [Loc.t("EXPEDIENTE"), Loc.t("MEDALLAS") + "  %d/40" % earned.size(), Loc.t("ESCALAFÓN"), Loc.t("HISTORIAL"), Loc.t("RETO SEMANAL")]
+	var names := [Loc.t("EXPEDIENTE"), Loc.t("MEDALLAS") + "  %d/41" % earned.size(), Loc.t("ESCALAFÓN"), Loc.t("HISTORIAL"), Loc.t("RETO SEMANAL")]
 	for i in names.size():
 		var tab := _button(names[i], _show_tab.bind(i))
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -62,11 +79,13 @@ func _ready() -> void:
 	close.custom_minimum_size.x = 64
 	close.add_theme_font_size_override("font_size",32)
 	D.button(close,true)
+	surface.add_child(close)
+	close.position = Vector2(897,83)
 	var bar := HBoxContainer.new()
 	page.add_child(bar)
 	bar.add_child(tabs)
 	tabs.size_flags_horizontal = SIZE_EXPAND_FILL
-	bar.add_child(close)
+	_build_monitor()
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -76,6 +95,57 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 7)
 	scroll.add_child(body)
 	_show_tab(0)
+
+func _fit_desk() -> void:
+	var factor := minf(size.x/1600.0,size.y/720.0)
+	surface.scale = Vector2.ONE*factor
+	surface.position = (size-surface.size*factor)*0.5
+
+func _build_monitor() -> void:
+	monitor_photo.texture = Portrait.current_photo()
+	monitor_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	monitor_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	monitor_photo.mouse_filter = MOUSE_FILTER_IGNORE
+	monitor_photo.position = Vector2(1178,141)
+	monitor_photo.size = Vector2(285,204)
+	var crt := ShaderMaterial.new()
+	crt.shader = preload("res://shaders/desk_crt.gdshader")
+	monitor_photo.material = crt
+	surface.add_child(monitor_photo)
+	var controls := VBoxContainer.new()
+	surface.add_child(controls)
+	controls.position = Vector2(1124,535)
+	controls.size = Vector2(447,130)
+	var rank := HBoxContainer.new()
+	rank.alignment = BoxContainer.ALIGNMENT_CENTER
+	controls.add_child(rank)
+	rank.add_child(RankBadge.create(Ranks.rank(),58))
+	rank.add_child(RankPanel._label(Ranks.name_of(Ranks.rank())+"  ·  "+Loc.t("TUS MÉRITOS: %d") % Ranks.merits(),20,Color("fff0d3")))
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	controls.add_child(actions)
+	var choose := _button(Loc.t("Cambiar foto"),_pick_photo)
+	D.button(choose,true,true)
+	actions.add_child(choose)
+	remove_photo = _button(Loc.t("Quitar foto"),_remove_photo)
+	D.button(remove_photo,true,true)
+	actions.add_child(remove_photo)
+	remove_photo.visible = FileAccess.file_exists(Portrait.PATH)
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event is InputEventScreenTouch:
+		var point: Vector2 = surface.get_global_transform_with_canvas().affine_inverse()*event.position
+		if event.pressed and tracking == -1 and gesture_area.has_point(point):
+			tracking = event.index
+			start_point = point
+		elif not event.pressed and event.index == tracking:
+			tracking = -1
+			var distance: Vector2 = point-start_point
+			if not event.canceled and absf(distance.x) > 68 and absf(distance.x) > absf(distance.y)*1.5:
+				get_viewport().set_input_as_handled()
+				_show_tab(wrapi(clampi(current,0,4)+(-1 if distance.x > 0 else 1),0,5))
 
 func _row(parent: Container, title: String, value: String, icon: Control = null, bright := true) -> void:
 	var panel := PanelContainer.new()
@@ -113,45 +183,21 @@ func _show_tab(index: int) -> void:
 	if current >= 0 and index != current and DisplayServer.get_name() != "headless":
 		rustle.volume_db = linear_to_db(GameSettings.sfx_volume * GameSettings.master_volume * 0.6)
 		rustle.play()
-		var tween := body.create_tween()
-		tween.tween_property(body,"modulate:a",1.0,0.18).from(0.25)
-		tween.parallel().tween_property(body,"scale:x",1.0,0.2).from(0.94)
+		if page_slide:
+			page_slide.kill()
+		page_slide = body.create_tween()
+		page_slide.tween_property(body,"modulate:a",1.0,0.16).from(0.35)
+		page_slide.parallel().tween_property(body,"position:x",0.0,0.22).from(95.0 if index > current else -95.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	current = index
 	scroll.scroll_vertical = 0
 	match index:
 		0:
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation",36)
-			body.add_child(row)
-			var left := VBoxContainer.new()
-			left.custom_minimum_size.x = 320
-			row.add_child(left)
-			var portrait := Portrait.new()
-			portrait.pressed.connect(_pick_photo)
-			left.add_child(portrait)
-			var actions := HBoxContainer.new()
-			left.add_child(actions)
-			var choose := _button(Loc.t("Cambiar foto"),_pick_photo)
-			choose.size_flags_horizontal = SIZE_EXPAND_FILL
-			actions.add_child(choose)
-			if FileAccess.file_exists(Portrait.PATH):
-				var reset := _button(Loc.t("Quitar foto"),_remove_photo)
-				reset.size_flags_horizontal = SIZE_EXPAND_FILL
-				actions.add_child(reset)
-			var rank := HBoxContainer.new()
-			left.add_child(rank)
-			rank.add_child(RankBadge.create(Ranks.rank(),72))
-			var grade := RankPanel._label(Ranks.name_of(Ranks.rank())+"\n"+Loc.t("TUS MÉRITOS: %d") % Ranks.merits(),20,TEXT)
-			grade.add_theme_font_override("font", D.font(D.BOLD))
-			grade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			grade.size_flags_horizontal = SIZE_EXPAND_FILL
-			rank.add_child(grade)
 			var record := VBoxContainer.new()
 			record.size_flags_horizontal = SIZE_EXPAND_FILL
-			record.add_theme_constant_override("separation",9)
-			row.add_child(record)
-			var heading := RankPanel._label(Loc.t("HOJA DE SERVICIOS"),38,TEXT,true)
-			heading.add_theme_font_override("font",D.font(D.BOLD))
+			record.add_theme_constant_override("separation",4)
+			body.add_child(record)
+			var heading := RankPanel._label(Loc.t("HOJA DE SERVICIOS"),30,TEXT,true)
+			heading.add_theme_font_override("font",D.font(D.TYPE))
 			heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			record.add_child(heading)
 			var rule := ColorRect.new()
@@ -165,7 +211,7 @@ func _show_tab(index: int) -> void:
 			alias.max_length = 22
 			alias.text = str(stats.get("alias",""))
 			alias.size_flags_horizontal = SIZE_EXPAND_FILL
-			alias.custom_minimum_size.y = 52
+			alias.custom_minimum_size.y = 42
 			alias.add_theme_font_override("font",D.font(D.PEN))
 			alias.add_theme_font_size_override("font_size",34)
 			for key in ["font_color","caret_color"]:
@@ -192,7 +238,7 @@ func _show_tab(index: int) -> void:
 			_row(grid, Loc.t("Mejor racha"), str(stats.streak))
 			_row(grid, Loc.t("Capturas del equipo"), str(stats.flags))
 			_row(grid, Loc.t("Vehículo favorito"), favorite)
-			_row(grid, Loc.t("Medallas"), "%d / 40" % earned.size())
+			_row(grid, Loc.t("Medallas"), "%d / 41" % earned.size())
 			var footer := HBoxContainer.new()
 			record.add_child(footer)
 			for id in earned.slice(0,4):
@@ -231,6 +277,10 @@ func _show_tab(index: int) -> void:
 				icon.dim = not earned.has(i)
 				icon.ribbon = k
 				_row(grid, ServiceRecord.title(i), "%d / %d" % [mini(stats[ServiceRecord.KEYS[k]],target),target], icon, not icon.dim)
+			var rescue_icon := RankBadge.create(11,52)
+			rescue_icon.ribbon = 8
+			rescue_icon.dim = not earned.has(ServiceRecord.RESCUE_MEDAL)
+			_row(grid,ServiceRecord.title(ServiceRecord.RESCUE_MEDAL),"1 / 1" if not rescue_icon.dim else "0 / 1",rescue_icon,not rescue_icon.dim)
 		2:
 			var how := RankPanel._label(Loc.t("MÉRITOS: MISIÓN DE LA HISTORIA GANADA 100 · TUTORIAL 50 · CADA OLEADA QUE BATE TU RÉCORD DE SUPERVIVENCIA 10 · VICTORIA EN CAPTURA LA BANDERA 40"), 17, MUTED)
 			how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -364,10 +414,9 @@ func _pick_photo() -> void:
 		var plugin := Engine.get_singleton("TankGames") if Engine.has_singleton("TankGames") else null
 		if _can_pick_photo(plugin):
 			plugin.pickPortrait()
-		else:
-			_notice(Loc.t("No se pudo cargar la foto."))
-		return
+			return
 	var picker := FileDialog.new()
+	picker.use_native_dialog = OS.get_name() == "Android"
 	picker.access = FileDialog.ACCESS_FILESYSTEM
 	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	picker.filters = PackedStringArray(["*.jpg,*.jpeg,*.png,*.webp"])
@@ -399,5 +448,5 @@ func _remove_photo() -> void:
 
 func _update_portraits() -> void:
 	get_tree().set_group(Portrait.THUMBNAILS, "texture", Portrait.current_photo())
-	if current == 0:
-		_show_tab(0)
+	monitor_photo.texture = Portrait.current_photo()
+	remove_photo.visible = FileAccess.file_exists(Portrait.PATH)

@@ -34,8 +34,11 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	add_child(row)
-	_viewer = TankViewer.new()
-	row.add_child(_viewer)
+	var monitor := preload("res://ui/desk_monitor.gd").new()
+	monitor.custom_minimum_size = Vector2(470,360)
+	row.add_child(monitor)
+	monitor.setup(false)
+	_viewer = monitor.viewer
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(560.0, 0.0)

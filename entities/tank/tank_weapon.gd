@@ -3,6 +3,7 @@ extends Node
 ## Arma del tanque: cadencia y disparo de proyectiles.
 
 signal fired
+signal shell_launched(shell: Projectile)
 
 @export var projectile_scene: PackedScene
 @export var projectile_speed: float = 150.0
@@ -17,6 +18,7 @@ var team: int = 0
 var damage_mult: float = 1.0
 var reload_mult: float = 1.0
 
+var authorized := true
 var _cooldown: float = 0.0
 var _shot_reload_time: float = 0.0
 
@@ -26,7 +28,7 @@ func _process(delta: float) -> void:
 
 
 func can_fire() -> bool:
-	return _cooldown <= 0.0 and projectile_scene != null and muzzle != null
+	return authorized and _cooldown <= 0.0 and projectile_scene != null and muzzle != null
 
 
 ## 0 = recién disparado, 1 = listo.
@@ -43,5 +45,6 @@ func fire() -> bool:
 	shell.launch(muzzle.global_position, direction * projectile_speed, damage * damage_mult, get_parent(), ignore_rids, team)
 	_shot_reload_time = reload_time * reload_mult
 	_cooldown = _shot_reload_time
+	shell_launched.emit(shell)
 	fired.emit()
 	return true

@@ -5,15 +5,19 @@ const RAIL_X := 12.0
 const START_Z := 125.0
 const END_Z := -160.0
 const CAR_GAP := 10.4
+const CAR_COUNT := 5
+const PROTECTED_Z := 3 * CAR_GAP
+const ESCORT_LIMIT := 300.0
 const DECK_WIDTH := 3.0
 const DECK_TOP := 1.72
 const SPEED := 4.0
-const SHERMAN := preload("res://data/tanks/m4_sherman.tres")
 const IRON := Color(0.20, 0.22, 0.22)
 const RIM := Color(0.40, 0.39, 0.36)
 const RED := Color(0.34, 0.13, 0.085)
 const OAK := Color(0.43, 0.32, 0.22)
 
+var battery: AaBattery
+const ARMOR_POINTS := 650.0
 var integrity := 100.0
 var moving := false
 var _speed := 0.0
@@ -29,25 +33,40 @@ func _ready() -> void:
 	sync_to_physics = false
 	collision_layer = 1
 	collision_mask = 0
-	add_to_group(&"radar_marks")
-	set_meta("radar_color", Color(0.3, 0.85, 1.0))
-	set_meta("radar_shape", "diamond")
-	var scheme := Fronts.paint(GameSession.front, GameSession.faction, SHERMAN.nation)
+	var marker := Marker3D.new()
+	marker.name = "ProtectedFlatcar"
+	marker.position.z = PROTECTED_Z
+	marker.add_to_group(&"radar_marks")
+	marker.set_meta("radar_color", Color(0.3, 0.85, 1.0))
+	marker.set_meta("radar_shape", "diamond")
+	add_child(marker)
+	var stats := Fronts.player_stats(GameSession.front, GameSession.faction)
+	var scheme := Fronts.paint(GameSession.front, GameSession.faction, stats.nation)
 	_material = VectorMaterials.armor(TankModel.plain_paint(Color.WHITE), 1.0, Fronts.ground_colors(GameSession.front)[2])
 	_material.set_shader_parameter("paint_base", Color.WHITE)
 	_segments = [10, 16, 24][clampi(GameSettings.active_scenery, 0, 2)]
 	var frame := MeshKit.new()
 	_locomotive(frame)
-	_flatcar(frame, CAR_GAP)
-	var cargo := Node3D.new()
-	cargo.name = "Sherman"
-	cargo.position = Vector3(0, DECK_TOP, CAR_GAP)
-	add_child(cargo)
-	TankModel.build(cargo, SHERMAN, scheme, false)
-	_mesh(frame)
 	_shape(Vector3(3.0, 3.5, 9.6), Vector3(0, 2.2, 0))
-	_shape(Vector3(DECK_WIDTH, 1.15, 9.8), Vector3(0, DECK_TOP - 0.575, CAR_GAP))
-	_shape(Vector3(2.42, 2.1, 5.2), Vector3(0, DECK_TOP + 1.05, CAR_GAP))
+	for index in CAR_COUNT:
+		var z := (index + 1) * CAR_GAP
+		var loaded_tank := index % 2 == 0
+		_flatcar(frame, z, loaded_tank)
+		_shape(Vector3(DECK_WIDTH, 1.15, 9.8), Vector3(0, DECK_TOP - 0.575, z))
+		if loaded_tank:
+			var cargo := Node3D.new()
+			cargo.name = stats.id + str(index + 1)
+			cargo.position = Vector3(0, DECK_TOP, z)
+			add_child(cargo)
+			TankModel.build(cargo, stats, scheme, false)
+			_shape(Vector3(2.42, 2.1, 5.2), Vector3(0, DECK_TOP + 1.05, z))
+		elif index == 1:
+			battery = AaBattery.make(stats.nation, true)
+			battery.position = Vector3(0, DECK_TOP, z)
+			add_child(battery)
+		else:
+			_supplies(frame, z)
+	_mesh(frame)
 	var chimney := FxVent.new()
 	chimney.position = Vector3(0, 4.35, -3.1)
 	chimney.rate = 1.0 + GameSettings.active_scenery
@@ -117,7 +136,7 @@ func _pose_wheels() -> void:
 			index += 1
 
 
-func _flatcar(g: MeshKit, z: float) -> void:
+func _flatcar(g: MeshKit, z: float, loaded_tank: bool) -> void:
 	g.at(Vector3.ZERO).paint(RED, MeshKit.STEEL)
 	for side: float in [-1, 1]:
 		g.box(Vector3(0.19, 0.35, 9.8), Vector3(side * 1.36, 1.35, z))
@@ -138,6 +157,8 @@ func _flatcar(g: MeshKit, z: float) -> void:
 				g.box(Vector3(0.27, 0.31, 0.32), Vector3(side * 1.01, 0.79, bogie_z + offset))
 			for leaf in 3:
 				g.box(Vector3(0.19, 0.042, 0.88 - leaf * 0.17), Vector3(side * 1.07, 0.81 + leaf * 0.046, bogie_z))
+			if not loaded_tank:
+				continue
 			g.paint(OAK, MeshKit.WOOD).box(Vector3(0.52, 0.23, 0.34), Vector3(side * 0.91, DECK_TOP + 0.115, z + end * 2.16))
 			var anchor := Vector3(side * 1.44, DECK_TOP, z + end * 3.28)
 			var hook := Vector3(side * 0.89, DECK_TOP + 0.54, z + end * 2.49)
@@ -147,6 +168,15 @@ func _flatcar(g: MeshKit, z: float) -> void:
 			g.tube(0.031, 0.031, span.length(), 8)
 			g.tube(0.06, 0.06, 0.28, 8)
 	g.at(Vector3.ZERO)
+
+
+func _supplies(g: MeshKit, z: float) -> void:
+	for offset: float in [-3.0, 0.0, 3.0]:
+		var center := Vector3(0, DECK_TOP + 0.75, z + offset)
+		g.at(Vector3.ZERO).paint(OAK.lightened(0.12), MeshKit.WOOD).box(Vector3(2.45, 1.5, 2.65), center)
+		for edge: float in [-0.86, 0.86]:
+			g.paint(IRON, MeshKit.STEEL).box(Vector3(2.49, 1.54, 0.075), center + Vector3.BACK * edge)
+		_shape(Vector3(2.49, 1.54, 2.65), center)
 
 
 func _axle(g: MeshKit, z: float, radius: float) -> void:
@@ -176,11 +206,21 @@ func _shape(size: Vector3, at: Vector3) -> void:
 func take_hit(damage: float, source: Node = null, _point := Vector3.ZERO) -> void:
 	if source is Tank and source.team == GameMode.PLAYER_TEAM:
 		return
-	integrity = maxf(0.0, integrity - damage)
+	integrity = maxf(0.0, integrity - damage * 100.0 / ARMOR_POINTS)
+
+
+func shot_target(car_offset: float, distance: float, shell_speed: float) -> Vector3:
+	var z := car_offset - minf(_speed * distance / shell_speed, position.z - END_Z)
+	var height := 2.4 if is_zero_approx(car_offset) else DECK_TOP - 0.35
+	return global_position + Vector3(0, height, z)
+
+
+func protected_offset(at: Vector3) -> Vector2:
+	return Vector2(at.x - position.x, at.z - position.z - PROTECTED_Z)
 
 
 func escort_distance(at: Vector3) -> float:
-	var nearest := Vector2(position.x, clampf(at.z, position.z - 4.8, position.z + CAR_GAP + 4.9))
+	var nearest := Vector2(position.x, clampf(at.z, position.z - 4.8, position.z + CAR_COUNT * CAR_GAP + 4.9))
 	return nearest.distance_to(Vector2(at.x, at.z))
 
 

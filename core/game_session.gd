@@ -67,20 +67,49 @@ static func mission_completed(index: int) -> bool:
 	return _mission_won(cfg, index)
 
 
-static func _has_convoy() -> bool:
-	return faction == Fronts.Faction.ALLIES and front_choice == Fronts.Id.NORMANDY
+static func _has_inserted_missions() -> bool:
+	return faction == Fronts.Faction.ALLIES
 
 
-## El contador antiguo incluye solo la campaña original. Desde la inserción,
-## el total incluye también la escolta si el jugador ya la ha ganado.
+# Los índices originales conservan sus claves de progreso y recompensa.
+const INSERTED_MISSIONS := {1: "normandy_convoy", 3: "normandy_infiltration", 5: "normandy_recon", 7: "normandy_rescue", 9: "normandy_night"}
+
+const FRONT_PREFIX := ["normandy", "africa", "kursk"]
+
+static func inserted_key(index: int, campaign_front: int) -> String:
+	return String(INSERTED_MISSIONS[index]).replace("normandy", FRONT_PREFIX[campaign_front])
+
+
+static func is_inserted_key(key: String) -> bool:
+	for campaign_front in FRONT_PREFIX.size():
+		for index: int in INSERTED_MISSIONS:
+			if inserted_key(index, campaign_front) == key:
+				return true
+	return false
+
+
+static func _original_index(index: int) -> int:
+	var original := index
+	for inserted: int in INSERTED_MISSIONS:
+		if inserted < index:
+			original -= 1
+	return original
+
+
+static func _inserted_wins(cfg: ConfigFile) -> int:
+	var count := 0
+	for index: int in INSERTED_MISSIONS:
+		count += int(cfg.get_value("campaign", inserted_key(index, front_choice), false))
+	return count
+
+
 static func _mission_won(cfg: ConfigFile, index: int) -> bool:
 	var total := int(cfg.get_value("campaign", _campaign_key(), 0))
-	if not _has_convoy() or index == 0:
+	if not _has_inserted_missions():
 		return index < total
-	var escorted := bool(cfg.get_value("campaign", "normandy_convoy", false))
-	if index == 1:
-		return escorted
-	return index - 1 < total - int(escorted)
+	if INSERTED_MISSIONS.has(index):
+		return cfg.get_value("campaign", inserted_key(index, front_choice), false)
+	return _original_index(index) < total - _inserted_wins(cfg)
 
 
 static func mission_available(index: int) -> bool:
@@ -98,6 +127,8 @@ static func player_tank_id(for_front: int = -1) -> String:
 	if for_front < 0:
 		for_front = front
 	var standard: String = Fronts.PLAYER_TANK[for_front][faction]
+	if mode == Mode.STORY and current_mission().get("type") == "rescue":
+		return "m4_sherman"
 	if has_tank_trial(mission_index) and _trial_tank in Fronts.ROSTERS[for_front][faction]:
 		return _trial_tank
 	if tank_choice == "" or not can_choose_tank(mission_index):
@@ -182,17 +213,24 @@ static var reward_unlock: String = ""
 
 
 static func _reward_key(index: int) -> String:
-	if _has_convoy():
-		if index == 1:
-			return "normandy_convoy"
-		if index > 1:
-			index -= 1
+	if _has_inserted_missions():
+		if INSERTED_MISSIONS.has(index):
+			return inserted_key(index, front_choice)
+		index = _original_index(index)
 	return "f%d_c%d_m%d" % [faction, front_choice, index]
 
 
 ## ¿La misión exige premium y aún no se tiene? (El anuncio recompensado la abre una vez.)
+static func test_missions_only() -> bool:
+	return OS.has_feature("mission_preview")
+
+
+static func next_story_index() -> int:
+	return mission_index + 1
+
+
 static func mission_locked(index: int) -> bool:
-	return Premium.mission_locked(index) and reward_unlock != _reward_key(index)
+	return not test_missions_only() and Premium.mission_locked(index) and reward_unlock != _reward_key(index)
 
 
 static func grant_reward_unlock(index: int) -> void:
@@ -222,12 +260,12 @@ static func mark_mission_completed(index: int) -> int:
 	if _mission_won(cfg, index):
 		return 0
 	var total := maxi(current, index + 1)
-	if _has_convoy():
-		if index == 1:
-			cfg.set_value("campaign", "normandy_convoy", true)
+	if _has_inserted_missions():
+		if INSERTED_MISSIONS.has(index):
+			cfg.set_value("campaign", inserted_key(index, front_choice), true)
 			total = current + 1
-		elif index > 1:
-			total = maxi(current, index + int(cfg.get_value("campaign", "normandy_convoy", false)))
+		else:
+			total = maxi(current, _original_index(index) + 1 + _inserted_wins(cfg))
 	cfg.set_value("campaign", _campaign_key(), total)
 	cfg.save(PROGRESS_PATH)
 	# Méritos solo la primera vez que se gana.

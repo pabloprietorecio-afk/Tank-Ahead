@@ -1,2 +1,4 @@
 radar_report|Informe radar.
 promotion|Enhorabuena. Queda usted ascendido. Siga así.
+recon_identified|Es un Panzer cuatro. Objetivo identificado.
+train_gun|Aún podemos cumplir la misión. ¡Al cañón del vagón!

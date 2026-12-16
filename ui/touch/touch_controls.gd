@@ -11,6 +11,15 @@ const LEFT_ZONE_FRACTION: float = 0.45
 
 var move_vector: Vector2 = Vector2.ZERO
 var fire_held: bool = false
+var show_fire_control := true:
+	set(value):
+		if value == show_fire_control:
+			return
+		show_fire_control = value
+		if not value:
+			_fire_id = -1
+			fire_held = false
+		queue_redraw()
 
 ## Una fracción negativa mantiene el aspecto normal en la batería antiaérea.
 var reload_fraction: float = -1.0:
@@ -44,6 +53,21 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
+func reset_contacts() -> void:
+	_stick_id = -1
+	_look_id = -1
+	_fire_id = -1
+	move_vector = Vector2.ZERO
+	_look_delta = Vector2.ZERO
+	fire_held = false
+	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		reset_contacts()
+
+
 ## Devuelve el arrastre acumulado de la torreta (en píxeles) y lo pone a cero.
 func consume_look_delta() -> Vector2:
 	var value: Vector2 = _look_delta
@@ -67,7 +91,9 @@ func fire_center() -> Vector2:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event
-		if touch.pressed:
+		if touch.canceled:
+			_on_release(touch.index)
+		elif touch.pressed:
 			_on_press(touch.index, touch.position)
 		else:
 			_on_release(touch.index)
@@ -80,7 +106,7 @@ func _on_press(index: int, pos: Vector2) -> void:
 	for control in exclusions:
 		if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(pos):
 			return
-	if _fire_id == -1 and pos.distance_to(_fire_center()) <= FIRE_RADIUS * 1.25:
+	if show_fire_control and _fire_id == -1 and pos.distance_to(_fire_center()) <= FIRE_RADIUS * 1.25:
 		if not fire_enabled:
 			return
 		_fire_id = index
@@ -124,6 +150,8 @@ func _draw() -> void:
 	if _stick_id != -1:
 		draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 48, dim, 3.0)
 		draw_circle(_stick_pos, 38.0, green)
+	if not show_fire_control:
+		return
 	var fire_color := Color(1.0, 0.5, 0.1, 0.95) if fire_held else Color(1.0, 0.5, 0.1, 0.5)
 	if not fire_enabled:
 		fire_color.a = 0.15

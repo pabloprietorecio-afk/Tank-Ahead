@@ -23,15 +23,23 @@ const DATA: Dictionary = {
 			{"title": "TRAS LA PLAYA", "type": "assault", "count": 5, "allies": 2, "map": "beach_lane", "backdrop": {"sea": "s", "sea_extras": ["fleet", "balloons", "landing"], "skyline": {"s": "bunkers"}, "smoke": 4},
 				"briefing": "Junio de 1944. Hemos salido de la playa y los setos del bocage esconden blindados alemanes. Limpia la zona para que avance la infantería."},
 			{"title": "PROTEGE EL CONVOY", "type": "rail_escort", "solo": true, "map": "rail_corridor", "backdrop": {"skyline": {"n": "village_fr"}, "smoke": 2},
-				"briefing": "Un tren transporta un Sherman. Escolta la plataforma hasta la estación del norte. Si el enemigo alcanza el tren, lo dañará hasta que lo alejes."},
+				"briefing": "Escolta el vagón central marcado con un rombo azul. Mantente a su altura y a 300 m o menos. Protege el tren de los ataques hasta llegar a la estación."},
 			{"title": "EL AERÓDROMO DE CARPIQUET", "type": "sabotage", "target": "airfield", "allies": 1, "map": "plain_village", "backdrop": {"skyline": {"e": "caen"}, "smoke": 3},
 				"briefing": "Julio de 1944. El aeródromo de Carpiquet, junto a Caen, sigue en manos alemanas. Destruye hangares, torre de control y aviones."},
+			{"title": "BAJO OTRA BANDERA", "type": "infiltration", "solo": true, "vehicle_faction": Fronts.Faction.AXIS, "map": "column_road",
+				"briefing": "Conduce el Panzer capturado entre los dos carros de la columna. Mantén tu puesto y reserva el fuego. Cuando el convoy se detenga, busca con los prismáticos al general a pie junto a su blindado. Si fallas el primer tiro, escapará. Si aciertas, huye por la salida azul del norte."},
 			{"title": "EL PUENTE", "type": "defend", "time": 150, "allies": 2, "map": "bridge", "backdrop": {"skyline": {"n": "village_fr"}},
 				"briefing": "Hemos tomado un cruce vital. Resiste el contraataque alemán durante dos minutos y medio hasta que llegue el apoyo."},
+			{"title": "LOS OJOS DEL BOCAGE", "type": "recon", "solo": true, "map": "bocage_recon",
+				"briefing": "Desde la torre, busca {sign} en la torreta del blindado. Arrastra para explorar y gradúa los anteojos de 2× a 24×. Centra el carro con al menos 10× y pulsa MARCAR antes de 90 segundos. Volverás al {tank}. Sigue el rombo ámbar del radar y destruye el objetivo."},
 			{"title": "LA ACERÍA DE COLOMBELLES", "type": "sabotage", "target": "factory", "allies": 2, "map": "river", "backdrop": {"skyline": {"n": "steelworks", "w": "caen"}, "smoke": 4},
 				"briefing": "Desde las chimeneas de la acería de Colombelles los alemanes observan todo el frente de Caen. Destruye las naves, la chimenea y el depósito de agua."},
-			{"title": "CAZA AL TIGRE", "type": "boss", "count": 3, "allies": 2, "map": "bocage_dense", "backdrop": {"skyline": {"w": "village_fr"}, "smoke": 3},
+			{"title": "HASTA EL ÚLTIMO HOMBRE", "type": "rescue", "vehicle_faction": Fronts.Faction.ALLIES, "solo": true, "map": "rescue_square",
+				"briefing": "Un {tank} ha perdido una cadena. Sus cinco tripulantes esperan en el portal de la plaza. Acércate a la bengala roja y detén tu {tank} para recogerlos. Regresa al puesto azul con al menos tres. Si vuelven los cinco, ganarás la medalla de salvamento."},
+			{"title": "CAZA AL TIGRE", "type": "boss", "observation_post": true, "count": 3, "allies": 2, "map": "bocage_dense", "backdrop": {"skyline": {"w": "village_fr"}, "smoke": 3},
 				"briefing": "Un comandante alemán con un carro pesado está frenando nuestro avance. Encuéntralo y destrúyelo junto a su escolta."},
+			{"title": "UNA LUZ EN LA NIEBLA", "type": "night_route", "solo": true, "map": "night_route",
+				"briefing": "Sigue las campanas hasta el cruce. Ilumina con tus faros los tres carteles en orden para que el conductor siga la ruta. Evita los haces de las patrullas: si te iluminan, destruirán tu {tank}."},
 			{"title": "OPERACIÓN GOODWOOD", "type": "assault", "count": 6, "allies": 3, "map": "plain_village", "backdrop": {"skyline": {"w": "steelworks"}, "smoke": 7, "villages": 4},
 				"briefing": "18 de julio de 1944. Tres divisiones acorazadas británicas atacan al este de Caen hacia la cresta de Bourguébus, defendida por blindados y cañones alemanes. Destruye los carros que la protegen."},
 			{"title": "OPERACIÓN COBRA", "type": "breakthrough", "allies": 2, "map": "town", "backdrop": {"skyline": {"e": "stlo"}, "smoke": 6},
@@ -142,6 +150,14 @@ static func missions(faction: int, front_choice: int) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for i in DATA[front_choice][faction].size():
 		list.append(_entry(front_choice, faction, i))
+	if faction == Fronts.Faction.ALLIES and front_choice != Fronts.Id.NORMANDY:
+		for index: int in GameSession.INSERTED_MISSIONS:
+			var variant := _entry(Fronts.Id.NORMANDY, faction, index)
+			variant.front = front_choice
+			variant.erase("backdrop")
+			if variant.type == "recon":
+				variant.title = "LOS OJOS DEL DESIERTO" if front_choice == Fronts.Id.AFRICA else "LOS OJOS DE LA ESTEPA"
+			list.insert(index, variant)
 	return list
 
 

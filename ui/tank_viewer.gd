@@ -3,6 +3,7 @@ extends SubViewportContainer
 ## Visor 3D de un tanque: el modelo se gira con el dedo sobre un fondo neutro, con luz de estudio.
 ## Funciona aunque el juego esté en pausa.
 
+var auto_rotate := false
 var _finger: int = -1
 var _mouse_dragging: bool = false
 var _holder: Node3D
@@ -135,7 +136,7 @@ func _fit_exhibit(root: Node3D, mission_vehicle: bool = false) -> void:
 		root.scale = Vector3.ONE * model_scale
 		var center := bounds.get_center()
 		root.position = -Vector3(center.x, bounds.position.y, center.z) * root.scale
-		if mission_vehicle:
+		if mission_vehicle or auto_rotate:
 			_mission_bounds = AABB(Vector3.ZERO, bounds.size * model_scale)
 			_holder.rotation.y = deg_to_rad(50.0)
 			_frame_mission_tank()
@@ -166,3 +167,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _rotate_model(distance: float) -> void:
 	_holder.rotation.y += TAU * distance / maxf(size.x, 1.0)
+
+
+func _process(delta: float) -> void:
+	if auto_rotate and is_visible_in_tree() and _finger == -1 and not _mouse_dragging:
+		_holder.rotation.y += delta * 0.34

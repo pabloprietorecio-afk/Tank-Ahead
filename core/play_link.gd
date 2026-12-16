@@ -108,10 +108,10 @@ static func unpack(raw: String) -> Dictionary:
 			if section == "service":
 				if key != "stats" or not v is Dictionary or not _valid_stats(v):
 					return {}
-			elif section in ["tutorial","rewarded_failure"]:
+			elif section in ["tutorial","rewarded_failure"] or (section == "campaign" and GameSession.is_inserted_key(key)):
 				if not v is bool:
 					return {}
-			elif not _counter(v) or (section == "campaign" and v > 8):
+			elif not _counter(v) or (section == "campaign" and v > (8 + GameSession.INSERTED_MISSIONS.size() if key in ["f0_c0", "f0_c1", "f0_c2"] else 8)):
 				return {}
 			else:
 				obj[section][key] = int(v)

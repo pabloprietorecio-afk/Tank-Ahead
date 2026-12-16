@@ -1632,7 +1632,7 @@ static func wagon() -> Destructible:
 
 ## Estación de ferrocarril: edificio de viajeros de ladrillo con marquesina sobre el andén.
 ## La fachada (+Z) da a la vía.
-static func station() -> Destructible:
+static func station(normandy_terminal := false) -> Destructible:
 	if _roof == null:
 		_roof = PrismMesh.new()
 		_roof.size = Vector3.ONE
@@ -1662,5 +1662,48 @@ static func station() -> Destructible:
 	_decor(prop, Vector3(30.0, 0.35, 5.0), Vector3(0.0, 0.17, 6.5), CONCRETE, 0, 2.0)
 	for x in [-7.5, 7.5]:
 		_decor(prop, Vector3(1.5, 2.4, 0.14), Vector3(x, 1.2, 4.04), Color(0.25, 0.2, 0.14), 8, 0.8)
+	if normandy_terminal:
+		_station_front(prop)
 	_add_box_shape(prop, Vector3(22.0, 8.0, 8.0), Vector3(0.0, 4.0, 0.0))
 	return prop
+
+## Detalles del andén en una sola malla: ventanas con parteluces, ménsulas,
+## bancos y reloj con esfera y agujas legibles desde el otro lado de la vía.
+static func _station_front(prop: Destructible) -> void:
+	var g := MeshKit.new()
+	var stone := Color("ceb597")
+	var iron := Color("364d46")
+	for x: float in [-9.2, -6.5, -4.1, 4.1, 6.5, 9.2]:
+		g.paint(stone, MeshKit.MATTE).box(Vector3(1.7, 1.9, 0.18), Vector3(x, 4.8, 4.04))
+		g.paint(Color("516066"), MeshKit.GLASS).box(Vector3(1.38, 1.55, 0.10), Vector3(x, 4.8, 4.16))
+		g.paint(iron, MeshKit.STEEL).box(Vector3(0.09, 1.55, 0.10), Vector3(x, 4.8, 4.22))
+		g.box(Vector3(1.38, 0.09, 0.10), Vector3(x, 4.95, 4.22))
+	for x: float in [-10, -6, -2, 2, 6, 10]:
+		for side: float in [-1, 1]:
+			g.at(Vector3(x + side * 0.33, 3.2, 7.3), Vector3(0, 0, -side * 0.78)).paint(iron, MeshKit.STEEL).box(Vector3(0.10, 1.05, 0.10))
+	g.at(Vector3.ZERO)
+	for x: float in [-5.0, 5.0]:
+		g.paint(Color("816449"), MeshKit.WOOD).box(Vector3(2.6, 0.13, 0.55), Vector3(x, 0.9, 5.4))
+		g.box(Vector3(2.6, 0.45, 0.12), Vector3(x, 1.18, 5.14))
+		for side: float in [-1, 1]:
+			g.paint(iron, MeshKit.STEEL).box(Vector3(0.13, 0.55, 0.45), Vector3(x + side, 0.61, 5.4))
+	g.paint(iron, MeshKit.STEEL).at(Vector3(0, 7, 4.49), Vector3(PI/2, 0, 0)).tube(0.88, 0.88, 0.14, 32)
+	g.paint(Color("eadcb6"), MeshKit.MATTE).at(Vector3(0, 7, 4.58), Vector3(PI/2, 0, 0)).tube(0.77, 0.77, 0.06, 32)
+	for i in 12:
+		var angle := i * TAU / 12.0
+		g.paint(Color("292925"), MeshKit.MATTE).at(Vector3(0.63 * sin(angle), 7 + 0.63 * cos(angle), 4.63), Vector3(0, 0, -angle)).box(Vector3(0.045, 0.16, 0.03))
+	for angle: float in [-1.0, 1.05]:
+		var length := 0.55 if angle < 0 else 0.40
+		g.at(Vector3(sin(angle) * length / 2, 7 + cos(angle) * length / 2, 4.67), Vector3(0, 0, -angle)).box(Vector3(0.065, length, 0.04))
+	var trim := MeshInstance3D.new()
+	trim.mesh = g.commit()
+	trim.material_override = VectorMaterials.armor(TankModel.plain_paint(Color.WHITE), 1.0, Fronts.ground_colors(GameSession.front)[2])
+	prop.add_child(trim)
+	var signboard := Label3D.new()
+	signboard.text = ["GARE", "STATION", "СТАНЦИЯ"][GameSession.front]
+	signboard.font_size = 100
+	signboard.pixel_size = 0.012
+	signboard.position = Vector3(0, 5.14, 4.47)
+	signboard.modulate = Color("fff0d2")
+	signboard.outline_size = 8
+	prop.add_child(signboard)
