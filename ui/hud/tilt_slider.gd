@@ -128,13 +128,17 @@ func _follow(at: Vector2) -> void:
 
 func _draw() -> void:
 	var held: bool = _finger != -1
-	var color := Color(COLOR, 0.15 if locked else (0.95 if held else 0.7))
+	var color := Color(COLOR, 0.15 if locked else (0.98 if held else 0.92))
 	if held:
 		# Agrandada: un fondo oscuro para que se vea bien sobre el campo.
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.35))
 	var x: float = size.x * 0.5
 	var top: float = PAD
 	var bottom: float = size.y - PAD
+	# Carril de contraste: sigue legible sobre hierba, arena y cielo claro.
+	draw_line(Vector2(x, top), Vector2(x, bottom), Color(0.04, 0.05, 0.04, color.a * 0.60), 21.0, true)
+	draw_circle(Vector2(x, top), 10.5, Color(0.04, 0.05, 0.04, color.a * 0.60))
+	draw_circle(Vector2(x, bottom), 10.5, Color(0.04, 0.05, 0.04, color.a * 0.60))
 	# El astil y las dos puntas.
 	draw_line(Vector2(x, top + 10.0), Vector2(x, bottom - 10.0), color, 4.0, true)
 	draw_colored_polygon(PackedVector2Array([Vector2(x, top - 8.0), Vector2(x - 13.0, top + 12.0), Vector2(x + 13.0, top + 12.0)]), color)

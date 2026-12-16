@@ -52,18 +52,22 @@ func build() -> void:
 	_build_map()
 
 
-## Dos tarjetas en cruz, de 1 m de ancho y 1 m de alto, con el pie en el suelo.
+## Cada mata reúne dos abanicos curvados. Los extremos de las hojas se separan
+## en profundidad y reciben distinta luz al mirar la mata de lado.
 static func _tuft_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for turn in [0.0, PI * 0.5]:
-		var axis := Vector3(cos(turn), 0.0, sin(turn)) * 0.5
-		var corners: Array = [[-1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [-1.0, 1.0]]
-		for index in [0, 1, 2, 0, 2, 3]:
-			var c: Array = corners[index]
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2((c[0] + 1.0) * 0.5, 1.0 - c[1]))
-			st.add_vertex(axis * c[0] + Vector3.UP * c[1])
+		var axis := Vector3(cos(turn), 0.0, sin(turn))
+		var across := axis.cross(Vector3.UP)
+		for half in 2:
+			for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+				var u: float = (half + corner.x) * 0.5
+				var y: float = corner.y
+				var bend := absf(u - 0.5) * 0.46 * y
+				st.set_normal((Vector3.UP + axis * (u - 0.5) * 0.8 + across * bend).normalized())
+				st.set_uv(Vector2(u, 1.0 - y))
+				st.add_vertex(axis * (u - 0.5) + Vector3.UP * y + across * bend)
 	return st.commit()
 
 

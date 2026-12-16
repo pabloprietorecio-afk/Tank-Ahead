@@ -307,9 +307,6 @@ func _build_walls(sea_side: String = "") -> void:
 ## avellano, con algún árbol que sobresale.
 func _hedge_edge(length: float) -> Node3D:
 	var root := Node3D.new()
-	var bank := VectorMaterials.make_box(Vector3(length, 1.3, 3.0), Color(0.3, 0.24, 0.15), 0, 1.0)
-	bank.position.y = 0.65
-	root.add_child(bank)
 	root.add_child(PropFactory.hedge_foliage(length, 1.25))
 	var x: float = -length * 0.5 + _rng.randf_range(8.0, 30.0)
 	while x < length * 0.5 - 8.0:
