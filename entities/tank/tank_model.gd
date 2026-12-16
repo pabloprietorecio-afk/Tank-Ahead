@@ -53,6 +53,7 @@ var _turret_size: Vector3
 var _turret_pos: Vector3
 var _barrel: Vector3
 ## Radio relativo del costado de la torreta abajo y arriba (para apoyar distintivos y equipo).
+var _turret_badges_fitted := false
 var _side_r: Vector2 = Vector2(0.5, 0.5)
 var _g: MeshKit
 
@@ -867,7 +868,11 @@ func _hull_markings() -> void:
 	var g: MeshKit = _g
 	var side_height: float = deck - _mid
 	# En los costados del casco cuando son altos (Sherman) o cuando es una casamata.
-	if stats.casemate and not stats.open_top:
+	if stats.id == "stug3":
+		var ts := _turret_size
+		var width := minf(ts.x * 1.04, _top_half * 2.0)
+		_panel_badges(Vector3(0, deck + ts.y * 0.47, _turret_pos.z), Vector3(width, ts.y * 0.53, ts.z), Vector2(0.84, 0.87), 0.0, Vector2(0.47, -0.23), Vector2(0.45, 0.31))
+	elif stats.casemate and not stats.open_top:
 		var ts: Vector3 = _turret_size
 		var tilt: float = atan2((_side_r.x - _side_r.y) * ts.x, ts.y)
 		for side in [-1.0, 1.0]:
@@ -885,6 +890,20 @@ func _hull_markings() -> void:
 	if free > 0.5 * k and not stats.casemate:
 		g.at(Vector3(0.0, deck + 0.012 * k, rear_top - free * 0.5), Vector3(-PI * 0.5, 0.0, 0.0))
 		_marking(minf(minf(free * 0.85, _top_half * 0.6), 0.9 * k))
+
+
+## Coloca cada distintivo en la cara que une dos estaciones de una planta convexa.
+func _panel_badges(origin: Vector3, size: Vector3, taper: Vector2, shift: float, start: Vector2, end: Vector2) -> void:
+	for side: int in [-1, 1]:
+		var a := Vector3(side * size.x * start.x, 0, size.z * start.y)
+		var b := Vector3(side * size.x * end.x, 0, size.z * end.y)
+		var lower := (a + b) * 0.5
+		var upper := Vector3(lower.x * taper.x, size.y, lower.z * taper.y + shift)
+		var normal := (upper - lower).cross(b - a).normalized() * side
+		var horizontal := Vector3.UP.cross(normal).normalized()
+		var frame := Basis(horizontal, normal.cross(horizontal), normal)
+		_g.xf = Transform3D(frame, origin + (lower + upper) * 0.5 + normal * 0.008 * k)
+		_marking(minf(0.7 * k, minf(size.y, a.distance_to(b)) * 0.78))
 
 
 ## Dibuja el distintivo de la nación en el plano XY local (mirando a +Z).
@@ -1109,6 +1128,9 @@ func _welded_turret(ts: Vector3) -> void:
 	_p(PAINT, MeshKit.ARMOR)
 	_g.at(Vector3.DOWN * ts.y * 0.5)
 	_g.plate_shell(plan, ts, roof)
+	_turret_badges_fitted = true
+	if stats.id != "panzer4":
+		_panel_badges(Vector3.DOWN * ts.y * 0.5, ts, roof, 0.0, plan[1], plan[2])
 	if stats.id == "panzer4":
 		# Pantalla abierta por delante y separada de la torreta.
 		var outline := [Vector2(0.58, -0.33), Vector2(0.62, 0.16), Vector2(0.46, 0.59), Vector2(0, 0.70)]
@@ -1121,9 +1143,12 @@ func _welded_turret(ts: Vector3) -> void:
 				_g.box(Vector3(0.025 * k, ts.y * 0.83, a.distance_to(b) * 0.97))
 			_g.at(Vector3(side * ts.x * 0.51, 0, 0))
 			_g.box(Vector3(ts.x * 0.20, 0.045 * k, 0.09 * k))
+		_panel_badges(Vector3(0, -0.385 * ts.y, 0), Vector3(ts.x, ts.y * 0.83, ts.z), Vector2.ONE, 0.0, outline[0] + Vector2(0.02 * k / ts.x, 0), outline[1] + Vector2(0.02 * k / ts.x, 0))
 
 
 func _turret_markings() -> void:
+	if _turret_badges_fitted:
+		return
 	var ts: Vector3 = _turret_size
 	var side_height: float = deck - _mid
 	if stats.round_turret and side_height >= 0.36 * k and not stats.skirts:
