@@ -1,27 +1,26 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/surface_common.gdshaderinc"
 
-uniform sampler2D leaves : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 local;
-varying vec3 direction;
+varying vec2 patch_offset;
 
 void vertex() {
 	local = VERTEX;
-	direction = NORMAL;
+	patch_offset = MODEL_MATRIX[3].xz * 0.19;
 }
 
 void fragment() {
-	// Dos capas de hoja a distinta profundidad. La luz entra por los huecos
-	// entre grupos y deja ver hojas más oscuras dentro de la mata.
-	vec2 p = vec2(local.x, local.y + local.z * clamp(direction.y, -0.8, 0.8));
-	vec4 front = texture(leaves, p * 0.82);
-	vec4 back = texture(leaves, vec2(p.x * 0.47 - p.y * 0.28, p.x * 0.28 + p.y * 0.47) + 0.31);
-	float outer = smoothstep(0.15, 0.65, front.a);
-	float inner = smoothstep(0.12, 0.62, back.a);
-	vec3 sheltered = mix(vec3(0.019, 0.021, 0.010), back.rgb * vec3(0.29, 0.33, 0.19), inner);
-	ALBEDO = mix(sheltered, front.rgb * vec3(0.57, 0.57, 0.36), outer);
-	ALPHA = max(front.a, back.a);
-	ALPHA_SCISSOR_THRESHOLD = 0.16;
-	ROUGHNESS = 0.93;
-	SPECULAR = 0.15;
+	// La coordenada continua evita estirar las hojas al girar el paño en la cresta.
+	vec2 p = vec2(local.x + local.z * 0.57, local.y + local.z * 0.81) + patch_offset;
+	float thicket = noise4(p * 0.87).r;
+	vec4 leaves = noise4(p * vec2(15.0, 20.0));
+	float relief = smoothstep(0.31, 0.73, leaves.g * 0.68 + leaves.b * 0.32);
+	vec3 olive = mix(vec3(0.040, 0.055, 0.022), vec3(0.13, 0.16, 0.062), relief);
+	vec3 shoots = vec3(0.22, 0.24, 0.095);
+	float warm = smoothstep(0.49, 0.83, thicket) * relief;
+	ALBEDO = mix(olive, shoots, warm * 0.72) * (0.66 + 0.34 * smoothstep(0.1, 1.9, local.y));
+	NORMAL = bump_normal(normalize(NORMAL), VERTEX, relief * 0.018 * detail_fade(VERTEX, 6.0, 37.0));
+	ROUGHNESS = 0.96;
+	SPECULAR = 0.12;
 }

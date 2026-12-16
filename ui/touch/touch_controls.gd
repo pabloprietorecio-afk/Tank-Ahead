@@ -12,6 +12,13 @@ const LEFT_ZONE_FRACTION: float = 0.45
 var move_vector: Vector2 = Vector2.ZERO
 var fire_held: bool = false
 
+## Una fracción negativa mantiene el aspecto normal en la batería antiaérea.
+var reload_fraction: float = -1.0:
+	set(value):
+		if reload_fraction != value:
+			reload_fraction = value
+			queue_redraw()
+
 ## El tutorial apaga FIRE hasta que toca enseñarlo (atenuado y sin responder).
 var fire_enabled: bool = true:
 	set(value):
@@ -120,9 +127,15 @@ func _draw() -> void:
 	var fire_color := Color(1.0, 0.5, 0.1, 0.95) if fire_held else Color(1.0, 0.5, 0.1, 0.5)
 	if not fire_enabled:
 		fire_color.a = 0.15
-	draw_arc(_fire_center(), FIRE_RADIUS, 0.0, TAU, 48, fire_color, 5.0)
+	var c := _fire_center()
+	if fire_enabled and reload_fraction >= 0.0:
+		draw_arc(c, FIRE_RADIUS, 0.0, TAU, 96, Color(0.08, 0.07, 0.05, 0.72), 7.0, true)
+		if reload_fraction > 0.0:
+			var ring := green if reload_fraction >= 1.0 else Color(1.0, 0.62, 0.16, 0.95)
+			draw_arc(c, FIRE_RADIUS, -PI * 0.5, -PI * 0.5 + TAU * reload_fraction, 96, ring, 5.0, true)
+	else:
+		draw_arc(c, FIRE_RADIUS, 0.0, TAU, 48, fire_color, 5.0)
 	# Un proyectil (vaina y ojiva) en vez de la palabra FIRE.
-	var c: Vector2 = _fire_center()
 	var shell := PackedVector2Array([c + Vector2(-11.0, 30.0), c + Vector2(-11.0, -6.0), c + Vector2(-7.0, -22.0), c + Vector2(0.0, -34.0), c + Vector2(7.0, -22.0), c + Vector2(11.0, -6.0), c + Vector2(11.0, 30.0)])
 	draw_colored_polygon(shell, fire_color)
 	draw_line(c + Vector2(-13.0, 30.0), c + Vector2(13.0, 30.0), fire_color, 4.0)

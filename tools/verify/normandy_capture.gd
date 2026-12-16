@@ -31,17 +31,10 @@ func run() -> void:
 	var inspection := Camera3D.new()
 	add_child(inspection)
 	inspection.make_current()
-	inspection.global_position = Vector3(43.2, 2.65, 44.5)
-	inspection.look_at(Vector3(36.8, 0.9, 40.1), Vector3.UP)
-	await capture("obra")
-	inspection.global_position = Vector3(47, 4.5, 29)
-	inspection.look_at(Vector3(36, 4.6, 12), Vector3.UP)
-	await capture("taller")
-	get_tree().quit()
-
-func capture(label: String) -> void:
-	print("CAPTURE ", label)
+	inspection.global_position = Vector3(12.3, 2.45, 59.0)
+	inspection.look_at(Vector3(6, 1.50, 54.0), Vector3.UP)
 	await get_tree().process_frame
 	RenderingServer.force_draw()
-	var frame := get_viewport().get_texture().get_image()
-	print("SAVED ", label, " ", frame.save_png("res://" + label + ".png"))
+	var img := get_viewport().get_texture().get_image()
+	print("SAVE ", img.save_png("res://seto.png"))
+	get_tree().quit()
