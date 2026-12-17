@@ -12,6 +12,9 @@ extends CanvasLayer
 ## ya con todo montado, para que la tarjeta gráfica lo prepare antes de retirar la pantalla.
 ## Sin pantalla de carga abierta (las pruebas) nada cede y la arena se monta de una vez.
 
+const MENU := "res://levels/main_menu.tscn"
+static var _menu_requested := false
+
 const FADE: float = 0.4
 ## Trabajo de montaje que cabe en un cuadro (ms) antes de ceder para repintar: deja sitio al
 ## pintado dentro de los 33 ms de un cuadro a 30 por segundo.
@@ -34,6 +37,12 @@ var _gaps: PackedInt32Array = []
 var _stage: String = ""
 
 
+## Read the menu and its shared artwork while the intro is on screen.
+static func prepare_menu() -> void:
+	if not _menu_requested:
+		_menu_requested = ResourceLoader.load_threaded_request(MENU,"PackedScene") == OK
+
+
 ## Abre la pantalla de carga y, cuando ya se ve, cambia a la escena `path`. La escena se lee del
 ## disco en otro hilo: mientras, la pantalla sigue pintándose a su ritmo.
 static func open(tree: SceneTree, path: String, heading: String = "") -> void:
@@ -44,7 +53,12 @@ static func open(tree: SceneTree, path: String, heading: String = "") -> void:
 	tree.root.add_child(screen)
 	tree.paused = true
 	tree.root.disable_3d = true
-	var threaded: bool = ResourceLoader.load_threaded_request(path) == OK
+	var threaded: bool
+	if path == MENU and _menu_requested:
+		threaded = true
+		_menu_requested = false
+	else:
+		threaded = ResourceLoader.load_threaded_request(path) == OK
 	# Dos cuadros para que la pantalla esté pintada antes de que el juego se ponga a montar.
 	await tree.process_frame
 	await tree.process_frame

@@ -4,6 +4,8 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"No olvides recoger los planos.": "Non dimenticare di prendere i piani.",
+	"SACA EL TANQUE DEL HANGAR": "PORTA IL CARRO FUORI DALL’HANGAR",
 	"FUGA CON LOS PLANOS": "FUGA CON I PIANI",
 	"LOCALIZA LOS PLANOS": "TROVA I PIANI",
 	"ROBAR LOS PLANOS": "RUBA I PIANI",

@@ -5,12 +5,19 @@ const Office := preload("res://levels/modes/barracks.gd")
 const START := Vector3(.9, Office.FLOOR + .06, 96.6)
 const GUARDS := [preload("res://data/tanks/panzer4.tres"),preload("res://data/tanks/panther.tres"),preload("res://data/tanks/panzer3.tres")]
 const TOWER_ALARM_TIME := .82
+const HANGAR_CENTER := Vector3(0,0,-30)
+const HANGAR_HALF_DEPTH := 10.0
+const PLANS_REMINDER := "No olvides recoger los planos."
 const SPRINT := 6.8
 const Watchtower := preload("res://levels/modes/escape_watchtower.gd")
 const PLAN_TABLE := Office.CENTER + Office.DESK
 var towers: Array[Watchtower] = []
 var plans := Node3D.new()
 var has_plans := false
+var inside_office := true
+var reminder_time := 0.0
+var radio := AudioStreamPlayer.new()
+var leaving_hangar := false
 var take_button := Button.new()
 var hangar_mark := Node3D.new()
 var lit_time := 0.0
@@ -64,7 +71,7 @@ func begin(owner_mode: StoryMode) -> void:
 	# A masonry entrance screen keeps even a low, oblique searchlight out of the doorway.
 	_solid(Vector3(2.2,1.55,83.5),Vector3(7.4,3.10,.44),Color("#8d826e"),2)
 	_solid(Vector3(2.2,3.12,83.5),Vector3(7.6,.15,.65),Color("#797265"),2)
-	_shelter(Vector3(0,0,-30), 9, 10, 7, 1, "HANGAR  02")
+	_shelter(HANGAR_CENTER, 9, HANGAR_HALF_DEPTH, 7, 1, "HANGAR  02")
 	var weather: Weather = mode.world.get_node("Weather")
 	weather._apply(Color("#111a32"),Color("#374664"),Color("#b4ceff"),.37,.012,Color("#263449"),.78)
 	_place_plans()
@@ -115,12 +122,17 @@ func begin(owner_mode: StoryMode) -> void:
 	breath.bus = AudioSetup.SFX
 	breath.volume_db = -52
 	add_child(breath)
+	radio.stream = load("%s/plans_reminder.ogg" % Loc.voice_dir())
+	radio.bus = AudioSetup.VOICE
+	radio.volume_db = 2.0
+	add_child(radio)
 
 	for point: Vector2 in [Vector2(-8,63), Vector2(8,31), Vector2(-11,-3)]:
 		var enemy := mode._spawn_enemy(point,GUARDS[patrols.size()])
 		enemy.rotation.y = -PI/2 if point.x < 0 else PI/2
 		enemy.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
 		enemy.drive_input.y = .60
+		enemy.weapon.authorized = false
 		enemy.concealed_from_instruments = true
 		enemy.refresh_highlight()
 		lookouts.append(Lookout.new(enemy,patrols.size()*2.1,point))
@@ -201,6 +213,8 @@ func take_plans() -> void:
 	if reveal.detector != null or not on_foot or mode.is_over or has_plans or get_tree().paused or not _plans_in_reach():
 		return
 	has_plans = true
+	radio.stop()
+	reminder_time = 0.0
 	plans.hide()
 	take_button.hide()
 	hangar_mark.add_to_group(&"radar_marks")
@@ -263,7 +277,12 @@ func _shelter(center: Vector3, width: float, depth: float, height: float, openin
 	add_child(sign_label)
 
 func _physics_process(delta: float) -> void:
-	if not on_foot or mode.is_over:
+	if mode.is_over:
+		return
+	if leaving_hangar:
+		_check_hangar_exit()
+		return
+	if not on_foot:
 		return
 	if reveal.detector != null:
 		_advance_reveal(delta)
@@ -273,7 +292,6 @@ func _physics_process(delta: float) -> void:
 		eyes.global_position = climb_start.lerp(mode.player.position + Vector3.UP * 2.5, smoothstep(0,1,climbing)) + Vector3.UP * sin(PI*climbing)*.8
 		if climbing >= 1:
 			_leave_foot_view()
-			mode.world.start_battle_audio()
 			mode.message.emit(mode._objective_line(), true)
 		return
 	var pan := touch.consume_look_delta()
@@ -293,6 +311,7 @@ func _physics_process(delta: float) -> void:
 	var effort := clampf(distance / maxf(.001,delta * SPRINT),0,1)
 	_update_breath(effort,delta)
 	eyes.position.y = 1.64 + sin(stride)*.042*effort
+	_check_office_exit(delta)
 	var to_tank := runner.position.distance_to(mode.player.position)
 	take_button.visible = not has_plans and _plans_in_reach()
 	if take_button.visible and Input.is_action_just_pressed("ui_accept"):
@@ -301,6 +320,8 @@ func _physics_process(delta: float) -> void:
 	if meters != distance_display:
 		distance_display = meters
 		orders.text = ("%s  ·  %d m" % [Loc.t("HANGAR · ROMBO AZUL"), meters]) if has_plans else Loc.t("LOCALIZA LOS PLANOS")
+		if reminder_time > 0:
+			orders.text = Loc.t(PLANS_REMINDER)
 		if hits > 0:
 			orders.text += "  ·  " + Loc.t("HERIDO")
 	if has_plans and to_tank < 5:
@@ -343,6 +364,23 @@ func _physics_process(delta: float) -> void:
 	if lit_time > 0 or watched:
 		orders.text = Loc.t("¡FOCO! BUSCA COBERTURA")
 		distance_display = -1
+
+func _check_office_exit(delta: float) -> void:
+	if has_plans:
+		return
+	if reminder_time > 0:
+		reminder_time = maxf(0,reminder_time-delta)
+		if reminder_time == 0:
+			distance_display = -1
+	var at := Vector2(runner.position.x,runner.position.z)
+	if Office.FOOTPRINT.grow(-.45).has_point(at):
+		inside_office = true
+	elif inside_office and not Office.FOOTPRINT.has_point(at):
+		inside_office = false
+		if reminder_time == 0:
+			radio.play()
+			reminder_time = maxf(3.2,radio.stream.get_length())
+			distance_display = -1
 
 func _update_breath(effort: float, delta: float) -> void:
 	# Leave the actor's pitch intact. After a run the last few breaths taper off.
@@ -415,11 +453,28 @@ func _leave_foot_view() -> void:
 		return
 	mode.player.camera.make_current()
 	mode.player.weapon.authorized = true
-	mode.player.health.invulnerable = false
+	leaving_hangar = true
+	set_physics_process(true)
 	driver.set_process(true)
 	touch.show_fire_control = true
 	radar.show()
+
+func _check_hangar_exit() -> void:
+	var hull := mode.player.global_transform * mode.player.collision_bounds
+	if hull.position.z <= HANGAR_CENTER.z + HANGAR_HALF_DEPTH:
+		for lookout in lookouts:
+			if is_instance_valid(lookout.tank) and not lookout.tank.is_destroyed:
+				lookout.drive()
+		return
+	leaving_hangar = false
+	set_physics_process(false)
+	mode.player.health.invulnerable = false
+	mode.world.start_battle_audio()
+	mode.message.emit(mode._objective_line(),true)
 	for tank in patrols:
+		if not is_instance_valid(tank) or tank.is_destroyed:
+			continue
+		tank.weapon.authorized = true
 		tank.drive_input = Vector2.ZERO
 		tank.concealed_from_instruments = false
 		tank.refresh_highlight()

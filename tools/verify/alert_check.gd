@@ -105,11 +105,62 @@ func _cross() -> void:
 	assert(not mode.is_over and not alert.on_foot)
 	assert(mode.player.camera.current and mode.player.weapon.authorized and not alert.breath.playing)
 	assert(alert.radar.observer == null and not alert.hangar_mark.is_in_group(&"radar_marks"))
+	assert(alert.leaving_hangar and mode.player.health.invulnerable)
+	for tick in 150:
+		await get_tree().physics_frame
+		assert(alert.leaving_hangar)
+		for enemy in alert.patrols:
+			assert(not enemy.weapon.fire() and not enemy.trigger_held)
+	alert.touch.move_vector = Vector2(0,1)
+	var crossed_nose_first := false
+	for tick in 450:
+		await get_tree().physics_frame
+		var hull := mode.player.global_transform * mode.player.collision_bounds
+		if mode.player.position.z > -20 and hull.position.z < -20:
+			crossed_nose_first = true
+			assert(alert.leaving_hangar)
+			for enemy in alert.patrols:
+				assert(not enemy.weapon.authorized)
+		if not alert.leaving_hangar:
+			assert(hull.position.z > -20)
+			break
+	alert.touch.move_vector = Vector2.ZERO
+	assert(crossed_nose_first and not alert.leaving_hangar and not mode.player.health.invulnerable)
+	for enemy in alert.patrols:
+		assert(enemy.weapon.authorized)
 	for enemy in alert.patrols:
 		assert(enemy.get_node("AIBrain").can_process())
 		enemy.health.apply_damage(100000, mode.player)
 	assert(mode.is_over and mode.alive == 0)
 	print("PASS theft, timed crossing, boarding and battle")
+
+func _reminder() -> void:
+	var locale := Loc.language
+	for code in Loc.LANGUAGES:
+		Loc.apply(code)
+		var clip := load("%s/plans_reminder.ogg" % Loc.voice_dir()) as AudioStreamOggVorbis
+		assert(clip and clip.get_length()>1.4 and not clip.loop)
+		assert(code=="es" or Loc.t(alert.PLANS_REMINDER)!=alert.PLANS_REMINDER)
+		assert(code=="es" or Loc.t("SACA EL TANQUE DEL HANGAR")!="SACA EL TANQUE DEL HANGAR")
+	Loc.apply(locale)
+	assert(alert.radio.stream.resource_path == "%s/plans_reminder.ogg" % Loc.voice_dir())
+	assert(await _walk(Vector2(2.2,90.8)))
+	assert(await _walk(Vector2(2.2,86.6)))
+	assert(alert.reminder_time==0 and not alert.radio.playing)
+	assert(await _walk(Vector2(2.2,85.2)))
+	assert(alert.radio.playing and alert.orders.text==Loc.t(alert.PLANS_REMINDER))
+	var first := alert.reminder_time
+	for tick in 30:
+		await get_tree().physics_frame
+	assert(alert.reminder_time<first-.35)
+	assert(await _walk(Vector2(2.2,90.8)))
+	assert(await _walk(Vector2(-1.65,90.85)))
+	alert.take_plans()
+	assert(alert.has_plans and not alert.radio.playing)
+	assert(await _walk(Vector2(2.2,90.85)))
+	assert(await _walk(Vector2(2.2,85.2)))
+	assert(not alert.radio.playing and alert.reminder_time==0)
+	print("PASS doorway reminder plays in ",locale," and stops after theft; ten radio assets and captions validated")
 
 func _capture() -> void:
 	for view in ["interior","planos","patio"]:
@@ -154,6 +205,10 @@ func run() -> void:
 	GameSession.front_choice = Fronts.Id.NORMANDY
 	GameSession.mission_index = GameSession.missions().size()-1
 	GameSession.debug_seed = 69
+	var args := OS.get_cmdline_user_args()
+	if args.size()>1:
+		GameSettings.ensure_loaded()
+		GameSettings.set_language(args[1])
 	arena = preload("res://levels/arena.tscn").instantiate()
 	add_child(arena)
 	mode = arena._mode
@@ -174,7 +229,9 @@ func run() -> void:
 	assert(not alert.has_plans and not alert.radar.visible)
 	alert.take_plans()
 	assert(not alert.has_plans)
-	if scenario == "breath":
+	if scenario == "reminder":
+		await _reminder()
+	elif scenario == "breath":
 		var stream := alert.breath.stream as AudioStreamOggVorbis
 		assert(stream.loop and stream.get_length()>14)
 		assert(await _walk(Vector2(.8,91.0)))

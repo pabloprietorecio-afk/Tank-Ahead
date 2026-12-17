@@ -3,7 +3,21 @@ signal selected(choice: int)
 signal back
 
 const ART := preload("res://ui/dossier.gd")
-const NAMES := ["normandy","africa","kursk"]
+const MAPS := [
+	preload("res://assets/campaign_art/map_normandy.webp"),
+	preload("res://assets/campaign_art/map_africa.webp"),
+	preload("res://assets/campaign_art/map_kursk.webp")
+]
+const SATELLITES := [
+	preload("res://assets/campaign_art/satellite_normandy.webp"),
+	preload("res://assets/campaign_art/satellite_africa.webp"),
+	preload("res://assets/campaign_art/satellite_kursk.webp")
+]
+const HEIGHTS := [
+	preload("res://assets/campaign_art/height_normandy.png"),
+	preload("res://assets/campaign_art/height_africa.png"),
+	preload("res://assets/campaign_art/height_kursk.png")
+]
 var index := 0
 var missions: Array[int] = []
 var counter := Label.new()
@@ -77,17 +91,19 @@ func _ready() -> void:
 
 func _button(caption: String, at: Vector2, dimensions: Vector2, callback: Callable) -> Button:
 	var button := Button.new()
-	add_child(button)
 	button.text = caption
 	button.position = at
 	button.size = dimensions
 	button.flat = true
+	button.begin_bulk_theme_override()
 	button.add_theme_font_override("font",ART.PEN)
 	button.add_theme_font_size_override("font_size",45 if caption in ["◀","▶"] else 34)
 	for key in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
 		button.add_theme_color_override(key,ART.INK)
 	button.add_theme_color_override("font_disabled_color",ART.FADED)
+	button.end_bulk_theme_override()
 	button.pressed.connect(callback)
+	add_child(button)
 	return button
 
 func _build_relief() -> void:
@@ -122,20 +138,19 @@ func _build_relief() -> void:
 
 func _display() -> void:
 	var front := index if missions.is_empty() else GameSession.front_choice
-	var id: String = NAMES[front]
 	title.text = Loc.t(Fronts.NAMES[front])
 	page.visible = missions.is_empty()
 	vehicle.visible = missions.is_empty()
 	mission_rows.visible = not missions.is_empty()
-	var maps = load("res://assets/campaign_art/map_"+id+".webp")
+	var maps: Texture2D = MAPS[front]
 	if missions.is_empty():
 		page.texture = maps
-		satellite.texture = load("res://assets/campaign_art/satellite_"+id+".webp")
+		satellite.texture = SATELLITES[front]
 		vehicle.text = Fronts.tank(Fronts.PLAYER_TANK[front][GameSession.faction]).display_name
-		counter.text = "%d / %d" % [index+1,NAMES.size()]
+		counter.text = "%d / %d" % [index+1,MAPS.size()]
 	else:
 		terrain.set_shader_parameter("cartography",maps)
-		terrain.set_shader_parameter("elevation",load("res://assets/campaign_art/height_"+id+".png"))
+		terrain.set_shader_parameter("elevation",HEIGHTS[front])
 		counter.text = "%d / %d" % [sheet_index+1,_sheet_count()]
 		_list_missions()
 	relief.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -149,6 +164,8 @@ func _list_missions() -> void:
 		child.queue_free()
 	var group := ButtonGroup.new()
 	var campaign := GameSession.missions()
+	var progress := ConfigFile.new()
+	progress.load(GameSession.PROGRESS_PATH)
 	for slot in range(sheet_index*ROWS_PER_SHEET,mini((sheet_index+1)*ROWS_PER_SHEET,missions.size())):
 		var id := missions[slot]
 		var row := CheckBox.new()
@@ -157,12 +174,13 @@ func _list_missions() -> void:
 		row.button_pressed = slot == index
 		row.custom_minimum_size = Vector2(760,49)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var mark := "✔ " if GameSession.mission_completed(id) else ""
+		var mark := "✔ " if GameSession.mission_completed(id,progress) else ""
 		if GameSession.mission_locked(id):
 			mark = "★ "
-		elif not GameSession.test_missions_only() and not GameSession.mission_available(id):
+		elif not GameSession.test_missions_only() and not GameSession.mission_available(id,progress):
 			mark = "🔒 "
 		row.text = "%s%d. %s" % [mark,id+1,Loc.t(campaign[id].title)]
+		row.begin_bulk_theme_override()
 		row.add_theme_font_override("font",ART.TYPE)
 		row.add_theme_font_size_override("font_size",24)
 		for state in ["normal","pressed","hover","hover_pressed","focus"]:
@@ -176,6 +194,7 @@ func _list_missions() -> void:
 			row.add_theme_color_override(key,ART.INK)
 		for key in ["radio_checked","radio_unchecked"]:
 			row.add_theme_icon_override(key,preload("res://assets/campaign_art/checked.svg") if key=="radio_checked" else preload("res://assets/campaign_art/unchecked.svg"))
+		row.end_bulk_theme_override()
 		mission_rows.add_child(row)
 		row.pressed.connect(func():
 			index = slot
@@ -192,7 +211,7 @@ func turn(direction: int) -> void:
 	active_pointer = -2
 	pressed_row = null
 	if missions.is_empty():
-		index = wrapi(index+direction,0,NAMES.size())
+		index = wrapi(index+direction,0,MAPS.size())
 	else:
 		sheet_index = wrapi(sheet_index+direction,0,_sheet_count())
 	_display()
@@ -241,6 +260,7 @@ func _gui_input(event: InputEvent) -> void:
 				turn(-1 if distance.x > 0 else 1)
 			elif tap_candidate and distance.length() <= 14 and is_instance_valid(row) and _row_at(point) == row:
 				row.button_pressed = true
+				PressFeedback.play_click()
 				index = sheet_index*ROWS_PER_SHEET+row.get_index()
 				_update_confirm()
 	accept_event()

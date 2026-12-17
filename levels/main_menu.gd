@@ -151,6 +151,7 @@ func _cover_active(active: bool) -> void:
 
 func _ready() -> void:
 	ServiceRecord.challenge = 0
+	preload("res://ui/mission_hangar.gd").prepare()
 	GameSettings.ensure_loaded()
 	# Hasta aquí no sale la ventana de consentimiento de los anuncios (ver Ads.menu_reached).
 	Ads.menu_reached()

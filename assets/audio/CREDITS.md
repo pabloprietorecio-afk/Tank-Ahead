@@ -102,3 +102,5 @@
   de su explosión (`tools/sound_gen/siren_and_whistle.py`).
 
 - Respiración del soldado al correr (`running_breath.ogg`). Interpretación de SPAudiobooks grabada en cabina, mezclada en mono, con filtrado suave y fundidos en los extremos del bucle. «Breathe Running», CC0. https://freesound.org/people/SPAudiobooks/sounds/843335/
+
+- Aviso de radio para recoger los planos. Voz sintética generada en los diez idiomas con Supertonic 3 de Supertone y el filtrado de radio del juego.

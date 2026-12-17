@@ -422,6 +422,8 @@ func _objective_line() -> String:
 		"base_alert":
 			if base_alert == null or not base_alert.has_plans:
 				return Loc.t("LOCALIZA LOS PLANOS")
+			if base_alert.leaving_hangar:
+				return Loc.t("SACA EL TANQUE DEL HANGAR")
 			return Loc.t("ALCANZA EL HANGAR") if base_alert.on_foot else Loc.t("DESTRUYE %d BLINDADOS") % alive
 		"night_route":
 			return night.objective() if night != null else Loc.t("ILUMINA EL CARTEL DEL CRUCE")
