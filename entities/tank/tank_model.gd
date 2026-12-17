@@ -1841,7 +1841,7 @@ func _turret_geometry() -> void:
 			g.at(Vector3((0.5 - i) * ts.x * roof_r * 0.9, roof + 0.05 * k, -ts.z * roof_r * 0.55))
 			g.box(Vector3(0.16 * k, 0.1 * k, 0.1 * k))
 		_p(PAINT_DARK, MeshKit.CAST)
-		g.at(Vector3(0.0, roof, ts.z * roof_r * 0.75))
+		g.at(Vector3(0.0, roof - (0.024 * k if stats.id == "m26_pershing" else 0.0), ts.z * roof_r * (0.28 if stats.id == "m26_pershing" else 0.75)))
 		g.blob(Vector3(0.14 * k, 0.07 * k, 0.14 * k), 8, 3)
 		var hatch := Vector3(ts.x * roof_r * 0.5, roof, ts.z * (0.29 if stats.id in ["tiger1", "panther"] else 0.14))
 		if stats.id == "m4_sherman" and (_player or _display_detail):
