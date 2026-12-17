@@ -287,14 +287,17 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 				await _guards(point, 2)
 			await _guards(Vector2(EXIT_POINT.x, EXIT_POINT.z), 2)
 		"boss":
-			var heaviest: TankStats = roster(ENEMY_TEAM)[0]
+			var commander_type: TankStats = roster(ENEMY_TEAM)[0]
 			for stats in roster(ENEMY_TEAM):
 				await Loading.breathe()
-				if stats.max_armor > heaviest.max_armor:
-					heaviest = stats
-			var boss_stats: TankStats = heaviest.duplicate()
+				if stats.id == mission.get("commander_id", ""):
+					commander_type = stats
+					break
+				if stats.max_armor > commander_type.max_armor:
+					commander_type = stats
+			var boss_stats: TankStats = commander_type.duplicate()
 			boss_stats.max_armor *= 1.5
-			boss_stats.display_name = Loc.t("COMANDANTE (%s)") % heaviest.display_name
+			boss_stats.display_name = Loc.t("COMANDANTE (%s)") % commander_type.display_name
 			boss_stats.score_value *= 3
 			_commander = spawn_tank(boss_stats, ENEMY_TEAM, Vector2(randf_range(-60.0, 60.0), -150.0), 0.0)
 			if mission.get("observation_post",false):

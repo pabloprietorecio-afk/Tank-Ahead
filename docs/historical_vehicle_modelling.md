@@ -8,7 +8,7 @@
 - Build high-detail geometry for close inspection and use distance/device-aware LOD to remove only small details at lower quality. LOD must never alter the vehicle's silhouette or dimensions.
 - Add detail only when supported by photographs, technical drawings or museum references for the chosen mark.
 
-## Churchill baseline — Mk VII candidate
+## Churchill baseline — Mk VII
 
 The current resource is named only "CHURCHILL". For a consistent model, use a clearly identified mark. The existing heavy-protection/gameplay profile makes the Mk VII a reasonable candidate, but the variant should remain explicit in the resource and gallery.
 
@@ -29,10 +29,6 @@ The sources do not all report dimensions in exactly the same way. Keep "overall 
 - Churchill Mk VII dimensions and specifications: https://www.onwar.com/wwii/tanks/uk/uk004churchill7.html
 - Churchill Mk IV/V/VI dimension tables distinguishing width with and without side louvres: https://wardrawings.be/WW2/Files/1-Vehicles/Allies/3-UK/04-InfantryTanks/Mk4-Churchill/Data/Churchill-Mk6.htm
 
-## Current implementation audit
-
-The present TankModel uses a generic hull/track construction shared by multiple vehicles. For the Churchill resource, the generic constants and resource scale imply a width-to-length ratio substantially broader than the documented vehicle. The model needs a Churchill-specific track envelope and side-louvre treatment; changing paint or adding surface detail alone will not solve the silhouette error.
-
 ## Planned asset quality tiers
 
 - High: full running-gear and track-link detail, hatches, vision blocks, weld/cast seams, fittings, stowage and mark-specific equipment.
@@ -46,7 +42,7 @@ All three tiers must depict the same historically correct vehicle.
 The in-game Churchill entry is now explicitly pinned to the **Churchill Mk VII, 75 mm gun tank** instead of blending generic Churchill marks.
 
 Dimension targets used by the procedural model:
-- Overall length: 7.67 m (25 ft 2 in).
+- Overall length: 7.54 m for the Mk VII represented here.
 - Overall width including side louvres: 3.25 m (10 ft 8 in).
 - Width over tracks: approximately 2.74 m (9 ft 1 in).
 - Track width: approximately 0.56 m.
@@ -54,19 +50,31 @@ Dimension targets used by the procedural model:
 - Eleven small road wheels per side.
 - Rear drive sprocket and front idler.
 
-The resource's model proportions now resolve to approximately 7.67 m length. The track envelope is independently constrained to approximately 2.74 m, while the side louvres define the 3.25 m overall width. This keeps the two width measurements separate. The model also uses the cast-turret profile and commander cupola associated with the selected late mark.
+The resource's model proportions now resolve to approximately 7.54 m length. The track envelope is independently constrained to approximately 2.74 m, while the side louvres define the 3.25 m overall width. This keeps the two width measurements separate. The model also uses the cast-turret profile and commander cupola associated with the selected late mark.
 
 The model generator now has vehicle-specific running-gear layouts for:
 - Churchill: eleven small road wheels, narrower tracks and rear drive sprocket.
 - Tiger I: eight triple-wheel stations per side (24 road wheels).
-- Panther: nine paired/interleaved wheel stations (18 wheels per side).
+- Panther: eight overlapping road-wheel stations per side, 860 mm in diameter.
 - Tiger II: nine paired/interleaved wheel stations.
-- Elefant: six paired stations.
+- Ferdinand (Kursk, July 1943): six stations per side. The existing save identifier is `elefant`.
 - Panzer IV: eight paired stations and four return rollers.
 - Panzer III / StuG III: six stations.
 - Marder III: four stations.
 
-These are geometry-level improvements to the current procedural model, not a claim that every external fitting, weld, casting texture or production sub-variant has been fully recreated. Remaining work is to validate each vehicle against orthographic references and refine each named mark/production version individually.
+## Close-up geometry references
+
+The model uses metres. Compare the assembled hull, turret and gun with the barrel horizontal. Exclude flexible aerials and crew. Record roof equipment when comparing height. The gallery regression checks overall dimensions and minimum turret body heights. The latter are visual regression limits derived from the chosen models.
+
+| Gallery model | Hull / overall length (m) | Overall width / height (m) | Reference |
+| --- | --- | --- | --- |
+| Churchill Mk VII | 7.54 / 7.54 | 3.25 / 2.49 | [Mk VII dimensions](https://wardrawings.be/WW2/Files/1-Vehicles/Allies/3-UK/04-InfantryTanks/Mk4-Churchill/Data/Churchill-Mk7.htm), [Bovington turret photograph](https://www.historyofwar.org/Pictures/pictures_churchill_VII_turret_left.html) |
+| M8 Greyhound | 5.00 / 5.00 | 2.54 / 2.25 | [AFV Database dimensions](https://afvdatabase.com/usa/lacm8.html), [M49C ring photographs](https://afvdatabase.com/usa/pics/lacm8/lacm8.html) |
+| Crusader Mk III | 5.97 / 6.31 | 2.77 / 2.24 | [Mk III dimensions](https://wardrawings.be/WW2/Files/1-Vehicles/Allies/3-UK/03-CruiserTanks/Mk6-Crusader/Data/Crusader-Mk3.htm), [Tunisia, IWM NA 323](https://commons.wikimedia.org/wiki/File:Crusader_Mk_III_tanks_in_Tunisia,_31_December_1942._NA323.jpg) |
+| Sd.Kfz. 234/2 | 6.02 / 6.80 | 2.40 / 2.33 | [Dimensions](https://www.wardrawings.be/WW2/Files/1-Vehicles/Axis/1-Germany/09-ArmoredCars/8-rad/Data/Sd.Kfz.234-2.htm), [IWM STT 7861](https://www.iwm.org.uk/collections/item/object/205095129) |
+| Ferdinand | 6.80 / 8.14 | 3.38 / 2.97 | [Early vehicle dimensions](https://www.wardrawings.be/WW2/Files/1-Vehicles/Axis/1-Germany/04-Panzerjaegers/Jagdpanzer-Tiger%28P%29/Data/Ferdinand-Elefant_early.htm), [Kubinka vehicle](https://preservedtanks.com/Profile.aspx?UniqueID=82) |
+
+The two lengths can differ through gun overhang. The three rotating open turrets are the M8, BA-64 and M10. The Marder III has a fixed open fighting compartment. The flat sides and two circular hatches of the 1942 T-34/76 are intentional.
 
 ## Adaptive vehicle detail
 
@@ -84,7 +92,7 @@ Godot's documentation recommends combining mesh LOD with visibility ranges/HLOD 
 References:
 - Churchill dimensions and track layout: https://www.britishmilitaryhistory.co.uk/wp-content/uploads/sites/124/2024/08/The-Assault-on-Brest-V3_1.pdf (Appendix B).
 - Tiger I early/late road-wheel arrangements and Tiger II wheel count: https://tankmuseum.org/article/tiger-wheels.
-- Panther suspension and 18 overlapping road wheels per side: https://tankmuseum.org/tank-nuts/tank-collection/panther/
+- Panther suspension and development: https://tankmuseum.org/tank-nuts/tank-collection/panther/
 - Godot mesh LOD: https://docs.godotengine.org/en/4.6/tutorials/3d/mesh_lod.html
 - Godot visibility ranges / HLOD: https://docs.godotengine.org/en/4.6/tutorials/3d/visibility_ranges.html
 - Godot GPU optimization: https://docs.godotengine.org/en/latest/tutorials/performance/gpu_optimization.html

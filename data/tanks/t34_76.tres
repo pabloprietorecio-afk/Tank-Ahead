@@ -37,5 +37,5 @@ barrel_length = 0.77466
 turret_proportions = Vector3(1.01, 1.1712, 0.99)
 turret_offset = -0.14
 road_wheels = 5
-road_wheel_radius = 0.36
+road_wheel_radius = 0.415
 return_rollers = 0

@@ -41,6 +41,6 @@ has_dome = true
 turret_proportions = Vector3(1.05, 1.3298, 1.16)
 turret_offset = -0.078
 road_wheels = 8
-road_wheel_radius = 0.37
+road_wheel_radius = 0.40952
 return_rollers = 0
 interleaved_wheels = true

@@ -88,15 +88,6 @@ void fragment() {
 		float weld = smoothstep(0.02, 0.035, edge_d) * (1.0 - smoothstep(0.05, 0.065, edge_d)) * has_edge * step(0.2, face_min);
 		h += weld * (0.004 + fine.b * 0.003) * s;
 		col *= 1.0 - weld * 0.18;
-		if (kind == 0 && face_min > 0.3) {
-			// Tornillos a lo largo del borde de las planchas grandes.
-			float along = ed.x < ed.y ? UV.y : UV.x;
-			float pitch = 0.26 * s;
-			vec2 bolt_p = vec2((fract(along / pitch) - 0.5) * pitch, min(ed.x, ed.y) - 0.11 * s) / s;
-			float bolt = 1.0 - smoothstep(0.018, 0.03, length(bolt_p));
-			h += bolt * 0.008 * s;
-			col = mix(col, col * 0.7, bolt * 0.5);
-		}
 		// Desconchones: más cerca de los cantos.
 		// (Pequeños y sobre todo en los cantos: lejos de ellos, alguno suelto.)
 		float chip_n = noise4(q * 34.0 + 7.0).r * 0.65 + noise4(q * 15.0 + 1.0).g * 0.35;
@@ -238,8 +229,8 @@ void fragment() {
 			* (1.0 - smoothstep(0.80, 0.98, n.y));
 		float polished = max(bevel, shoulder) * (0.65 + 0.35 * nz.g)
 			* (1.0 - dust) * near_view;
-		rough = mix(rough, 0.23 + fine.g * 0.07, polished);
-		metal = mix(metal, 0.42, polished);
+		rough = mix(rough, 0.49 + fine.g * 0.11, polished);
+		metal = mix(metal, 0.22, polished);
 	}
 
 	// Barro: sube por orugas, ruedas y faldones hasta una línea irregular de salpicaduras, con

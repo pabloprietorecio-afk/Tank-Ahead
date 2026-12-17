@@ -144,6 +144,48 @@ func plate_shell(stations: Array[Vector2], size: Vector3, roof_scale: Vector2, r
 	face(floor_ring if open else roof, Vector3.UP)
 
 
+## Fundición descrita en secciones transversales. Cada estación indica la posición Z,
+## el semiancho, la base y el techo relativos a las dimensiones de la pieza.
+func casting(stations: Array[Vector4], size: Vector3, tall_sides: bool = false) -> void:
+	var contour := PackedVector2Array([
+		Vector2(-0.65, 0), Vector2(0.65, 0), Vector2(0.93, 0.10), Vector2(1, 0.31),
+		Vector2(0.96, 0.62), Vector2(0.83, 0.86), Vector2(0.66, 0.98), Vector2(0.49, 1),
+		Vector2(-0.49, 1), Vector2(-0.66, 0.98), Vector2(-0.83, 0.86),
+		Vector2(-0.96, 0.62), Vector2(-1, 0.31), Vector2(-0.93, 0.10),
+	])
+	if tall_sides:
+		contour = PackedVector2Array([
+			Vector2(-0.75,0), Vector2(0.75,0), Vector2(0.95,0.07), Vector2(1,0.24),
+			Vector2(0.98,0.63), Vector2(0.91,0.83), Vector2(0.79,0.96), Vector2(0.62,1),
+			Vector2(-0.62,1), Vector2(-0.79,0.96), Vector2(-0.91,0.83), Vector2(-0.98,0.63),
+			Vector2(-1,0.24), Vector2(-0.95,0.07)])
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var count := contour.size()
+	for station in stations:
+		for point in contour:
+			vertices.append(Vector3(point.x * station.y, lerpf(station.z, station.w, point.y), station.x) * size)
+	for i in stations.size():
+		for j in count:
+			var across := vertices[i * count + (j + 1) % count] - vertices[i * count + posmod(j - 1, count)]
+			var along := vertices[mini(i + 1, stations.size() - 1) * count + j] - vertices[maxi(i - 1, 0) * count + j]
+			normals.append(across.cross(along).normalized())
+	for i in stations.size() - 1:
+		for j in count:
+			var a := i * count + j
+			var b := i * count + (j + 1) % count
+			var c := b + count
+			var d := a + count
+			var az := Vector2(0, vertices[a].z)
+			var bz := Vector2(vertices[b].distance_to(vertices[a]), vertices[b].z)
+			var cz := Vector2(bz.x, vertices[c].z)
+			var dz := Vector2(0, vertices[d].z)
+			_tri(vertices[a], vertices[b], vertices[c], normals[a], normals[b], normals[c], az, bz, cz, Vector2.ZERO)
+			_tri(vertices[a], vertices[c], vertices[d], normals[a], normals[c], normals[d], az, cz, dz, Vector2.ZERO)
+	face(Array(vertices.slice(0, count)), Vector3.FORWARD)
+	face(Array(vertices.slice(vertices.size() - count)), Vector3.BACK)
+
+
 ## Hexaedro convexo: 4 esquinas de abajo y las 4 de arriba en el mismo orden.
 func hexa(c: Array) -> void:
 	var center := Vector3.ZERO
@@ -341,6 +383,8 @@ func belt(path: PackedVector2Array, width: float, x_center: float, thickness: fl
 		kind = STEEL
 		var ia: Vector2 = a - normals[i] * thickness
 		var ib: Vector2 = b - normals[j] * thickness
+		face([Vector3(x0, ia.y, ia.x), Vector3(x0, ib.y, ib.x),
+			Vector3(x1, ib.y, ib.x), Vector3(x1, ia.y, ia.x)], -(na + nb))
 		for x in [x0, x1]:
 			face([Vector3(x, a.y, a.x), Vector3(x, b.y, b.x), Vector3(x, ib.y, ib.x), Vector3(x, ia.y, ia.x)], Vector3(-1.0 if x == x0 else 1.0, 0.0, 0.0))
 		if display_detail:

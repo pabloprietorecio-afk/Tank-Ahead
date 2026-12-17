@@ -723,6 +723,32 @@ class Runner extends Node:
 		file.store_string(saved["progress"])
 		file.close()
 
+	## Cotas exteriores de exposición, con el tubo en horizontal y sin antena ni tripulación.
+	## Los umbrales de torreta evitan recuperar una silueta aplastada con una barcaza alta.
+	func _check_vehicle_proportions() -> int:
+		var references := {
+			"churchill": Vector3(3.25, 2.49, 7.54), "crusader": Vector3(2.77, 2.24, 6.31),
+			"m8_greyhound": Vector3(2.54, 2.25, 5.00), "puma": Vector3(2.40, 2.33, 6.80),
+			"ba64": Vector3(1.52, 1.89, 3.67), "elefant": Vector3(3.38, 2.97, 8.14)}
+		var min_turret := {"churchill": 0.90, "crusader": 0.72, "puma": 0.70, "m8_greyhound": 0.60}
+		var failures := 0
+		for id: String in references:
+			var stats: TankStats = Fronts.tank(id).duplicate()
+			stats.has_antenna = false
+			var holder := Node3D.new()
+			add_child(holder)
+			var model := TankModel.build(holder, stats, TankModel.plain_paint(Color.OLIVE), false, true)
+			var bounds := AABB()
+			for part in model.own:
+				var box: AABB = part.global_transform * part.get_aabb()
+				bounds = bounds.merge(box) if bounds.has_volume() else box
+			var delta: Vector3 = (bounds.size - references[id]).abs()
+			if delta[delta.max_axis_index()] > 0.035 or model._turret_size.y < min_turret.get(id, 0.0):
+				failures += 1
+				print("PROPORCIONES MAL ", id, " volumen ", bounds.size, " torreta ", model._turret_size.y)
+			holder.free()
+		return failures
+
 	func _gallery_detail() -> void:
 		var saved_size: Vector2i = get_window().size
 		get_window().size = Vector2i(1280, 576)
@@ -761,8 +787,7 @@ class Runner extends Node:
 			if not valid:
 				failures += 1
 				print("GALERIA MAL ", id)
-			if id in ["m4_sherman", "puma", "stug3"]:
-				await _snap("ficha_historica_" + id + "_1280x576")
+			await _snap("ficha_historica_" + id + "_1280x576")
 		var touch := InputEventScreenTouch.new()
 		touch.pressed = true
 		viewer._gui_input(touch)
@@ -781,6 +806,7 @@ class Runner extends Node:
 			failures += 1
 		stage.queue_free()
 		get_window().size = saved_size
+		failures += _check_vehicle_proportions()
 		print("GALERIA RESULT fallos: %d de %d fichas" % [failures, entries.size()])
 
 	func _menu() -> void:
