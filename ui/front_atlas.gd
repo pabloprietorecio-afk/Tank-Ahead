@@ -3,6 +3,57 @@ signal selected(choice: int)
 signal back
 
 const ART := preload("res://ui/dossier.gd")
+const CHECKED := preload("res://assets/campaign_art/checked.svg")
+const UNCHECKED := preload("res://assets/campaign_art/unchecked.svg")
+const ROW_LEFT := 12
+const ICON_GAP := 5
+const ROW_FONT_SIZE := 24
+
+# Trazos de bolígrafo: forma y presión ligeramente distintas en cada estrella.
+class MissionInk extends Control:
+	const PEN := Color("9b3024e8")
+	const TRACE := Color("a13a2d8e")
+	const STAR_STEP := 21.0
+	const STAR_GAP := 11.0
+	const STAR_PATH := [
+		Vector2(0,-8), Vector2(2.4,-2.8), Vector2(8,-2.4), Vector2(4,1.8),
+		Vector2(5.2,7.1), Vector2(0.1,4.4), Vector2(-4.9,7.5), Vector2(-3.9,1.7),
+		Vector2(-8,-2.1), Vector2(-2.2,-2.7), Vector2(0.4,-8.3),
+	]
+	var caption: Label
+	var prefix_width: float
+	var star_count: int
+	var row_seed: int
+
+	func _draw() -> void:
+		if caption == null:
+			return
+		var face := caption.get_theme_font("font")
+		var title_length := minf(caption.size.x,face.get_string_size(caption.text,HORIZONTAL_ALIGNMENT_LEFT,-1,caption.get_theme_font_size("font_size")).x)
+		var start := caption.position.x + prefix_width + 1.0
+		var finish := caption.position.x + title_length
+		if finish <= start:
+			return
+		var y := (size.y * 0.5) - 0.5
+		var points := PackedVector2Array()
+		for i in range(13):
+			var t := float(i) / 12.0
+			points.append(Vector2(lerpf(start,finish,t),y+lerpf(1.7,-1.7,t)+sin(t*11.0+row_seed*0.8)*0.63))
+		draw_polyline(points,PEN,1.85,true)
+		var echo := PackedVector2Array()
+		for i in range(4,11):
+			echo.append(points[i]+Vector2(0,0.82))
+		draw_polyline(echo,TRACE,0.65,true)
+		for i in range(star_count):
+			var star := PackedVector2Array()
+			var angle: float = [-0.17,0.10,-0.06][(row_seed+i)%3]
+			var at := Vector2(finish+STAR_GAP+8.0+STAR_STEP*i,y+sin(row_seed+i)*1.45)
+			for j in range(STAR_PATH.size()):
+				var local: Vector2 = STAR_PATH[j]
+				local.y += sin((row_seed+i+1)*(j+1))*0.37
+				star.append(local.rotated(angle)+at)
+			draw_polyline(star,PEN,1.63,true)
+
 const MAPS := [
 	preload("res://assets/campaign_art/map_normandy.webp"),
 	preload("res://assets/campaign_art/map_africa.webp"),
@@ -174,32 +225,69 @@ func _list_missions() -> void:
 		row.button_pressed = slot == index
 		row.custom_minimum_size = Vector2(760,49)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var mark := "✔ " if GameSession.mission_completed(id,progress) else ""
+		var completed := GameSession.mission_completed(id,progress)
+		var mark := ""
 		if GameSession.mission_locked(id):
 			mark = "★ "
 		elif not GameSession.test_missions_only() and not GameSession.mission_available(id,progress):
 			mark = "🔒 "
-		row.text = "%s%d. %s" % [mark,id+1,Loc.t(campaign[id].title)]
+		var caption := "%s%d. %s" % [mark,id+1,Loc.t(campaign[id].title)]
+		var stars := GameSession.mission_stars(id,progress) if completed else 0
+		row.accessibility_name = caption
+		if completed:
+			row.accessibility_name += " · " + Loc.t("¡MISIÓN CUMPLIDA!")
+			if stars > 0:
+				row.accessibility_name += " · %d/3" % stars
 		row.begin_bulk_theme_override()
-		row.add_theme_font_override("font",ART.font(ART.TYPE))
-		row.add_theme_font_size_override("font_size",24)
+		row.add_theme_constant_override("h_separation",ICON_GAP)
 		for state in ["normal","pressed","hover","hover_pressed","focus"]:
 			var box := StyleBoxFlat.new()
 			box.bg_color = Color("9c6a3422") if state != "normal" else Color.TRANSPARENT
 			box.border_color = Color("67432361")
 			box.border_width_bottom = 1
-			box.content_margin_left = 12
+			box.content_margin_left = ROW_LEFT
 			row.add_theme_stylebox_override(state,box)
-		for key in ["font_color","font_pressed_color","font_hover_color","font_focus_color","font_hover_pressed_color"]:
-			row.add_theme_color_override(key,ART.INK)
-		for key in ["radio_checked","radio_unchecked"]:
-			row.add_theme_icon_override(key,preload("res://assets/campaign_art/checked.svg") if key=="radio_checked" else preload("res://assets/campaign_art/unchecked.svg"))
+		row.add_theme_icon_override("radio_checked",CHECKED)
+		row.add_theme_icon_override("radio_unchecked",UNCHECKED)
 		row.end_bulk_theme_override()
 		mission_rows.add_child(row)
+		_mission_caption(row,caption,mark,id,completed,stars)
 		row.pressed.connect(func():
 			index = slot
 			_update_confirm())
 	_update_confirm()
+
+
+func _mission_caption(row: CheckBox, text: String, prefix: String, id: int, completed: bool, stars: int) -> void:
+	var face := ART.font(ART.TYPE)
+	var caption := Label.new()
+	caption.name = "MissionCaption"
+	caption.text = text
+	caption.clip_text = true
+	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caption.add_theme_font_override("font",face)
+	caption.add_theme_font_size_override("font_size",ROW_FONT_SIZE)
+	caption.add_theme_color_override("font_color",ART.INK)
+	caption.mouse_filter = MOUSE_FILTER_IGNORE
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	caption.offset_left = ROW_LEFT+UNCHECKED.get_width()+ICON_GAP
+	caption.offset_right = -12.0
+	if completed:
+		if stars > 0:
+			caption.offset_right -= MissionInk.STAR_GAP+MissionInk.STAR_STEP*stars
+		var pen := MissionInk.new()
+		pen.name = "CompletionInk"
+		pen.mouse_filter = MOUSE_FILTER_IGNORE
+		pen.caption = caption
+		pen.prefix_width = face.get_string_size(prefix,HORIZONTAL_ALIGNMENT_LEFT,-1,ROW_FONT_SIZE).x
+		pen.star_count = stars
+		pen.row_seed = id
+		row.add_child(pen)
+		pen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		caption.resized.connect(pen.queue_redraw)
+
 
 func _update_confirm() -> void:
 	var id := missions[index]

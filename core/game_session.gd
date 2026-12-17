@@ -68,6 +68,15 @@ static func mission_completed(index: int, cfg: ConfigFile = null) -> bool:
 	return _mission_won(cfg, index)
 
 
+## Cero si no hay calificación guardada. No se asignan estrellas a victorias antiguas.
+static func mission_stars(index: int, cfg: ConfigFile = null) -> int:
+	if cfg == null:
+		cfg = ConfigFile.new()
+		cfg.load(PROGRESS_PATH)
+	var value: Variant = cfg.get_value("mission_stars", _reward_key(index), 0)
+	return int(value) if value is int and value >= 1 and value <= 3 else 0
+
+
 static func _has_inserted_missions() -> bool:
 	return faction == Fronts.Faction.ALLIES
 
