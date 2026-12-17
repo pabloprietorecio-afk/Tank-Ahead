@@ -200,8 +200,20 @@ func _open_orders() -> void:
 	folder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(folder)
 	folder.populate(GameSession.current_mission(),false,(director as StoryMode).recon_sign,director as StoryMode)
+	var story := director as StoryMode
+	if story.mission.get("plan_map") == "signs" and is_instance_valid(story.night):
+		folder.action(Loc.t("ABRIR MAPA"), _open_night_map.bind(story), folder.footer)
 	var resume := folder.action(Loc.t("CONTINUAR"),_close_orders,folder.footer)
 	resume.grab_focus()
+
+
+func _open_night_map(story: StoryMode) -> void:
+	if _orders_overlay.has_node("MissionPlanningMap") or not is_instance_valid(story.night):
+		return
+	var map_view := preload("res://ui/kursk_planning_map.gd").new()
+	map_view.name = "MissionPlanningMap"
+	map_view.configure(story.mission, 0, 1, story.night.signs_read)
+	_orders_overlay.add_child(map_view)
 
 
 func _close_orders() -> void:

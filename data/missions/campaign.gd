@@ -30,7 +30,7 @@ const DATA: Dictionary = {
 				"briefing": "Conduce el Panzer capturado entre los dos carros de la columna. Mantén tu puesto y reserva el fuego. Cuando el convoy se detenga, busca con los prismáticos al general a pie junto a su blindado. Si fallas el primer tiro, escapará. Si aciertas, huye por la salida azul del norte."},
 			{"title": "EL PUENTE", "type": "defend", "time": 150, "allies": 2, "map": "bridge", "backdrop": {"skyline": {"n": "village_fr"}},
 				"briefing": "Hemos tomado un cruce vital. Resiste el contraataque alemán durante dos minutos y medio hasta que llegue el apoyo."},
-			{"title": "LOS OJOS DEL BOCAGE", "type": "recon", "solo": true, "map": "bocage_recon",
+			{"title": "LOS OJOS DEL BOCAGE", "plan_map": "recon", "type": "recon", "solo": true, "map": "bocage_recon",
 				"briefing": "Desde la torre, busca {sign} en la torreta del blindado. Arrastra para explorar y gradúa los anteojos de 2× a 24×. Centra el carro con al menos 10× y pulsa MARCAR antes de 90 segundos. Volverás al {tank}. Sigue el rombo ámbar del radar y destruye el objetivo."},
 			{"title": "LA ACERÍA DE COLOMBELLES", "type": "sabotage", "target": "factory", "allies": 2, "map": "river", "backdrop": {"skyline": {"n": "steelworks", "w": "caen"}, "smoke": 4},
 				"briefing": "Desde las chimeneas de la acería de Colombelles los alemanes observan todo el frente de Caen. Destruye las naves, la chimenea y el depósito de agua."},
@@ -38,7 +38,7 @@ const DATA: Dictionary = {
 				"briefing": "Un {tank} ha perdido una cadena. Sus cinco tripulantes esperan en el portal de la plaza. Acércate a la bengala roja y detén tu {tank} para recogerlos. Regresa al puesto azul con al menos tres. Si vuelven los cinco, ganarás la medalla de salvamento."},
 			{"title": "CAZA AL TIGRE", "type": "boss", "observation_post": true, "count": 3, "allies": 2, "map": "bocage_dense", "backdrop": {"skyline": {"w": "village_fr"}, "smoke": 3},
 				"briefing": "Un comandante alemán con un carro pesado está frenando nuestro avance. Encuéntralo y destrúyelo junto a su escolta."},
-			{"title": "UNA LUZ EN LA NIEBLA", "type": "night_route", "solo": true, "map": "night_route",
+			{"title": "UNA LUZ EN LA NIEBLA", "plan_map": "signs", "type": "night_route", "solo": true, "map": "night_route",
 				"briefing": "Ruta: {route}. Ilumina los tres carteles en orden con los faros. Cruza el puente y evita los haces de las patrullas."},
 			{"title": "OPERACIÓN GOODWOOD", "type": "assault", "count": 6, "allies": 3, "map": "plain_village", "backdrop": {"skyline": {"w": "steelworks"}, "smoke": 7, "villages": 4},
 				"briefing": "18 de julio de 1944. Tres divisiones acorazadas británicas atacan al este de Caen hacia la cresta de Bourguébus, defendida por blindados y cañones alemanes. Destruye los carros que la protegen."},
@@ -70,7 +70,7 @@ const DATA: Dictionary = {
 	},
 	Fronts.Id.AFRICA: {
 		Fronts.Faction.ALLIES: [
-			{"title": "PATRULLA EN EL DESIERTO", "type": "assault", "count": 4, "allies": 1, "map": "wadi",
+			{"title": "PATRULLA EN EL DESIERTO", "plan_map": "desert", "type": "assault", "count": 4, "allies": 1, "map": "wadi",
 				"briefing": "Desierto libio. Una avanzadilla enemiga se ha adelantado. Encuéntrala y destrúyela."},
 			{"title": "COMBUSTIBLE ENEMIGO", "type": "destroy", "count": 5, "allies": 1, "solo": true, "map": "oasis", "backdrop": {"villages": 1},
 				"briefing": "Sin combustible no hay ofensiva. Destruye los cinco depósitos de bidones del enemigo junto al oasis."},
@@ -110,7 +110,7 @@ const DATA: Dictionary = {
 		Fronts.Faction.ALLIES: [
 			{"title": "LA ESTEPA ARDE", "type": "assault", "count": 6, "allies": 2, "map": "defences", "overwatch": 2, "backdrop": {"skyline": {"w": "village_ru"}, "smoke": 8},
 				"briefing": "Julio de 1943, Kursk. La mayor batalla de carros de la historia empieza. Detén a la vanguardia alemana."},
-			{"title": "EL PUESTO DE MANDO", "type": "sabotage", "target": "hq", "plan_map": true, "allies": 1, "map": "woods", "backdrop": {"relief": "forest"},
+			{"title": "EL PUESTO DE MANDO", "type": "sabotage", "target": "hq", "plan_map": "hq", "allies": 1, "map": "woods", "backdrop": {"relief": "forest"},
 				"briefing": "Los partisanos han localizado un puesto de mando alemán. Destruye el búnker, la antena, los barracones y el combustible."},
 			{"title": "PROJOROVKA", "type": "defend", "time": 180, "allies": 3, "map": "town_center", "backdrop": {"skyline": {"n": "station_ru"}, "smoke": 9},
 				"briefing": "Los Tiger avanzan hacia la aldea. Resiste tres minutos: nuestra reserva está en camino."},
@@ -157,6 +157,8 @@ static func missions(faction: int, front_choice: int) -> Array[Dictionary]:
 			var variant := _entry(Fronts.Id.NORMANDY, faction, index)
 			variant.front = front_choice
 			variant.erase("backdrop")
+			if variant.type == "night_route":
+				variant.erase("plan_map")
 			if variant.type == "recon":
 				variant.title = "LOS OJOS DEL DESIERTO" if front_choice == Fronts.Id.AFRICA else "LOS OJOS DE LA ESTEPA"
 			list.insert(index, variant)

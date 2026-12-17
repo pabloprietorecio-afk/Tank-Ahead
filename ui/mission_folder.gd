@@ -47,7 +47,7 @@ func populate(mission: Dictionary, on_desk := false, sign_index := StoryMode.nex
 		add_child(column)
 	else:
 		_attach_photo(column,header)
-	_fill(column,mission,on_desk,sign_index,rows)
+	_fill(column,mission,on_desk,sign_index,rows,mode)
 
 func _attach_photo(column: VBoxContainer, header: FormHeader) -> void:
 	# Trace the original clipboard so the game remains visible around the document.
@@ -76,7 +76,7 @@ func _attach_photo(column: VBoxContainer, header: FormHeader) -> void:
 	frame.resized.connect(fit_board)
 	fit_board.call()
 
-func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index: int, rows: Array[Dictionary]) -> void:
+func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index: int, rows: Array[Dictionary], mode: StoryMode) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -84,7 +84,10 @@ func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
 	column.add_child(footer)
-	var lines := [Loc.t(Fronts.NAMES[mission["front"]]), Loc.t(mission["title"]), Loc.t(mission["briefing"]).replace("{route}", Loc.t(StoryMode.NightRoute.ROUTE)).replace("{sign}", Loc.t(StoryMode.RECON_SIGNS[sign_index])).replace("{tank}", "T-34" if mission.front == Fronts.Id.KURSK else "Sherman")]
+	var briefing_key: String = mission["briefing"]
+	if mission.get("plan_map") == "recon" and (mode == null or mode.route_plan.has("sign")):
+		briefing_key = "Localiza {sign} en el mapa. Desde la torreta, encuentra esa misma marca, centra el carro con al menos 10× y pulsa MARCAR antes de 90 segundos."
+	var lines := [Loc.t(Fronts.NAMES[mission["front"]]), Loc.t(mission["title"]), Loc.t(briefing_key).replace("{route}", Loc.t(StoryMode.NightRoute.ROUTE)).replace("{sign}", Loc.t(StoryMode.RECON_SIGNS[sign_index])).replace("{tank}", "T-34" if mission.front == Fronts.Id.KURSK else ("Crusader" if mission.front == Fronts.Id.AFRICA else "Sherman"))]
 	for n in lines.size():
 		var label := Label.new()
 		body.add_child(label)

@@ -53,7 +53,7 @@ static func rows(mission: Dictionary, sign_index: int, mode: StoryMode = null) -
 			list.append(_row(Loc.t("RECOGE A TRES TRIPULANTES"),party != null and party.aboard >= 3,"%d/3" % mini(party.aboard,3) if party != null else ""))
 			list.append(_row(Loc.t("REGRESA AL PUESTO AZUL"),won))
 		"recon":
-			list.append(_row(Loc.t("TORRE · %s · 10× O MÁS") % Loc.t(StoryMode.RECON_SIGNS[sign_index]),mode != null and mode.recon_marked))
+			list.append(_row(Loc.t("TORRETA · %s · 10× O MÁS" if mission.get("plan_map") == "recon" and (mode == null or mode.route_plan.has("sign")) else "TORRE · %s · 10× O MÁS") % Loc.t(StoryMode.RECON_SIGNS[sign_index]),mode != null and mode.recon_marked))
 			list.append(_row(Loc.t("DESTRUYE EL PANZER IV"),won))
 		"infiltration":
 			for i in COLUMN.size():

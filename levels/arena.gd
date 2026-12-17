@@ -48,7 +48,7 @@ func _ready() -> void:
 func _key() -> Array:
 	return [GameSession.mode, GameSession.front_choice, GameSession.faction, GameSession.mission_index,
 		GameSettings.active_scenery, GameSettings.active_effects, GameSettings.active_shadows,
-		GameSession.debug_layout, GameSession.debug_seed, GameSession.debug_bare, GameSession.debug_coast]
+		GameSession.debug_layout, GameSession.debug_seed, GameSession.debug_bare, GameSession.debug_coast, GameSession.mission_plan()]
 
 func can_retry_in_place() -> bool:
 	GameSettings.apply_graphics_profile()
@@ -136,6 +136,9 @@ func _mount(warm: bool, clean: bool) -> void:
 	if _layout_name == "*":
 		_layout_name = Layouts.random_open(GameSession.front) if GameSession.debug_layout == "" else GameSession.debug_layout
 	_layout = Layouts.get_layout(GameSession.front, _layout_name)
+	if _mode is StoryMode and (_mode as StoryMode).mission.get("plan_map") == "desert":
+		_layout = _layout.duplicate()
+		_layout["desert_approaches"] = true
 	_build_environment()
 	await Loading.step(0.05, "entorno")
 	var far_spec: Dictionary = Backdrop.spec_for(GameSession.front, _mode.backdrop())
@@ -973,6 +976,9 @@ func _build_layout() -> void:
 		if town_kind == "river":
 			# El pueblo va donde de verdad ha cabido el río (o donde estaba, si no hay río).
 			town_at = crossed if crossed != Vector2.INF else town_at
+	if _layout.get("desert_approaches", false):
+		_road(Vector2(66,185),Vector2(66,70),4.6)
+		_road(Vector2(66,70),Vector2(32,-80),4.6)
 	var rail: String = _layout.get("rail", "")
 	var rail_line: float = INF
 	if _layout.get("night_route", false):
@@ -1102,6 +1108,10 @@ func _build_water(kind: String, through: Vector2) -> Vector2:
 		course.points = Ribbon.smooth(raw, 2)
 		if _layout.get("night_route",false):
 			course.points = PackedVector2Array([Vector2(-300,-40),Vector2(300,-40)])
+		if _layout.get("desert_approaches", false) and kind == "wadi":
+			course.points = Ribbon.smooth(PackedVector2Array([Vector2(-126,300), Vector2(-114,160),
+				Vector2(-115,95), Vector2(-105,52), Vector2(-81,18), Vector2(-79,-27),
+				Vector2(-101,-95), Vector2(-119,-180), Vector2(-97,-300)]), 2)
 		if _course_fits(course):
 			found = true
 			break

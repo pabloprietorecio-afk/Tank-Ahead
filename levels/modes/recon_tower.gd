@@ -2,8 +2,13 @@ extends StaticBody3D
 
 var optics := Camera3D.new()
 var magnification := 2.0
+var on_vehicle := false
 
 func _ready() -> void:
+	if on_vehicle:
+		optics.cull_mask = 1
+		_install_optics(Vector3(0,1.20,-.35))
+		return
 	var timber := Color("#64513d")
 	for x: float in [-1.25,1.25]:
 		for z: float in [-1.25,1.25]:
@@ -23,8 +28,11 @@ func _ready() -> void:
 	for x: float in [-.13,.13]:
 		var tube := StructureFactory._cylinder(self,.10,.55,Vector3(x,9.52,-.65),Color("#313830"))
 		tube.rotation.x = PI/2
+	_install_optics(Vector3(0,9.52,-1.02))
+
+func _install_optics(mount: Vector3) -> void:
 	add_child(optics)
-	optics.position = Vector3(0,9.52,-1.02)
+	optics.position = mount
 	optics.rotation.x = -.05
 	optics.far = 1500
 	set_zoom(magnification)

@@ -23,6 +23,7 @@ var _shot_pending := false
 const RECON_SIGNS := ["27 BLANCO","CALAVERA BLANCA","Z ROJA"]
 static var next_recon_sign := randi_range(0,2)
 var recon_sign := 0
+var route_plan: Dictionary = {}
 const COLUMN_GAP := 15.0
 
 signal gun_post_offered
@@ -106,6 +107,7 @@ const DEFENCE_LINES: Array[Vector2] = [Vector2(-55.0, 75.0), Vector2(60.0, 55.0)
 func _init() -> void:
 	super._init()
 	mission = GameSession.current_mission()
+	route_plan = GameSession.mission_plan()
 	kind = mission["type"]
 
 
@@ -145,11 +147,19 @@ func player_spawn() -> Transform3D:
 		return Transform3D(Basis.looking_at(focus - start), start)
 	if kind == "defend":
 		return Transform3D(Basis(), Vector3(0.0, 0.2, 8.0))
+	if kind == "recon" and route_plan.has("flank"):
+		return Transform3D(Basis(), Vector3(float(route_plan.flank) * 32.0, .2, 126.0))
+	if mission.get("plan_map") == "desert" and route_plan.has("entry"):
+		var west: bool = route_plan.entry == 0
+		return Transform3D(Basis(Vector3.UP, .45 if west else 0.0), Vector3(-70.0 if west else 66.0, .2, 150.0))
 	return Transform3D(Basis(), Vector3(0.0, 0.2, 150.0))
 
 
 func reserved_zones() -> Array[Rect2]:
 	var zones: Array[Rect2] = [Rect2(Vector2(-25.0, 125.0), Vector2(50.0, 50.0))]
+	if mission.get("plan_map") == "desert":
+		zones.append(Rect2(-92,128,44,44))
+		zones.append(Rect2(44,128,44,44))
 	match kind:
 		"base_alert":
 			zones.append(Rect2(-33, -50, 66, 160))
@@ -210,11 +220,12 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 			world.add_child(rescue)
 			rescue.setup(self)
 		"recon":
-			recon_sign = next_recon_sign
-			next_recon_sign = (recon_sign + randi_range(1,2)) % RECON_SIGNS.size()
+			recon_sign = clampi(int(route_plan.get("sign", next_recon_sign)), 0, RECON_SIGNS.size() - 1)
+			if not route_plan.has("sign") or next_recon_sign == recon_sign:
+				next_recon_sign = (recon_sign + randi_range(1,2)) % RECON_SIGNS.size()
 			_start_observation()
-			var flank := -1 if randf() < 0.5 else 1
-			_commander = spawn_tank(Fronts.tank("panzer4"), ENEMY_TEAM, Vector2(flank * 36 - 1, -12), flank * 1.15, true)
+			var flank: int = route_plan.get("flank", -1 if randf() < 0.5 else 1)
+			_commander = spawn_tank(Fronts.tank("panzer4"), ENEMY_TEAM, Vector2(flank * 32 if route_plan.has("flank") else flank * 36 - 1, -12), flank * 1.15, true)
 			_commander.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
 			_recon_start = _commander.position
 			_commander.health.invulnerable = true
@@ -439,7 +450,7 @@ func _objective_line() -> String:
 		"rescue":
 			return Loc.t("REGRESA AL PUESTO AZUL") if rescue != null and rescue.aboard >= 3 else Loc.t("DETENTE JUNTO A LA BENGALA ROJA")
 		"recon":
-			return Loc.t("DESTRUYE EL PANZER IV") if recon_marked else Loc.t("TORRE · %s · 10× O MÁS") % Loc.t(RECON_SIGNS[recon_sign])
+			return Loc.t("DESTRUYE EL PANZER IV") if recon_marked else Loc.t("TORRETA · %s · 10× O MÁS" if route_plan.has("sign") else "TORRE · %s · 10× O MÁS") % Loc.t(RECON_SIGNS[recon_sign])
 		"infiltration":
 			return Loc.t(["MANTÉN TU PUESTO EN LA COLUMNA", "BUSCA AL GENERAL CON LOS PRISMÁTICOS, A LA DERECHA", "DISPARA AL GENERAL A PIE", "HUYE HACIA EL ROMBO AZUL DEL NORTE"][_phase])
 		"rail_escort":
@@ -612,8 +623,13 @@ func _process(delta: float) -> void:
 
 func _start_observation() -> void:
 	recon_tower = ReconTower.new()
-	recon_tower.position = Terrain.on_ground(Vector3(8,0,143))
-	world.add_child(recon_tower)
+	if kind == "recon" and route_plan.has("sign"):
+		recon_tower.on_vehicle = true
+		player.turret.add_child(recon_tower)
+		recon_tower.optics.rotation.y = float(route_plan.flank) * .17
+	else:
+		recon_tower.position = Terrain.on_ground(Vector3(8,0,143))
+		world.add_child(recon_tower)
 	world.get_node("PlayerInputSource").observation_post = recon_tower
 	player.weapon.authorized = false
 

@@ -1171,7 +1171,7 @@ func _page_briefing(index: int) -> void:
 	var actions := HBoxContainer.new()
 	report.footer.add_child(actions)
 	report.action(Loc.t("◀ VOLVER").trim_prefix("◀ "),_page_missions,actions)
-	var start_text := Loc.t("ABRIR MAPA") if mission.get("plan_map", false) else Loc.t("▶ COMENZAR").trim_prefix("▶ ")
+	var start_text := Loc.t("ABRIR MAPA") if mission.has("plan_map") else Loc.t("▶ COMENZAR").trim_prefix("▶ ")
 	report.action(start_text,_play_mission,actions)
 
 	_mission_viewer = desk.viewer
@@ -1267,14 +1267,21 @@ func _watch_support(placement: String, grant: Callable) -> void:
 
 ## COMENZAR de una misión de la historia: sin interrupciones publicitarias.
 func _play_mission() -> void:
-	if _start_ad_busy or has_node("KurskPlanningMap"):
+	if _start_ad_busy or has_node("MissionPlanningMap"):
 		return
-	if GameSession.current_mission().get("plan_map", false):
+	if GameSession.current_mission().has("plan_map"):
 		var planning := preload("res://ui/kursk_planning_map.gd").new()
-		planning.name = "KurskPlanningMap"
-		planning.confirmed.connect(_launch_story_mission)
+		planning.name = "MissionPlanningMap"
+		planning.configure(GameSession.current_mission(), StoryMode.next_recon_sign, -1 if randf() < .5 else 1)
+		planning.confirmed.connect(_confirm_mission_plan)
 		add_child(planning)
 		return
+	GameSession.set_mission_plan({})
+	_launch_story_mission()
+
+
+func _confirm_mission_plan(plan: Dictionary) -> void:
+	GameSession.set_mission_plan(plan)
 	_launch_story_mission()
 
 

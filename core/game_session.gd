@@ -30,6 +30,19 @@ static var debug_layout: String = ""
 static var debug_coast: String = ""
 ## Tanque elegido para repetir una misión ya superada (premium); "" = el de serie del frente.
 static var tank_choice: String = ""
+## Plan de esta salida, sin afectar a guardados ni a otras misiones.
+static var _planning_key: Array = []
+static var _planning_data: Dictionary = {}
+
+
+static func set_mission_plan(plan: Dictionary) -> void:
+	_planning_key = [front_choice, faction, mission_index] if not plan.is_empty() else []
+	_planning_data = plan.duplicate()
+
+
+static func mission_plan() -> Dictionary:
+	return _planning_data.duplicate() if _planning_key == [front_choice, faction, mission_index] else {}
+
 ## Bonificaciones de apoyo ligadas a una misión; se consumen al montar la siguiente arena.
 static var _repair_key: String = ""
 static var _trial_key: String = ""
