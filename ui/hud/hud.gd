@@ -1085,12 +1085,10 @@ func _show_continue_offer(story: StoryMode) -> void:
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 16)
 	box.add_child(actions)
-	_continue_yes = _button(Loc.t("SÍ"), 28)
-	_continue_yes.custom_minimum_size = Vector2(188, 64)
-	_continue_no = _button(Loc.t("NO"), 28)
-	_continue_no.custom_minimum_size = _continue_yes.custom_minimum_size
-	for action: Button in [_continue_yes, _continue_no]:
-		actions.add_child(action)
+	_continue_yes = _arcade_action(Loc.t("SÍ"), true)
+	_continue_no = _arcade_action(Loc.t("NO"), false)
+	actions.add_child(_continue_yes)
+	actions.add_child(_continue_no)
 	if not premium:
 		box.add_child(RankPanel._label(Loc.t("VER ANUNCIO PARA CONTINUAR"), 20, Color("#e1cfa0"), true))
 		Ads.reward_offer("revive")
@@ -1113,6 +1111,42 @@ func _show_continue_offer(story: StoryMode) -> void:
 		_continue_yes.disabled = not Ads.rewarded_ready()
 	panel.show()
 	_continue_timer.start(CONTINUE_SECONDS)
+
+
+## Insignias de campaña y dos siluetas distintas: galones de avance y placa de alto.
+func _arcade_action(label: String, advance: bool) -> Button:
+	var button := _button(label, 36)
+	button.custom_minimum_size = Vector2(236, 94)
+	button.icon = preload("res://assets/icon/continue_advance.svg") if advance else preload("res://assets/icon/continue_abort.svg")
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_constant_override("h_separation", 13)
+	var edge := Color("#b3a072") if advance else Color("#bc9478")
+	var base := Color("#394531") if advance else Color("#4b3029")
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = base
+		plate.border_color = edge
+		plate.set_border_width_all(2)
+		plate.border_width_bottom = 5
+		plate.set_corner_radius_all(4)
+		plate.set_content_margin_all(12)
+		plate.content_margin_left = 42
+		plate.content_margin_right = 20
+		if state == "hover":
+			plate.bg_color = base.lightened(.13)
+		elif state == "pressed":
+			plate.bg_color = base.darkened(.24)
+		elif state == "disabled":
+			plate.bg_color = base.darkened(.44)
+			plate.border_color = edge.darkened(.46)
+		button.add_theme_stylebox_override(state, plate)
+	button.add_theme_color_override("font_color", Color("#f9e8bf"))
+	button.add_theme_color_override("font_hover_color", Color("#fff1cc"))
+	button.add_theme_color_override("font_pressed_color", Color("#f9e8bf"))
+	button.add_theme_color_override("font_disabled_color", Color("#a49b85"))
+	button.add_theme_color_override("icon_disabled_color", Color("#aaa397"))
+	return button
 
 
 func _close_continue_offer(show_results: bool) -> void:

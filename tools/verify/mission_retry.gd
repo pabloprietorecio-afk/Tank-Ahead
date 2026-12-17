@@ -33,12 +33,15 @@ func wait_offer() -> void:
 	while not is_instance_valid(hud._continue_overlay) and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	assert(is_instance_valid(hud._continue_overlay) and not hud._end_panel.visible)
+	await get_tree().process_frame
 
 
 func offer() -> Button:
 	var hud: Hud = arena._hud
 	var button := hud._continue_yes
 	assert(button.text == Loc.t("SÍ") and hud._continue_no.text == Loc.t("NO"))
+	assert(button.icon != null and hud._continue_no.icon != null and button.icon != hud._continue_no.icon)
+	assert(button.size.x >= 236 and button.size.y >= 94 and hud._continue_no.size == button.size)
 	sdk.loaded = true
 	Ads._loaded_r_id = info.get_ad_id()
 	Ads.changed.emit()
