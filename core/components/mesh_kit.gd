@@ -409,3 +409,54 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vect
 		_c.append(tint)
 		_uv.append(item[2])
 		_uv2.append(half)
+
+
+## Smooth continuous casting around measured plan stations, with a tucked
+## lower fillet and flat roof; the middle side remains available for paint.
+func soviet_cast_shell(stations: Array[Vector2], size: Vector3, roof: Vector2, shift: float) -> void:
+	var plan: Array[Vector2] = stations.duplicate()
+	for i in range(stations.size() - 1, -1, -1):
+		if stations[i].x > 0.0001:
+			plan.append(Vector2(-stations[i].x, stations[i].y))
+	var dense: Array[Vector2] = []
+	for i in plan.size():
+		var a := plan[i]
+		var b := plan[(i + 1) % plan.size()]
+		var prev: Vector2 = plan[(i - 1 + plan.size()) % plan.size()]
+		var next: Vector2 = plan[(i + 2) % plan.size()]
+		for n in 3:
+			dense.append(a.cubic_interpolate(b, prev, next, n / 3.0))
+	var rings: Array[PackedVector3Array] = []
+	var levels := [0.0, 0.16, 0.38, 0.62, 0.84, 0.96, 1.0]
+	var roundness := [0.81, 0.96, 1.0, 0.985, 0.975, 0.945, 0.885]
+	for j in levels.size():
+		var f: float = levels[j]
+		var ring := PackedVector3Array()
+		for q in dense:
+			var scale := Vector2.ONE.lerp(roof, f) * float(roundness[j])
+			ring.append(Vector3(q.x * size.x * scale.x, f * size.y, q.y * size.z * scale.y + shift * f))
+		rings.append(ring)
+	for j in rings.size() - 1:
+		for i in dense.size():
+			var n := (i + 1) % dense.size()
+			var a := rings[j][i]
+			var b := rings[j][n]
+			var c := rings[j + 1][n]
+			var d := rings[j + 1][i]
+			var na := _soviet_cast_normal(rings, j, i)
+			var nb := _soviet_cast_normal(rings, j, n)
+			var nc := _soviet_cast_normal(rings, j + 1, n)
+			var nd := _soviet_cast_normal(rings, j + 1, i)
+			var width := a.distance_to(b)
+			var height := d.y - a.y
+			_tri(a, b, c, na, nb, nc, Vector2.ZERO, Vector2(width, 0), Vector2(width, height), Vector2.ZERO)
+			_tri(a, c, d, na, nc, nd, Vector2.ZERO, Vector2(width, height), Vector2(0, height), Vector2.ZERO)
+	face(Array(rings[0]), Vector3.DOWN)
+	face(Array(rings[rings.size() - 1]), Vector3.UP)
+
+
+func _soviet_cast_normal(rings: Array[PackedVector3Array], j: int, i: int) -> Vector3:
+	var ring := rings[j]
+	var around := ring[(i + 1) % ring.size()] - ring[(i - 1 + ring.size()) % ring.size()]
+	var rise := rings[mini(j + 1, rings.size() - 1)][i] - rings[maxi(j - 1, 0)][i]
+	return rise.cross(around).normalized()

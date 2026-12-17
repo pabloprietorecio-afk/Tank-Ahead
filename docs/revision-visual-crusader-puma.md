@@ -1,0 +1,6 @@
+# Crusader III y Puma: revisión visual
+
+- **Crusader III (A15):** [ilustración lateral de Tank Encyclopedia](https://tanks-encyclopedia.com/ww2/UK/Cruisers/Crusader/Cruiser_MkVI_Crusader_MkIIIb_HD.jpg) y [ejemplar conservado de The Tank Museum](https://tankmuseum.org/tank-nuts/tank-collection/crusader-iii/). La revisión distingue cinco ruedas grandes entre los extremos menores de la oruga, el faldón recto con nervaduras y la proa baja.
+- **Puma (Sd.Kfz. 234/2):** [referencia en tres cuartos de Tank Encyclopedia](https://tanks-encyclopedia.com/wp-content/uploads/imported/ww2_germany_php/xN8GS7h.jpeg) y [fotografía lateral de Imperial War Museums](https://www.iwm.org.uk/collections/item/object/205095129). La revisión distingue cuatro ruedas por lado, guardabarros continuos con huecos entre ruedas, proa en cuña y torreta cerrada. Es la variante /2, no las otras carrocerías de la serie.
+- Las referencias orientan la silueta y no se incorporan como texturas al juego. Se reutiliza el acabado de metal pintado del Sherman. No se modifican las fichas de balance, las colisiones ni el código de combate.
+- Para revisar otra silueta: fijar primero la variante, comparar la vista lateral y otra en tres cuartos y comprobar las imágenes del visor del juego. Las dimensiones generales por sí solas no detectan una superestructura genérica.

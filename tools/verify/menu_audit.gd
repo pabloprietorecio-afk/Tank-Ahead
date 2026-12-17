@@ -1,6 +1,6 @@
 extends Node
 
-const HOME_KEYS := ["JUGAR", "COMPETICIÓN MUNDIAL", "MI HISTORIAL MILITAR", "TUTORIAL", "OPCIONES"]
+const HOME_KEYS := ["JUGAR", "COMPETICIÓN MUNDIAL", "MI HISTORIAL MILITAR", "TUTORIAL", "OPCIONES", "VEHÍCULOS"]
 var menu: Control
 var problems := PackedStringArray()
 var capture_dir := ""
@@ -63,7 +63,7 @@ func page(name_: String, action: Callable) -> void:
 	if name_ == "home":
 		var paper: Rect2 = menu.menu_scroll.get_global_rect()
 		var rows: Array = menu._content.get_children()
-		check(rows.size() == HOME_KEYS.size(),"five home options; vehicle gallery hidden")
+		check(rows.size() == HOME_KEYS.size(),"six home options including vehicle gallery")
 		for i in mini(rows.size(),HOME_KEYS.size()):
 			var button: Button = rows[i]
 			check(button.text.contains(Loc.t(HOME_KEYS[i])),button.text)
@@ -138,17 +138,30 @@ func run() -> void:
 		check(auto_graphics.text == Loc.t("GRÁFICOS AUTOMÁTICOS: %s") % Loc.t("ACTIVADOS" if not initial else "DESACTIVADOS"),"graphics toggle")
 		auto_graphics.pressed.emit()
 		await page("sound",menu._page_sound)
-		await page("gallery",menu._page_vehicles)
+		await page("home", menu._page_mode)
+		var home_vehicles := menu._content.get_child(-1) as Button
+		check(home_vehicles.text.contains(Loc.t("VEHÍCULOS")), "vehicle gallery is the last home action")
+		await page("gallery", func() -> void: home_vehicles.pressed.emit())
 		var gallery := menu._vehicle_gallery as VehicleGallery
-		gallery._open_projection()
-		await settle()
-		screen_name = "projection"
-		inspect_panel(gallery)
-		var projection := gallery.get_child(-1) as CanvasLayer
-		var close := projection.find_children("*","Button",true,false)[0] as Button
-		close.pressed.emit()
-		menu._page_mode()
-		await settle()
+		check(gallery != null and gallery.is_visible_in_tree(), "home Vehicles button opens the gallery")
+		if gallery != null:
+			var first := gallery._index
+			check(gallery._counter.visible and VehicleGallery.entries().size() == 22, "full 22-vehicle catalogue")
+			gallery._following.pressed.emit()
+			check(gallery._index != first, "next vehicle")
+			gallery._previous.pressed.emit()
+			check(gallery._index == first, "previous vehicle")
+			gallery._open_projection()
+			await settle()
+			screen_name = "projection"
+			inspect_panel(gallery)
+			var projection := gallery.get_child(-1) as CanvasLayer
+			var close := projection.find_children("*","Button",true,false)[0] as Button
+			close.pressed.emit()
+			await settle()
+			(gallery.controls.get_child(-1) as Button).pressed.emit()
+			await settle()
+			check(menu.menu_scroll.visible and menu._vehicle_gallery == null, "close gallery returns home")
 		menu._open_competition()
 		await settle()
 		screen_name = "competition"
@@ -196,12 +209,22 @@ func check_battle_menus() -> void:
 		hud._show_pause_section(i)
 		await settle()
 		inspect_panel(hud._pause_panel)
-	screen_name = "pause gallery hidden"
+	screen_name = "pause gallery"
 	hud._show_pause_section(-1)
 	var gallery := hud._history_gallery
+	var pause_vehicles: Button = null
 	for button: Button in hud._pause_panel.find_children("*", "Button", true, false):
-		check(button.text != Loc.t("HISTORIA: VEHÍCULOS DEL JUEGO"), "vehicle gallery is not a pause action")
-	check(hud._pause_panel.visible and get_tree().paused and not gallery.is_visible_in_tree(), "pause does not open vehicle gallery")
+		if button.text == Loc.t("HISTORIA: VEHÍCULOS DEL JUEGO"):
+			pause_vehicles = button
+			break
+	check(pause_vehicles != null and pause_vehicles.is_visible_in_tree(), "Vehicles is available in pause")
+	if pause_vehicles != null:
+		pause_vehicles.pressed.emit()
+		await settle()
+		check(gallery.is_visible_in_tree() and gallery._counter.visible and not hud._pause_panel.visible and get_tree().paused, "pause opens the full gallery without resuming")
+		(gallery.controls.get_child(-1) as Button).pressed.emit()
+		await settle()
+		check(hud._pause_panel.visible and get_tree().paused and not gallery.is_visible_in_tree(), "closing gallery returns to pause")
 	hud._set_paused(false)
 	var inspected_target := false
 	for other: Tank in get_tree().get_nodes_in_group(&"tanks"):

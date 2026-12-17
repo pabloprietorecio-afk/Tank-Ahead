@@ -658,6 +658,7 @@ func _page_mode() -> void:
 	_menu_icon(record, medal)
 	_feature_button(Loc.t("TUTORIAL") + ("  ✔" if GameSession.tutorial_completed() else ""), _play_tutorial, TINT_TUTORIAL, "◎")
 	_feature_button(Loc.t("OPCIONES"), _page_options, TINT_OPTIONS, "⚙")
+	_feature_button(Loc.t("VEHÍCULOS"), _page_vehicles, TINT_HISTORY, "▣")
 
 
 func _menu_icon(card: Button, icon: Control) -> void:
@@ -961,6 +962,12 @@ func _page_missions() -> void:
 			_page_premium(i)
 		elif GameSession.test_missions_only() or GameSession.mission_available(i):
 			_page_briefing(i))
+	if GameSession.test_missions_only():
+		var vehicles := Button.new()
+		vehicles.text = Loc.t("VEHÍCULOS")
+		vehicles.position = Vector2(1220,531)
+		vehicles.pressed.connect(_page_vehicles)
+		pages.add_child(vehicles)
 
 
 ## Pantalla del nivel premium (se llega al tocar una misión de pago o al acabar la anterior).

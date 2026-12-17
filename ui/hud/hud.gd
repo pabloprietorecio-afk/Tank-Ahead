@@ -535,6 +535,14 @@ func _build_pause_and_history() -> void:
 	refresh.call()
 	assists.add_child(difficulty)
 	assists.add_child(_menu_hint)
+	var vehicles := _menu_button(Loc.t("HISTORIA: VEHÍCULOS DEL JUEGO"), 24, action_size)
+	vehicles.pressed.connect(func() -> void:
+		_history_from_menu = true
+		_pause_panel.hide()
+		_history_gallery.show_index(0)
+		move_child(_history_panel, -1)
+		_history_panel.show())
+	actions.add_child(vehicles)
 	var restart := _menu_button(Loc.t("REINICIAR"), 30, action_size)
 	restart.pressed.connect(_restart)
 	actions.add_child(restart)
