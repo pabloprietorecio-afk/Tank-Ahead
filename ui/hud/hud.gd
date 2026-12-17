@@ -29,7 +29,8 @@ var _end_panel: PanelContainer
 const CONTINUE_SECONDS := 6.0
 var _continue_overlay: ColorRect
 var _continue_timer: Timer
-var _continue_clock: Label
+const ArcadeCounter := preload("res://ui/hud/arcade_counter.gd")
+var _continue_clock: ArcadeCounter
 var _continue_yes: Button
 var _continue_no: Button
 ## Hay una pausa publicitaria en curso (evita pulsar dos veces).
@@ -1077,9 +1078,7 @@ func _show_continue_offer(story: StoryMode) -> void:
 	var title := RankPanel._label(Loc.t("¿CONTINUAR?"), 52, Color("#f0e2b9"), true)
 	box.add_child(title)
 	preload("res://ui/dossier.gd").style_heading(title, 52)
-	_continue_clock = RankPanel._label("6", 160, Color("#ffe037"), true)
-	_continue_clock.add_theme_color_override("font_shadow_color", Color("#986219"))
-	_continue_clock.add_theme_constant_override("shadow_offset_y", 6)
+	_continue_clock = ArcadeCounter.new()
 	box.add_child(_continue_clock)
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1357,7 +1356,7 @@ func _warn_border(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if is_instance_valid(_continue_overlay) and not _continue_timer.is_stopped():
-		_continue_clock.text = str(maxi(1, ceili(_continue_timer.time_left)))
+		_continue_clock.show_seconds(ceili(_continue_timer.time_left))
 	if _headlight_button != null:
 		if touch != null and is_instance_valid(tank) and touch.fire_enabled != tank.weapon.authorized:
 			touch.fire_enabled = tank.weapon.authorized

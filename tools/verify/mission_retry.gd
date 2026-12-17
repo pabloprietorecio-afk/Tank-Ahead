@@ -139,7 +139,14 @@ func run() -> void:
 	assert(mode.can_continue() and tree.paused)
 	await wait_offer()
 	var hud: Hud = arena._hud
-	assert(hud._continue_yes.disabled and hud._continue_clock.text == "6")
+	assert(hud._continue_yes.disabled and hud._continue_clock.seconds == 6)
+	var digits: Array[Texture2D] = []
+	for n in range(6, 0, -1):
+		hud._continue_clock.show_seconds(n)
+		var plate := hud._continue_clock.texture
+		assert(hud._continue_clock.seconds == n and plate != null and not digits.has(plate))
+		digits.append(plate)
+	hud._continue_clock.show_seconds(6)
 	if args.has("--shots"):
 		sdk.loaded = true
 		Ads._loaded_r_id = info.get_ad_id()
