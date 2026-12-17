@@ -4,6 +4,13 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"ALARMA EN LA BASE": "基地に敵襲",
+	"ALCANZA EL HANGAR": "格納庫へ向かえ",
+	"HERIDO": "負傷",
+	"SUBIENDO AL TANQUE": "戦車に搭乗中",
+	"NO HAS LLEGADO AL HANGAR": "格納庫にたどり着けなかった",
+	"BASE ASEGURADA": "基地を防衛した",
+	"La sirena te despierta en el cuartel. Corre con la palanca izquierda y mira arrastrando a la derecha. Cruza el patio entre las patrullas y evita las zonas de impacto. Acércate a tu tanque en el hangar para subir y defender la base.": "兵舎にサイレンが鳴り響く。左スティックで走り、画面右側をドラッグして周囲を見回そう。巡回する敵戦車の間を抜け、着弾地点を避けて中庭を渡れ。格納庫で自分の戦車に近づき、乗り込んで基地を守ろう。",
 	"PANTALLA COMPLETA": "全画面",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "作戦中に任務の目標を確認",
 	"SALA DE OFICIALES": "士官室",

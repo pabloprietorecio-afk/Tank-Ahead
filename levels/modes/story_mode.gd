@@ -42,6 +42,9 @@ var alive: int = 0
 
 var _to_spawn: int = 0
 var _spawn_timer: float = 3.0
+const BaseAlert := preload("res://levels/modes/base_alert.gd")
+var base_alert: BaseAlert
+
 const NightRoute := preload("res://levels/modes/night_route.gd")
 var night: NightRoute
 const RescueParty := preload("res://levels/modes/rescue_party.gd")
@@ -113,12 +116,12 @@ func rescue_count() -> int:
 
 
 func raids_active() -> bool:
-	return kind not in ["rescue", "recon", "infiltration", "night_route"] or _phase == InfiltrationPhase.ESCAPE
+	return kind not in ["rescue", "recon", "infiltration", "night_route", "base_alert"] or _phase == InfiltrationPhase.ESCAPE
 
 
 ## Los cazas ametrallan desde la tercera misión de cada campaña.
 func strafes_active() -> bool:
-	return kind not in ["rescue", "recon", "infiltration", "night_route"] and GameSession.mission_index >= 2
+	return kind not in ["rescue", "recon", "infiltration", "night_route", "base_alert"] and GameSession.mission_index >= 2
 
 
 func backdrop() -> Dictionary:
@@ -130,6 +133,8 @@ func map_layout() -> String:
 
 
 func player_spawn() -> Transform3D:
+	if kind == "base_alert":
+		return Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.2, -30))
 	if kind == "rail_escort":
 		var start := Vector3(0, 0.2, RailConvoy.START_Z + RailConvoy.PROTECTED_Z + 4.0)
 		var focus := Vector3(RailConvoy.RAIL_X, start.y, RailConvoy.START_Z + RailConvoy.PROTECTED_Z - 10.0)
@@ -142,6 +147,8 @@ func player_spawn() -> Transform3D:
 func reserved_zones() -> Array[Rect2]:
 	var zones: Array[Rect2] = [Rect2(Vector2(-25.0, 125.0), Vector2(50.0, 50.0))]
 	match kind:
+		"base_alert":
+			zones.append(Rect2(-33, -50, 66, 160))
 		"night_route":
 			zones.append(Rect2(-60,45,115,44))
 			zones.append(Rect2(28,-94,32,28))
@@ -188,6 +195,8 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 		spawn_tank(_ally_stats(), PLAYER_TEAM, Vector2(spawn.x + side * rank * 9.0, spawn.z + 6.0 + (rank - 1) * 4.0))
 	allies_reserve = allies
 	match kind:
+		"base_alert":
+			base_alert.begin(self)
 		"night_route":
 			night = NightRoute.new()
 			world.add_child(night)
@@ -410,6 +419,8 @@ func _guards(point: Vector2, count: int, min_radius: float = 15.0, max_radius: f
 
 func _objective_line() -> String:
 	match kind:
+		"base_alert":
+			return Loc.t("ALCANZA EL HANGAR") if base_alert == null or base_alert.on_foot else Loc.t("DESTRUYE %d BLINDADOS") % alive
 		"night_route":
 			return night.objective() if night != null else Loc.t("ILUMINA EL CARTEL DEL CRUCE")
 		"rescue":
@@ -440,6 +451,8 @@ func _objective_line() -> String:
 
 func status_text() -> String:
 	match kind:
+		"base_alert":
+			return _objective_line()
 		"night_route":
 			var lights := Loc.t("FAROS ENCENDIDOS") if night == null or night.headlights else Loc.t("FAROS APAGADOS")
 			return lights + " · %d/3 · " % (night.signs_read if night != null else 0) + _objective_line() + ("\n" + night.guidance() if night != null else "")
@@ -609,6 +622,10 @@ func can_mark_recon() -> bool:
 var _tower_radar: Radar
 
 func bind_ui(_hud: Hud, _touch: TouchControls, radar: Radar, _input: PlayerInputSource) -> void:
+	if kind == "base_alert":
+		base_alert = BaseAlert.new()
+		add_child(base_alert)
+		base_alert.bind(_hud, _touch, radar, _input)
 	if kind == "recon":
 		_tower_radar = radar
 		radar.hide()
@@ -953,6 +970,9 @@ func _on_tank_destroyed(tank: Tank, killer: Node) -> void:
 			_ally_lost()
 		return
 	alive -= 1
+	if kind == "base_alert" and not base_alert.on_foot and alive == 0:
+		_win(Loc.t("BASE ASEGURADA"))
+		return
 	if tank.has_meta(&"waiting"):
 		_waiting -= 1
 	if kind == "recon" and tank == _commander:

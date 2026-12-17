@@ -154,7 +154,7 @@ func _ready() -> void:
 		add_child(music)
 	await Loading.step(0.88, "voz y música")
 	await _mode.start(_player, self)
-	var with_intro: bool = GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false)
+	var with_intro: bool = GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false) and (_mode as StoryMode).kind != "base_alert"
 	if Loading.current != null:
 		# Con pantalla de carga: se retira cuando el campo ya está pintado debajo; la partida
 		# (en pausa mientras se montaba) arranca entonces, o lo hace la entrada aérea.

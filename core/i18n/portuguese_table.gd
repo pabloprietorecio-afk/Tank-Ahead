@@ -4,6 +4,13 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"ALARMA EN LA BASE": "ALARME NA BASE",
+	"ALCANZA EL HANGAR": "CHEGUE AO HANGAR",
+	"HERIDO": "FERIDO",
+	"SUBIENDO AL TANQUE": "ENTRANDO NO TANQUE",
+	"NO HAS LLEGADO AL HANGAR": "VOCÊ NÃO CHEGOU AO HANGAR",
+	"BASE ASEGURADA": "BASE PROTEGIDA",
+	"La sirena te despierta en el cuartel. Corre con la palanca izquierda y mira arrastrando a la derecha. Cruza el patio entre las patrullas y evita las zonas de impacto. Acércate a tu tanque en el hangar para subir y defender la base.": "A sirene acorda você no alojamento. Corra com o controle esquerdo e arraste o dedo à direita para olhar ao redor. Atravesse o pátio entre as patrulhas e evite as áreas de impacto. Aproxime-se do seu tanque no hangar para embarcar e defender a base.",
 	"PANTALLA COMPLETA": "Tela cheia",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Consulte o objetivo durante a campanha",
 	"SALA DE OFICIALES": "SALA DOS OFICIAIS",

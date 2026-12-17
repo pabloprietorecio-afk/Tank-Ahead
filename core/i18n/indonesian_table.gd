@@ -4,6 +4,13 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"ALARMA EN LA BASE": "ALARM DI PANGKALAN",
+	"ALCANZA EL HANGAR": "CAPAI HANGGAR",
+	"HERIDO": "TERLUKA",
+	"SUBIENDO AL TANQUE": "NAIK KE TANK",
+	"NO HAS LLEGADO AL HANGAR": "KAMU GAGAL MENCAPAI HANGGAR",
+	"BASE ASEGURADA": "PANGKALAN AMAN",
+	"La sirena te despierta en el cuartel. Corre con la palanca izquierda y mira arrastrando a la derecha. Cruza el patio entre las patrullas y evita las zonas de impacto. Acércate a tu tanque en el hangar para subir y defender la base.": "Sirene membangunkanmu di barak. Berlari dengan stik kiri dan geser layar di sisi kanan untuk melihat sekeliling. Seberangi lapangan di antara patroli dan hindari zona ledakan yang ditandai. Dekati tankmu di hanggar untuk naik dan mempertahankan pangkalan.",
 	"PANTALLA COMPLETA": "Layar penuh",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Lihat tujuan saat menjalankan misi kampanye",
 	"SALA DE OFICIALES": "RUANG PERWIRA",
