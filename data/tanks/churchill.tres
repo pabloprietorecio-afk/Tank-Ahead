@@ -35,6 +35,6 @@ hull_proportions = Vector3(0.42, 1.15, 1.69401)
 turret_scale = 1.0
 round_turret = true
 has_dome = true
-barrel_length = 0.98892
+barrel_length = 0.91390
 barrel_thickness = 0.62
 bow_mg = true

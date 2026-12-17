@@ -114,7 +114,7 @@ const DATA: Dictionary = {
 				"briefing": "Los partisanos han localizado un puesto de mando alemán. Destruye el búnker, la antena, los barracones y el combustible."},
 			{"title": "PROJOROVKA", "type": "defend", "time": 180, "allies": 3, "map": "town_center", "backdrop": {"skyline": {"n": "station_ru"}, "smoke": 9},
 				"briefing": "Los Tiger avanzan hacia la aldea. Resiste tres minutos: nuestra reserva está en camino."},
-			{"title": "EL ELEFANTE", "type": "boss", "count": 4, "allies": 2, "map": "rails", "backdrop": {"skyline": {"e": "station_ru"}, "smoke": 5},
+			{"title": "FERDINAND", "type": "boss", "commander_id": "elefant", "count": 4, "allies": 2, "map": "rails", "backdrop": {"skyline": {"e": "station_ru"}, "smoke": 5},
 				"briefing": "Un cazacarros gigante destroza nuestras columnas desde lejos. Acércate por los flancos y acaba con él."},
 			{"title": "LA LIBERACIÓN", "type": "liberate", "count": 8, "allies": 2, "map": "woods", "backdrop": {"relief": "forest"},
 				"briefing": "1944. Nuestra ofensiva ha llegado a un campo de prisioneros. Derriba las alambradas para abrir paso. No dispares contra los barracones: dentro hay personas."},
