@@ -4,6 +4,7 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"Ferdinand de 1943: cazacarros alemán de casamata fija sobre un chasis Porsche. Debutó en Kursk. Los vehículos supervivientes se modernizaron en 1944; esa variante posterior se conoció como Elefant.": "1943年型フェルディナント：ポルシェ製の車台に固定式戦闘室を備えたドイツの駆逐戦車。クルスクで初めて実戦に投入された。残存車両は1944年に改修され、後期型はエレファントと呼ばれた。",
 	"ROBA EL TANQUE DEL HANGAR": "格納庫の戦車を奪え",
 	"RECOGE A TRES TRIPULANTES": "乗員を3人救出せよ",
 	"OBJETIVO · %s": "目標 · %s",
