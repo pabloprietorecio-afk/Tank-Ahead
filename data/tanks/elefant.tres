@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "elefant"
-history = "Cazacarros gigante sobre el chasis Porsche del Tiger, con un 88 mm larguísimo. Se construyeron unos 90; debutó en Kursk en 1943 y sufrió mucho sin ametralladora para defenderse de la infantería."
-display_name = "ELEFANT"
+history = "Ferdinand de 1943: cazacarros alemán de casamata fija sobre un chasis Porsche. Debutó en Kursk. Los vehículos supervivientes se modernizaron en 1944; esa variante posterior se conoció como Elefant."
+display_name = "FERDINAND"
 nation = "DE"
 color = Color(1, 0.15, 0.1, 1)
 description = "Cazacarros gigante de casamata con un 88 larguísimo."

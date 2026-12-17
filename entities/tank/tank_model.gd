@@ -122,7 +122,7 @@ func _build() -> void:
 	var dust: Color = Color(0.27, 0.24, 0.20) if _gallery_material else Fronts.ground_colors(GameSession.front)[2]
 	material = VectorMaterials.armor(paint, k, dust, _gallery_material)
 	material.set_shader_parameter("paint_base", paint.get("base", Color(0.35, 0.38, 0.25)))
-	if stats.id in ["m8_greyhound", "crusader", "puma"] and (_display_detail or _detail_quality >= 1):
+	if stats.id in ["m8_greyhound", "crusader", "puma", "churchill", "elefant"] and (_display_detail or _detail_quality >= 1):
 		# La piel parte del mismo acabado que el Sherman, con un pase propio
 		# de pintura envejecida y polvo, sin otro material ni otra malla.
 		material.set_shader_parameter("recon_patina", 1.0 if stats.id == "m8_greyhound" else 0.69)
@@ -203,6 +203,9 @@ func _glacis_point(t: float, lift: float = 0.0) -> Vector3:
 # ---------------------------------------------------------------- casco
 
 func _hull_geometry() -> void:
+	if stats.id == "elefant":
+		_ferdinand_hull()
+		return
 	if stats.id == "crusader":
 		_crusader_hull()
 		return
@@ -584,7 +587,88 @@ func _recon_wheel(side: float, z: float, tire_radius: float = 0.675) -> void:
 			g.box(Vector3(0.164, 0.044, 0.077) * wheel_k)
 
 
-## Churchill Mk IV: barcaza estrecha, orugas envolventes y tapas de acceso laterales.
+## El Ferdinand de Kursk: casamata trasera, cubierta delantera baja y seis ruedas en tres pares.
+func _ferdinand_hull() -> void:
+	var g := _g
+	g.at(Vector3.ZERO)
+	_p(PAINT, MeshKit.ARMOR)
+	g.prism(PackedVector2Array([
+		Vector2(-2.66, 0.62) * k, Vector2(2.61, 0.62) * k,
+		Vector2(2.77, 0.93) * k, Vector2(2.67, 1.49) * k,
+		Vector2(-1.85, 1.49) * k, Vector2(-2.09, 1.24) * k,
+		Vector2(-2.77, 1.03) * k,
+	]), 2.45 * k)
+	_p(PAINT, MeshKit.ARMOR)
+	g.at(Vector3(0, 0.94, -2.40) * k)
+	g.taper(Vector2(2.30, 0.72) * k, Vector2(2.52, 0.54) * k, 0.25 * k, Vector3(0, 0, 0.09) * k, Vector2(0, 0.09) * k)
+	var stations: Array[Vector2] = [
+		Vector2(0.43, -0.5), Vector2(0.50, -0.43), Vector2(0.50, 0.43), Vector2(0.43, 0.5),
+	]
+	var body_center := Vector3(0, 1.42, 1.18) * k
+	_p(PAINT, MeshKit.ARMOR)
+	g.at(body_center)
+	g.plate_shell(stations, Vector3(3.00, 1.12, 3.04) * k, Vector2(0.82, 0.85), -0.04 * k)
+	for side in [-1.0, 1.0]:
+		var x := 1.32 * k * float(side)
+		g.at(Vector3.ZERO)
+		_p(PAINT_DARK, MeshKit.STEEL)
+		g.prism(PackedVector2Array([
+			Vector2(-2.39, 0.53) * k, Vector2(-1.65, 0.29) * k,
+			Vector2(1.65, 0.29) * k, Vector2(2.40, 0.51) * k,
+			Vector2(2.18, 0.92) * k, Vector2(-2.18, 0.92) * k,
+		]), 0.19 * k, side * 1.08 * k)
+		_p(TRACK_METAL, MeshKit.TRACK)
+		g.belt(PackedVector2Array([
+			Vector2(-2.38, 0.23) * k, Vector2(-1.78, 0.05) * k,
+			Vector2(1.81, 0.05) * k, Vector2(2.44, 0.25) * k,
+			Vector2(2.72, 0.59) * k, Vector2(2.57, 0.91) * k,
+			Vector2(2.26, 1.03) * k, Vector2(1.71, 0.72) * k,
+			Vector2(-1.67, 0.72) * k, Vector2(-2.24, 1.02) * k,
+			Vector2(-2.58, 0.91) * k, Vector2(-2.73, 0.61) * k,
+		]), 0.59 * k, x, 0.061 * k)
+		_sprocket(Vector3(x, 0.62 * k, 2.34 * k), 0.365 * k, side, true)
+		_sprocket(Vector3(x, 0.62 * k, -2.35 * k), 0.365 * k, side, false)
+		for z in [-1.54, -0.99, -0.28, 0.29, 1.01, 1.57]:
+			_wheel(Vector3(x + side * 0.054 * k, 0.32 * k, z * k), 0.255 * k, 0.34 * k, side, false)
+		g.at(Vector3.ZERO)
+		_p(PAINT_DARK, MeshKit.ARMOR)
+		g.prism(PackedVector2Array([
+			Vector2(-2.62, 1.02) * k, Vector2(-2.28, 1.125) * k, Vector2(-1.77, 0.92) * k,
+			Vector2(1.79, 0.92) * k, Vector2(2.33, 1.11) * k, Vector2(2.67, 1.04) * k,
+			Vector2(2.68, 0.96) * k, Vector2(2.34, 1.035) * k, Vector2(1.78, 0.84) * k,
+			Vector2(-1.79, 0.84) * k, Vector2(-2.26, 1.04) * k, Vector2(-2.60, 0.94) * k,
+		]), 0.55 * k, x)
+		_p(PAINT_DARK, MeshKit.ARMOR)
+		g.at(Vector3(side * 0.52, 1.51, -0.96) * k)
+		g.box(Vector3(0.80, 0.053, 0.83) * k)
+		if _detail_quality >= 1:
+			_p(DARK_METAL, MeshKit.STEEL)
+			for i in 6:
+				g.at(Vector3(side * 0.52, 1.541, -1.26 + 0.121 * i) * k)
+				g.box(Vector3(0.64, 0.013, 0.028) * k)
+			_p(PAINT_DARK, MeshKit.CAST)
+			g.at(Vector3(side * 0.61, 1.56, -1.62) * k)
+			g.box(Vector3(0.48, 0.075, 0.31) * k)
+	# Escotillas planas: en el Ferdinand de 1943 no hay cúpula del Elefant posterior.
+	_p(PAINT_DARK, MeshKit.ARMOR)
+	for side in [-1.0, 1.0]:
+		g.at(Vector3(side * 0.53, 2.56, 1.49) * k)
+		g.box(Vector3(0.45, 0.041, 0.48) * k)
+	var tilt: float = 0.225
+	var rear_normal := Vector3(0, sin(tilt), cos(tilt))
+	var rear_hatch := Vector3(0.0, 1.98, 2.59) * k
+	_p(PAINT_DARK, MeshKit.CAST)
+	g.at(rear_hatch, Vector3(PI * 0.5 - tilt, 0, 0))
+	g.tube(0.33 * k, 0.323 * k, 0.077 * k, 18)
+	_p(PAINT, MeshKit.CAST)
+	g.at(rear_hatch + rear_normal * 0.054 * k, Vector3(PI * 0.5 - tilt, 0, 0))
+	g.tube(0.272 * k, 0.261 * k, 0.039 * k, 18)
+	_p(DARK_METAL, MeshKit.STEEL)
+	_tube_x(rear_hatch + rear_normal * 0.082 * k, 0.017 * k, 0.16 * k, 7)
+
+
+
+## Churchill Mk VII: barcaza estrecha, orugas envolventes y tapas de acceso laterales.
 func _churchill_hull() -> void:
 	var g: MeshKit = _g
 	var end: float = hull_size.z * 0.5
@@ -616,6 +700,10 @@ func _churchill_hull() -> void:
 		for i in 11:
 			var z: float = lerpf(nose + 0.75 * k, tail - 0.69 * k, i / 10.0)
 			_wheel(Vector3(x + side * 0.11 * k, 0.27 * k, z), 0.20 * k, 0.27 * k, side, false)
+			if _detail_quality >= 1:
+				_p(PAINT_DARK, MeshKit.CAST)
+				g.at(Vector3(x + side * 0.185 * k, 0.536 * k, z + 0.10 * k), Vector3(-0.49, 0, 0))
+				g.box(Vector3(0.095, 0.24, 0.096) * k)
 
 		g.at(Vector3.ZERO)
 		_p(PAINT_DARK, MeshKit.ARMOR)
@@ -635,12 +723,31 @@ func _churchill_hull() -> void:
 			_p(PAINT_DARK, MeshKit.STEEL)
 			g.at(Vector3(x, 1.661 * k, hull_size.z * joint))
 			g.box(Vector3(0.635, 0.012, 0.025) * k)
-		g.at(Vector3(side * 1.59 * k, 0.99 * k, -0.73 * k))
+		# La escotilla de escape circular distingue al Mk VII.
+		var escape := Vector3(side * 1.585, 1.00, -0.74) * k
 		_p(DARK_METAL, MeshKit.STEEL)
-		g.box(Vector3(0.025, 0.50, 0.58) * k)
-		g.at(Vector3(side * 1.61 * k, 0.99 * k, -0.73 * k))
+		_tube_x(escape, 0.280 * k, 0.043 * k, 20)
+		_p(PAINT, MeshKit.CAST)
+		_tube_x(escape + Vector3.RIGHT * side * 0.031 * k, 0.248 * k, 0.037 * k, 20)
+		_p(PAINT_DARK, MeshKit.STEEL)
+		for y in [-0.105, 0.105]:
+			g.at(escape + Vector3(side * 0.052, y, -0.115) * k)
+			g.box(Vector3(0.046, 0.063, 0.245) * k)
+		g.at(Vector3(side * 1.57, 1.30, 1.45) * k)
 		_p(PAINT, MeshKit.ARMOR)
-		g.box(Vector3(0.025, 0.44, 0.52) * k)
+		g.box(Vector3(0.16, 0.25, 1.48) * k)
+		g.at(Vector3(side * 1.57, 1.437, 1.45) * k)
+		_p(PAINT_DARK, MeshKit.ARMOR)
+		g.box(Vector3(0.19, 0.039, 1.51) * k)
+
+	_p(PAINT, MeshKit.ARMOR)
+	g.at(Vector3(0.0, 1.086, -end + 0.83 * k))
+	g.taper(Vector2(1.72, 0.69) * k, Vector2(1.52, 0.52) * k, 0.31 * k, Vector3.ZERO, Vector2(0, 0.11) * k)
+	if _detail_quality >= 1:
+		_p(PAINT_DARK, MeshKit.STEEL)
+		for i in 6:
+			g.at(Vector3(0, 1.503, (1.39 + 0.148 * i) * k))
+			g.box(Vector3(1.46, 0.025, 0.039) * k)
 
 	_p(PAINT_DARK, MeshKit.ARMOR)
 	g.at(Vector3(-0.49 * k, 1.26 * k, -end + 0.73 * k))
@@ -890,12 +997,6 @@ func _casemate() -> void:
 				g.plate_shell([Vector2(0.31, -0.43), Vector2(0.47, -0.23), Vector2(0.45, 0.31), Vector2(0.38, 0.47)], Vector3(bottom.x, ts.y * 0.53, ts.z), Vector2(0.84, 0.87))
 				g.at(base + Vector3(-bottom.x * 0.31, ts.y * 0.22, -ts.z * 0.40))
 				g.taper(Vector2(bottom.x * 0.33, ts.z * 0.28), Vector2(bottom.x * 0.28, ts.z * 0.19), ts.y * 0.46)
-			"elefant":
-				g.plate_shell([Vector2(0.40, -0.50), Vector2(0.50, -0.39), Vector2(0.50, 0.36), Vector2(0.41, 0.50)], Vector3(_out * 1.94, ts.y, ts.z), Vector2(0.83, 0.80), ts.z * 0.06)
-				# Dos tapas en la amplia cubierta entre la cabina delantera y la casamata.
-				for side in [-1, 1]:
-					g.at(Vector3(side * _top_half * 0.45, deck + 0.012 * k, base.z - ts.z * 0.65))
-					g.box(Vector3(_top_half * 0.73, 0.025 * k, ts.z * 0.25))
 			"su85":
 				g.plate_shell([Vector2(0.39, -0.53), Vector2(0.52, -0.31), Vector2(0.48, 0.38), Vector2(0.39, 0.47)], Vector3(bottom.x, ts.y, ts.z), Vector2(0.73, 0.77), ts.z * 0.09)
 				g.at(base + Vector3(0.20 * k, ts.y * 0.52, -ts.z * 0.39))
@@ -904,8 +1005,6 @@ func _casemate() -> void:
 			_:
 				g.taper(bottom, top, ts.y, Vector3.ZERO, Vector2(0.0, ts.z * 0.07))
 		match stats.id:
-			"elefant":
-				_side_r = Vector2(1.0, 0.83) * (_out * 0.97 / ts.x)
 			"su85":
 				_side_r = Vector2(1.0, 0.73) * (bottom.x * 0.50 / ts.x)
 			_:
@@ -1305,12 +1404,21 @@ func _turret_geometry() -> void:
 			_crewman(Vector3(ts.x * 0.2, -h + 0.06 * k - 0.05 * k, ts.z * 0.1))
 			_crewman(Vector3(-ts.x * 0.22, -h + 0.06 * k - 0.12 * k, ts.z * 0.18))
 	elif stats.id == "churchill":
-		_side_r = Vector2(0.50, 0.46)
+		# Fundición más alta, de hombros casi verticales y nuca ancha.
+		_side_r = Vector2(0.52, 0.50)
+		roof_r = 0.45
 		_p(PAINT, MeshKit.CAST)
 		g.lathe(PackedVector2Array([
-			Vector2(0.0, -h), Vector2(0.45, -h), Vector2(0.50, -h * 0.75),
-			Vector2(0.50, h * 0.60), Vector2(0.46, h * 0.92), Vector2(0.42, h), Vector2(0.0, h),
-		]), 16, ts.x, ts.z, true)
+			Vector2(0.0, -h), Vector2(0.45, -h), Vector2(0.515, -h * 0.72),
+			Vector2(0.52, h * 0.43), Vector2(0.51, h + 0.08 * k),
+			Vector2(0.465, h + 0.18 * k), Vector2(0.42, h + 0.205 * k),
+			Vector2(0.0, h + 0.205 * k),
+		]), 24 if _detail_quality >= 1 else 16, ts.x * 1.04, ts.z * 1.05, true, false, 0.0, 1.13)
+		if _detail_quality >= 1:
+			for side in [-1.0, 1.0]:
+				_p(PAINT_DARK, MeshKit.STEEL)
+				for z in [-0.41, 0.16, 0.51]:
+					_tube_z(Vector3(side * 0.99, h * 0.72, z * k) * Vector3(k, 1, 1), 0.018 * k, 0.151 * k, 7)
 	elif stats.id == "m4_sherman":
 		# Fundición con hombros redondeados y la prolongación trasera de la torreta.
 		_side_r = Vector2(0.53, 0.47)
@@ -1374,7 +1482,7 @@ func _turret_geometry() -> void:
 		_p(PAINT, MeshKit.ARMOR)
 		g.lathe(PackedVector2Array([Vector2(0.0, -h), Vector2(0.52, -h), Vector2(top, h), Vector2(0.0, h)]), 8, ts.x, ts.z, false, true, octagon)
 
-	var roof: float = h
+	var roof: float = h + (0.205 * k if stats.id == "churchill" else 0.0)
 	if not stats.open_top:
 		# Cajón o lona en la nuca de la torreta.
 		if stats.id in ["panzer3", "panzer4", "tiger1"]:
