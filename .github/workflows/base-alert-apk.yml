@@ -39,8 +39,12 @@ jobs:
           godot --headless --export-debug "Misiones nuevas" build/ATankStory-Alarma-en-la-base.apk
           bt=$(ls -dv "$ANDROID_HOME"/build-tools/* | tail -1)
           "$bt/apksigner" verify build/ATankStory-Alarma-en-la-base.apk
-          "$bt/aapt" dump badging build/ATankStory-Alarma-en-la-base.apk > /tmp/apk-info
-          grep -F "package: name='com.pabloprieto.tankahead.misiones'" /tmp/apk-info
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          package_id=$("$analyzer" manifest application-id build/ATankStory-Alarma-en-la-base.apk)
+          test "$package_id" = "com.pabloprieto.tankahead.misiones"
+          unzip -Z1 build/ATankStory-Alarma-en-la-base.apk > /tmp/asset-list
+          grep -F 'running_breath' /tmp/asset-list
+          grep -F 'base_alert' /tmp/asset-list
       - uses: actions/upload-artifact@v4
         with:
           name: ATankStory-Alarma-en-la-base
