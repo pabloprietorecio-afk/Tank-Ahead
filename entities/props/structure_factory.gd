@@ -176,7 +176,7 @@ static func _airfield(root: Node3D) -> Array[Destructible]:
 	runway.position = Vector3(-18.0, 0.03, 0.0)
 	root.add_child(runway)
 	for i in 2:
-		var hangar := _objective(_part(180.0, 5.0), "HANGAR %d" % (i + 1))
+		var hangar := _objective(_part(180.0, 5.0), Loc.t("HANGAR %d") % (i + 1))
 		hangar.burns = 30.0
 		var shell := CylinderMesh.new()
 		shell.top_radius = 7.0

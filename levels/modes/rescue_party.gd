@@ -10,6 +10,7 @@ var crew: Array[Crew] = []
 var aboard := 0
 var lost := 0
 var radio_called := false
+var reached_beacon := false
 var first_boarding := true
 var danger := false
 var counterattack := false
@@ -214,6 +215,7 @@ func tick(delta: float) -> void:
 	last_heading = tank.rotation.y
 	var stopped := tank.velocity.slide(Vector3.UP).length()<.65 and turn_rate < .14
 	var loading := stopped and distance < 15 and tank.position.z > DOOR.z + 1
+	reached_beacon = reached_beacon or loading
 	gap -= delta
 	if not radio_called and distance < 165:
 		radio_called = true

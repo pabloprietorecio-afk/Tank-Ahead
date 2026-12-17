@@ -4,16 +4,18 @@ const Dossier := preload("res://ui/dossier.gd")
 
 const PHOTO := preload("res://assets/dossier/mission_desk.jpg")
 
+const Objectives := preload("res://levels/modes/mission_objectives.gd")
+
 var footer := VBoxContainer.new()
 var body := VBoxContainer.new()
 
-func populate(mission: Dictionary, on_desk := false, sign_index := StoryMode.next_recon_sign) -> void:
+func populate(mission: Dictionary, on_desk := false, sign_index := StoryMode.next_recon_sign, mode: StoryMode = null) -> void:
 	var column := VBoxContainer.new()
 	if on_desk:
 		add_child(column)
 	else:
 		_attach_photo(column)
-	_fill(column,mission,on_desk,sign_index)
+	_fill(column,mission,on_desk,sign_index,mode)
 
 func _attach_photo(column: VBoxContainer) -> void:
 	# Trace the original clipboard so the game remains visible around the document.
@@ -39,9 +41,9 @@ func _attach_photo(column: VBoxContainer) -> void:
 		board.scale = Vector2.ONE * factor
 		board.position = frame.size * 0.5 - Vector2(262.5,178.5) * factor
 	frame.resized.connect(fit_board)
-	fit_board.call_deferred()
+	fit_board.call()
 
-func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index: int) -> void:
+func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index: int, mode: StoryMode) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -61,6 +63,44 @@ func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index
 		if n == 1:
 			Dossier.style_heading(label, 31 if on_desk else 28)
 			body.add_child(Dossier.heading_rule(16))
+			_checklist(Objectives.rows(mission,sign_index,mode), on_desk)
+
+class ObjectiveMark extends Control:
+	var checked := false
+	func _draw() -> void:
+		var color := Color("365336") if checked else Dossier.INK
+		draw_rect(Rect2(1,5,17,17),color,false,2.0)
+		if checked:
+			draw_polyline(PackedVector2Array([Vector2(3,13),Vector2(8,18),Vector2(20,4)]),color,3.0,true)
+
+func _checklist(rows: Array[Dictionary], on_desk: bool) -> void:
+	var heading := Label.new()
+	heading.text = Loc.t("OBJETIVOS")
+	Dossier.style_heading(heading,22)
+	body.add_child(heading)
+	var first_pending := true
+	for item in rows:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation",10)
+		body.add_child(line)
+		var box := ObjectiveMark.new()
+		box.checked = item.done
+		box.custom_minimum_size = Vector2(21,24)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(box)
+		var done: bool = item.done
+		var active := first_pending and not done
+		var label := Label.new()
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.text = item.title + ("  "+str(item.progress) if item.progress != "" else "")
+		label.add_theme_font_override("font", Dossier.font(Dossier.TYPE))
+		label.add_theme_font_size_override("font_size",22 if on_desk else 20)
+		label.add_theme_color_override("font_color", Color("365336") if done else (Dossier.RED if active else Dossier.INK))
+		line.add_child(label)
+		if active:
+			first_pending = false
+	body.add_child(Dossier.heading_rule(12))
 
 func ink(button: Button) -> Button:
 	button.flat = true

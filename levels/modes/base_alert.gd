@@ -23,6 +23,7 @@ var take_button := Button.new()
 var hangar_mark := Node3D.new()
 var lit_time := 0.0
 var on_foot := true
+var boarded := false
 var mode: StoryMode
 var hud: Hud
 var radar: Radar
@@ -486,6 +487,7 @@ func _leave_foot_view() -> void:
 		for guard in patrols:
 			guard.drive_input = Vector2.ZERO
 		return
+	boarded = true
 	mode.player.camera.make_current()
 	mode.player.weapon.authorized = true
 	leaving_hangar = true

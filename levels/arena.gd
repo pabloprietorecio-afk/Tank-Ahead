@@ -37,6 +37,7 @@ var _land_clear: Array[Rect2] = []
 var _land_mounds: Array = []
 var _land_water: Array = []
 var _scenery_seed: int
+var _placement_seed: int
 var _layout_name: String
 var _office: Node3D
 var _mounted := false
@@ -117,6 +118,10 @@ func _mount(warm: bool, clean: bool) -> void:
 	Scenery.apply_globals()
 	AudioSetup.ensure()
 	GameSession.resolve_front()
+	if GameSession.mode == GameSession.Mode.STORY:
+		if not warm:
+			_placement_seed = _rng.seed
+		seed(_placement_seed)
 	_mode = _create_mode()
 	_mode.name = "GameMode"
 	var quiet_night := _mode is StoryMode and (_mode as StoryMode).kind == "night_route"

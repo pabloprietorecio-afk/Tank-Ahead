@@ -15,6 +15,8 @@ class TestAds extends Admob:
 		shown += 1
 		loaded = false
 
+const Goals := preload("res://levels/modes/mission_objectives.gd")
+const Folder := preload("res://ui/mission_folder.gd")
 var sdk := TestAds.new()
 var info := AdInfo.new({"ad_id":"test"})
 var arena: Node
@@ -85,6 +87,9 @@ func run() -> void:
 	arena = tree.current_scene
 	var mode: StoryMode = arena._mode
 	assert(mode.kind == kind and arena.can_retry_in_place())
+	await check_goals(mode,0)
+	if kind == "sabotage":
+		check_sabotage_parts()
 	var points := 340
 	mode.score = points
 	var tank := mode.player
@@ -133,6 +138,7 @@ func run() -> void:
 		foot.runner.position = foot.PLAN_TABLE + Vector3(0,foot.Office.FLOOR,1)
 		foot.take_plans()
 		assert(foot.has_plans)
+		await check_goals(mode,1)
 		foot.runner.position += Vector3(1,0,3)
 		runner_at = foot.runner.global_position
 		mode.finish(false,"test","test")
@@ -153,12 +159,71 @@ func run() -> void:
 			assert(mode.recon_seconds > 0)
 		if kind == "night_route":
 			assert(not mode.night.caught)
+	if kind in ["sabotage","destroy","liberate"]:
+		var second: Destructible = mode._objectives[1]
+		second.take_hit(200000)
+		var rows := Goals.rows(mode.mission,mode.recon_sign,mode)
+		assert(rows[1].done and not rows[0].done)
+		await check_goals(mode,1)
 	if args.has("restart"):
 		await check_restart()
 	print("MISSION_RETRY_OK ",kind," shows=",sdk.shown)
 	Ads._admob = null
 	sdk.free()
 	tree.quit()
+
+func check_sabotage_parts() -> void:
+	for kind: String in Goals.BUILDINGS:
+		var props := Node3D.new()
+		arena.add_child(props)
+		var parts := StructureFactory.build(kind,props,Vector3.ZERO,0)
+		var names := Goals.targets({"type":"sabotage","target":kind})
+		assert(names.size() == parts.size()+3)
+		for i in parts.size():
+			assert(parts[i].objective_name == names[i])
+		props.free()
+
+func check_goals(mode: StoryMode, complete: int) -> void:
+	var hud: Hud = arena._hud
+	var rows := Goals.rows(mode.mission,mode.recon_sign,mode)
+	assert(not rows.is_empty())
+	var preview := Goals.rows(mode.mission,mode.recon_sign)
+	assert(preview.size() == rows.size())
+	var checked := 0
+	var first := -1
+	for i in rows.size():
+		assert(rows[i].title == preview[i].title and not preview[i].done)
+		if rows[i].done:
+			checked += 1
+		elif first < 0:
+			first = i
+	assert(checked == complete and first >= 0)
+	hud._goal_check = 0
+	hud._tick_goal_banner(.01)
+	assert(hud._objective_banner.is_visible_in_tree() and hud._objective_banner.text == rows[first].title)
+	var left := hud._banner_left
+	hud._orders_button.pressed.emit()
+	assert(get_tree().paused and hud._orders_overlay.is_visible_in_tree())
+	hud._tick_goal_banner(.5)
+	assert(hud._banner_left == left and not hud._objective_banner.visible)
+	var boxes := []
+	for control in hud._orders_overlay.find_children("*","Control",true,false):
+		if control is Folder.ObjectiveMark:
+			boxes.append(control)
+	assert(boxes.size() == rows.size())
+	for i in rows.size():
+		assert(boxes[i].checked == rows[i].done)
+	if OS.get_cmdline_user_args().has("--shots") and complete == 1:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/ats-menu-shots/objetivos-fuga.png")
+	hud._close_orders()
+	hud._tick_goal_banner(.01)
+	if OS.get_cmdline_user_args().has("--shots") and complete == 1:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/ats-menu-shots/aviso-fuga.png")
+	hud._tick_goal_banner(3.05)
+	hud._tick_goal_banner(.21)
+	assert(not hud._objective_banner.visible)
 
 func check_restart() -> void:
 	var shell: Dictionary = arena._shell.duplicate()

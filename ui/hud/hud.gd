@@ -56,6 +56,13 @@ var _flash: float = 0.0
 ## Velo de pantalla: esquinas oscurecidas y bordes rojos al recibir un impacto.
 var _overlay: ColorRect
 const ReconBoard := preload("res://ui/hud/recon_board.gd")
+var _orders_root: Control
+var _orders_was_paused := false
+var _objective_banner: Label
+var _next_goal := -1
+var _checked_goals := -1
+var _goal_check := 0.0
+var _banner_left := 0.0
 var _orders_button: Button
 var _orders_overlay: ColorRect
 var _suspicion_label: Label
@@ -123,6 +130,27 @@ func _ready() -> void:
 
 
 func _build_orders_button() -> void:
+	_orders_root = Control.new()
+	get_parent().add_child(_orders_root)
+	_orders_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_orders_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_orders_root.process_mode = Node.PROCESS_MODE_ALWAYS
+	_objective_banner = Label.new()
+	_orders_root.add_child(_objective_banner)
+	_objective_banner.anchor_left = .19
+	_objective_banner.anchor_right = .81
+	_objective_banner.anchor_top = .22
+	_objective_banner.anchor_bottom = .22
+	_objective_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_objective_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_objective_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_banner.add_theme_font_override("font",preload("res://ui/dossier.gd").font(preload("res://ui/dossier.gd").BOLD))
+	_objective_banner.add_theme_font_size_override("font_size",40)
+	_objective_banner.add_theme_color_override("font_color",Color("fff0ca"))
+	_objective_banner.add_theme_color_override("font_outline_color",Color("171b15"))
+	_objective_banner.add_theme_constant_override("outline_size",8)
+	_objective_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_objective_banner.hide()
 	_orders_button = Button.new()
 	_orders_button.text = Loc.t("ORDEN DE MISIÓN")
 	_orders_button.add_theme_font_size_override("font_size", 21)
@@ -133,22 +161,24 @@ func _build_orders_button() -> void:
 		_orders_button.add_theme_stylebox_override(state,dossier.box(Color("333526ed") if state == "normal" else Color("514d38"),9))
 	_orders_button.position = Vector2(20,155)
 	_orders_button.custom_minimum_size = Vector2(155,58)
-	add_child(_orders_button)
+	_orders_root.add_child(_orders_button)
 	_orders_button.pressed.connect(_open_orders)
 	if touch != null:
 		touch.exclusions.append(_orders_button)
 
 
 func _open_orders() -> void:
-	if get_tree().paused or director.is_over:
+	if is_instance_valid(_orders_overlay) or (_ad_busy or _reward_busy) or (get_tree().paused and not _end_panel.visible):
 		return
 	if touch != null:
 		touch.reset_contacts()
+	_orders_was_paused = get_tree().paused
 	get_tree().paused = true
+	_objective_banner.hide()
 	_orders_overlay = ColorRect.new()
 	_orders_overlay.color = Color("19170f80")
 	_orders_overlay.z_index = 32
-	add_child(_orders_overlay)
+	_orders_root.add_child(_orders_overlay)
 	_orders_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if touch != null:
 		touch.exclusions.append(_orders_overlay)
@@ -161,7 +191,7 @@ func _open_orders() -> void:
 	var folder := preload("res://ui/mission_folder.gd").new()
 	folder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(folder)
-	folder.populate(GameSession.current_mission(),false,director.recon_sign if director is StoryMode else 0)
+	folder.populate(GameSession.current_mission(),false,(director as StoryMode).recon_sign,director as StoryMode)
 	var resume := folder.action(Loc.t("CONTINUAR"),_close_orders,folder.footer)
 	resume.grab_focus()
 
@@ -173,7 +203,33 @@ func _close_orders() -> void:
 	_orders_overlay.hide()
 	_orders_overlay.queue_free()
 	_orders_overlay = null
-	get_tree().paused = false
+	get_tree().paused = _orders_was_paused
+
+
+func _tick_goal_banner(delta: float) -> void:
+	var story := director as StoryMode
+	if story == null or not story.goals_ready or get_tree().paused or story.is_over or Loading.current != null:
+		_objective_banner.hide()
+		return
+	_goal_check -= delta
+	if _goal_check <= 0.0:
+		_goal_check = .2
+		var rows := preload("res://levels/modes/mission_objectives.gd").rows(story.mission,story.recon_sign,story)
+		var next := -1
+		var checked := 0
+		for i in rows.size():
+			if rows[i].done:
+				checked += 1
+			elif next == -1:
+				next = i
+		if next >= 0 and (next != _next_goal or checked != _checked_goals):
+			_objective_banner.text = rows[next].title
+			_banner_left = 3.0
+		_next_goal = next
+		_checked_goals = checked
+	_banner_left = maxf(0,_banner_left-delta)
+	_objective_banner.visible = _banner_left > 0 and _next_goal >= 0
+	_objective_banner.modulate.a = minf(1.0,_banner_left/.25)
 
 
 func _build_settings() -> void:
@@ -1199,7 +1255,8 @@ func _process(delta: float) -> void:
 		_suspicion_label.text = Loc.t("SOSPECHA %d%%") % ceili(infiltration._suspicion)
 		_suspicion_label.add_theme_color_override("font_color", Color("f1d596").lerp(Color("ff6846"),infiltration._suspicion / 100.0))
 	if _orders_button != null:
-		_orders_button.visible = not director.is_over and not get_tree().paused
+		_orders_button.visible = not is_instance_valid(_orders_overlay) and (_end_panel.visible or (not director.is_over and not get_tree().paused))
+		_tick_goal_banner(delta)
 	_sight.visible = (not get_tree().paused or _tilt_paused) and not _end_panel.visible and not _pause_panel.visible
 	if _tilt_paused and is_instance_valid(tank) and tank.camera != null and GameSettings.camera_view == 1:
 		# Con el juego en pausa el tanque no se procesa: la cámara sigue al ajuste desde aquí.

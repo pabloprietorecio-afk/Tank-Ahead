@@ -36,6 +36,9 @@ const RAID_SIZES := [2, 2, 3, 2, 3, 3, 4]
 
 var mission: Dictionary
 var kind: String
+const DEPOTS := [Vector2(-140.0, -130.0), Vector2(0.0, -160.0), Vector2(140.0, -120.0), Vector2(-160.0, 20.0), Vector2(160.0, 40.0)]
+var initial_targets := 0
+var goals_ready := false
 var remaining: int = 0
 var time_left: float = 0.0
 var alive: int = 0
@@ -165,7 +168,7 @@ func reserved_zones() -> Array[Rect2]:
 		"defend":
 			zones.append(Rect2(Vector2(-ZONE_RADIUS - 8.0, -ZONE_RADIUS - 8.0), Vector2.ONE * (ZONE_RADIUS + 8.0) * 2.0))
 		"destroy":
-			_depot_points = [Vector2(-140.0, -130.0), Vector2(0.0, -160.0), Vector2(140.0, -120.0), Vector2(-160.0, 20.0), Vector2(160.0, 40.0)]
+			_depot_points.assign(DEPOTS)
 			for p in _depot_points:
 				zones.append(Rect2(p - Vector2(15.0, 15.0), Vector2(30.0, 30.0)))
 		"breakthrough":
@@ -303,6 +306,8 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 			_commander.set_meta("radar_shape", "diamond")
 			_to_spawn = maxi(roundi(mission["count"] * 2 * GameSettings.total_factor()), 1)
 	remaining = _objectives.size() if not _objectives.is_empty() else remaining
+	initial_targets = remaining
+	goals_ready = true
 	# El objetivo se anuncia con las cifras ya echadas (dependen de la dificultad).
 	message.emit("%s — %s" % [Loc.t(mission["title"]), _objective_line()], true)
 
