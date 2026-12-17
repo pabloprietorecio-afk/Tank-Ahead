@@ -17,6 +17,11 @@ const MAX_TILT: float = 1.0
 const DEPTH: float = 0.6
 
 var player: Tank
+var radar: Radar
+var center_position: Vector3:
+	get: return radar.center_position if radar != null else player.global_position
+var heading: float:
+	get: return radar.heading if radar != null else player.turret_controller.world_yaw
 var touch: TouchControls
 
 ## Lo que se ve: radio de la vista (m), desplazamiento respecto al tanque (m) e inclinación.
@@ -75,9 +80,9 @@ func _process(delta: float) -> void:
 	if player == null or player.is_destroyed:
 		close()
 		return
-	_material.set_shader_parameter("player", Vector2(player.global_position.x, player.global_position.z))
+	_material.set_shader_parameter("player", Vector2(center_position.x, center_position.z))
 	_material.set_shader_parameter("pan", pan)
-	_material.set_shader_parameter("yaw", player.turret_controller.world_yaw)
+	_material.set_shader_parameter("yaw", heading)
 	_material.set_shader_parameter("view_range", view_range)
 	_material.set_shader_parameter("tilt", tilt)
 	queue_redraw()
@@ -86,16 +91,16 @@ func _process(delta: float) -> void:
 ## De un punto del mundo a la pantalla (local de este control). La inversa está en el sombreador.
 func project(point: Vector3) -> Vector2:
 	var radius: float = size.x * 0.5
-	var offset := Vector2(point.x - player.global_position.x, point.z - player.global_position.z) - pan
-	var n: Vector2 = offset.rotated(player.turret_controller.world_yaw) / view_range
+	var offset := Vector2(point.x - center_position.x, point.z - center_position.z) - pan
+	var n: Vector2 = offset.rotated(heading) / view_range
 	var w: float = maxf(1.0 - n.y * sin(tilt) * DEPTH, 0.05)
 	return Vector2(radius, radius) + Vector2(n.x / w, n.y * cos(tilt) / w) * radius
 
 
 ## ¿Se ve ese punto? (Dentro del alcance del radar y del disco.)
 func shows(point: Vector3) -> bool:
-	var from_player := Vector2(point.x - player.global_position.x, point.z - player.global_position.z)
-	var n: Vector2 = (from_player - pan).rotated(player.turret_controller.world_yaw) / view_range
+	var from_player := Vector2(point.x - center_position.x, point.z - center_position.z)
+	var n: Vector2 = (from_player - pan).rotated(heading) / view_range
 	return from_player.length() < Radar.RANGE * 0.97 and n.length() < 0.97
 
 
@@ -111,14 +116,14 @@ func _draw() -> void:
 	Radar.draw_marks(self, get_tree(), to_screen, px_per_m, _time, keep)
 	Radar.draw_tanks(self, get_tree(), player, to_screen, true, keep)
 	# El tanque propio, con la flecha hacia donde mira la torreta (arriba).
-	var me: Vector2 = project(player.global_position)
-	if shows(player.global_position):
+	var me: Vector2 = project(center_position)
+	if shows(center_position):
 		var squash: float = cos(tilt)
 		draw_colored_polygon(PackedVector2Array([me + Vector2(0.0, -14.0 * squash), me + Vector2(-9.0, 9.0 * squash), me + Vector2(0.0, 4.0 * squash), me + Vector2(9.0, 9.0 * squash)]), green)
 	# Barrido del radar, desde el tanque.
 	var sweep: float = fmod(_time / Radar.SWEEP_PERIOD, 1.0) * TAU
-	var tip: Vector3 = player.global_position + Vector3(Vector2(0.0, -1.0).rotated(sweep).rotated(-player.turret_controller.world_yaw).x, 0.0, Vector2(0.0, -1.0).rotated(sweep).rotated(-player.turret_controller.world_yaw).y) * Radar.RANGE * 0.95
-	if shows(player.global_position):
+	var tip: Vector3 = center_position + Vector3(Vector2(0.0, -1.0).rotated(sweep).rotated(-heading).x, 0.0, Vector2(0.0, -1.0).rotated(sweep).rotated(-heading).y) * Radar.RANGE * 0.95
+	if shows(center_position):
 		draw_line(me, project(tip), Color(green, 0.3), 2.0)
 	# Cruz para cerrar, arriba a la derecha.
 	var x_at := Vector2(size.x - 34.0, 34.0)
@@ -170,7 +175,7 @@ func _input(event: InputEvent) -> void:
 		if _touches.size() == 1:
 			# Un dedo: desplazar (el mapa sigue al dedo).
 			var step := Vector2(d.relative.x, d.relative.y / maxf(cos(tilt), 0.3)) / radius * view_range
-			pan -= step.rotated(-player.turret_controller.world_yaw)
+			pan -= step.rotated(-heading)
 			pan = pan.limit_length(Radar.RANGE)
 		elif _touches.size() >= 2:
 			var keys: Array = _touches.keys()

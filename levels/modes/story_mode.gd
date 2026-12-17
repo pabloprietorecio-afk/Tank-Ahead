@@ -106,7 +106,7 @@ func _init() -> void:
 
 
 func forced_weather() -> int:
-	if kind == "night_route":
+	if kind in ["night_route","base_alert"]:
 		return Weather.Kind.FOG
 	return Weather.Kind.CLEAR if kind in ["rescue", "recon"] else super.forced_weather()
 
@@ -420,7 +420,9 @@ func _guards(point: Vector2, count: int, min_radius: float = 15.0, max_radius: f
 func _objective_line() -> String:
 	match kind:
 		"base_alert":
-			return Loc.t("ALCANZA EL HANGAR") if base_alert == null or base_alert.on_foot else Loc.t("DESTRUYE %d BLINDADOS") % alive
+			if base_alert == null or not base_alert.has_plans:
+				return Loc.t("LOCALIZA LOS PLANOS")
+			return Loc.t("ALCANZA EL HANGAR") if base_alert.on_foot else Loc.t("DESTRUYE %d BLINDADOS") % alive
 		"night_route":
 			return night.objective() if night != null else Loc.t("ILUMINA EL CARTEL DEL CRUCE")
 		"rescue":
@@ -971,7 +973,7 @@ func _on_tank_destroyed(tank: Tank, killer: Node) -> void:
 		return
 	alive -= 1
 	if kind == "base_alert" and not base_alert.on_foot and alive == 0:
-		_win(Loc.t("BASE ASEGURADA"))
+		_win(Loc.t("PLANOS RECUPERADOS"))
 		return
 	if tank.has_meta(&"waiting"):
 		_waiting -= 1

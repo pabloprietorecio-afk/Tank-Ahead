@@ -20,81 +20,68 @@ func run() -> void:
 	alert.pause_button.pressed.emit()
 	assert(get_tree().paused and arena._hud.visible)
 	arena._hud._set_paused(false)
-	if "capture" in OS.get_cmdline_user_args():
-		for i in 12:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/tmp/cuartel-entrada.png")
-		alert.runner.rotation.y = 2.45
+	assert(not alert.has_plans and not alert.radar.visible)
+	alert.take_plans()
+	assert(not alert.has_plans)
+	alert.runner.position = mode.player.position + Vector3(3.9,0,0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert(alert.climbing < 0 and alert.on_foot)
+	alert.runner.position = alert.PLAN_TABLE + Vector3(0,0,1.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert(alert.take_button.visible)
+	alert.take_button.pressed.emit()
+	assert(alert.has_plans and not alert.plans.visible and alert.radar.visible)
+	assert(alert.radar.center_position == alert.runner.global_position)
+	assert(alert.hangar_mark.is_in_group(&"radar_marks") and alert.hangar_mark.position.distance_to(mode.player.position)<1)
+	var scope := alert.radar.toggle_scope()
+	assert(scope.center_position == alert.runner.global_position)
+	alert.radar.toggle_scope()
+	assert(mode.player.stats.nation == Fronts.player_stats(GameSession.front,Fronts.Faction.AXIS).nation)
+	alert.runner.position = alert.START
+	var capture := "capture" in OS.get_cmdline_user_args()
+	if capture:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/cuartel-interior.png")
+		alert.runner.position = Vector3(7,0,82)
+		await get_tree().physics_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/cuartel-entrada.png")
 		get_tree().quit()
 		return
-	if "lookout" in OS.get_cmdline_user_args():
-		await check_lookout(alert)
-		get_tree().quit()
-		return
-	var loss := "loss" in OS.get_cmdline_user_args()
-	if loss:
-		alert.runner.position.z = 78
-	else:
-		alert.touch.move_vector = Vector2(0,1)
-	var route := [Vector2(0,82),Vector2(28,78),Vector2(28,-12),Vector2(0,-16),Vector2(0,-30)]
+	var initial := alert.patrols[0].position
+	var fail_route := "loss" in OS.get_cmdline_user_args()
+	var route := [Vector2(0,82),Vector2(-28,83),Vector2(-28,-13),Vector2(0,-16),Vector2(0,-30)]
+	if fail_route:
+		route = [Vector2(0,-30)]
 	var waypoint := 0
 	for i in 2700:
-		if not loss and alert.on_foot:
+		if alert.on_foot:
 			var spot := Vector2(alert.runner.position.x,alert.runner.position.z)
 			if spot.distance_to(route[waypoint]) < .5 and waypoint < route.size()-1:
 				waypoint += 1
 			var heading: Vector2 = spot.direction_to(route[waypoint])
 			alert.touch.move_vector = Vector2(heading.x,-heading.y)
 		await get_tree().physics_frame
-		if i == 30 and not loss:
+		if i == 30:
 			assert(alert.exertion > .1 and alert.breath.volume_db > -30)
 		if mode.is_over or not alert.on_foot:
 			break
-	if loss:
-		assert(mode.is_over and alert.hits == 2)
+	print("Position ",alert.runner.position," tower exposure ",alert.lit_time," hits ",alert.hits)
+	assert(initial.distance_to(alert.patrols[0].position) > 1)
+	if fail_route:
+		assert(mode.is_over and alert.lit_time >= .48 and not mode.player.weapon.authorized)
+		print("PASS center intercepted by searchlight")
 	else:
-		print("Final position ",alert.runner.position," hits ",alert.hits)
 		assert(not mode.is_over and not alert.on_foot)
 		assert(mode.player.camera.current and mode.player.weapon.authorized and not alert.breath.playing)
+		assert(alert.radar.observer == null and not alert.hangar_mark.is_in_group(&"radar_marks"))
 		for enemy in alert.patrols:
 			enemy.health.apply_damage(100000, mode.player)
 		assert(mode.is_over and mode.alive == 0)
-	print("PASS base alert ", "failure" if loss else "crossing, boarding and victory")
+		print("PASS theft, evasion, radar, captured tank and battle")
 	arena.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().quit()
-
-func check_lookout(alert: Node3D) -> void:
-	var guard = alert.lookouts[0]
-	var tank: Tank = guard.tank
-	alert.set_physics_process(false)
-	tank.set_physics_process(false)
-	tank.position = Vector3(19,.2,62)
-	tank.rotation.y = -PI/2
-	tank.turret_controller.aim_local(0)
-	for i in 130:
-		await get_tree().physics_frame
-	var height := 1.64
-	var open := Vector3(23,height,62)
-	var hidden := Vector3(28,height,62)
-	assert(guard.sees(open))
-	assert(not guard.sees(Vector3(15,height,62)))
-	assert(not guard.sees(hidden))
-	var wounded := false
-	for i in 90:
-		await get_tree().physics_frame
-		if guard.tick(1.0/60,open):
-			wounded = true
-			break
-	assert(wounded and guard.firing.playing)
-	assert(not guard.tick(1.0/60,hidden) and not guard.firing.playing)
-	var heading := tank.turret_controller.local_yaw
-	for i in 70:
-		await get_tree().physics_frame
-		guard.tick(1.0/60,hidden)
-	assert(absf(tank.turret_controller.local_yaw-heading) > .1)
-	print("PASS visible target, rear blind spot, solid cover, burst damage, ceasefire and turret sweep")

@@ -4,13 +4,17 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
-	"ALARMA EN LA BASE": "ТРЕВОГА НА БАЗЕ",
+	"FUGA CON LOS PLANOS": "ПОБЕГ С ЧЕРТЕЖАМИ",
+	"LOCALIZA LOS PLANOS": "НАЙДИТЕ ЧЕРТЕЖИ",
+	"ROBAR LOS PLANOS": "УКРАСТЬ ЧЕРТЕЖИ",
+	"HANGAR · ROMBO AZUL": "АНГАР · СИНИЙ РОМБ",
+	"¡FOCO! BUSCA COBERTURA": "ПРОЖЕКТОР! В УКРЫТИЕ",
+	"PLANOS RECUPERADOS": "ЧЕРТЕЖИ ДОБЫТЫ",
+	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Найдите и украдите чертежи во вражеской казарме. Ночью пересеките двор, избегая прожекторов на вышках и танковых патрулей. Следуйте к синему ромбу на радаре. В ангаре захватите танк и разбейте преследователей.",
 	"ALCANZA EL HANGAR": "ДОБЕРИТЕСЬ ДО АНГАРА",
 	"HERIDO": "РАНЕНИЕ",
 	"SUBIENDO AL TANQUE": "ПОСАДКА В ТАНК",
 	"NO HAS LLEGADO AL HANGAR": "ВЫ НЕ ДОБРАЛИСЬ ДО АНГАРА",
-	"BASE ASEGURADA": "БАЗА ЗАЩИЩЕНА",
-	"La sirena te despierta en el cuartel. Corre con la palanca izquierda y mira arrastrando a la derecha. Cruza el patio entre las patrullas y evita las zonas de impacto. Acércate a tu tanque en el hangar para subir y defender la base.": "Вас будит сирена в казарме. Бегите левым джойстиком и проводите пальцем справа, чтобы осмотреться. Пересеките двор между патрулями, избегая отмеченных мест падения бомб. Подойдите к танку в ангаре, чтобы занять своё место и защитить базу.",
 	"PANTALLA COMPLETA": "Во весь экран",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Посмотри задачу во время миссии кампании",
 	"SALA DE OFICIALES": "ОФИЦЕРСКИЙ ЗАЛ",

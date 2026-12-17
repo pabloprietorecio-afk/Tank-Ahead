@@ -4,13 +4,17 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
-	"ALARMA EN LA BASE": "基地に敵襲",
+	"FUGA CON LOS PLANOS": "設計図を奪って脱出",
+	"LOCALIZA LOS PLANOS": "設計図を探せ",
+	"ROBAR LOS PLANOS": "設計図を盗む",
+	"HANGAR · ROMBO AZUL": "格納庫・青いひし形",
+	"¡FOCO! BUSCA COBERTURA": "探照灯だ！物陰へ",
+	"PLANOS RECUPERADOS": "設計図を確保",
+	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "敵の兵舎で設計図を探し出して盗め。監視塔の探照灯と巡回戦車を避けて夜の中庭を横切れ。レーダーの青いひし形を目印に格納庫へ向かい、戦車を奪って追手を撃退せよ。",
 	"ALCANZA EL HANGAR": "格納庫へ向かえ",
 	"HERIDO": "負傷",
 	"SUBIENDO AL TANQUE": "戦車に搭乗中",
 	"NO HAS LLEGADO AL HANGAR": "格納庫にたどり着けなかった",
-	"BASE ASEGURADA": "基地を防衛した",
-	"La sirena te despierta en el cuartel. Corre con la palanca izquierda y mira arrastrando a la derecha. Cruza el patio entre las patrullas y evita las zonas de impacto. Acércate a tu tanque en el hangar para subir y defender la base.": "兵舎にサイレンが鳴り響く。左スティックで走り、画面右側をドラッグして周囲を見回そう。巡回する敵戦車の間を抜け、着弾地点を避けて中庭を渡れ。格納庫で自分の戦車に近づき、乗り込んで基地を守ろう。",
 	"PANTALLA COMPLETA": "全画面",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "作戦中に任務の目標を確認",
 	"SALA DE OFICIALES": "士官室",

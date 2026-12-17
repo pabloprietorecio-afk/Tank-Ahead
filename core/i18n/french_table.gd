@@ -4,13 +4,17 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
-	"ALARMA EN LA BASE": "ALERTE À LA BASE",
+	"FUGA CON LOS PLANOS": "ÉVASION AVEC LES PLANS",
+	"LOCALIZA LOS PLANOS": "TROUVEZ LES PLANS",
+	"ROBAR LOS PLANOS": "VOLER LES PLANS",
+	"HANGAR · ROMBO AZUL": "HANGAR · LOSANGE BLEU",
+	"¡FOCO! BUSCA COBERTURA": "PROJECTEUR ! À COUVERT",
+	"PLANOS RECUPERADOS": "PLANS RÉCUPÉRÉS",
+	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Trouvez et dérobez les plans dans le baraquement ennemi. Traversez la cour de nuit en évitant les projecteurs des miradors et les patrouilles de chars. Suivez le losange bleu du radar jusqu’au hangar. Emparez-vous du char et repoussez vos poursuivants.",
 	"ALCANZA EL HANGAR": "REJOIGNEZ LE HANGAR",
 	"HERIDO": "BLESSÉ",
 	"SUBIENDO AL TANQUE": "EMBARQUEMENT",
 	"NO HAS LLEGADO AL HANGAR": "VOUS N’AVEZ PAS ATTEINT LE HANGAR",
-	"BASE ASEGURADA": "BASE SÉCURISÉE",
-	"La sirena te despierta en el cuartel. Corre con la palanca izquierda y mira arrastrando a la derecha. Cruza el patio entre las patrullas y evita las zonas de impacto. Acércate a tu tanque en el hangar para subir y defender la base.": "La sirène vous réveille dans la caserne. Courez avec le joystick gauche et faites glisser le doigt à droite pour regarder autour de vous. Traversez la cour entre les patrouilles en évitant les zones d’impact. Rejoignez votre char dans le hangar pour y monter et défendre la base.",
 	"PANTALLA COMPLETA": "Plein écran",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Consultez votre objectif en mission de campagne",
 	"SALA DE OFICIALES": "MESS DES OFFICIERS",

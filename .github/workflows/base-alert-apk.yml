@@ -1,4 +1,4 @@
-name: APK de Alarma en la base
+name: APK de Fuga con los planos
 on:
   push:
     branches: [feat/alarma-en-la-base]
@@ -36,19 +36,19 @@ jobs:
           echo "export/android/android_sdk_path = \"$ANDROID_HOME\"" >> "$settings"
           echo "export/android/java_sdk_path = \"$JAVA_HOME\"" >> "$settings"
           mkdir -p build
-          godot --headless --export-debug "Misiones nuevas" build/ATankStory-Alarma-en-la-base.apk
+          godot --headless --export-debug "Misiones nuevas" build/ATankStory-Fuga-con-los-planos.apk
           bt=$(ls -dv "$ANDROID_HOME"/build-tools/* | tail -1)
-          "$bt/apksigner" verify build/ATankStory-Alarma-en-la-base.apk
+          "$bt/apksigner" verify build/ATankStory-Fuga-con-los-planos.apk
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          package_id=$("$analyzer" manifest application-id build/ATankStory-Alarma-en-la-base.apk)
+          package_id=$("$analyzer" manifest application-id build/ATankStory-Fuga-con-los-planos.apk)
           test "$package_id" = "com.pabloprieto.tankahead.misiones"
-          unzip -Z1 build/ATankStory-Alarma-en-la-base.apk > /tmp/asset-list
+          unzip -Z1 build/ATankStory-Fuga-con-los-planos.apk > /tmp/asset-list
           grep -F 'running_breath' /tmp/asset-list
           grep -F 'base_alert' /tmp/asset-list
       - uses: actions/upload-artifact@v4
         with:
-          name: ATankStory-Alarma-en-la-base
-          path: build/ATankStory-Alarma-en-la-base.apk
+          name: ATankStory-Fuga-con-los-planos
+          path: build/ATankStory-Fuga-con-los-planos.apk
           compression-level: 0
       - name: Vista del cuartel desde los ojos del soldado
         run: |

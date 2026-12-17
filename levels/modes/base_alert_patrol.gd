@@ -1,7 +1,6 @@
 extends RefCounted
 ## Foot-phase lookout. The visible turret orientation governs acquisition.
-const VIEW_DISTANCE := 30.0
-const VIEW_COS := 0.8660254 # 60-degree field of view.
+var lamp := preload("res://levels/modes/patrol_lamp.gd").new()
 const ACQUIRE := .62
 const BURST := .48
 const REST := .85
@@ -24,16 +23,14 @@ func _init(vehicle: Tank, offset: float) -> void:
 	firing.max_distance = 65
 	firing.volume_db = -8
 	tank.turret.add_child(firing)
+	tank.turret.add_child(lamp)
+	tank.destroyed.connect(func(_vehicle: Tank, _killer: Node) -> void:
+		stop()
+		lamp.hide()
+		lamp.set_physics_process(false))
 
 func sees(point: Vector3) -> bool:
-	var observer := tank.turret.global_position + Vector3.UP*.38
-	var offset := point - observer
-	if offset.length_squared() > VIEW_DISTANCE*VIEW_DISTANCE:
-		return false
-	var facing := -tank.turret.global_basis.z
-	if Vector2(facing.x,facing.z).normalized().dot(Vector2(offset.x,offset.z).normalized()) < VIEW_COS:
-		return false
-	return clear_line(observer,point)
+	return lamp.lights_point(point,[tank.get_rid()])
 
 func clear_line(origin: Vector3, target: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(origin,target,Tank.LAYER_WORLD | Tank.LAYER_TANK | Terrain.LAYER,[tank.get_rid()])
@@ -44,7 +41,8 @@ func tick(delta: float, point: Vector3) -> bool:
 	scan_phase += delta*.78
 	if not sees(point):
 		stop()
-		tank.turret_controller.aim_local(sin(scan_phase)*1.2)
+		var inside := Vector3(sin(scan_phase)*3,1.5,tank.position.z+10+sin(scan_phase*.7)*6)
+		tank.turret_controller.aim_at(inside)
 		return false
 	exposure += delta
 	tank.turret_controller.aim_at(point)

@@ -4,13 +4,17 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
-	"ALARMA EN LA BASE": "अड्डे पर हमला",
+	"FUGA CON LOS PLANOS": "नक्शे लेकर फ़रार",
+	"LOCALIZA LOS PLANOS": "नक्शे ढूँढें",
+	"ROBAR LOS PLANOS": "नक्शे चुराएँ",
+	"HANGAR · ROMBO AZUL": "हैंगर · नीला हीरा",
+	"¡FOCO! BUSCA COBERTURA": "सर्चलाइट! आड़ लें",
+	"PLANOS RECUPERADOS": "नक्शे हासिल हुए",
+	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "दुश्मन की बैरक में नक्शे ढूँढकर चुराएँ। रात में चौकियों की सर्चलाइट और गश्ती टैंकों से बचते हुए मैदान पार करें। रडार पर नीले हीरे के निशान तक पहुँचें। हैंगर से टैंक चुराएँ और पीछा करने वालों को हराएँ।",
 	"ALCANZA EL HANGAR": "हैंगर तक पहुँचें",
 	"HERIDO": "घायल",
 	"SUBIENDO AL TANQUE": "टैंक में चढ़ रहे हैं",
 	"NO HAS LLEGADO AL HANGAR": "आप हैंगर तक नहीं पहुँच सके",
-	"BASE ASEGURADA": "अड्डा सुरक्षित है",
-	"La sirena te despierta en el cuartel. Corre con la palanca izquierda y mira arrastrando a la derecha. Cruza el patio entre las patrullas y evita las zonas de impacto. Acércate a tu tanque en el hangar para subir y defender la base.": "बैरक में सायरन की आवाज़ से आपकी नींद खुलती है। बाएँ जॉयस्टिक से दौड़ें और चारों ओर देखने के लिए दाईं ओर उँगली खिसकाएँ। गश्त कर रहे टैंकों के बीच से मैदान पार करें और बम गिरने की चिह्नित जगहों से बचें। हैंगर में अपने टैंक के पास जाएँ, उसमें चढ़ें और अड्डे की रक्षा करें।",
 	"PANTALLA COMPLETA": "पूर्ण स्क्रीन",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "अभियान के दौरान लक्ष्य देखें",
 	"SALA DE OFICIALES": "अधिकारी कक्ष",
