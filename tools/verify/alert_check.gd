@@ -20,6 +20,20 @@ func run() -> void:
 	alert.pause_button.pressed.emit()
 	assert(get_tree().paused and arena._hud.visible)
 	arena._hud._set_paused(false)
+	if "capture" in OS.get_cmdline_user_args():
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/cuartel-entrada.png")
+		alert.runner.rotation.y = 2.45
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/cuartel-interior.png")
+		get_tree().quit()
+		return
+	if "lookout" in OS.get_cmdline_user_args():
+		await check_lookout(alert)
+		get_tree().quit()
+		return
 	var loss := "loss" in OS.get_cmdline_user_args()
 	if loss:
 		alert.runner.position.z = 78
@@ -53,3 +67,34 @@ func run() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().quit()
+
+func check_lookout(alert: Node3D) -> void:
+	var guard = alert.lookouts[0]
+	var tank: Tank = guard.tank
+	alert.set_physics_process(false)
+	tank.set_physics_process(false)
+	tank.position = Vector3(19,.2,62)
+	tank.rotation.y = -PI/2
+	tank.turret_controller.aim_local(0)
+	for i in 130:
+		await get_tree().physics_frame
+	var height := 1.64
+	var open := Vector3(23,height,62)
+	var hidden := Vector3(28,height,62)
+	assert(guard.sees(open))
+	assert(not guard.sees(Vector3(15,height,62)))
+	assert(not guard.sees(hidden))
+	var wounded := false
+	for i in 90:
+		await get_tree().physics_frame
+		if guard.tick(1.0/60,open):
+			wounded = true
+			break
+	assert(wounded and guard.firing.playing)
+	assert(not guard.tick(1.0/60,hidden) and not guard.firing.playing)
+	var heading := tank.turret_controller.local_yaw
+	for i in 70:
+		await get_tree().physics_frame
+		guard.tick(1.0/60,hidden)
+	assert(absf(tank.turret_controller.local_yaw-heading) > .1)
+	print("PASS visible target, rear blind spot, solid cover, burst damage, ceasefire and turret sweep")

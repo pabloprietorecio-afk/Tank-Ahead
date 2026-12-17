@@ -50,3 +50,12 @@ jobs:
           name: ATankStory-Alarma-en-la-base
           path: build/ATankStory-Alarma-en-la-base.apk
           compression-level: 0
+      - name: Vista del cuartel desde los ojos del soldado
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 1280x720 res://tools/verify/alert_check.tscn -- capture
+          test -s /tmp/cuartel-entrada.png
+          test -s /tmp/cuartel-interior.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cuartel-capturas
+          path: /tmp/cuartel-*.png

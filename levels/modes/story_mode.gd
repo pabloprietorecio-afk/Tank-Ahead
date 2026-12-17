@@ -860,7 +860,7 @@ func _spawn_enemy(point: Vector2) -> Tank:
 	var index: int = GameSession.mission_index
 	# Cuanto más avanzada la misión, más pesados pueden salir.
 	var max_tier: int = 2 if index < 2 else 3
-	var options: Array[TankStats] = pool.filter(func(s: TankStats) -> bool: return s.tier <= max_tier)
+	var options: Array[TankStats] = pool.filter(func(s: TankStats) -> bool: return s.tier <= max_tier and (kind != "base_alert" or not s.casemate))
 	alive += 1
 	var yaw: float = PI
 	if is_instance_valid(player):

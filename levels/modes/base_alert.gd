@@ -13,6 +13,8 @@ var driver: PlayerInputSource
 var runner := CharacterBody3D.new()
 var eyes := Camera3D.new()
 var breath := AudioStreamPlayer.new()
+const Lookout := preload("res://levels/modes/base_alert_patrol.gd")
+var lookouts: Array[Lookout] = []
 var patrols: Array[Tank] = []
 var orders := Label.new()
 var pause_button := Button.new()
@@ -37,18 +39,25 @@ func bind(display: Hud, stick: TouchControls, map: Radar, input: PlayerInputSour
 
 func begin(owner_mode: StoryMode) -> void:
 	mode = owner_mode
-	_shelter(Vector3(0,0,92), 5, 6, 3.6, -1, "01")
+	var barracks := preload("res://levels/modes/barracks.gd").new()
+	barracks.position = Vector3(0,0,92)
+	add_child(barracks)
 	_shelter(Vector3(0,0,-30), 9, 10, 7, 1, "HANGAR  02")
 	alarm_light.position = Vector3(0, 2.85, 86.4)
 	alarm_light.light_color = Color("#ff3921")
 	alarm_light.omni_range = 9
 	add_child(alarm_light)
 	for side: int in [-1, 1]:
+		# Timber revetments along the perimeter leave gaps between patrol lanes.
+		for z: int in [-4,29,62]:
+			var cover := Vector3(24.8*side,1.12,z)
+			_solid(cover,Vector3(1.0,2.24,15),Color("#77654f"),4)
+			for offset: int in [-6,-2,2,6]:
+				StructureFactory._box(self,Vector3(.32,2.38,.26),cover+Vector3(side*.53,.04,offset),Color("#514b3c"),4)
 		for z: int in [5, 43, 74]:
 			var x := side * (11.0 if z == 43 else 16.0)
 			_solid(Vector3(x,0.8,z), Vector3(4,1.6,2), Color("#655640"), 4)
-		for z: int in [89, 92, 95]:
-			_solid(Vector3(3.6*side,0.38,z), Vector3(1.3,0.75,2.1), Color("#525b43"), 4)
+			_solid(Vector3(x+side*.85,1.98,z), Vector3(1.85,.76,1.75), Color("#756046"), 4)
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.7
 	capsule.radius = 0.36
@@ -87,6 +96,7 @@ func begin(owner_mode: StoryMode) -> void:
 		enemy.rotation.y = -PI/2 if point.x < 0 else PI/2
 		enemy.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
 		enemy.drive_input.y = .48
+		lookouts.append(Lookout.new(enemy,patrols.size()*2.1))
 		patrols.append(enemy)
 	driver.set_process(false)
 	mode.player.weapon.authorized = false
@@ -194,6 +204,8 @@ func _physics_process(delta: float) -> void:
 		if hits > 0:
 			orders.text += "  ·  " + Loc.t("HERIDO")
 	if to_tank < 5:
+		for lookout in lookouts:
+			lookout.stop()
 		climbing = 0
 		climb_start = eyes.global_position
 		breath.stop()
@@ -206,6 +218,11 @@ func _physics_process(delta: float) -> void:
 		if tank.position.distance_to(runner.position) < 3.0:
 			_fail()
 			return
+	for lookout in lookouts:
+		if lookout.tick(delta,eyes.global_position):
+			_wound()
+			if mode.is_over:
+				return
 	_bombard(delta,move)
 
 func _bombard(delta: float, direction: Vector3) -> void:
@@ -218,10 +235,7 @@ func _bombard(delta: float, direction: Vector3) -> void:
 			Fx.on(self).explosion(marker.position,1.25)
 			Sfx.play_at(self,Sfx.EXPLOSION,marker.position,-3)
 			if runner.position.distance_to(marker.position) < BLAST_RADIUS:
-				hits += 1
-				distance_display = -1
-				if hits >= 2:
-					_fail()
+				_wound()
 		return
 	next_bomb -= delta
 	if next_bomb > 0:
@@ -234,11 +248,19 @@ func _bombard(delta: float, direction: Vector3) -> void:
 	marker.show()
 	Sfx.play_at(self,Sfx.BOMB_WHISTLE,marker.position,-7)
 
+func _wound() -> void:
+	hits += 1
+	distance_display = -1
+	if hits >= 2:
+		_fail()
+
 func _fail() -> void:
 	mode.finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("NO HAS LLEGADO AL HANGAR"))
 
 func _leave_foot_view() -> void:
 	on_foot = false
+	for lookout in lookouts:
+		lookout.stop()
 	alarm_light.hide()
 	set_physics_process(false)
 	marker.hide()
