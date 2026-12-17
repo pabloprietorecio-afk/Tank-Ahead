@@ -11,6 +11,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import com.google.android.gms.games.PlayGames;
+import com.google.android.gms.games.LeaderboardsClient.LeaderboardScores;
+import com.google.android.gms.games.leaderboard.LeaderboardScore;
 import com.google.android.gms.games.leaderboard.LeaderboardVariant;
 import com.google.android.gms.games.PlayGamesSdk;
 import com.google.android.gms.games.SnapshotsClient;
@@ -20,6 +22,7 @@ import org.godotengine.godot.Godot;
 import org.godotengine.godot.plugin.GodotPlugin;
 import org.godotengine.godot.plugin.SignalInfo;
 import org.godotengine.godot.plugin.UsedByGodot;
+import org.json.JSONArray;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
@@ -31,6 +34,7 @@ public final class TankGames extends GodotPlugin {
     @Override public Set<SignalInfo> getPluginSignals() {
         Set<SignalInfo> signals = new HashSet<>();
         signals.add(new SignalInfo("games_result", String.class, String.class));
+        signals.add(new SignalInfo("weekly_scores", String.class, String.class));
         signals.add(new SignalInfo("cloud_result", String.class, String.class, String.class, String.class));
         signals.add(new SignalInfo("portrait_result", String.class));
         return signals;
@@ -150,12 +154,30 @@ public final class TankGames extends GodotPlugin {
     @UsedByGodot public void submit(String id, int value) {
         PlayGames.getLeaderboardsClient(getActivity()).submitScore(id, value);
     }
-    @UsedByGodot public void showWeekly(String id) {
+    private void weeklyScores(String request, String rows) {
+        runOnRenderThread(() -> emitSignal("weekly_scores", request, rows));
+    }
+
+    @UsedByGodot public void loadWeekly(String id, String request) {
         Activity a = getActivity();
+        if (a == null) { weeklyScores(request, ""); return; }
         PlayGames.getLeaderboardsClient(a)
-            .getLeaderboardIntent(id, LeaderboardVariant.TIME_SPAN_WEEKLY, LeaderboardVariant.COLLECTION_PUBLIC)
-            .addOnSuccessListener(intent -> a.startActivityForResult(intent, 9031))
-            .addOnFailureListener(this::fail);
+            .loadTopScores(id, LeaderboardVariant.TIME_SPAN_WEEKLY, LeaderboardVariant.COLLECTION_PUBLIC, 25, true)
+            .addOnSuccessListener(result -> {
+                LeaderboardScores scores = result.get();
+                if (scores == null) { weeklyScores(request, ""); return; }
+                try {
+                    if (result.isStale()) { weeklyScores(request, ""); return; }
+                    JSONArray rows = new JSONArray();
+                    for (LeaderboardScore score : scores.getScores()) {
+                        rows.put(new JSONArray().put(score.getDisplayRank())
+                            .put(score.getScoreHolderDisplayName()).put(score.getDisplayScore()));
+                    }
+                    weeklyScores(request, rows.toString());
+                } finally {
+                    scores.release();
+                }
+            }).addOnFailureListener(e -> weeklyScores(request, ""));
     }
     private void readRank(String id, String event) {
         Activity a = getActivity();

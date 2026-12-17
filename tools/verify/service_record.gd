@@ -8,6 +8,13 @@ class AndroidPhotoProbe extends RefCounted:
 class PlayProbe:
 	var unlocked := []
 	var scores := {}
+	var requested_board := ""
+	var request := ""
+	func login() -> void:
+		pass
+	func loadWeekly(id: String, token: String) -> void:
+		requested_board = id
+		request = token
 	func unlock(id: String) -> void:
 		unlocked.append(id)
 	func submit(id: String, value: int) -> void:
@@ -86,6 +93,7 @@ func _run() -> void:
 	var host := Control.new()
 	add_child(host)
 	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_check_weekly_list(host, probe)
 	var plugin := AndroidPhotoProbe.new()
 	assert(not plugin.has_method("pickPortrait"))
 	assert(ServicePanel._can_pick_photo(plugin))
@@ -132,3 +140,32 @@ func _run() -> void:
 		await get_tree().process_frame
 	print("SERVICE_RECORD_OK")
 	get_tree().quit()
+
+func _check_weekly_list(host: Control, probe: PlayProbe) -> void:
+	var view := WorldCompetition.new()
+	host.add_child(view)
+	view._games = probe
+	view._busy(false)
+	view._request("weekly")
+	view._result("ready", "")
+	assert(probe.requested_board == PlayLink.BOARDS.weekly)
+	view._weekly_scores("expired", "[]")
+	assert(view._scores == null and view._pending == "loading_scores")
+	view._weekly_scores(probe.request, '[["1","選手","6.380"],["2","Pilot","500"]]')
+	var rows := view._scores.get_child(0)
+	assert(rows.get_child_count() == 2 and not view._menu.visible)
+	assert(rows.get_child(0).get_child(1).text == "選手")
+	assert(rows.get_child(0).get_child(2).text == "6.380")
+	view._back()
+	assert(view._menu.visible)
+	view._request("weekly")
+	view._result("ready", "")
+	view._weekly_scores(probe.request, "[]")
+	assert(view._scores != null and not view._status.text.is_empty())
+	var empty_message := view._status.text
+	view._back()
+	view._request("weekly")
+	view._result("ready", "")
+	view._weekly_scores(probe.request, "")
+	assert(view._scores == null and view._status.text != empty_message and view._pending.is_empty())
+	view.free()
