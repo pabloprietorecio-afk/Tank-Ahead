@@ -54,6 +54,9 @@ var desk_screen := TextureRect.new()
 var desk_art: TextureRect
 var _center: MarginContainer
 var _title: Label
+var _paper_heading := VBoxContainer.new()
+var _heading_prefix := Label.new()
+var _heading_title := Label.new()
 var _subtitle: Label
 var _era: Label
 var _version: Label
@@ -136,9 +139,11 @@ func _use_menu_sheet() -> void:
 	_era.hide()
 	_version.hide()
 	_title.hide()
-	_subtitle.add_theme_font_override("font",FolderInk.TYPE)
-	_subtitle.add_theme_color_override("font_color",FolderInk.INK)
-	_subtitle.add_theme_constant_override("outline_size",0)
+	menu_scroll.size.y = 473
+	_heading_title.add_theme_color_override("font_color", FolderInk.INK)
+
+
+
 
 func _cover_active(active: bool) -> void:
 	cover_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
@@ -191,6 +196,26 @@ func _ready() -> void:
 	column.add_child(_era)
 	_subtitle = _label("", 26, AMBER)
 	column.add_child(_subtitle)
+	column.add_child(_paper_heading)
+	_paper_heading.custom_minimum_size.x = 828
+	_paper_heading.hide()
+	_paper_heading.add_theme_constant_override("separation", 8)
+	var heading_row := HBoxContainer.new()
+	heading_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading_row.add_theme_constant_override("separation", 0)
+	_paper_heading.add_child(heading_row)
+	for part in [_heading_prefix, _heading_title]:
+		heading_row.add_child(part)
+		part.add_theme_color_override("font_color", FolderInk.INK)
+		part.add_theme_font_override("font", FolderInk.font(FolderInk.TYPE))
+	_heading_prefix.add_theme_font_size_override("font_size", 26)
+	_heading_prefix.text = "A Tank Story  ·  "
+	FolderInk.style_heading(_heading_title)
+	_heading_prefix.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_heading_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_heading_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_heading_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_paper_heading.add_child(FolderInk.heading_rule())
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", ROW_GAP)
 	column.add_child(_content)
@@ -311,13 +336,18 @@ func _clear(subtitle: String) -> void:
 		move_child(menu_scroll,menu_sheet.get_index()+1)
 		menu_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_sheet.hide()
+	_paper_heading.show()
+	_heading_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_heading_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_heading_prefix.hide()
+	_heading_title.add_theme_color_override("font_color", AMBER)
 	_cover_active(false)
 	_center.add_theme_constant_override("margin_left",50)
 	_subtitle.remove_theme_font_override("font")
 	_subtitle.add_theme_color_override("font_color",AMBER)
 	_subtitle.add_theme_constant_override("outline_size",3)
 	_version.show()
-	_subtitle.show()
+	_subtitle.hide()
 	(_center.get_parent() as ScrollContainer).scroll_vertical = 0
 	if is_instance_valid(atlas):
 		atlas.hide()
@@ -329,7 +359,7 @@ func _clear(subtitle: String) -> void:
 	_center.add_theme_constant_override("margin_top", 14)
 	_page_columns.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_title.show()
-	_era.show()
+	_era.hide()
 	_subtitle.add_theme_font_size_override("font_size", 26)
 	if is_instance_valid(_mission_desk):
 		_mission_desk.hide()
@@ -338,6 +368,7 @@ func _clear(subtitle: String) -> void:
 		_mission_viewer = null
 		_center.get_parent().show()
 	_subtitle.text = subtitle
+	_heading_title.text = subtitle
 	_on_options = false
 	_showing_premium = false
 	_showing_support = false
@@ -605,7 +636,9 @@ func _page_mode() -> void:
 		return
 	_clear(Loc.t("MENÚ PRINCIPAL"))
 	_use_menu_sheet()
-	_subtitle.text = "A TANK STORY  ·  " + Loc.t("MENÚ PRINCIPAL")
+	_heading_prefix.show()
+	_heading_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_heading_title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_feature_button(Loc.t("JUGAR"), _page_play, TINT_PLAY, "▶")
 	_content.add_theme_constant_override("separation", 6)
 	var world := _feature_button(Loc.t("COMPETICIÓN MUNDIAL"), _open_competition, GOLD, "")

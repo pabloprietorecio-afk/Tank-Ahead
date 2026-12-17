@@ -152,6 +152,8 @@ func show_summary() -> void:
 	title.add_theme_font_size_override("font_size", 38)
 	title.add_theme_color_override("font_color", VectorMaterials.GREEN)
 	box.add_child(title)
+	preload("res://ui/dossier.gd").style_heading(title, title.get_theme_font_size("font_size"))
+	box.add_child(preload("res://ui/dossier.gd").heading_rule())
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 26)

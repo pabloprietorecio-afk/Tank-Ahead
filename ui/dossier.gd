@@ -14,6 +14,25 @@ static func font(face: Font) -> Font:
 	f.fallbacks = [ThemeDB.fallback_font]
 	return f
 
+static func style_heading(label: Label, pixels: int = 35) -> void:
+	var face := font(TYPE) as FontVariation
+	face.variation_embolden = 0.9
+	label.add_theme_font_override("font", face)
+	label.add_theme_font_size_override("font_size", pixels)
+
+
+static func heading_rule(height: float = 10.0) -> Control:
+	var spacer := CenterContainer.new()
+	spacer.custom_minimum_size = Vector2(124, height)
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var line := ColorRect.new()
+	line.custom_minimum_size = Vector2(124, 1)
+	line.color = Color("977649ca")
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spacer.add_child(line)
+	return spacer
+
+
 static func sheet(host: Control, top := 14) -> void:
 	var paper := TextureRect.new()
 	paper.texture = PAPER

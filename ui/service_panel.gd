@@ -82,6 +82,17 @@ func _ready() -> void:
 	surface.add_child(close)
 	close.position = Vector2(897,83)
 	var bar := HBoxContainer.new()
+	var heading := Label.new()
+	heading.text = Loc.t("MI HISTORIAL MILITAR")
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color",D.INK)
+	D.style_heading(heading)
+	surface.add_child(heading)
+	heading.position = Vector2(110, 93)
+	heading.size = Vector2(776, 49)
+	var separator := D.heading_rule()
+	surface.add_child(separator)
+	separator.position = Vector2(436, 147)
 	page.add_child(bar)
 	bar.add_child(tabs)
 	tabs.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -197,7 +208,7 @@ func _show_tab(index: int) -> void:
 			record.add_theme_constant_override("separation",4)
 			body.add_child(record)
 			var heading := RankPanel._label(Loc.t("HOJA DE SERVICIOS"),30,TEXT,true)
-			heading.add_theme_font_override("font",D.font(D.TYPE))
+			D.style_heading(heading,30)
 			heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			record.add_child(heading)
 			var rule := ColorRect.new()

@@ -426,6 +426,8 @@ func _build_pause_and_history() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu_font(title, 34)
 	box.add_child(title)
+	preload("res://ui/dossier.gd").style_heading(title, title.get_theme_font_size("font_size"))
+	box.add_child(preload("res://ui/dossier.gd").heading_rule())
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 26)
 	box.add_child(columns)
@@ -853,6 +855,8 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	title.add_theme_font_size_override("font_size", 44)
 	title.add_theme_color_override("font_color", VectorMaterials.GREEN if victory else VectorMaterials.ORANGE)
 	box.add_child(title)
+	preload("res://ui/dossier.gd").style_heading(title, title.get_theme_font_size("font_size"))
+	box.add_child(preload("res://ui/dossier.gd").heading_rule())
 	if victory and director is StoryMode and director.kind == "recon" and director.recon_marked:
 		_recon_clock.confirmed = true
 		_recon_clock.queue_redraw()

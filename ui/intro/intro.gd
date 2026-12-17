@@ -33,6 +33,7 @@ var start_button: Button
 var flags: Dictionary = {}
 
 var _video: VideoStreamPlayer
+var _language_heading: Label
 var _hint: Label
 var _panel: VBoxContainer
 var _names: Dictionary = {}
@@ -207,6 +208,14 @@ func _build_panel() -> void:
 	_panel.alignment = BoxContainer.ALIGNMENT_CENTER
 	_panel.add_theme_constant_override("separation", 26)
 	add_child(_panel)
+	var heading := VBoxContainer.new()
+	_panel.add_child(heading)
+	_language_heading = Label.new()
+	_language_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_language_heading.add_theme_color_override("font_color", UiKit.FEATURED)
+	preload("res://ui/dossier.gd").style_heading(_language_heading)
+	heading.add_child(_language_heading)
+	heading.add_child(preload("res://ui/dossier.gd").heading_rule())
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 6)
@@ -261,6 +270,7 @@ func _place_panel() -> void:
 
 
 func _refresh_language() -> void:
+	_language_heading.text = "IDIOMA / LANGUAGE"
 	for code: String in flags:
 		var current: bool = code == GameSettings.language
 		(flags[code] as FlagButton).current = current

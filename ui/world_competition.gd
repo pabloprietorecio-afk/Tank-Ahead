@@ -54,6 +54,8 @@ func _ready() -> void:
 	page.add_child(top)
 	top.add_child(WorldTrophy.new())
 	var header := _label(top,Loc.t("COMPETICIÓN MUNDIAL"),34,D.RED)
+	D.style_heading(header)
+	page.add_child(D.heading_rule())
 	header.size_flags_horizontal = SIZE_EXPAND_FILL
 	_button(top, Loc.t("◀ VOLVER"), queue_free).size_flags_horizontal = SIZE_SHRINK_END
 	var row := HBoxContainer.new()

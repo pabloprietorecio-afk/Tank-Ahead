@@ -49,15 +49,18 @@ func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
 	column.add_child(footer)
-	for line in [Loc.t(Fronts.NAMES[mission["front"]]), Loc.t(mission["title"]), Loc.t(mission["briefing"]).replace("{route}", Loc.t(StoryMode.NightRoute.ROUTE)).replace("{sign}", Loc.t(StoryMode.RECON_SIGNS[sign_index])).replace("{tank}", "T-34" if mission.front == Fronts.Id.KURSK else "Sherman")]:
+	var lines := [Loc.t(Fronts.NAMES[mission["front"]]), Loc.t(mission["title"]), Loc.t(mission["briefing"]).replace("{route}", Loc.t(StoryMode.NightRoute.ROUTE)).replace("{sign}", Loc.t(StoryMode.RECON_SIGNS[sign_index])).replace("{tank}", "T-34" if mission.front == Fronts.Id.KURSK else "Sherman")]
+	for n in lines.size():
 		var label := Label.new()
-		var n := body.get_child_count()
 		body.add_child(label)
-		label.text = line
+		label.text = lines[n]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.add_theme_font_override("font", Dossier.font(Dossier.TYPE))
 		label.add_theme_font_size_override("font_size", [20,27,23][n] if on_desk else [16,24,21][n])
 		label.add_theme_color_override("font_color", Dossier.RED if n == 0 else Dossier.INK)
+		if n == 1:
+			Dossier.style_heading(label, 31 if on_desk else 28)
+			body.add_child(Dossier.heading_rule(16))
 
 func ink(button: Button) -> Button:
 	button.flat = true

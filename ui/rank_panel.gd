@@ -113,6 +113,8 @@ static func _present_award(host: Control, index: int, medals: Array[int]) -> Con
 	title.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
 	title.add_theme_constant_override("outline_size", 10)
 	column.add_child(title)
+	preload("res://ui/dossier.gd").style_heading(title, title.get_theme_font_size("font_size"))
+	column.add_child(preload("res://ui/dossier.gd").heading_rule())
 	var badge := RankBadge.create(index if index >= 0 else 11 + medals[0] % 5, 120)
 	if index < 0:
 		badge.ribbon = floori(medals[0] / 5.0)
