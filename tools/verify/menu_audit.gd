@@ -1,6 +1,6 @@
 extends Node
 
-const HOME_KEYS := ["JUGAR", "COMPETICIÓN MUNDIAL", "MI HISTORIAL MILITAR", "TUTORIAL", "OPCIONES", "VEHÍCULOS"]
+const HOME_KEYS := ["JUGAR", "COMPETICIÓN MUNDIAL", "MI HISTORIAL MILITAR", "TUTORIAL", "OPCIONES"]
 var menu: Control
 var problems := PackedStringArray()
 var capture_dir := ""
@@ -63,13 +63,16 @@ func page(name_: String, action: Callable) -> void:
 	if name_ == "home":
 		var paper: Rect2 = menu.menu_scroll.get_global_rect()
 		var rows: Array = menu._content.get_children()
-		check(rows.size() == HOME_KEYS.size(),"six home options")
+		check(rows.size() == HOME_KEYS.size(),"five home options; vehicle gallery hidden")
 		for i in mini(rows.size(),HOME_KEYS.size()):
 			var button: Button = rows[i]
 			check(button.text.contains(Loc.t(HOME_KEYS[i])),button.text)
 			check(paper.grow(1).encloses(button.get_global_rect()),"home option clipped: "+button.text+" "+str(button.get_global_rect())+" "+str(paper))
 		if Loc.language == "en":
-			check(rows[0].text.contains("PLAY") and rows[5].text.contains("VEHICLES"),"English home labels")
+			check(not rows.is_empty() and rows[0].text.contains("PLAY"),"English home labels")
+	if name_ == "missions":
+		for button: Button in menu.atlas.find_children("*", "Button", true, false):
+			check(button.text != Loc.t("VEHÍCULOS"), "vehicle gallery is not a mission menu action")
 	if name_ in ["fronts","missions"]:
 		var atlas: Control = menu.atlas
 		var desk_area: Rect2 = Rect2(atlas.global_position,atlas.size*atlas.get_global_transform().get_scale())
@@ -136,7 +139,7 @@ func run() -> void:
 		auto_graphics.pressed.emit()
 		await page("sound",menu._page_sound)
 		await page("gallery",menu._page_vehicles)
-		var gallery := menu._content.get_child(0) as VehicleGallery
+		var gallery := menu._vehicle_gallery as VehicleGallery
 		gallery._open_projection()
 		await settle()
 		screen_name = "projection"
@@ -193,7 +196,28 @@ func check_battle_menus() -> void:
 		hud._show_pause_section(i)
 		await settle()
 		inspect_panel(hud._pause_panel)
+	screen_name = "pause gallery hidden"
+	hud._show_pause_section(-1)
+	var gallery := hud._history_gallery
+	for button: Button in hud._pause_panel.find_children("*", "Button", true, false):
+		check(button.text != Loc.t("HISTORIA: VEHÍCULOS DEL JUEGO"), "vehicle gallery is not a pause action")
+	check(hud._pause_panel.visible and get_tree().paused and not gallery.is_visible_in_tree(), "pause does not open vehicle gallery")
 	hud._set_paused(false)
+	var inspected_target := false
+	for other: Tank in get_tree().get_nodes_in_group(&"tanks"):
+		if other != hud.tank and arena.is_ancestor_of(other):
+			inspected_target = true
+			hud.tank.aim_lock = other
+			hud._show_history()
+			await settle()
+			check(gallery.title.text == other.stats.display_name and not gallery._counter.visible, "single target slide")
+			check(gallery._viewer._projection_size != Vector3.ZERO, "target model framed")
+			check(gallery.size.is_equal_approx(hud.size), "room fills the HUD")
+			gallery.closed.emit()
+			check(not get_tree().paused and not gallery.is_visible_in_tree(), "resume from target history")
+			hud.tank.aim_lock = null
+			break
+	check(inspected_target, "target available for history")
 	hud._open_orders()
 	await settle()
 	screen_name = "orders"

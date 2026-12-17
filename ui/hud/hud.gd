@@ -535,14 +535,6 @@ func _build_pause_and_history() -> void:
 	refresh.call()
 	assists.add_child(difficulty)
 	assists.add_child(_menu_hint)
-	var vehicles := _menu_button(Loc.t("HISTORIA: VEHÍCULOS DEL JUEGO"), 24, action_size)
-	vehicles.pressed.connect(func() -> void:
-		_history_from_menu = true
-		_pause_panel.visible = false
-		_history_gallery.show_index(0)
-		move_child(_history_panel, -1)
-		_history_panel.visible = true)
-	actions.add_child(vehicles)
 	var restart := _menu_button(Loc.t("REINICIAR"), 30, action_size)
 	restart.pressed.connect(_restart)
 	actions.add_child(restart)
@@ -647,7 +639,11 @@ func _build_pause_and_history() -> void:
 	_history_button.pressed.connect(_show_history)
 	add_child(_history_button)
 
-	_history_panel = _centered_panel()
+	_history_panel = PanelContainer.new()
+	_history_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	add_child(_history_panel)
+	_history_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_history_panel.hide()
 	_history_gallery = VehicleGallery.new()
 	_history_panel.add_child(_history_gallery)
 	_history_gallery.closed.connect(_close_history)
