@@ -1,0 +1,5 @@
+# Cromwell IV Agamemnon
+
+Referencia única para el modelo y su acabado: [perfil lateral del Agamemnon en Tank Encyclopedia](https://tanks-encyclopedia.com/ww2/gb/Cruisers/Cromwell/Cromwell-IV_Agamemnon_turret_rubberstripes.png), publicado en [British Work on Zimmerit](https://tanks-encyclopedia.com/ww2/british-work-on-zimmerit/). Identifican el ejemplar el verde oliva apagado, las bandas oscuras estriadas de la torreta, el «1» blanco en un círculo y el tono terroso de las orugas. El emblema se dibuja en el costado ilustrado; no se presupone que aparezca duplicado al otro lado.
+
+La imagen se enlaza como referencia y no está incluida en el juego. La chapa, el desgaste y las trazas se producen con el material, la malla y los trazos del modelo; el archivo de la enciclopedia no se usa como textura. El visor de ficha emplea el acabado histórico, incluida la ruta de objetivo fijado. El vehículo de partida respeta el esquema elegido por el jugador. No se modifican las estadísticas ni el código de combate.

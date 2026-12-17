@@ -120,12 +120,18 @@ func _build() -> void:
 			_cache[key] = meshes
 
 	var dust: Color = Color(0.27, 0.24, 0.20) if _gallery_material else Fronts.ground_colors(GameSession.front)[2]
+	# La ficha muestra el ejemplar de referencia. Los colores que elija el jugador
+	# en la partida no se sustituyen por el esquema de exposición.
+	if stats.id == "cromwell" and _gallery_material:
+		paint = plain_paint(Color(0.238, 0.263, 0.166))
+		dust = Color(0.205, 0.191, 0.125)
 	material = VectorMaterials.armor(paint, k, dust, _gallery_material)
 	material.set_shader_parameter("paint_base", paint.get("base", Color(0.35, 0.38, 0.25)))
-	if stats.id in ["m8_greyhound", "crusader", "puma", "churchill", "elefant"] and (_display_detail or _detail_quality >= 1):
+	if stats.id in ["m8_greyhound", "crusader", "puma", "churchill", "elefant", "cromwell"] and (_display_detail or _detail_quality >= 1):
 		# La piel parte del mismo acabado que el Sherman, con un pase propio
 		# de pintura envejecida y polvo, sin otro material ni otra malla.
-		material.set_shader_parameter("recon_patina", 1.0 if stats.id == "m8_greyhound" else 0.69)
+		var patina: float = 1.0 if stats.id == "m8_greyhound" else (0.44 if stats.id == "cromwell" else 0.69)
+		material.set_shader_parameter("recon_patina", patina)
 	var parents: Array[Node3D] = [tank, turret, gun_pivot]
 	for i in 3:
 		var mesh: ArrayMesh = meshes[i]
@@ -203,6 +209,9 @@ func _glacis_point(t: float, lift: float = 0.0) -> Vector3:
 # ---------------------------------------------------------------- casco
 
 func _hull_geometry() -> void:
+	if stats.id == "cromwell":
+		_cromwell_agamemnon_hull()
+		return
 	if stats.id == "elefant":
 		_ferdinand_hull()
 		return
@@ -267,6 +276,135 @@ func _hull_geometry() -> void:
 
 	_hull_details(zm, front_top, rear_top)
 	_hull_markings()
+
+
+## Cromwell IV Agamemnon, perfil de Normandía. Solo geometría exterior del juego.
+func _cromwell_agamemnon_hull() -> void:
+	var g := _g
+	g.at(Vector3.ZERO)
+	_p(PAINT, MeshKit.ARMOR)
+	g.prism(PackedVector2Array([
+		Vector2(-2.87, 0.63) * k, Vector2(-2.56, 1.06) * k, Vector2(-1.88, 1.10) * k,
+		Vector2(-1.60, 1.35) * k, Vector2(2.69, 1.35) * k, Vector2(2.86, 0.91) * k,
+		Vector2(2.60, 0.59) * k, Vector2(-2.59, 0.59) * k,
+	]), 2.26 * k)
+	for side in [-1.0, 1.0]:
+		var x: float = side * 1.18 * k
+		g.at(Vector3.ZERO)
+		_p(Color(0.31, 0.24, 0.20), MeshKit.TRACK)
+		g.belt(PackedVector2Array([
+			Vector2(-2.60, 0.38) * k, Vector2(-2.20, 0.20) * k,
+			Vector2(-1.90, 0.056) * k, Vector2(1.78, 0.056) * k, Vector2(2.29, 0.26) * k,
+			Vector2(2.65, 0.44) * k, Vector2(2.76, 0.72) * k, Vector2(2.52, 0.93) * k,
+			Vector2(2.12, 0.92) * k, Vector2(1.82, 0.84) * k, Vector2(-1.88, 0.84) * k,
+			Vector2(-2.34, 0.96) * k, Vector2(-2.66, 0.87) * k, Vector2(-2.76, 0.67) * k,
+		]), 0.43 * k, x, 0.061 * k)
+		_sprocket(Vector3(x, 0.63 * k, 2.49 * k), 0.268 * k, side, true)
+		_sprocket(Vector3(x, 0.63 * k, -2.50 * k), 0.253 * k, side, false)
+		for z in [-1.84, -1.02, -0.105, 0.77, 1.63]:
+			_wheel(Vector3(x + side * 0.030 * k, 0.428 * k, z * k), 0.369 * k, 0.245 * k, side, true)
+			if _display_detail:
+				# Suciedad seca en el aro del buje, con el centro de acero aún legible.
+				_p(Color(0.23, 0.17, 0.12), MeshKit.CAST)
+				g.at(Vector3(x + side * 0.162 * k, 0.428 * k, z * k), Vector3(0, 0, -side * PI / 2.0))
+				g.lathe(PackedVector2Array([
+					Vector2(0.234, 0.0) * k, Vector2(0.226, 0.022) * k,
+					Vector2(0.179, 0.032) * k, Vector2(0.173, 0.019) * k,
+				]), 16, 1.0, 1.0, true)
+		g.at(Vector3.ZERO)
+		_p(PAINT_DARK, MeshKit.ARMOR)
+		g.prism(PackedVector2Array([
+			Vector2(-2.92, 0.81) * k, Vector2(-2.70, 1.04) * k,
+			Vector2(-2.41, 1.13) * k, Vector2(2.48, 1.13) * k, Vector2(2.89, 0.88) * k,
+			Vector2(2.95, 0.73) * k, Vector2(2.70, 0.73) * k, Vector2(2.33, 0.95) * k,
+			Vector2(-2.49, 0.95) * k, Vector2(-2.75, 0.76) * k,
+		]), 0.47 * k, x)
+		_p(PAINT, MeshKit.ARMOR)
+		g.at(Vector3(side * 1.055, 1.245, 0.34) * k)
+		g.box(Vector3(0.18, 0.19, 3.64) * k)
+		if _detail_quality >= 1:
+			_p(PAINT_DARK, MeshKit.STEEL)
+			for z in [-1.11, 0.01, 1.36, 1.89]:
+				g.at(Vector3(side * 1.158, 1.235, z) * k)
+				g.box(Vector3(0.034, 0.043, 0.050) * k)
+			_p(PAINT_DARK, MeshKit.ARMOR)
+			g.at(Vector3(side * 0.64, 1.35, 1.66) * k)
+			g.box(Vector3(0.52, 0.071, 1.39) * k)
+			_p(DARK_METAL, MeshKit.STEEL)
+			for i in 6:
+				g.at(Vector3(side * 0.63, 1.389, 1.23 + 0.161 * i) * k)
+				g.box(Vector3(0.41, 0.010, 0.029) * k)
+	_p(PAINT_DARK, MeshKit.ARMOR)
+	g.at(Vector3(-0.49, 1.132, -1.91) * k)
+	g.taper(Vector2(0.78, 0.61) * k, Vector2(0.65, 0.48) * k, 0.14 * k)
+	_p(DARK_METAL, MeshKit.GLASS)
+	g.at(Vector3(-0.48, 1.210, -2.193) * k)
+	g.box(Vector3(0.35, 0.049, 0.024) * k)
+	_p(PAINT_DARK, MeshKit.CAST)
+	g.at(Vector3(0, 1.395, -0.23) * k)
+	g.tube(0.81 * k, 0.78 * k, 0.12 * k, 18)
+
+
+func _cromwell_agamemnon_turret() -> void:
+	var g := _g
+	var base := Vector3(0.0, 1.43, -0.34) * k - _turret_pos
+	g.at(base)
+	_p(PAINT, MeshKit.ARMOR)
+	var plan: Array[Vector2] = [
+		Vector2(0.415, -0.50), Vector2(0.50, -0.39), Vector2(0.50, 0.40), Vector2(0.425, 0.50),
+	]
+	g.plate_shell(plan, Vector3(1.96, 0.726, 1.95) * k, Vector2(0.97, 0.96), 0.008 * k)
+	# Paneles oscuros y estrías exteriores del ejemplar de la ilustración.
+	for side in [-1.0, 1.0]:
+		_p(Color(0.145, 0.150, 0.123), MeshKit.MATTE)
+		g.at(base + Vector3(side * 0.980, 0.358, 0.00) * k)
+		g.box(Vector3(0.029, 0.620, 1.52) * k)
+		for i in (27 if _display_detail else (16 if _detail_quality >= 1 else 0)):
+			var count: float = 43.0 if _display_detail else 15.0
+			var z: float = -0.717 + 1.433 * float(i) / count
+			var shade: float = 0.125 + 0.022 * (1.0 + sin(i * 1.73))
+			_p(Color(shade, shade * 1.03, shade * 0.88), MeshKit.MATTE)
+			g.at(base + Vector3(side * 1.000, 0.355, z) * k)
+			g.box(Vector3(0.016, 0.586 - (i % 3) * 0.013, 0.019) * k)
+		if _detail_quality >= 1:
+			_p(PAINT_DARK, MeshKit.CAST)
+			for y in [0.115, 0.585]:
+				for z in [-0.66, 0.02, 0.60]:
+					_tube_x(base + Vector3(side * 1.016, y, z) * k, 0.036 * k, 0.043 * k, 7)
+			_tube_x(base + Vector3(side * 1.017, 0.387, 0.32) * k, 0.106 * k, 0.043 * k, 15)
+			_p(PAINT, MeshKit.CAST)
+			_tube_x(base + Vector3(side * 1.052, 0.387, 0.32) * k, 0.079 * k, 0.039 * k, 15)
+	_cromwell_circled_one(base + Vector3(-1.014, 0.365, -0.28) * k)
+	_p(PAINT_DARK, MeshKit.ARMOR)
+	g.at(base + Vector3(-0.33, 0.771, 0.19) * k)
+	g.box(Vector3(0.58, 0.074, 0.53) * k)
+	g.at(base + Vector3(0.36, 0.755, -0.09) * k)
+	g.box(Vector3(0.52, 0.059, 0.47) * k)
+	_p(PAINT, MeshKit.CAST)
+	for side in [-1.0, 1.0]:
+		_tube_x(base + Vector3(side * 0.34, 0.815, 0.32) * k, 0.024 * k, 0.26 * k, 8)
+
+
+## Emblema blanco reproducido con trazos, no con píxeles de la ilustración.
+func _cromwell_circled_one(pos: Vector3) -> void:
+	var g := _g
+	g.at(pos)
+	_p(Color(0.83, 0.83, 0.76), MeshKit.DECAL)
+	for i in 20:
+		var a := TAU * float(i) / 20.0
+		var b := TAU * float(i + 1) / 20.0
+		var u := Vector3(0, cos(a), sin(a))
+		var v := Vector3(0, cos(b), sin(b))
+		g.face([u * 0.123 * k, v * 0.123 * k, v * 0.110 * k, u * 0.110 * k], Vector3.LEFT)
+	g.face([
+		Vector3(0, -0.076, -0.013) * k, Vector3(0, 0.071, -0.013) * k,
+		Vector3(0, 0.071, 0.003) * k, Vector3(0, -0.076, 0.003) * k,
+	], Vector3.LEFT)
+	g.face([
+		Vector3(0, 0.041, 0.021) * k, Vector3(0, 0.072, 0.002) * k,
+		Vector3(0, 0.068, -0.015) * k, Vector3(0, 0.032, 0.018) * k,
+	], Vector3.LEFT)
+
 
 
 ## El Crusader Mk III se reconoce por el perfil largo y bajo de sus faldones y cinco ruedas grandes.
@@ -1366,6 +1504,9 @@ func _marking(size: float) -> void:
 # ---------------------------------------------------------------- torreta
 
 func _turret_geometry() -> void:
+	if stats.id == "cromwell":
+		_cromwell_agamemnon_turret()
+		return
 	if stats.id in ["crusader", "puma"]:
 		_revised_recon_turret(stats.id == "crusader")
 		return
@@ -1784,6 +1925,10 @@ func _gun_geometry() -> void:
 		_p(PAINT_DARK, MeshKit.CAST)
 		g.at(Vector3(0, -0.02, -0.27) * k)
 		g.blob(Vector3(0.39, 0.29, 0.22) * k, 18, 8)
+	elif stats.id == "cromwell":
+		_p(PAINT_DARK, MeshKit.CAST)
+		g.at(Vector3(0, -0.02, -0.075) * k)
+		g.blob(Vector3(0.33, 0.19, 0.16) * k, 14, 6)
 	elif stats.id == "crusader":
 		_p(PAINT_DARK, MeshKit.ARMOR)
 		g.at(Vector3(0, -0.07, -0.12) * k)
@@ -1807,7 +1952,7 @@ func _gun_geometry() -> void:
 	var profile_width: float = 0.5
 	if stats.id == "m8_greyhound":
 		profile_width = 0.22
-	elif stats.id in ["crusader", "puma"]:
+	elif stats.id in ["crusader", "puma", "cromwell"]:
 		profile_width = 0.26
 	var radius: float = _barrel.x * profile_width
 	var length: float = _barrel.z
