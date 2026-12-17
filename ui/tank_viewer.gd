@@ -9,7 +9,9 @@ var _mouse_dragging: bool = false
 var _holder: Node3D
 var _viewport: SubViewport
 var _camera: Camera3D
+var _floor := MeshInstance3D.new()
 var _hangar: MeshInstance3D
+var _projection_size := Vector3.ZERO
 var _mission_bounds := AABB()
 static var _studio: Environment
 
@@ -45,17 +47,25 @@ func _init() -> void:
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color(0.13, 0.15, 0.17)
 	floor_material.roughness = 0.9
-	var floor := MeshInstance3D.new()
-	floor.mesh = floor_mesh
-	floor.material_override = floor_material
-	floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	floor.position.y = -0.025
-	_viewport.add_child(floor)
+	_floor.mesh = floor_mesh
+	_floor.material_override = floor_material
+	_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_floor.position.y = -0.025
+	_viewport.add_child(_floor)
 	_camera = Camera3D.new()
 	_camera.fov = 30.0
 	_viewport.add_child(_camera)
 	_holder = Node3D.new()
 	_viewport.add_child(_holder)
+
+
+## En la sala se proyecta solo el vehículo para dejar visible la tela detrás.
+func project_on_canvas() -> void:
+	custom_minimum_size = Vector2.ZERO
+	_floor.hide()
+	_viewport.transparent_bg = true
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	self_modulate = Color(0.94, 0.91, 0.83, 0.96)
 
 
 static func _studio_environment() -> Environment:
@@ -77,8 +87,22 @@ static func _studio_environment() -> Environment:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED and _mission_bounds.has_volume():
-		_frame_mission_tank()
+	if what == NOTIFICATION_RESIZED:
+		if _projection_size != Vector3.ZERO:
+			_frame_projection()
+		elif _mission_bounds.has_volume():
+			_frame_mission_tank()
+
+
+func _frame_projection() -> void:
+	# La diagonal horizontal cubre cualquier giro con el dedo; la altura incluye antenas.
+	var diameter := Vector2(_projection_size.x, _projection_size.z).length()
+	var direction := Vector3(7.8, 3.8, -7.65).normalized()
+	var vertical := _projection_size.y * Vector2(direction.x, direction.z).length() + diameter * direction.y
+	var aspect := size.x / maxf(size.y, 1.0)
+	_camera.size = maxf(vertical, diameter / maxf(aspect, 0.1)) * 1.06
+	var center := Vector3.UP * _projection_size.y * 0.5
+	_camera.transform = Transform3D(Basis.looking_at(-direction), center + direction * 16.0)
 
 
 func _frame_mission_tank() -> void:
@@ -136,6 +160,10 @@ func _fit_exhibit(root: Node3D, mission_vehicle: bool = false) -> void:
 		root.scale = Vector3.ONE * model_scale
 		var center := bounds.get_center()
 		root.position = -Vector3(center.x, bounds.position.y, center.z) * root.scale
+		if _camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
+			_projection_size = bounds.size * model_scale
+			_frame_projection()
+			return
 		if mission_vehicle or auto_rotate:
 			_mission_bounds = AABB(Vector3.ZERO, bounds.size * model_scale)
 			_holder.rotation.y = deg_to_rad(50.0)

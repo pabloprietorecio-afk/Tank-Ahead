@@ -136,7 +136,7 @@ func run() -> void:
 		auto_graphics.pressed.emit()
 		await page("sound",menu._page_sound)
 		await page("gallery",menu._page_vehicles)
-		var gallery := menu._content.get_child(0) as VehicleGallery
+		var gallery := menu._vehicle_gallery as VehicleGallery
 		gallery._open_projection()
 		await settle()
 		screen_name = "projection"
@@ -193,7 +193,37 @@ func check_battle_menus() -> void:
 		hud._show_pause_section(i)
 		await settle()
 		inspect_panel(hud._pause_panel)
+	screen_name = "pause gallery"
+	hud._show_pause_section(-1)
+	var gallery := hud._history_gallery
+	for button: Button in hud._pause_panel.find_children("*", "Button", true, false):
+		if button.text == Loc.t("HISTORIA: VEHÍCULOS DEL JUEGO"):
+			button.pressed.emit()
+			break
+	await settle()
+	check(gallery.is_visible_in_tree() and gallery._counter.visible, "browse all vehicles from pause")
+	check(gallery.size.is_equal_approx(hud.size), "room fills the HUD")
+	gallery._previous.pressed.emit()
+	check(gallery._index == VehicleGallery.entries().size() - 1, "previous wraps to last slide")
+	gallery._following.pressed.emit()
+	check(gallery._index == 0, "next wraps to first slide")
+	gallery.closed.emit()
+	check(hud._pause_panel.visible and get_tree().paused, "return to pause")
 	hud._set_paused(false)
+	var inspected_target := false
+	for other: Tank in get_tree().get_nodes_in_group(&"tanks"):
+		if other != hud.tank and arena.is_ancestor_of(other):
+			inspected_target = true
+			hud.tank.aim_lock = other
+			hud._show_history()
+			await settle()
+			check(gallery.title.text == other.stats.display_name and not gallery._counter.visible, "single target slide")
+			check(gallery._viewer._projection_size != Vector3.ZERO, "target model framed")
+			gallery.closed.emit()
+			check(not get_tree().paused and not gallery.is_visible_in_tree(), "resume from target history")
+			hud.tank.aim_lock = null
+			break
+	check(inspected_target, "target available for history")
 	hud._open_orders()
 	await settle()
 	screen_name = "orders"

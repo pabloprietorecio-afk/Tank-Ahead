@@ -731,7 +731,7 @@ class Runner extends Node:
 		var menu: Control = get_tree().current_scene
 		menu._page_vehicles()
 		await _frames(4)
-		var gallery: VehicleGallery = menu._content.get_child(0)
+		var gallery: VehicleGallery = menu._vehicle_gallery
 		var viewer: TankViewer = gallery._viewer
 		var entries: Array[Dictionary] = VehicleGallery.entries()
 		var failures: int = 0 if entries.size() == 22 else 1
@@ -745,7 +745,7 @@ class Runner extends Node:
 			failures += 1
 		full_screen_close.pressed.emit()
 		await _frames(2)
-		if viewer.get_parent() != gallery._screen_frame:
+		if viewer.get_parent() != gallery.model_mount:
 			failures += 1
 		for i in entries.size():
 			var id: String = entries[i]["id"]

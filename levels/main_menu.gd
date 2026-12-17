@@ -31,6 +31,7 @@ var fit_height: float = 0.0
 
 var _content: VBoxContainer
 var _page_columns: HBoxContainer
+var _vehicle_gallery: VehicleGallery
 var _mission_desk: Control
 var _mission_viewer: TankViewer
 ## Bandera de idioma (arriba a la derecha): lleva a la pantalla del título a elegirlo.
@@ -331,6 +332,11 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 
 
 func _clear(subtitle: String) -> void:
+	if is_instance_valid(_vehicle_gallery):
+		_vehicle_gallery.hide()
+		_vehicle_gallery.queue_free()
+		_vehicle_gallery = null
+		menu_scroll.show()
 	if menu_scroll.get_parent() == sheet_surface:
 		menu_scroll.reparent(self,false)
 		move_child(menu_scroll,menu_sheet.get_index()+1)
@@ -866,15 +872,13 @@ func _page_sound() -> void:
 ## Fichas históricas de todos los vehículos del juego.
 func _page_vehicles() -> void:
 	_clear(Loc.t("SALA DE OFICIALES"))
-	_title.hide()
-	_era.hide()
-	_version.hide()
-	_center.add_theme_constant_override("margin_top", 88)
-	var gallery := VehicleGallery.new(true)
-	gallery.compact()
-	gallery.closed.connect(_page_mode)
-	_content.add_child(gallery)
-	gallery.show_index(0)
+	menu_scroll.hide()
+	_vehicle_gallery = VehicleGallery.new()
+	add_child(_vehicle_gallery)
+	move_child(_vehicle_gallery, menu_scroll.get_index() + 1)
+	_vehicle_gallery.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vehicle_gallery.closed.connect(_page_mode)
+	_vehicle_gallery.show_index(0)
 
 
 func _choose_mode(mode: int) -> void:

@@ -647,7 +647,11 @@ func _build_pause_and_history() -> void:
 	_history_button.pressed.connect(_show_history)
 	add_child(_history_button)
 
-	_history_panel = _centered_panel()
+	_history_panel = PanelContainer.new()
+	_history_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	add_child(_history_panel)
+	_history_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_history_panel.hide()
 	_history_gallery = VehicleGallery.new()
 	_history_panel.add_child(_history_gallery)
 	_history_gallery.closed.connect(_close_history)
