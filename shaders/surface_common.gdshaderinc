@@ -73,6 +73,23 @@ vec3 apply_camo(vec3 base, int mode, vec3 a, vec3 b, float scale, vec3 pos) {
 		vec3 c = mix(base, a, smoothstep(0.3, 0.45, band));
 		return mix(c, b, smoothstep(0.3, 0.45, -band) * step(0.5, fbm(p * 1.3)));
 	}
+	// Modos 4–6: solo se eligen en las fichas del visor.
+	if (mode == 4) {
+		float fine = sin((p.x * 0.8 + p.y) * 2.8 + fbm(p * 0.75) * 5.0);
+		vec3 c = mix(base, a, smoothstep(0.50, 0.83, fine) * 0.9);
+		return mix(c, b, smoothstep(0.64, 0.91, -fine + fbm(p + 7.0) * 0.25));
+	}
+	if (mode == 5) {
+		float loop = fbm(p * 0.82 + vec2(5.3, -9.1));
+		vec3 c = mix(base, a, (1.0 - smoothstep(0.032, 0.077, abs(loop - 0.47))) * 0.94);
+		return mix(c, b, 0.42 * smoothstep(0.53, 0.70, loop));
+	}
+	if (mode == 6) {
+		vec2 angular = floor((p + vec2(p.y * 0.48, 0.0)) * 2.0) * 0.5;
+		float pattern = fbm(angular * 0.75);
+		vec3 c = mix(base, a, smoothstep(0.46, 0.47, pattern));
+		return mix(c, b, 0.70 * smoothstep(0.64, 0.65, fbm(angular + 19.0)));
+	}
 	// Encalado de invierno: blanco con desconchones del color base.
 	float worn = fbm(p * 2.0);
 	return mix(vec3(0.82, 0.84, 0.86), base, smoothstep(0.6, 0.7, worn));
