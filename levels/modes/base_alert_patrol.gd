@@ -14,6 +14,9 @@ var burst_left := 0.0
 var rest_left := 0.0
 var shot_due := 0.0
 var shots := 0
+var just_spotted := false
+var announced := false
+var unseen := 0.0
 var firing := AudioStreamPlayer3D.new()
 
 func _init(vehicle: Tank, offset: float, start: Vector2) -> void:
@@ -77,14 +80,19 @@ func clear_line(origin: Vector3, target: Vector3) -> bool:
 
 ## One wound per burst after the initial tracers. Breaking sight interrupts fire immediately.
 func tick(delta: float, point: Vector3) -> bool:
+	just_spotted = false
 	drive()
 	scan_phase += delta*.78
 	var inside := Vector3(tank.position.x*.48+sin(scan_phase)*10,1.3,route[0].y+10+sin(scan_phase*.7)*5)
 	var tracking_arc := (inside-tank.turret.global_position).angle_to(point-tank.turret.global_position)
 	if tracking_arc > deg_to_rad(28) or not sees(point):
+		unseen += delta
+		if unseen >= 1.25:
+			announced = false
 		stop()
 		tank.turret_controller.aim_at(inside)
 		return false
+	unseen = 0.0
 	exposure += delta
 	tank.turret_controller.aim_at(point)
 	rest_left = maxf(0,rest_left-delta)
@@ -101,6 +109,8 @@ func tick(delta: float, point: Vector3) -> bool:
 		stop()
 		return false
 	if burst_left <= 0:
+		just_spotted = not announced
+		announced = true
 		burst_left = BURST
 		shot_due = 0
 		shots = 0

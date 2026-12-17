@@ -4,6 +4,30 @@ const Alert := preload("res://levels/modes/base_alert.gd")
 var alert: Alert
 var arena: Node
 var mode: StoryMode
+var framed_sources: Array[Node3D] = []
+var saw_first_burst := false
+var returned_to_runner := false
+
+func _physics_process(_delta: float) -> void:
+	if not is_instance_valid(alert):
+		return
+	var camera := alert.reveal
+	if camera.detector == null:
+		if saw_first_burst and alert.eyes.current:
+			returned_to_runner = true
+		return
+	if camera.elapsed < camera.APPROACH or camera.elapsed > camera.APPROACH+camera.HOLD:
+		return
+	assert(camera.current and not mode.is_over)
+	assert(not alert.radar.visible and not alert.take_button.visible)
+	assert((-camera.global_basis.z).dot(camera.global_position.direction_to(camera.subject()))>.99)
+	assert(camera.global_position.distance_to(camera.subject()) < 9.0)
+	assert(camera.global_position.distance_to(camera.origin.origin) > 1.0)
+	if not camera.terminal:
+		saw_first_burst = true
+	if not framed_sources.has(camera.detector):
+		framed_sources.append(camera.detector)
+
 
 func _ready() -> void:
 	run.call_deferred()
@@ -12,7 +36,12 @@ func _at() -> Vector2:
 	return Vector2(alert.runner.position.x,alert.runner.position.z)
 
 func _walk(point: Vector2, frames := 360) -> bool:
-	for frame in frames:
+	var active_frames := 0
+	while active_frames < frames:
+		if alert.reveal.detector != null:
+			await get_tree().physics_frame
+			continue
+		active_frames += 1
 		if _at().distance_to(point) < .24 or alert.climbing>=0.0:
 			alert.touch.move_vector = Vector2.ZERO
 			return true
@@ -138,14 +167,29 @@ func run() -> void:
 		await _capture()
 		get_tree().quit()
 		return
-	assert(alert.eyes.current and mode.alive == 3 and not mode.player.weapon.fire() and alert.breath.playing)
+	assert(alert.eyes.current and mode.alive == 3 and not mode.player.weapon.fire() and not alert.breath.playing)
 	alert.pause_button.pressed.emit()
 	assert(get_tree().paused and arena._hud.visible)
 	arena._hud._set_paused(false)
 	assert(not alert.has_plans and not alert.radar.visible)
 	alert.take_plans()
 	assert(not alert.has_plans)
-	if scenario == "patrol":
+	if scenario == "breath":
+		var stream := alert.breath.stream as AudioStreamOggVorbis
+		assert(stream.loop and stream.get_length()>14)
+		assert(await _walk(Vector2(.8,91.0)))
+		assert(alert.breath.playing and alert.breath.volume_db>-14 and alert.breath.pitch_scale==1.0)
+		var under_load := alert.breath.volume_db
+		for i in 45:
+			await get_tree().physics_frame
+		assert(alert.breath.playing and alert.breath.volume_db<under_load)
+		for i in 230:
+			await get_tree().physics_frame
+		assert(not alert.breath.playing)
+		assert(await _walk(Vector2(.9,95.0)))
+		assert(alert.breath.playing)
+		print("PASS recorded breathing starts, recovers, stops and restarts")
+	elif scenario == "patrol":
 		await _spawn_and_patrols()
 	else:
 		assert(await _walk(Vector2(-1.65,90.85)))
@@ -177,7 +221,8 @@ func run() -> void:
 					break
 				await get_tree().physics_frame
 			assert(mode.is_over and alert.hits>=2 and not mode.player.weapon.authorized)
-			print("PASS moving patrol fires on exposed runner")
+			assert(framed_sources==[alert.patrols[0]] and returned_to_runner and alert.reveal.current)
+			print("PASS first burst reveals its tank, returns control, fatal burst frames attacker")
 		elif scenario == "loss":
 			alert.runner.position = Vector3(-10,0,69)
 			alert.towers[0].phase = -1.1
@@ -187,11 +232,13 @@ func run() -> void:
 				await get_tree().physics_frame
 			print("Loss result ",mode.is_over," tower ",alert.lit_time," hits ",alert.hits)
 			assert(mode.is_over and alert.lit_time>=alert.TOWER_ALARM_TIME and not mode.player.weapon.authorized)
-			print("PASS tower detects exposed player")
+			assert(framed_sources==[alert.towers[0]] and alert.reveal.current)
+			print("PASS camera identifies the detecting tower before defeat")
 		elif scenario == "cross":
 			await _cross()
 		else:
 			assert(false,"Unknown scenario")
+	set_physics_process(false)
 	arena.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

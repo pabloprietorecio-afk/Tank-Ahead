@@ -22,6 +22,7 @@ var touch: TouchControls
 var driver: PlayerInputSource
 var runner := CharacterBody3D.new()
 var eyes := Camera3D.new()
+var reveal := preload("res://levels/modes/detection_camera.gd").new()
 var breath := AudioStreamPlayer.new()
 const Lookout := preload("res://levels/modes/base_alert_patrol.gd")
 var lookouts: Array[Lookout] = []
@@ -109,12 +110,12 @@ func begin(owner_mode: StoryMode) -> void:
 	eyes.fov = 77
 	runner.add_child(eyes)
 	eyes.make_current()
+	add_child(reveal)
 	breath.stream = preload("res://assets/audio/running_breath.ogg")
 	breath.bus = AudioSetup.SFX
 	breath.volume_db = -52
 	add_child(breath)
-	breath.finished.connect(breath.play)
-	breath.play()
+
 	for point: Vector2 in [Vector2(-8,63), Vector2(8,31), Vector2(-11,-3)]:
 		var enemy := mode._spawn_enemy(point,GUARDS[patrols.size()])
 		enemy.rotation.y = -PI/2 if point.x < 0 else PI/2
@@ -197,7 +198,7 @@ func _plans_in_reach() -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 func take_plans() -> void:
-	if not on_foot or mode.is_over or has_plans or get_tree().paused or not _plans_in_reach():
+	if reveal.detector != null or not on_foot or mode.is_over or has_plans or get_tree().paused or not _plans_in_reach():
 		return
 	has_plans = true
 	plans.hide()
@@ -226,7 +227,7 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_UNPAUSED:
 		hud.hide()
 		pause_button.show()
-		orders.show()
+		orders.visible = reveal.detector == null
 
 func _solid(at: Vector3, size: Vector3, color: Color, pattern: int) -> void:
 	var solid := StaticBody3D.new()
@@ -264,6 +265,9 @@ func _shelter(center: Vector3, width: float, depth: float, height: float, openin
 func _physics_process(delta: float) -> void:
 	if not on_foot or mode.is_over:
 		return
+	if reveal.detector != null:
+		_advance_reveal(delta)
+		return
 	if climbing >= 0:
 		climbing = minf(1,climbing + delta / .85)
 		eyes.global_position = climb_start.lerp(mode.player.position + Vector3.UP * 2.5, smoothstep(0,1,climbing)) + Vector3.UP * sin(PI*climbing)*.8
@@ -284,12 +288,10 @@ func _physics_process(delta: float) -> void:
 	runner.move_and_slide()
 	runner.position.x = clampf(runner.position.x,-31,31)
 	runner.position.z = clampf(runner.position.z,-45,103)
-	var distance := runner.position.distance_to(before)
+	var distance := Vector2(runner.position.x-before.x,runner.position.z-before.z).length()
 	stride += distance * 2.65
 	var effort := clampf(distance / maxf(.001,delta * SPRINT),0,1)
-	exertion = move_toward(exertion,effort,delta * (.9 if effort > exertion else .45))
-	breath.volume_db = linear_to_db(maxf(.001,exertion*.85))
-	breath.pitch_scale = .9 + exertion*.18
+	_update_breath(effort,delta)
 	eyes.position.y = 1.64 + sin(stride)*.042*effort
 	var to_tank := runner.position.distance_to(mode.player.position)
 	take_button.visible = not has_plans and _plans_in_reach()
@@ -311,36 +313,82 @@ func _physics_process(delta: float) -> void:
 		return
 	for tank in patrols:
 		if tank.position.distance_to(runner.position) < 3.0:
-			_fail()
+			_start_reveal(tank,true)
 			return
+	var spotted_by: Tank
 	for lookout in lookouts:
 		if lookout.tick(delta,eyes.global_position):
-			_wound()
-			if mode.is_over:
+			hits += 1
+			distance_display = -1
+			if hits >= 2:
+				_start_reveal(lookout.tank,true)
 				return
-	var exposed := false
+		if lookout.just_spotted and spotted_by == null:
+			spotted_by = lookout.tank
+	lit_time = 0.0
 	for tower in towers:
-		if tower.lamp.lights_point(eyes.global_position,[tower.get_rid()]):
-			exposed = true
-	lit_time = lit_time + delta if exposed else 0.0
+		var lit := tower.lamp.lights_point(eyes.global_position,[tower.get_rid()])
+		tower.exposure = tower.exposure + delta if lit else 0.0
+		lit_time = maxf(lit_time,tower.exposure)
+		if tower.exposure >= TOWER_ALARM_TIME:
+			Sfx.play_2d(self,preload("res://assets/audio/air_raid_siren.ogg"),-8)
+			_start_reveal(tower,true)
+			return
+	if spotted_by != null:
+		_start_reveal(spotted_by,false)
+		return
 	var watched := false
 	for lookout in lookouts:
 		watched = watched or lookout.exposure > .16
-	if exposed or watched:
+	if lit_time > 0 or watched:
 		orders.text = Loc.t("¡FOCO! BUSCA COBERTURA")
 		distance_display = -1
-	if lit_time >= TOWER_ALARM_TIME:
-		Sfx.play_2d(self,preload("res://assets/audio/air_raid_siren.ogg"),-8)
-		mode.finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("TE HAN DESCUBIERTO"))
 
-func _wound() -> void:
-	hits += 1
+func _update_breath(effort: float, delta: float) -> void:
+	# Leave the actor's pitch intact. After a run the last few breaths taper off.
+	exertion = move_toward(exertion,effort,delta*(.70 if effort > exertion else .24))
+	breath.volume_db = linear_to_db(maxf(.001,exertion*.9))
+	if exertion >= .07 and not breath.playing:
+		breath.play()
+	elif exertion <= .012 and breath.playing:
+		breath.stop()
+
+func _start_reveal(source: CollisionObject3D, terminal: bool) -> void:
+	if radar.scope():
+		radar.toggle_scope()
+	reveal.begin(eyes,source,terminal)
+	orders.hide()
+	radar.hide()
+	take_button.hide()
+	# Hold the encounter at the moment of discovery while the runner cannot see the route.
+	# Keep touch contacts so a held joystick works as soon as the return shot ends.
+	for guard in patrols:
+		guard.get_node("TankMovement").set_physics_process(false)
+		guard.turret_controller.set_process(false)
+	for tower in towers:
+		tower.set_physics_process(false)
+	breath.stream_paused = true
+
+func _advance_reveal(delta: float) -> void:
+	touch.consume_look_delta()
+	if not reveal.advance(delta):
+		return
+	for guard in patrols:
+		guard.get_node("TankMovement").set_physics_process(true)
+		guard.turret_controller.set_process(true)
+	for tower in towers:
+		tower.set_physics_process(true)
+	var was_tower := reveal.detector is Watchtower
+	reveal.detector = null
+	if reveal.terminal:
+		var detail := "TE HAN DESCUBIERTO" if was_tower else "NO HAS LLEGADO AL HANGAR"
+		mode.finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t(detail))
+		return
+	eyes.make_current()
+	breath.stream_paused = false
+	radar.visible = has_plans
+	orders.show()
 	distance_display = -1
-	if hits >= 2:
-		_fail()
-
-func _fail() -> void:
-	mode.finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("NO HAS LLEGADO AL HANGAR"))
 
 func _leave_foot_view() -> void:
 	on_foot = false

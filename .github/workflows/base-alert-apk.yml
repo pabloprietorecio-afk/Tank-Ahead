@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --import > /tmp/import.log 2>&1 || { tail -100 /tmp/import.log; exit 1; }
-          for scenario in patrol left right loss gun cross; do
+          for scenario in breath patrol left right loss gun cross; do
             log="/tmp/test-$scenario.log"
             timeout 150 godot --headless --fixed-fps 60 res://tools/verify/alert_check.tscn --quit-after 4500 -- "$scenario" > "$log" 2>&1
             cat "$log"

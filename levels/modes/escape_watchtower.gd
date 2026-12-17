@@ -1,6 +1,7 @@
 extends StaticBody3D
 
 var lamp := preload("res://levels/modes/patrol_lamp.gd").new()
+var exposure := 0.0
 var phase := 0.0
 var half_sweep := 8.0
 var lane := Vector2.ZERO

@@ -100,3 +100,5 @@
 - Silbido de bomba que cae (`bomb_whistle.ogg`): el silbido de «Incoming Artillery» de **bendodge**
   (Freesound 170991, **CC BY 3.0**, https://freesound.org/people/bendodge/sounds/170991/), cortado antes
   de su explosión (`tools/sound_gen/siren_and_whistle.py`).
+
+- Respiración del soldado al correr (`running_breath.ogg`). Interpretación de SPAudiobooks grabada en cabina, mezclada en mono, con filtrado suave y fundidos en los extremos del bucle. «Breathe Running», CC0. https://freesound.org/people/SPAudiobooks/sounds/843335/
