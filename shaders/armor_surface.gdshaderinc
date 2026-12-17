@@ -14,7 +14,7 @@ uniform vec3 camo_b : source_color = vec3(0.35, 0.25, 0.15);
 uniform float camo_scale = 1.0;
 uniform vec3 dust_color : source_color = vec3(0.34, 0.29, 0.2);
 uniform float wear = 0.6;
-// Activado solo en el M8; el resto conserva exactamente su acabado habitual.
+// Activado solo en los modelos revisados; el resto conserva exactamente su acabado habitual.
 uniform float recon_patina : hint_range(0.0, 1.0) = 0.0;
 uniform float burnt = 0.0;
 uniform vec2 track_offset = vec2(0.0);
@@ -193,7 +193,7 @@ void fragment() {
 	rough = mix(rough, 0.97, dust);
 	metal *= 1.0 - dust;
 
-	// El M8 reutiliza las lecturas que ya hace la chapa del Sherman.
+	// La pátina reutiliza las lecturas que ya hace la chapa del Sherman.
 	float patina_grain = fine.r;
 	float patina_mottling = n_large;
 	// Grano de la pintura y de la chapa (foto): la pintura deja de ser un color plano.
@@ -238,7 +238,7 @@ void fragment() {
 
 #endif
 
-	// Acabado del M8: arañazos en la chapa, pátina bajo la lluvia y polvo
+	// Pátina de vehículos revisados: arañazos en la chapa, pátina bajo la lluvia y polvo
 	// que se concentra bajo los guardabarros. Usa las texturas del acabado histórico.
 	if (recon_patina > 0.0 && (kind <= 2 || kind == 4)) {
 		float close = recon_patina * detail_fade(VERTEX, 14.0, 36.0);
