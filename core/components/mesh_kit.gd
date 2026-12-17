@@ -144,6 +144,42 @@ func plate_shell(stations: Array[Vector2], size: Vector3, roof_scale: Vector2, r
 	face(floor_ring if open else roof, Vector3.UP)
 
 
+## Fundición descrita en secciones transversales. Cada estación indica la posición Z,
+## el semiancho, la base y el techo relativos a las dimensiones de la pieza.
+func casting(stations: Array[Vector4], size: Vector3) -> void:
+	var contour := PackedVector2Array([
+		Vector2(-0.65, 0), Vector2(0.65, 0), Vector2(0.93, 0.10), Vector2(1, 0.31),
+		Vector2(0.96, 0.62), Vector2(0.83, 0.86), Vector2(0.66, 0.98), Vector2(0.49, 1),
+		Vector2(-0.49, 1), Vector2(-0.66, 0.98), Vector2(-0.83, 0.86),
+		Vector2(-0.96, 0.62), Vector2(-1, 0.31), Vector2(-0.93, 0.10),
+	])
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var count := contour.size()
+	for station in stations:
+		for point in contour:
+			vertices.append(Vector3(point.x * station.y, lerpf(station.z, station.w, point.y), station.x) * size)
+	for i in stations.size():
+		for j in count:
+			var across := vertices[i * count + (j + 1) % count] - vertices[i * count + posmod(j - 1, count)]
+			var along := vertices[mini(i + 1, stations.size() - 1) * count + j] - vertices[maxi(i - 1, 0) * count + j]
+			normals.append(across.cross(along).normalized())
+	for i in stations.size() - 1:
+		for j in count:
+			var a := i * count + j
+			var b := i * count + (j + 1) % count
+			var c := b + count
+			var d := a + count
+			var az := Vector2(0, vertices[a].z)
+			var bz := Vector2(vertices[b].distance_to(vertices[a]), vertices[b].z)
+			var cz := Vector2(bz.x, vertices[c].z)
+			var dz := Vector2(0, vertices[d].z)
+			_tri(vertices[a], vertices[b], vertices[c], normals[a], normals[b], normals[c], az, bz, cz, Vector2.ZERO)
+			_tri(vertices[a], vertices[c], vertices[d], normals[a], normals[c], normals[d], az, cz, dz, Vector2.ZERO)
+	face(Array(vertices.slice(0, count)), Vector3.FORWARD)
+	face(Array(vertices.slice(vertices.size() - count)), Vector3.BACK)
+
+
 ## Hexaedro convexo: 4 esquinas de abajo y las 4 de arriba en el mismo orden.
 func hexa(c: Array) -> void:
 	var center := Vector3.ZERO

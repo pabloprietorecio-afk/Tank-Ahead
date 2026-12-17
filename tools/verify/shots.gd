@@ -761,8 +761,7 @@ class Runner extends Node:
 			if not valid:
 				failures += 1
 				print("GALERIA MAL ", id)
-			if id in ["m4_sherman", "puma", "stug3"]:
-				await _snap("ficha_historica_" + id + "_1280x576")
+			await _snap("ficha_historica_" + id + "_1280x576")
 		var touch := InputEventScreenTouch.new()
 		touch.pressed = true
 		viewer._gui_input(touch)
