@@ -10,7 +10,7 @@ const TABLE: Dictionary = {
 	"HANGAR · ROMBO AZUL": "HANGGAR · WAJIK BIRU",
 	"¡FOCO! BUSCA COBERTURA": "LAMPU SOROT! BERLINDUNG",
 	"PLANOS RECUPERADOS": "CETAK BIRU DIPEROLEH",
-	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Temukan dan curi cetak biru di barak musuh. Seberangi halaman pada malam hari sambil menghindari lampu sorot menara dan patroli tank. Ikuti wajik biru pada radar menuju hanggar. Rebut tank dan kalahkan para pengejar.",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Curi cetak biru dari meja di kantor perwira. Seberangi halaman pada malam hari sambil menghindari lampu sorot menara dan patroli tank. Ikuti wajik biru pada radar menuju hanggar. Rebut tank dan kalahkan para pengejar.",
 	"ALCANZA EL HANGAR": "CAPAI HANGGAR",
 	"HERIDO": "TERLUKA",
 	"SUBIENDO AL TANQUE": "NAIK KE TANK",

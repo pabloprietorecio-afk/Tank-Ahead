@@ -10,7 +10,7 @@ const TABLE: Dictionary = {
 	"HANGAR · ROMBO AZUL": "АНГАР · СИНИЙ РОМБ",
 	"¡FOCO! BUSCA COBERTURA": "ПРОЖЕКТОР! В УКРЫТИЕ",
 	"PLANOS RECUPERADOS": "ЧЕРТЕЖИ ДОБЫТЫ",
-	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Найдите и украдите чертежи во вражеской казарме. Ночью пересеките двор, избегая прожекторов на вышках и танковых патрулей. Следуйте к синему ромбу на радаре. В ангаре захватите танк и разбейте преследователей.",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Украдите чертежи со стола в офицерском кабинете. Ночью пересеките двор, избегая прожекторов на вышках и танковых патрулей. Следуйте к синему ромбу на радаре. В ангаре захватите танк и разбейте преследователей.",
 	"ALCANZA EL HANGAR": "ДОБЕРИТЕСЬ ДО АНГАРА",
 	"HERIDO": "РАНЕНИЕ",
 	"SUBIENDO AL TANQUE": "ПОСАДКА В ТАНК",

@@ -857,17 +857,17 @@ func _spawn_wave(count: int) -> void:
 		_spawn_enemy(point)
 
 
-func _spawn_enemy(point: Vector2) -> Tank:
+func _spawn_enemy(point: Vector2, assigned: TankStats = null) -> Tank:
 	var pool: Array[TankStats] = roster(ENEMY_TEAM)
 	var index: int = GameSession.mission_index
 	# Cuanto más avanzada la misión, más pesados pueden salir.
 	var max_tier: int = 2 if index < 2 else 3
-	var options: Array[TankStats] = pool.filter(func(s: TankStats) -> bool: return s.tier <= max_tier and (kind != "base_alert" or not s.casemate))
+	var options: Array[TankStats] = pool.filter(func(s: TankStats) -> bool: return s.tier <= max_tier)
 	alive += 1
 	var yaw: float = PI
 	if is_instance_valid(player):
 		yaw = yaw_towards(point, Vector2(player.global_position.x, player.global_position.z))
-	return spawn_tank(options.pick_random(), ENEMY_TEAM, point, yaw)
+	return spawn_tank(assigned if assigned != null else options.pick_random(), ENEMY_TEAM, point, yaw)
 
 
 ## Distancia del jugador a la salida (misiones de ruptura).

@@ -10,7 +10,7 @@ const TABLE: Dictionary = {
 	"HANGAR · ROMBO AZUL": "格納庫・青いひし形",
 	"¡FOCO! BUSCA COBERTURA": "探照灯だ！物陰へ",
 	"PLANOS RECUPERADOS": "設計図を確保",
-	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "敵の兵舎で設計図を探し出して盗め。監視塔の探照灯と巡回戦車を避けて夜の中庭を横切れ。レーダーの青いひし形を目印に格納庫へ向かい、戦車を奪って追手を撃退せよ。",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "士官室の机から設計図を盗め。監視塔の探照灯と巡回戦車を避けて夜の中庭を横切れ。レーダーの青いひし形を目印に格納庫へ向かい、戦車を奪って追手を撃退せよ。",
 	"ALCANZA EL HANGAR": "格納庫へ向かえ",
 	"HERIDO": "負傷",
 	"SUBIENDO AL TANQUE": "戦車に搭乗中",

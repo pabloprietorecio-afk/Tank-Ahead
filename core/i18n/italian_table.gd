@@ -10,7 +10,7 @@ const TABLE: Dictionary = {
 	"HANGAR · ROMBO AZUL": "HANGAR · ROMBO BLU",
 	"¡FOCO! BUSCA COBERTURA": "RIFLETTORE! AL RIPARO",
 	"PLANOS RECUPERADOS": "PIANI RECUPERATI",
-	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Trova e ruba i piani nella caserma nemica. Attraversa il cortile di notte evitando i riflettori delle torri e i carri di pattuglia. Segui il rombo blu sul radar fino all’hangar. Ruba il carro e sconfiggi gli inseguitori.",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Ruba i piani dalla scrivania nell’ufficio degli ufficiali. Attraversa il cortile di notte evitando i riflettori delle torri e i carri di pattuglia. Segui il rombo blu sul radar fino all’hangar. Ruba il carro e sconfiggi gli inseguitori.",
 	"ALCANZA EL HANGAR": "RAGGIUNGI L’HANGAR",
 	"HERIDO": "FERITO",
 	"SUBIENDO AL TANQUE": "A BORDO DEL CARRO",

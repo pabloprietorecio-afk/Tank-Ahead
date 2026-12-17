@@ -136,6 +136,8 @@ func _ready() -> void:
 			and (get_node("Weather") as Weather).kind != Weather.Kind.SNOW:
 		# Hierba en 3D alrededor de la cámara.
 		var grass := GrassField.new()
+		if infiltration_night:
+			grass.paved_areas = [preload("res://levels/modes/barracks.gd").FOOTPRINT.grow(2.0),Rect2(-11,-42,22,24)]
 		grass.arena_half = ARENA_HALF
 		grass.beach_dir = _beach_dir
 		grass.beach_from = BEACH_FROM

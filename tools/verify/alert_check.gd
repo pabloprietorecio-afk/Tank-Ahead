@@ -1,6 +1,123 @@
 extends Node
+
+const Alert := preload("res://levels/modes/base_alert.gd")
+var alert: Alert
+var arena: Node
+var mode: StoryMode
+
 func _ready() -> void:
 	run.call_deferred()
+
+func _at() -> Vector2:
+	return Vector2(alert.runner.position.x,alert.runner.position.z)
+
+func _walk(point: Vector2, frames := 360) -> bool:
+	for frame in frames:
+		if _at().distance_to(point) < .24 or alert.climbing>=0.0:
+			alert.touch.move_vector = Vector2.ZERO
+			return true
+		if mode.is_over or not alert.on_foot:
+			break
+		var heading := _at().direction_to(point)
+		alert.touch.move_vector = Vector2(heading.x,-heading.y)
+		await get_tree().physics_frame
+	alert.touch.move_vector = Vector2.ZERO
+	print("Walk ended at ",_at()," heading for ",point," hits ",alert.hits," exposure ",alert.lit_time)
+	return false
+
+func _spawn_and_patrols() -> void:
+	var minimum := PackedFloat32Array([INF,INF,INF])
+	var maximum := PackedFloat32Array([-INF,-INF,-INF])
+	var progressed := [0,0,0]
+	var last_waypoint := [0,0,0]
+	var previous: Array[Vector3] = []
+	for tank in alert.patrols:
+		previous.append(tank.position)
+	for tick in 1620:
+		await get_tree().physics_frame
+		assert(not mode.is_over and alert.hits == 0 and alert.lit_time == 0)
+		if tick%12 == 0:
+			for i in alert.patrols.size():
+				var tank := alert.patrols[i]
+				minimum[i] = minf(minimum[i],tank.position.x)
+				maximum[i] = maxf(maximum[i],tank.position.x)
+				if alert.lookouts[i].waypoint != last_waypoint[i]:
+					progressed[i] += 1
+				last_waypoint[i] = alert.lookouts[i].waypoint
+				assert(not alert.lookouts[i].sees(alert.eyes.global_position))
+				assert((alert.lookouts[i].lamp.light_cull_mask & alert.Office.INDOOR_LAYER)==0)
+			for tower in alert.towers:
+				assert(not tower.lamp.lights_point(alert.eyes.global_position,[tower.get_rid()]))
+		if tick==900:
+			for i in alert.patrols.size():
+				print("Patrol ",i," from ",previous[i]," to ",alert.patrols[i].position)
+	assert(absf(alert.runner.position.y-alert.Office.FLOOR)<.08)
+	for point: Vector2 in [Vector2(.9,97),Vector2(-1,94),Vector2(.3,89),Vector2(2.2,86.8)]:
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(point.x,.5,point.y),Vector3(point.x,-.1,point.y),Tank.LAYER_WORLD)
+		var floor_hit := alert.get_world_3d().direct_space_state.intersect_ray(ray)
+		assert(not floor_hit.is_empty() and absf(floor_hit.position.y-alert.Office.FLOOR)<.015)
+	for i in alert.patrols.size():
+		print("Lane ",i," x=",minimum[i]," to ",maximum[i]," turns ",progressed[i])
+		assert(maximum[i]-minimum[i] > 28 and progressed[i]>=5)
+	print("PASS safe rear spawn, solid floor and three circuits")
+
+func _cross() -> void:
+	# Observe one pass from the right-hand exit, then cross the three offset portals.
+	for tick in 125:
+		await get_tree().physics_frame
+	var path := [Vector2(-10,76),Vector2(-10,69),Vector2(-21,64),Vector2(-24,52),
+		Vector2(-17,42),Vector2(-17,36),Vector2(-23,32),Vector2(-24,18),
+		Vector2(-5,11),Vector2(-4,1),Vector2(-15,-4),Vector2(-16,-17),Vector2(0,-23)]
+	for point in path:
+		assert(await _walk(point),"Courtyard route blocked")
+	await _walk(Vector2(0,-30))
+	for i in 65:
+		await get_tree().physics_frame
+	assert(not mode.is_over and not alert.on_foot)
+	assert(mode.player.camera.current and mode.player.weapon.authorized and not alert.breath.playing)
+	assert(alert.radar.observer == null and not alert.hangar_mark.is_in_group(&"radar_marks"))
+	for enemy in alert.patrols:
+		assert(enemy.get_node("AIBrain").can_process())
+		enemy.health.apply_damage(100000, mode.player)
+	assert(mode.is_over and mode.alive == 0)
+	print("PASS theft, timed crossing, boarding and battle")
+
+func _capture() -> void:
+	for view in ["interior","planos","patio"]:
+		if view == "planos":
+			alert.runner.position = Vector3(-1.41,alert.Office.FLOOR,91.10)
+			alert.runner.rotation.y = .45
+			alert.eyes.rotation.x = -.35
+		elif view == "patio":
+			alert.take_plans()
+			assert(alert.has_plans and alert.radar.visible)
+			alert.runner.position = Vector3(8,0,76)
+			alert.runner.rotation.y = .32
+			alert.eyes.rotation.x = 0
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var shot := get_viewport().get_texture().get_image()
+		assert(shot.save_png("/tmp/despacho-%s.png" % view)==OK)
+	# Sample the same patch of parquet while the eye moves a centimetre each frame.
+	# A disappearing slab would replace the warm wood with the dark outdoor ground.
+	var prior := Color.BLACK
+	alert.runner.rotation.y = 0
+	alert.eyes.rotation.x = -.87
+	for i in 6:
+		alert.runner.position = Vector3(-1.30+i*.01,alert.Office.FLOOR,94.0)
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var frame := get_viewport().get_texture().get_image()
+		var middle := frame.get_size()/2
+		var sample := Color(0,0,0)
+		for y in range(-16,17,4):
+			for x in range(-16,17,4):
+				sample += frame.get_pixelv(middle+Vector2i(x,y))/81.0
+		assert(sample.r > sample.b*1.12 and sample.r > .12)
+		if i>0:
+			assert(absf(prior.get_luminance()-sample.get_luminance())<.06)
+		prior = sample
+	print("PASS first-person render and stable parquet during movement")
 
 func run() -> void:
 	GameSession.mode = GameSession.Mode.STORY
@@ -8,79 +125,73 @@ func run() -> void:
 	GameSession.front_choice = Fronts.Id.NORMANDY
 	GameSession.mission_index = GameSession.missions().size()-1
 	GameSession.debug_seed = 69
-	var arena := preload("res://levels/arena.tscn").instantiate()
+	arena = preload("res://levels/arena.tscn").instantiate()
 	add_child(arena)
-	var mode: StoryMode = arena._mode
+	mode = arena._mode
 	assert(mode.kind == "base_alert")
 	while mode.base_alert == null or mode.base_alert.mode == null:
 		await get_tree().process_frame
-	var alert := mode.base_alert
-	assert(alert.eyes.current and mode.alive == 3 and not mode.player.weapon.fire())
-	assert(alert.breath.playing)
+	alert = mode.base_alert
+	await get_tree().physics_frame
+	var scenario := OS.get_cmdline_user_args()[0]
+	if scenario == "capture":
+		await _capture()
+		get_tree().quit()
+		return
+	assert(alert.eyes.current and mode.alive == 3 and not mode.player.weapon.fire() and alert.breath.playing)
 	alert.pause_button.pressed.emit()
 	assert(get_tree().paused and arena._hud.visible)
 	arena._hud._set_paused(false)
 	assert(not alert.has_plans and not alert.radar.visible)
 	alert.take_plans()
 	assert(not alert.has_plans)
-	alert.runner.position = mode.player.position + Vector3(3.9,0,0)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	assert(alert.climbing < 0 and alert.on_foot)
-	alert.runner.position = alert.PLAN_TABLE + Vector3(0,0,1.0)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	assert(alert.take_button.visible)
-	alert.take_button.pressed.emit()
-	assert(alert.has_plans and not alert.plans.visible and alert.radar.visible)
-	assert(alert.radar.center_position == alert.runner.global_position)
-	assert(alert.hangar_mark.is_in_group(&"radar_marks") and alert.hangar_mark.position.distance_to(mode.player.position)<1)
-	var scope := alert.radar.toggle_scope()
-	assert(scope.center_position == alert.runner.global_position)
-	alert.radar.toggle_scope()
-	assert(mode.player.stats.nation == Fronts.player_stats(GameSession.front,Fronts.Faction.AXIS).nation)
-	alert.runner.position = alert.START
-	var capture := "capture" in OS.get_cmdline_user_args()
-	if capture:
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/tmp/cuartel-interior.png")
-		alert.runner.position = Vector3(7,0,82)
-		await get_tree().physics_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/tmp/cuartel-entrada.png")
-		get_tree().quit()
-		return
-	var initial := alert.patrols[0].position
-	var fail_route := "loss" in OS.get_cmdline_user_args()
-	var route := [Vector2(0,82),Vector2(-28,83),Vector2(-28,-13),Vector2(0,-16),Vector2(0,-30)]
-	if fail_route:
-		route = [Vector2(0,-30)]
-	var waypoint := 0
-	for i in 2700:
-		if alert.on_foot:
-			var spot := Vector2(alert.runner.position.x,alert.runner.position.z)
-			if spot.distance_to(route[waypoint]) < .5 and waypoint < route.size()-1:
-				waypoint += 1
-			var heading: Vector2 = spot.direction_to(route[waypoint])
-			alert.touch.move_vector = Vector2(heading.x,-heading.y)
-		await get_tree().physics_frame
-		if i == 30:
-			assert(alert.exertion > .1 and alert.breath.volume_db > -30)
-		if mode.is_over or not alert.on_foot:
-			break
-	print("Position ",alert.runner.position," tower exposure ",alert.lit_time," hits ",alert.hits)
-	assert(initial.distance_to(alert.patrols[0].position) > 1)
-	if fail_route:
-		assert(mode.is_over and alert.lit_time >= .48 and not mode.player.weapon.authorized)
-		print("PASS center intercepted by searchlight")
+	if scenario == "patrol":
+		await _spawn_and_patrols()
 	else:
-		assert(not mode.is_over and not alert.on_foot)
-		assert(mode.player.camera.current and mode.player.weapon.authorized and not alert.breath.playing)
-		assert(alert.radar.observer == null and not alert.hangar_mark.is_in_group(&"radar_marks"))
-		for enemy in alert.patrols:
-			enemy.health.apply_damage(100000, mode.player)
-		assert(mode.is_over and mode.alive == 0)
-		print("PASS theft, evasion, radar, captured tank and battle")
+		assert(await _walk(Vector2(-1.65,90.85)))
+		assert(alert.take_button.visible and alert.exertion > .1 and alert.breath.volume_db > -30)
+		alert.take_button.pressed.emit()
+		assert(alert.has_plans and not alert.plans.visible and alert.radar.visible)
+		assert(alert.radar.center_position == alert.runner.global_position)
+		assert(alert.hangar_mark.is_in_group(&"radar_marks") and alert.hangar_mark.position.distance_to(mode.player.position)<1)
+		var scope := alert.radar.toggle_scope()
+		assert(scope.center_position == alert.runner.global_position)
+		alert.radar.toggle_scope()
+		assert(mode.player.stats.nation == Fronts.player_stats(GameSession.front,Fronts.Faction.AXIS).nation)
+		assert(await _walk(Vector2(2.2,90.85)))
+		assert(await _walk(Vector2(2.2,84.8)))
+		assert(await _walk(Vector2(6.6,84.8)))
+		assert(await _walk(Vector2(6.6,82)))
+		if scenario in ["left","right"]:
+			var x := -30.5 if scenario == "left" else 30.5
+			assert(await _walk(Vector2(x,82)))
+			assert(not await _walk(Vector2(x,60),185))
+			assert(alert.runner.position.z > 70 and alert.runner.position.z < 71.2 and not mode.is_over)
+			print("PASS physical perimeter ",scenario)
+		elif scenario == "gun":
+			assert(await _walk(Vector2(11,76)))
+			await _walk(Vector2(11,69))
+			await _walk(Vector2(18,65))
+			for i in 420:
+				if mode.is_over:
+					break
+				await get_tree().physics_frame
+			assert(mode.is_over and alert.hits>=2 and not mode.player.weapon.authorized)
+			print("PASS moving patrol fires on exposed runner")
+		elif scenario == "loss":
+			alert.runner.position = Vector3(-10,0,69)
+			alert.towers[0].phase = -1.1
+			for i in 580:
+				if mode.is_over:
+					break
+				await get_tree().physics_frame
+			print("Loss result ",mode.is_over," tower ",alert.lit_time," hits ",alert.hits)
+			assert(mode.is_over and alert.lit_time>=alert.TOWER_ALARM_TIME and not mode.player.weapon.authorized)
+			print("PASS tower detects exposed player")
+		elif scenario == "cross":
+			await _cross()
+		else:
+			assert(false,"Unknown scenario")
 	arena.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

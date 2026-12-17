@@ -1,10 +1,13 @@
 extends Node3D
 ## First-person courtyard crossing followed by a handoff to the normal player tank.
 
-const START := Vector3(0, 0, 91)
+const Office := preload("res://levels/modes/barracks.gd")
+const START := Vector3(.9, Office.FLOOR + .06, 96.6)
+const GUARDS := [preload("res://data/tanks/panzer4.tres"),preload("res://data/tanks/panther.tres"),preload("res://data/tanks/panzer3.tres")]
+const TOWER_ALARM_TIME := .82
 const SPRINT := 6.8
 const Watchtower := preload("res://levels/modes/escape_watchtower.gd")
-const PLAN_TABLE := Vector3(-2.75,0,87.25)
+const PLAN_TABLE := Office.CENTER + Office.DESK
 var towers: Array[Watchtower] = []
 var plans := Node3D.new()
 var has_plans := false
@@ -29,6 +32,7 @@ var distance_display := -1
 var hits := 0
 var stride := 0.0
 var exertion := 0.0
+var masonry := StandardMaterial3D.new()
 var climbing := -1.0
 var climb_start := Vector3.ZERO
 
@@ -41,9 +45,24 @@ func bind(display: Hud, stick: TouchControls, map: Radar, input: PlayerInputSour
 
 func begin(owner_mode: StoryMode) -> void:
 	mode = owner_mode
-	var barracks := preload("res://levels/modes/barracks.gd").new()
-	barracks.position = Vector3(0,0,92)
-	add_child(barracks)
+	masonry.albedo_texture = preload("res://assets/textures/photo_concrete.jpg")
+	masonry.albedo_color = Color("#b2ad98")
+	masonry.uv1_triplanar = true
+	masonry.uv1_world_triplanar = true
+	masonry.uv1_scale = Vector3.ONE*.4
+	var office := Office.new()
+	office.position = Office.CENTER
+	add_child(office)
+	# A sloped threshold connects the raised parquet and the yard for travel both ways.
+	var threshold := StaticBody3D.new()
+	threshold.position = Vector3(2.2,Office.FLOOR*.5-.045,85.52)
+	threshold.rotation.x = -atan(Office.FLOOR/1.0)
+	add_child(threshold)
+	StructureFactory._box(threshold,Vector3(1.82,.09,1.08),Vector3.ZERO,Color("#867565"),2)
+	StructureFactory._shape(threshold,Vector3(1.82,.09,1.08),Vector3.ZERO)
+	# A masonry entrance screen keeps even a low, oblique searchlight out of the doorway.
+	_solid(Vector3(2.2,1.55,83.5),Vector3(7.4,3.10,.44),Color("#8d826e"),2)
+	_solid(Vector3(2.2,3.12,83.5),Vector3(7.6,.15,.65),Color("#797265"),2)
 	_shelter(Vector3(0,0,-30), 9, 10, 7, 1, "HANGAR  02")
 	var weather: Weather = mode.world.get_node("Weather")
 	weather._apply(Color("#111a32"),Color("#374664"),Color("#b4ceff"),.37,.012,Color("#263449"),.78)
@@ -54,24 +73,26 @@ func begin(owner_mode: StoryMode) -> void:
 	hangar_light.light_energy = 2.1
 	hangar_light.omni_range = 11
 	add_child(hangar_light)
-	_add_tower(Vector3(-5,0,45),Vector2(0,64),2.4,0)
-	_add_tower(Vector3(17,0,12),Vector2(10,28),16,2.2)
-	_add_tower(Vector3(-16,0,-12),Vector2(-7,1),12,4.1)
+	_checkpoint(70,-10,11)
+	_checkpoint(39,-17,4)
+	_checkpoint(5,-4,16)
+	_add_tower(Vector3(0,0,50),Vector2(.5,70),14,0)
+	_add_tower(Vector3(-7,0,18),Vector2(-6,39),15,2.2)
+	_add_tower(Vector3(11,0,-15),Vector2(5,5),16,4.1)
 	hangar_mark.position = mode.player.position
 	hangar_mark.set_meta("radar_shape","diamond")
 	hangar_mark.set_meta("radar_color",Color("#54caff"))
 	add_child(hangar_mark)
-	for side: int in [-1, 1]:
-		# Timber revetments along the perimeter leave gaps between patrol lanes.
-		for z: int in [-4,29,62]:
-			var cover := Vector3(24.8*side,1.12,z)
-			_solid(cover,Vector3(1.0,2.24,15),Color("#77654f"),4)
-			for offset: int in [-6,-2,2,6]:
-				StructureFactory._box(self,Vector3(.32,2.38,.26),cover+Vector3(side*.53,.04,offset),Color("#514b3c"),4)
-		for z: int in [5, 43, 74]:
-			var x := side * (11.0 if z == 43 else 16.0)
-			_solid(Vector3(x,0.8,z), Vector3(4,1.6,2), Color("#655640"), 4)
-			_solid(Vector3(x+side*.85,1.98,z), Vector3(1.85,.76,1.75), Color("#756046"), 4)
+	for side: int in [-1,1]:
+		# A visible perimeter joins all three checkpoints at both ends.
+		_solid(Vector3(32*side,1.15,30),Vector3(.5,2.3,146),Color("#776e5c"),2)
+		for z: int in [12,45,77]:
+			var x := side*(9.0 if z==45 else 15.0)
+			_solid(Vector3(x,.79,z),Vector3(3.2,1.58,2),Color("#806648"),4)
+			_solid(Vector3(x+side*.65,1.92,z),Vector3(1.65,.68,1.65),Color("#8c7355"),4)
+	# Chest-high equipment stacks provide waiting places beside the openings.
+	for spot: Vector2 in [Vector2(12.9,74),Vector2(-12.2,74),Vector2(6.6,43),Vector2(-19.1,43),Vector2(-6.3,8.5),Vector2(18.9,8.5)]:
+		_solid(Vector3(spot.x,1.08,spot.y),Vector3(1.55,2.16,1.7),Color("#8e7757"),4)
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.7
 	capsule.radius = 0.36
@@ -81,7 +102,8 @@ func begin(owner_mode: StoryMode) -> void:
 	runner.collision_layer = 0
 	runner.collision_mask = Tank.LAYER_WORLD | Tank.LAYER_TANK | Tank.LAYER_BOUNDARY
 	runner.add_child(shape)
-	runner.position = Terrain.on_ground(START)
+	runner.position = START
+	runner.floor_snap_length = .30
 	add_child(runner)
 	eyes.position.y = 1.64
 	eyes.fov = 77
@@ -93,14 +115,14 @@ func begin(owner_mode: StoryMode) -> void:
 	add_child(breath)
 	breath.finished.connect(breath.play)
 	breath.play()
-	for point: Vector2 in [Vector2(-13,62), Vector2(14,29), Vector2(-14,-4)]:
-		var enemy := mode._spawn_enemy(point)
+	for point: Vector2 in [Vector2(-8,63), Vector2(8,31), Vector2(-11,-3)]:
+		var enemy := mode._spawn_enemy(point,GUARDS[patrols.size()])
 		enemy.rotation.y = -PI/2 if point.x < 0 else PI/2
 		enemy.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
-		enemy.drive_input.y = .48
+		enemy.drive_input.y = .60
 		enemy.concealed_from_instruments = true
 		enemy.refresh_highlight()
-		lookouts.append(Lookout.new(enemy,patrols.size()*2.1))
+		lookouts.append(Lookout.new(enemy,patrols.size()*2.1,point))
 		patrols.append(enemy)
 	driver.set_process(false)
 	mode.player.weapon.authorized = false
@@ -146,23 +168,27 @@ func begin(owner_mode: StoryMode) -> void:
 	set_physics_process(true)
 
 func _place_plans() -> void:
-	_solid(PLAN_TABLE+Vector3.UP*.88,Vector3(1.7,.12,.95),Color("#705840"),4)
-	for x: float in [-.7,.7]:
-		for z: float in [-.35,.35]:
-			StructureFactory._box(self,Vector3(.09,.84,.09),PLAN_TABLE+Vector3(x,.42,z),Color("#514331"),4)
-	plans.position = PLAN_TABLE + Vector3.UP*.95
+	plans.position = PLAN_TABLE + Vector3(0,Office.FLOOR+1.10,.08)
 	add_child(plans)
 	var sheet := Sprite3D.new()
-	sheet.texture = preload("res://assets/campaign_art/map_normandy.webp")
-	sheet.pixel_size = 1.15/sheet.texture.get_width()
-	sheet.rotation = Vector3(-PI/2,.12,0)
+	sheet.texture = preload("res://assets/textures/officers/hangar_drawing.webp")
+	sheet.pixel_size = minf(1.48/sheet.texture.get_width(),.87/sheet.texture.get_height())
+	sheet.rotation = Vector3(-PI/2,.08,0)
+	sheet.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	sheet.layers = Office.INDOOR_LAYER
 	plans.add_child(sheet)
-	var desk_light := OmniLight3D.new()
-	desk_light.position = PLAN_TABLE + Vector3(.35,1.55,0)
-	desk_light.light_color = Color("#ffcf82")
-	desk_light.light_energy = 1.7
-	desk_light.omni_range = 2.8
-	add_child(desk_light)
+
+## A low concrete checkpoint keeps the moving hulls visible from the approach.
+## Both portals are wide enough for a tank during the battle phase.
+func _checkpoint(z: float, left: float, right: float) -> void:
+	var half_gate := 3.65
+	for span: Vector2 in [Vector2(-32,left-half_gate),Vector2(left+half_gate,right-half_gate),Vector2(right+half_gate,32)]:
+		var mid := (span.x+span.y)*.5
+		var width := span.y-span.x
+		_solid(Vector3(mid,.57,z),Vector3(width,1.14,.65),Color("#958c79"),2)
+		for x: float in [span.x+.22,span.y-.22]:
+			_solid(Vector3(x,.92,z),Vector3(.44,1.84,.85),Color("#6f6758"),2)
+			StructureFactory._box(self,Vector3(.48,.16,.89),Vector3(x,1.60,z),Color("#d3be88"),0)
 
 func _plans_in_reach() -> bool:
 	if runner.position.distance_to(PLAN_TABLE) > 2.05:
@@ -206,7 +232,15 @@ func _solid(at: Vector3, size: Vector3, color: Color, pattern: int) -> void:
 	var solid := StaticBody3D.new()
 	solid.position = at
 	add_child(solid)
-	StructureFactory._box(solid,size,Vector3.ZERO,color,pattern)
+	if pattern == 2:
+		var block := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		block.mesh = mesh
+		block.material_override = masonry
+		solid.add_child(block)
+	else:
+		StructureFactory._box(solid,size,Vector3.ZERO,color,pattern)
 	StructureFactory._shape(solid,size,Vector3.ZERO)
 
 func _shelter(center: Vector3, width: float, depth: float, height: float, opening: int, sign_text: String) -> void:
@@ -244,11 +278,12 @@ func _physics_process(delta: float) -> void:
 	var stick := touch.move_vector + Input.get_vector("ui_left","ui_right","ui_down","ui_up")
 	var move := runner.basis * Vector3(stick.x,0,-stick.y).limit_length(1)
 	var before := runner.position
-	runner.velocity = move * SPRINT
+	runner.velocity.x = move.x * SPRINT
+	runner.velocity.z = move.z * SPRINT
+	runner.velocity.y = minf(runner.velocity.y,0.0) - 24.0*delta
 	runner.move_and_slide()
 	runner.position.x = clampf(runner.position.x,-31,31)
 	runner.position.z = clampf(runner.position.z,-45,103)
-	runner.position.y = Terrain.height(runner.position.x,runner.position.z)
 	var distance := runner.position.distance_to(before)
 	stride += distance * 2.65
 	var effort := clampf(distance / maxf(.001,delta * SPRINT),0,1)
@@ -275,8 +310,6 @@ func _physics_process(delta: float) -> void:
 		orders.text = Loc.t("SUBIENDO AL TANQUE")
 		return
 	for tank in patrols:
-		if absf(tank.position.x) > 22:
-			tank.drive_input.y = signf(tank.position.x * tank.basis.z.x) * .48
 		if tank.position.distance_to(runner.position) < 3.0:
 			_fail()
 			return
@@ -290,10 +323,13 @@ func _physics_process(delta: float) -> void:
 		if tower.lamp.lights_point(eyes.global_position,[tower.get_rid()]):
 			exposed = true
 	lit_time = lit_time + delta if exposed else 0.0
-	if exposed:
+	var watched := false
+	for lookout in lookouts:
+		watched = watched or lookout.exposure > .16
+	if exposed or watched:
 		orders.text = Loc.t("¡FOCO! BUSCA COBERTURA")
 		distance_display = -1
-	if lit_time >= .48:
+	if lit_time >= TOWER_ALARM_TIME:
 		Sfx.play_2d(self,preload("res://assets/audio/air_raid_siren.ogg"),-8)
 		mode.finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("TE HAN DESCUBIERTO"))
 

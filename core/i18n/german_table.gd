@@ -10,7 +10,7 @@ const TABLE: Dictionary = {
 	"HANGAR · ROMBO AZUL": "HANGAR · BLAUE RAUTE",
 	"¡FOCO! BUSCA COBERTURA": "SCHEINWERFER! IN DECKUNG",
 	"PLANOS RECUPERADOS": "PLÄNE GESICHERT",
-	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Finde und stiehl die Pläne in der feindlichen Baracke. Überquere nachts den Hof und weiche den Suchscheinwerfern der Wachtürme und den Panzerpatrouillen aus. Folge der blauen Raute auf dem Radar zum Hangar. Stiehl den Panzer und besiege deine Verfolger.",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Stiehl die Pläne vom Schreibtisch im Offiziersbüro. Überquere nachts den Hof und weiche den Suchscheinwerfern der Wachtürme und den Panzerpatrouillen aus. Folge der blauen Raute auf dem Radar zum Hangar. Stiehl den Panzer und besiege deine Verfolger.",
 	"ALCANZA EL HANGAR": "ERREICHE DEN HANGAR",
 	"HERIDO": "VERWUNDET",
 	"SUBIENDO AL TANQUE": "EINSTEIGEN",

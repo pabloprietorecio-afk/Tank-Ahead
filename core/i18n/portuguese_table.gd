@@ -10,7 +10,7 @@ const TABLE: Dictionary = {
 	"HANGAR · ROMBO AZUL": "HANGAR · LOSANGO AZUL",
 	"¡FOCO! BUSCA COBERTURA": "HOLOFOTE! PROCURE ABRIGO",
 	"PLANOS RECUPERADOS": "PLANOS RECUPERADOS",
-	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Encontre e roube os planos no alojamento inimigo. Atravesse o pátio à noite, evitando os holofotes das torres e os tanques de patrulha. Siga o losango azul no radar até o hangar. Roube o tanque e derrote seus perseguidores.",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Roube os planos da mesa no gabinete dos oficiais. Atravesse o pátio à noite, evitando os holofotes das torres e os tanques de patrulha. Siga o losango azul no radar até o hangar. Roube o tanque e derrote seus perseguidores.",
 	"ALCANZA EL HANGAR": "CHEGUE AO HANGAR",
 	"HERIDO": "FERIDO",
 	"SUBIENDO AL TANQUE": "ENTRANDO NO TANQUE",

@@ -47,7 +47,7 @@ const DATA: Dictionary = {
 			{"title": "LA COTA 262", "type": "defend", "time": 180, "allies": 3, "map": "ridge", "backdrop": {"relief": "hills", "skyline": {"s": "village_fr"}, "smoke": 8},
 				"briefing": "19 de agosto de 1944. La 1.ª División Blindada polaca ha ocupado el monte Ormel, la cota 262, y cierra la salida de la bolsa de Falaise. Los alemanes atacan desde dentro y desde fuera para reabrirla. Resiste tres minutos."},
 			{"title": "FUGA CON LOS PLANOS", "type": "base_alert", "vehicle_faction": Fronts.Faction.AXIS, "solo": true, "backdrop": {"smoke": 1},
-				"briefing": "Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores."},
+				"briefing": "Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores."},
 		],
 		Fronts.Faction.AXIS: [
 			{"title": "CONTRAATAQUE", "type": "assault", "count": 5, "allies": 2, "map": "coast", "backdrop": {"sea": "n", "sea_extras": ["fleet", "balloons", "landing"], "smoke": 4},

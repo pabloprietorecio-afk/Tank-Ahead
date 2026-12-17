@@ -25,37 +25,50 @@ jobs:
           dest=~/.local/share/godot/export_templates/4.7.2.stable
           mkdir -p "$dest"
           unzip -jq /tmp/templates.zip templates/android_debug.apk templates/version.txt -d "$dest"
+      - name: Probar la misión antes de exportar
+        run: |
+          set -euo pipefail
+          godot --headless --import > /tmp/import.log 2>&1 || { tail -100 /tmp/import.log; exit 1; }
+          for scenario in patrol left right loss gun cross; do
+            log="/tmp/test-$scenario.log"
+            timeout 150 godot --headless --fixed-fps 60 res://tools/verify/alert_check.tscn --quit-after 4500 -- "$scenario" > "$log" 2>&1
+            cat "$log"
+            if grep -q 'SCRIPT ERROR:' "$log"; then exit 1; fi
+            grep -q '^PASS ' "$log"
+          done
+      - name: Comprobar el despacho y el patio desde la cámara del jugador
+        run: |
+          set -euo pipefail
+          timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" godot --audio-driver Dummy --fixed-fps 60 --rendering-method gl_compatibility --resolution 1280x720 res://tools/verify/alert_check.tscn --quit-after 2200 -- capture > /tmp/render.log 2>&1 || { cat /tmp/render.log; exit 1; }
+          cat /tmp/render.log
+          if grep -q 'SCRIPT ERROR:' /tmp/render.log; then exit 1; fi
+          grep -q '^PASS first-person render' /tmp/render.log
+          for view in interior planos patio; do test -s "/tmp/despacho-$view.png"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Despacho-capturas
+          path: /tmp/despacho-*.png
       - name: Generar APK independiente
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/ci/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: tankahead
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
-          godot --headless --import > /tmp/import.log 2>&1 || { tail -100 /tmp/import.log; exit 1; }
           settings=$(ls ~/.config/godot/editor_settings-*.tres | head -1)
           echo "export/android/android_sdk_path = \"$ANDROID_HOME\"" >> "$settings"
           echo "export/android/java_sdk_path = \"$JAVA_HOME\"" >> "$settings"
           mkdir -p build
-          godot --headless --export-debug "Misiones nuevas" build/ATankStory-Fuga-con-los-planos.apk
+          godot --headless --export-debug "Misiones nuevas" build/ATankStory-Fuga-Despacho.apk
           bt=$(ls -dv "$ANDROID_HOME"/build-tools/* | tail -1)
-          "$bt/apksigner" verify build/ATankStory-Fuga-con-los-planos.apk
+          "$bt/apksigner" verify build/ATankStory-Fuga-Despacho.apk
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          package_id=$("$analyzer" manifest application-id build/ATankStory-Fuga-con-los-planos.apk)
+          package_id=$("$analyzer" manifest application-id build/ATankStory-Fuga-Despacho.apk)
           test "$package_id" = "com.pabloprieto.tankahead.misiones"
-          unzip -Z1 build/ATankStory-Fuga-con-los-planos.apk > /tmp/asset-list
+          unzip -Z1 build/ATankStory-Fuga-Despacho.apk > /tmp/asset-list
           grep -F 'running_breath' /tmp/asset-list
           grep -F 'base_alert' /tmp/asset-list
       - uses: actions/upload-artifact@v4
         with:
-          name: ATankStory-Fuga-con-los-planos
-          path: build/ATankStory-Fuga-con-los-planos.apk
+          name: ATankStory-Fuga-Despacho
+          path: build/ATankStory-Fuga-Despacho.apk
           compression-level: 0
-      - name: Vista del cuartel desde los ojos del soldado
-        run: |
-          xvfb-run -a -s "-screen 0 1280x720x24" godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 1280x720 res://tools/verify/alert_check.tscn -- capture
-          test -s /tmp/cuartel-entrada.png
-          test -s /tmp/cuartel-interior.png
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Cuartel-capturas
-          path: /tmp/cuartel-*.png

@@ -10,7 +10,7 @@ const TABLE: Dictionary = {
 	"HANGAR · ROMBO AZUL": "हैंगर · नीला हीरा",
 	"¡FOCO! BUSCA COBERTURA": "सर्चलाइट! आड़ लें",
 	"PLANOS RECUPERADOS": "नक्शे हासिल हुए",
-	"Busca los planos dentro del cuartel enemigo y róbalos. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "दुश्मन की बैरक में नक्शे ढूँढकर चुराएँ। रात में चौकियों की सर्चलाइट और गश्ती टैंकों से बचते हुए मैदान पार करें। रडार पर नीले हीरे के निशान तक पहुँचें। हैंगर से टैंक चुराएँ और पीछा करने वालों को हराएँ।",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "अफसरों के दफ़्तर की मेज़ से नक्शे चुराएँ। रात में चौकियों की सर्चलाइट और गश्ती टैंकों से बचते हुए मैदान पार करें। रडार पर नीले हीरे के निशान तक पहुँचें। हैंगर से टैंक चुराएँ और पीछा करने वालों को हराएँ।",
 	"ALCANZA EL HANGAR": "हैंगर तक पहुँचें",
 	"HERIDO": "घायल",
 	"SUBIENDO AL TANQUE": "टैंक में चढ़ रहे हैं",
