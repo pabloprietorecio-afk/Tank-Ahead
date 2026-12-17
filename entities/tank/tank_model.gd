@@ -972,9 +972,19 @@ func _running_gear(side: float) -> void:
 	for i in rollers:
 		var z: float = lerpf(z_first, z_last, (i + 0.5) / float(rollers))
 		_wheel(Vector3(wheel_x, track_h - th - 0.1 * k, z), 0.1 * k, 0.12 * k, side, true)
-	# Rueda motriz dentada delante y tensora detrás.
-	_sprocket(Vector3(wheel_x, sprocket.y, sprocket.x), rf, side, true)
-	_sprocket(Vector3(wheel_x, idler.y, idler.x), ri, side, false)
+	# Las posiciones y radios de los extremos de la banda no cambian.
+	# Solo se corrige qué rueda se dibuja en cada extremo de la malla.
+	var front_wheel := Vector3(wheel_x, sprocket.y, sprocket.x)
+	var rear_wheel := Vector3(wheel_x, idler.y, idler.x)
+	if stats.id in ["t34_76", "t34_85", "su85"]:
+		_sprocket(front_wheel, rf, side, false)
+		_t34_rear_disc(rear_wheel, ri, side)
+	elif stats.id in ["is2", "kv1", "m26_pershing"]:
+		_sprocket(front_wheel, rf, side, false)
+		_sprocket(rear_wheel, ri, side, true)
+	else:
+		_sprocket(front_wheel, rf, side, true)
+		_sprocket(rear_wheel, ri, side, false)
 
 	# Guardabarros delantero y trasero.
 	_p(PAINT_DARK, MeshKit.ARMOR)
@@ -1046,6 +1056,31 @@ func _sprocket(center: Vector3, radius: float, side: float, toothed: bool) -> vo
 			Vector2(0.0, -w), Vector2(radius, -w), Vector2(radius, w), Vector2(radius * 0.85, w),
 			Vector2(radius * 0.7, w * 0.4), Vector2(radius * 0.3, w * 0.4), Vector2(radius * 0.22, w * 1.3), Vector2(0.0, w * 1.3),
 		]), 12)
+
+
+
+## Disco trasero del T-34 y del SU-85. El borde visible es circular, no una corona de dientes.
+func _t34_rear_disc(center: Vector3, radius: float, side: float) -> void:
+	var g := _g
+	var w := 0.11 * k
+	var count := 20 if _detail_quality >= 1 else 12
+	g.at(center, Vector3(0, 0, -side * PI * 0.5))
+	_p(DARK_METAL, MeshKit.STEEL)
+	g.lathe(PackedVector2Array([
+		Vector2(0, -w), Vector2(radius * 0.84, -w), Vector2(radius * 0.98, -w * 0.64),
+		Vector2(radius, w * 0.52), Vector2(radius * 0.89, w), Vector2(radius * 0.70, w),
+	]), count, 1.0, 1.0, true)
+	_p(PAINT_DARK, MeshKit.CAST)
+	g.lathe(PackedVector2Array([
+		Vector2(radius * 0.70, w), Vector2(radius * 0.59, w * 0.76),
+		Vector2(radius * 0.31, w * 0.76), Vector2(radius * 0.26, w * 1.43),
+		Vector2(radius * 0.13, w * 1.58), Vector2(0, w * 1.58),
+	]), count, 1.0, 1.0, true)
+	if _detail_quality >= 1:
+		_p(DARK_METAL, MeshKit.STEEL)
+		for i in 6:
+			var a := TAU * float(i) / 6.0
+			_tube_x(center + Vector3(side * w, cos(a) * radius * 0.55, sin(a) * radius * 0.55), 0.018 * k, 0.055 * k, 6)
 
 
 ## Vehículos de ruedas: neumáticos grandes con dibujo, bujes y guardabarros.
