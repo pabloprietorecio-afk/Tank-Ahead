@@ -97,7 +97,7 @@ static func _has_early_fuga(for_faction: int, for_front: int) -> bool:
 	return for_faction == Fronts.Faction.ALLIES and for_front == Fronts.Id.NORMANDY
 
 
-static func _is_fuga(index: int) -> bool:
+static func is_fuga(index: int) -> bool:
 	return index == FUGA_LEGACY_INDEX and _has_early_fuga(faction, front_choice)
 
 
@@ -146,7 +146,7 @@ static func _mission_won(cfg: ConfigFile, index: int) -> bool:
 		return index < total
 	if INSERTED_MISSIONS.has(index):
 		return cfg.get_value("campaign", inserted_key(index, front_choice), false)
-	if _is_fuga(index) and cfg.get_value("campaign", FUGA_EARLY_KEY, 0) == 1:
+	if is_fuga(index) and cfg.get_value("campaign", FUGA_EARLY_KEY, 0) == 1:
 		return true
 	return _original_index(index) < total - _inserted_wins(cfg, front_choice)
 
@@ -156,7 +156,7 @@ static func mission_available(index: int, cfg: ConfigFile = null) -> bool:
 		cfg = ConfigFile.new()
 		cfg.load(PROGRESS_PATH)
 	# Fuga se puede jugar tras la segunda misión. Las demás conservan los accesos previos.
-	if _is_fuga(index) and _mission_won(cfg, 1):
+	if is_fuga(index) and _mission_won(cfg, 1):
 		return true
 	return index == 0 or _mission_won(cfg, index - 1) or _mission_won(cfg, index)
 
@@ -326,7 +326,7 @@ static func mark_mission_completed(index: int) -> int:
 	var current: int = cfg.get_value("campaign", _campaign_key(), 0)
 	if _mission_won(cfg, index):
 		return 0
-	if _is_fuga(index):
+	if is_fuga(index):
 		# Ganarla pronto no debe dar por superadas las misiones intermedias.
 		cfg.set_value("campaign", FUGA_EARLY_KEY, 1)
 		if cfg.save(PROGRESS_PATH) != OK:

@@ -971,6 +971,14 @@ func _page_missions() -> void:
 func _page_premium(index: int = -1) -> void:
 	if index >= 0:
 		GameSession.mission_index = index
+	# Un retorno antiguo al menú podía traer la página Premium de Fuga ya preparada.
+	# Solo se redirige esa misión; el flujo de «otro tanque» se conserva.
+	if GameSession.is_fuga(GameSession.mission_index) and Premium.mission_is_free(GameSession.mission_index):
+		if GameSession.test_missions_only() or GameSession.mission_available(GameSession.mission_index):
+			_page_briefing(GameSession.mission_index)
+		else:
+			_page_missions()
+		return
 	if Premium.is_premium():
 		# Ya es premium (compra confirmada o botón de pruebas): vuelve a la campaña.
 		_page_missions()
@@ -1119,7 +1127,7 @@ func _page_briefing(index: int) -> void:
 		return
 	GameSession.mission_index = index
 	var mission: Dictionary = GameSession.current_mission()
-	_clear(Loc.t("MISIÓN %d — %s") % [index + 1, Loc.t(mission["title"])])
+	_clear(Loc.t("MISIÓN %d — %s") % [GameSession.story_order().find(index) + 1, Loc.t(mission["title"])])
 	_title.hide()
 	_era.hide()
 	_subtitle.hide()

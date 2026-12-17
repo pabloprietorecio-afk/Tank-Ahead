@@ -1,7 +1,7 @@
 class_name Premium
 extends RefCounted
-## Nivel premium. En el modo historia, las tres primeras misiones de cada frente son gratuitas
-## y el resto exige premium. Supervivencia, captura la bandera, tutorial y fichas históricas
+## Nivel premium. En el modo historia se conservan las tres misiones gratuitas de cada
+## campaña; en Normandía aliada también lo es Fuga con los planos. Supervivencia, captura la bandera, tutorial y fichas históricas
 ## siguen libres. Premium también quita los anuncios (Ads no muestra nada si is_premium()).
 ##
 ## La compra la gestiona PremiumStore (Google Play Billing), que activa o quita Premium con
@@ -37,9 +37,9 @@ static func debug_toggle_available() -> bool:
 	return OS.is_debug_build()
 
 
-## ¿La misión (posición en la campaña, desde 0) es de las gratuitas?
+## Usa el índice estable para no alterar el acceso a las misiones existentes.
 static func mission_is_free(index: int) -> bool:
-	return index < FREE_MISSIONS_PER_FRONT
+	return index < FREE_MISSIONS_PER_FRONT or GameSession.is_fuga(index)
 
 
 static func mission_locked(index: int) -> bool:

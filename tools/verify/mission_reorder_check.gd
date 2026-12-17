@@ -26,7 +26,7 @@ func _save(total: int, convoy: bool, all_inserted: bool, merits: int = -1) -> Co
 	return cfg
 
 func run() -> void:
-	if OS.get_environment("ATS_MISSION_ORDER_TEST") != "1" or FileAccess.file_exists(GameSession.PROGRESS_PATH):
+	if OS.get_environment("ATS_MISSION_ORDER_TEST") != "1" or FileAccess.file_exists(GameSession.PROGRESS_PATH) or FileAccess.file_exists(Premium.PATH):
 		push_error("La prueba requiere un perfil temporal vacío (ATS_MISSION_ORDER_TEST=1).")
 		get_tree().quit(4)
 		return
@@ -39,8 +39,11 @@ func run() -> void:
 		GameSession.mission_index = pair[0]
 		assert(GameSession.next_story_index() == pair[1],str(pair))
 	assert(GameSession._reward_key(FUGA) == "f0_c0_m8")
-	assert(not Premium.mission_is_free(FUGA))
-	assert(Premium.mission_is_free(CARPIQUET))
+	for id in order:
+		var free: bool = id < Premium.FREE_MISSIONS_PER_FRONT or id == FUGA
+		assert(Premium.mission_is_free(id) == free)
+		assert(Premium.mission_locked(id) == not free)
+		assert(GameSession.mission_locked(id) == not free)
 
 	# Todo Normandía completado en el orden antiguo, sin la nueva bandera.
 	var old := _save(14,true,true,1670)
@@ -60,8 +63,36 @@ func run() -> void:
 	# Nuevo y jugador con las dos primeras completadas: mismo acceso a Carpiquet.
 	_save(0,false,false)
 	assert(not GameSession.mission_available(FUGA) and not GameSession.mission_available(CARPIQUET))
+	# Entrar por una pantalla Premium antigua no salta la progresión de un perfil nuevo.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fresh_menu := preload("res://levels/main_menu.tscn").instantiate()
+	add_child(fresh_menu)
+	fresh_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fresh_menu._page_premium(FUGA)
+	assert(not fresh_menu._showing_premium and not is_instance_valid(fresh_menu._mission_desk))
+	assert(is_instance_valid(fresh_menu.atlas) and fresh_menu.atlas.index == 2)
+	fresh_menu.queue_free()
+	await get_tree().process_frame
 	_save(2,true,false,400)
 	assert(GameSession.mission_available(FUGA) and GameSession.mission_available(CARPIQUET))
+	# Al terminar la #2, la siguiente se abre por el parte, sin la pantalla Premium.
+	GameSession.mission_index = 1
+	var following := GameSession.next_story_index()
+	assert(following == FUGA and not GameSession.mission_locked(following))
+	GameSession.mission_index = following
+	GameSession.menu_page = "briefing"
+	var continue_menu := preload("res://levels/main_menu.tscn").instantiate()
+	add_child(continue_menu)
+	continue_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	assert(is_instance_valid(continue_menu._mission_desk) and not continue_menu._showing_premium)
+	assert(continue_menu._subtitle.text == "MISIÓN 3 — FUGA CON LOS PLANOS")
+	# Se comprueba también la ruta antigua, y que sigue existiendo el Premium normal.
+	continue_menu._page_premium(FUGA)
+	assert(is_instance_valid(continue_menu._mission_desk) and not continue_menu._showing_premium)
+	continue_menu._page_premium(4)
+	assert(continue_menu._showing_premium)
+	continue_menu.queue_free()
+	await get_tree().process_frame
 	assert(GameSession.mission_stars(FUGA) == 0 and not GameSession.mission_completed(FUGA))
 	assert(GameSession.mark_mission_completed(FUGA) == Ranks.MISSION)
 	assert(GameSession.mark_mission_completed(FUGA) == 0)
@@ -126,6 +157,10 @@ func run() -> void:
 		assert(other.size() == GameSession.missions().size())
 		for i in other.size():
 			assert(other[i] == i)
+			assert(Premium.mission_is_free(i) == (i < Premium.FREE_MISSIONS_PER_FRONT))
+		# Ni el mismo índice estable ni la posición #3 cambian de acceso en otro frente/bando.
+		assert(not Premium.mission_is_free(FUGA) and Premium.mission_locked(FUGA))
+		assert(Premium.mission_is_free(CARPIQUET) and not GameSession.mission_locked(CARPIQUET))
 		GameSession.mission_index = 1
 		assert(GameSession.next_story_index() == 2)
 		if pair == [Fronts.Faction.ALLIES,Fronts.Id.AFRICA]:
@@ -139,5 +174,5 @@ func run() -> void:
 	prerank.set_value("campaign",GameSession.FUGA_EARLY_KEY,1)
 	assert(prerank.save(GameSession.PROGRESS_PATH) == OK)
 	assert(Ranks.merits() == 3 * Ranks.MISSION)
-	print("PASS: Fuga #3, siguiente y final; progreso histórico y temprano, archivo/nube, estrellas 0/1 y otras campañas")
+	print("PASS: Fuga #3 gratis y Carpiquet gratis; continuación, Premium antiguo, guardados/nube y otros frentes")
 	get_tree().quit()
