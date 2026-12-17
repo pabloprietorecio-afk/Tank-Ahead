@@ -27,10 +27,18 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	run.call_deferred()
 
+func wait_offer() -> void:
+	var hud: Hud = arena._hud
+	var deadline := Time.get_ticks_msec() + 90000
+	while not is_instance_valid(hud._continue_overlay) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	assert(is_instance_valid(hud._continue_overlay) and not hud._end_panel.visible)
+
+
 func offer() -> Button:
 	var hud: Hud = arena._hud
-	var button := hud._reward_buttons[0] as Button
-	assert(button.text == Loc.t("VER ANUNCIO PARA CONTINUAR"))
+	var button := hud._continue_yes
+	assert(button.text == Loc.t("SÍ") and hud._continue_no.text == Loc.t("NO"))
 	sdk.loaded = true
 	Ads._loaded_r_id = info.get_ad_id()
 	Ads.changed.emit()
@@ -126,24 +134,23 @@ func run() -> void:
 	if not mode.is_over:
 		mode.finish(false,"test","test")
 	assert(mode.can_continue() and tree.paused)
-	assert(arena._hud._reward_buttons[0].disabled)
-	offer()
-	Ads._on_rewarded_closed(info)
-	await tree.create_timer(1.7,true,false,true).timeout
-	assert(mode.is_over and tree.paused and not Ads._rewarded_open)
+	await wait_offer()
+	var hud: Hud = arena._hud
+	assert(hud._continue_yes.disabled and hud._continue_clock.text == "6")
+	if args.has("--shots"):
+		sdk.loaded = true
+		Ads._loaded_r_id = info.get_ad_id()
+		Ads.changed.emit()
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/ats-arcade-continuar.png")
 	reward()
-	assert(mode.score == points)
+	assert(mode.score == points and not is_instance_valid(hud._continue_overlay))
 	if foot:
 		assert(foot.on_foot and foot.eyes.current and not foot.has_plans and foot.runner.global_position == runner_at)
 		foot.runner.position = foot.PLAN_TABLE + Vector3(0,foot.Office.FLOOR,1)
 		foot.take_plans()
 		assert(foot.has_plans)
 		await check_goals(mode,1)
-		foot.runner.position += Vector3(1,0,3)
-		runner_at = foot.runner.global_position
-		mode.finish(false,"test","test")
-		reward()
-		assert(foot.has_plans and foot.on_foot and foot.eyes.current and foot.radar.visible and foot.runner.global_position == runner_at)
 	else:
 		assert(not tank.is_destroyed and tank.health.fraction() == 1 and tank.global_position.is_equal_approx(at))
 		if kind == "rescue":
@@ -165,12 +172,62 @@ func run() -> void:
 		var rows := Goals.rows(mode.mission,mode.recon_sign,mode)
 		assert(rows[1].done and not rows[0].done)
 		await check_goals(mode,1)
+	mode.finish(false, "test", "test")
+	assert(not mode.can_continue() and not mode.revive_after_reward())
+	await tree.create_timer(1.3, true).timeout
+	assert(hud._end_panel.visible and not is_instance_valid(hud._continue_overlay))
+	if args.has("arcade"):
+		await check_arcade()
 	if args.has("restart"):
 		await check_restart()
 	print("MISSION_RETRY_OK ",kind," shows=",sdk.shown)
 	Ads._admob = null
 	sdk.free()
 	tree.quit()
+
+func check_arcade() -> void:
+	Premium.set_premium(true)
+	arena._hud._restart()
+	await wait_load()
+	var hud: Hud = arena._hud
+	var mode: StoryMode = arena._mode
+	mode.finish(false, "test", "test")
+	await wait_offer()
+	assert(not hud._continue_yes.disabled and hud._continue_timer.wait_time == 6.0)
+	var ads_before := sdk.shown
+	hud._continue_yes.pressed.emit()
+	assert(sdk.shown == ads_before and not mode.is_over and not get_tree().paused)
+	mode.finish(false, "test", "test")
+	assert(not mode.can_continue())
+	hud._restart()
+	await wait_load()
+	mode = arena._mode
+	hud = arena._hud
+	mode.finish(false, "test", "test")
+	await wait_offer()
+	hud._continue_no.pressed.emit()
+	assert(mode.is_over and hud._end_panel.visible and not is_instance_valid(hud._continue_overlay))
+	hud._restart()
+	await wait_load()
+	mode = arena._mode
+	hud = arena._hud
+	mode.finish(false, "test", "test")
+	await wait_offer()
+	await hud._continue_timer.timeout
+	assert(mode.is_over and hud._end_panel.visible and not is_instance_valid(hud._continue_overlay))
+	hud._restart()
+	await wait_load()
+	Premium.set_premium(false)
+	mode = arena._mode
+	hud = arena._hud
+	mode.finish(false, "test", "test")
+	await wait_offer()
+	offer()
+	assert(hud._continue_timer.is_stopped())
+	Ads._on_rewarded_closed(info)
+	await get_tree().create_timer(1.7, true, false, true).timeout
+	assert(mode.is_over and hud._end_panel.visible and not is_instance_valid(hud._continue_overlay))
+	print("PASS arcade one continuation, Premium ad-free, No, expiry, unearned ad, restart")
 
 func check_sabotage_parts() -> void:
 	for kind: String in Goals.BUILDINGS:

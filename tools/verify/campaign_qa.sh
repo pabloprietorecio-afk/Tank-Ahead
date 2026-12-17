@@ -21,3 +21,4 @@ done
 for kind in assault base_alert boss breakthrough defend destroy infiltration liberate night_route rail_escort recon rescue sabotage sink; do
   run_check "$kind" mission_retry MISSION_RETRY_OK "$kind" restart
 done
+run_check arcade mission_retry MISSION_RETRY_OK base_alert restart arcade

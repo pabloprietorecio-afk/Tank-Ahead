@@ -2,21 +2,12 @@ extends RefCounted
 ## Foot-phase lookout. The visible turret orientation governs acquisition.
 var lamp := preload("res://levels/modes/patrol_lamp.gd").new()
 const ACQUIRE := .92
-const BURST := .48
-const REST := 1.10
 
 var route := PackedVector2Array()
 var waypoint := 0
 var tank: Tank
 var scan_phase: float
 var exposure := 0.0
-var burst_left := 0.0
-var rest_left := 0.0
-var shot_due := 0.0
-var shots := 0
-var just_spotted := false
-var announced := false
-var unseen := 0.0
 var firing := AudioStreamPlayer3D.new()
 
 func _init(vehicle: Tank, offset: float, start: Vector2) -> void:
@@ -78,64 +69,32 @@ func clear_line(origin: Vector3, target: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(origin,target,Tank.LAYER_WORLD | Tank.LAYER_TANK | Terrain.LAYER,[tank.get_rid()])
 	return tank.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
-## One wound per burst after the initial tracers. Breaking sight interrupts fire immediately.
+## A confirmed sighting ends the foot encounter. Light and cover still govern detection.
 func tick(delta: float, point: Vector3) -> bool:
-	just_spotted = false
 	drive()
-	scan_phase += delta*.78
-	var inside := Vector3(tank.position.x*.48+sin(scan_phase)*10,1.3,route[0].y+10+sin(scan_phase*.7)*5)
-	var tracking_arc := (inside-tank.turret.global_position).angle_to(point-tank.turret.global_position)
+	scan_phase += delta * .78
+	var inside := Vector3(tank.position.x * .48 + sin(scan_phase) * 10, 1.3, route[0].y + 10 + sin(scan_phase * .7) * 5)
+	var tracking_arc := (inside - tank.turret.global_position).angle_to(point - tank.turret.global_position)
 	if tracking_arc > deg_to_rad(28) or not sees(point):
-		unseen += delta
-		if unseen >= 1.25:
-			announced = false
 		stop()
 		tank.turret_controller.aim_at(inside)
 		return false
-	unseen = 0.0
 	exposure += delta
 	tank.turret_controller.aim_at(point)
-	rest_left = maxf(0,rest_left-delta)
-	if not tank.turret_controller.is_aligned(.13):
-		if burst_left > 0:
-			firing.stop()
-			burst_left = 0
-			rest_left = REST
+	if exposure < ACQUIRE or not tank.turret_controller.is_aligned(.13):
 		return false
-	if exposure < ACQUIRE or rest_left > 0:
-		return false
-	var origin := tank.turret.global_position - tank.turret.global_basis.z * .7 + tank.turret.global_basis.x*.32
+	var origin := tank.turret.global_position - tank.turret.global_basis.z * .7 + tank.turret.global_basis.x * .32
 	if not clear_line(origin, point):
 		stop()
 		return false
-	if burst_left <= 0:
-		just_spotted = not announced
-		announced = true
-		burst_left = BURST
-		shot_due = 0
-		shots = 0
-		firing.play()
-	burst_left -= delta
-	shot_due -= delta
-	var wounded := false
-	if shot_due <= 0:
-		shot_due += .09
-		shots += 1
-		var end := point
-		if shots < 4:
-			end += tank.turret.global_basis.x * (.18 * (4-shots))
-		var fx := Fx.on(tank)
-		fx.strafe_tracer(origin,end,115,SkyWar.TRACER_AXIS)
-		fx.light(origin,Color("#ffc779"),1.2,2,.05)
-		wounded = shots == 4
-	if burst_left <= 0:
-		firing.stop()
-		rest_left = REST
-	return wounded
+	firing.play()
+	var fx := Fx.on(tank)
+	fx.strafe_tracer(origin, point, 115, SkyWar.TRACER_AXIS)
+	fx.light(origin, Color("#ffc779"), 1.2, 2, .05)
+	return true
+
 
 func stop() -> void:
 	if firing.playing:
 		firing.stop()
-	exposure = 0
-	burst_left = 0
-	rest_left = 0
+	exposure = 0.0

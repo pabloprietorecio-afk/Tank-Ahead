@@ -39,7 +39,6 @@ var patrols: Array[Tank] = []
 var orders := Label.new()
 var pause_button := Button.new()
 var distance_display := -1
-var hits := 0
 var stride := 0.0
 var exertion := 0.0
 var masonry := StandardMaterial3D.new()
@@ -323,8 +322,6 @@ func _physics_process(delta: float) -> void:
 		orders.text = ("%s  ·  %d m" % [Loc.t("HANGAR · ROMBO AZUL"), meters]) if has_plans else Loc.t("LOCALIZA LOS PLANOS")
 		if reminder_time > 0:
 			orders.text = Loc.t(PLANS_REMINDER)
-		if hits > 0:
-			orders.text += "  ·  " + Loc.t("HERIDO")
 	if has_plans and to_tank < 5:
 		for lookout in lookouts:
 			lookout.stop()
@@ -339,18 +336,12 @@ func _physics_process(delta: float) -> void:
 		return
 	for tank in patrols:
 		if tank.position.distance_to(runner.position) < 3.0:
-			_start_reveal(tank,true)
+			_start_reveal(tank)
 			return
-	var spotted_by: Tank
 	for lookout in lookouts:
-		if lookout.tick(delta,eyes.global_position):
-			hits += 1
-			distance_display = -1
-			if hits >= 2:
-				_start_reveal(lookout.tank,true)
-				return
-		if lookout.just_spotted and spotted_by == null:
-			spotted_by = lookout.tank
+		if lookout.tick(delta, eyes.global_position):
+			_start_reveal(lookout.tank)
+			return
 	lit_time = 0.0
 	for tower in towers:
 		var lit := tower.lamp.lights_point(eyes.global_position,[tower.get_rid()])
@@ -358,11 +349,8 @@ func _physics_process(delta: float) -> void:
 		lit_time = maxf(lit_time,tower.exposure)
 		if tower.exposure >= TOWER_ALARM_TIME:
 			Sfx.play_2d(self,preload("res://assets/audio/air_raid_siren.ogg"),-8)
-			_start_reveal(tower,true)
+			_start_reveal(tower)
 			return
-	if spotted_by != null:
-		_start_reveal(spotted_by,false)
-		return
 	var watched := false
 	for lookout in lookouts:
 		watched = watched or lookout.exposure > .16
@@ -396,15 +384,15 @@ func _update_breath(effort: float, delta: float) -> void:
 	elif exertion <= .012 and breath.playing:
 		breath.stop()
 
-func _start_reveal(source: CollisionObject3D, terminal: bool) -> void:
+func _start_reveal(source: CollisionObject3D) -> void:
 	if radar.scope():
 		radar.toggle_scope()
-	reveal.begin(eyes,source,terminal)
+	reveal.begin(eyes, source)
 	orders.hide()
 	radar.hide()
 	take_button.hide()
 	# Hold the encounter at the moment of discovery while the runner cannot see the route.
-	# Keep touch contacts so a held joystick works as soon as the return shot ends.
+	# The result appears after the short shot of the detecting patrol or tower.
 	for guard in patrols:
 		guard.get_node("TankMovement").set_physics_process(false)
 		guard.turret_controller.set_process(false)
@@ -421,31 +409,20 @@ func _advance_reveal(delta: float) -> void:
 		guard.turret_controller.set_process(true)
 	for tower in towers:
 		tower.set_physics_process(true)
-	var was_tower := reveal.detector is Watchtower
 	reveal.detector = null
-	if reveal.terminal:
-		var detail := "TE HAN DESCUBIERTO" if was_tower else "NO HAS LLEGADO AL HANGAR"
-		mode.finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t(detail))
-		return
-	eyes.make_current()
-	breath.stream_paused = false
-	radar.visible = has_plans
-	orders.show()
-	distance_display = -1
+	mode.finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("TE HAN ABATIDO"))
 
 func resume_foot() -> bool:
 	if not _foot_defeat:
 		return false
 	_foot_defeat = false
 	on_foot = true
-	hits = 0
 	lit_time = 0
 	climbing = -1
 	distance_display = -1
 	runner.velocity = Vector3.ZERO
 	for lookout in lookouts:
 		lookout.stop()
-		lookout.announced = false
 	for tower in towers:
 		tower.exposure = 0
 	eyes.make_current()

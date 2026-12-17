@@ -17,6 +17,11 @@ const DEVANAGARI_FONT: String = "res://assets/fonts/NotoSansDevanagari-Medium.tt
 
 ## Etiquetas de recompensas; orden de idiomas LANGUAGES sin el español.
 const REWARD_TEXT: Dictionary = {
+	"¿CONTINUAR?": ["CONTINUE?", "CONTINUER ?", "CONTINUARE?", "続けますか？", "CONTINUAR?", "LANJUTKAN?", "जारी रखें?", "WEITERMACHEN?", "ПРОДОЛЖИТЬ?"],
+	"SÍ": ["YES", "OUI", "SÌ", "はい", "SIM", "YA", "हाँ", "JA", "ДА"],
+	"NO": ["NO", "NON", "NO", "いいえ", "NÃO", "TIDAK", "नहीं", "NEIN", "НЕТ"],
+	"TE HAN ABATIDO": ["YOU WERE KILLED", "VOUS AVEZ ÉTÉ ABATTU", "SEI STATO UCCISO", "敵に倒された", "VOCÊ FOI ABATIDO", "KAMU TEWAS", "आप मारे गए", "DU WURDEST GETÖTET", "ВАС УБИЛИ"],
+	"REINICIAR MISIÓN": ["RESTART MISSION", "RECOMMENCER LA MISSION", "RIAVVIA MISSIONE", "ミッションをやり直す", "REINICIAR MISSÃO", "ULANGI MISI", "मिशन फिर शुरू करें", "MISSION NEU STARTEN", "НАЧАТЬ МИССИЮ ЗАНОВО"],
 	"APOYO OPCIONAL": ["OPTIONAL SUPPORT","SOUTIEN FACULTATIF","SUPPORTO FACOLTATIVO","任意の支援","APOIO OPCIONAL","DUKUNGAN OPSIONAL","वैकल्पिक सहायता","OPTIONALE UNTERSTÜTZUNG","ДОПОЛНИТЕЛЬНАЯ ПОМОЩЬ"],
 	"KIT PREPARADO": ["KIT READY","KIT PRÊT","KIT PRONTO","修理キット準備完了","KIT PRONTO","KIT SIAP","किट तैयार","REPARATURSATZ BEREIT","КОМПЛЕКТ ГОТОВ"],
 	"VER ANUNCIO: KIT +25% BLINDAJE": ["WATCH AD: +25% ARMOR KIT","VOIR PUB : KIT +25 % BLINDAGE","GUARDA ANNUNCIO: KIT +25% CORAZZA","広告を見る：装甲＋25％キット","VER ANÚNCIO: KIT +25% BLINDAGEM","TONTON IKLAN: KIT +25% ZIRAH","विज्ञापन देखें: कवच +25% किट","WERBUNG: +25 % PANZERUNGS-KIT","РЕКЛАМА: КОМПЛЕКТ +25% БРОНИ"],

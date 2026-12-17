@@ -5,16 +5,12 @@ var alert: Alert
 var arena: Node
 var mode: StoryMode
 var framed_sources: Array[Node3D] = []
-var saw_first_burst := false
-var returned_to_runner := false
 
 func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(alert):
 		return
 	var camera := alert.reveal
 	if camera.detector == null:
-		if saw_first_burst and alert.eyes.current:
-			returned_to_runner = true
 		return
 	if camera.elapsed < camera.APPROACH or camera.elapsed > camera.APPROACH+camera.HOLD:
 		return
@@ -23,8 +19,6 @@ func _physics_process(_delta: float) -> void:
 	assert((-camera.global_basis.z).dot(camera.global_position.direction_to(camera.subject()))>.99)
 	assert(camera.global_position.distance_to(camera.subject()) < 9.0)
 	assert(camera.global_position.distance_to(camera.origin.origin) > 1.0)
-	if not camera.terminal:
-		saw_first_burst = true
 	if not framed_sources.has(camera.detector):
 		framed_sources.append(camera.detector)
 
@@ -51,7 +45,7 @@ func _walk(point: Vector2, frames := 360) -> bool:
 		alert.touch.move_vector = Vector2(heading.x,-heading.y)
 		await get_tree().physics_frame
 	alert.touch.move_vector = Vector2.ZERO
-	print("Walk ended at ",_at()," heading for ",point," hits ",alert.hits," exposure ",alert.lit_time)
+	print("Walk ended at ",_at()," heading for ",point," exposure ",alert.lit_time," over ",mode.is_over," detector ",framed_sources)
 	return false
 
 func _spawn_and_patrols() -> void:
@@ -64,7 +58,7 @@ func _spawn_and_patrols() -> void:
 		previous.append(tank.position)
 	for tick in 1620:
 		await get_tree().physics_frame
-		assert(not mode.is_over and alert.hits == 0 and alert.lit_time == 0)
+		assert(not mode.is_over and alert.lit_time == 0)
 		if tick%12 == 0:
 			for i in alert.patrols.size():
 				var tank := alert.patrols[i]
@@ -91,9 +85,12 @@ func _spawn_and_patrols() -> void:
 	print("PASS safe rear spawn, solid floor and three circuits")
 
 func _cross() -> void:
-	# Observe one pass from the right-hand exit, then cross the three offset portals.
-	for tick in 125:
-		await get_tree().physics_frame
+	# Isolate collision and the tank handoff here. The gun/loss cases test real detection.
+	for tower in alert.towers:
+		tower.lamp.hide()
+	for lookout in alert.lookouts:
+		lookout.lamp.hide()
+	assert(await _walk(Vector2(-10, 82)))
 	var path := [Vector2(-10,76),Vector2(-10,69),Vector2(-21,64),Vector2(-24,52),
 		Vector2(-17,42),Vector2(-17,36),Vector2(-23,32),Vector2(-24,18),
 		Vector2(-5,11),Vector2(-4,1),Vector2(-15,-4),Vector2(-16,-17),Vector2(0,-23)]
@@ -132,7 +129,7 @@ func _cross() -> void:
 		assert(enemy.get_node("AIBrain").can_process())
 		enemy.health.apply_damage(100000, mode.player)
 	assert(mode.is_over and mode.alive == 0)
-	print("PASS theft, timed crossing, boarding and battle")
+	print("PASS theft, physical crossing, boarding and battle")
 
 func _reminder() -> void:
 	var locale := Loc.language
@@ -270,16 +267,28 @@ func run() -> void:
 			assert(alert.runner.position.z > 70 and alert.runner.position.z < 71.2 and not mode.is_over)
 			print("PASS physical perimeter ",scenario)
 		elif scenario == "gun":
-			assert(await _walk(Vector2(11,76)))
-			await _walk(Vector2(11,69))
-			await _walk(Vector2(18,65))
-			for i in 420:
+			# Put the runner in the first patrol's open lane while keeping the real beam,
+			# acquisition timer and sight ray. Freeze the hull to make this fixture repeatable.
+			var lookout := alert.lookouts[0]
+			for tower in alert.towers:
+				tower.lamp.hide()
+			for i in range(1, alert.lookouts.size()):
+				alert.lookouts[i].lamp.hide()
+			lookout.tank.get_node("TankMovement").set_physics_process(false)
+			lookout.tank.position = Vector3(-8, 0, 63)
+			alert.runner.position = Vector3(-3.8, 0, 67.5)
+			lookout.scan_phase = -.55
+			lookout.tank.turret_controller.aim_at(alert.eyes.global_position)
+			lookout.lamp.look_at(alert.eyes.global_position)
+			for i in 200:
 				if mode.is_over:
 					break
 				await get_tree().physics_frame
-			assert(mode.is_over and alert.hits>=2 and not mode.player.weapon.authorized)
-			assert(framed_sources==[alert.patrols[0]] and returned_to_runner and alert.reveal.current)
-			print("PASS first burst reveals its tank, returns control, fatal burst frames attacker")
+				if alert.reveal.detector == null:
+					lookout.lamp.look_at(alert.eyes.global_position)
+			assert(mode.is_over and not mode.player.weapon.authorized)
+			assert(framed_sources == [alert.patrols[0]] and alert.reveal.current)
+			print("PASS the first confirmed tank sighting frames the detector and ends the attempt")
 		elif scenario == "loss":
 			alert.runner.position = Vector3(-10,0,69)
 			alert.towers[0].phase = -1.1
@@ -287,7 +296,7 @@ func run() -> void:
 				if mode.is_over:
 					break
 				await get_tree().physics_frame
-			print("Loss result ",mode.is_over," tower ",alert.lit_time," hits ",alert.hits)
+			print("Loss result ",mode.is_over," tower ",alert.lit_time)
 			assert(mode.is_over and alert.lit_time>=alert.TOWER_ALARM_TIME and not mode.player.weapon.authorized)
 			assert(framed_sources==[alert.towers[0]] and alert.reveal.current)
 			print("PASS camera identifies the detecting tower before defeat")

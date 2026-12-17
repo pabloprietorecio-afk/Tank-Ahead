@@ -1086,14 +1086,18 @@ func finish(victory: bool, title: String, detail: String) -> void:
 	super.finish(victory,title,detail)
 
 
+var _continue_used := false
+
+
 func can_continue() -> bool:
-	return is_over and _pending_loss and is_instance_valid(player)
+	return is_over and _pending_loss and not _continue_used and is_instance_valid(player)
 
 
-## One earned reward consumes one defeat. The arena and completed objectives stay in place.
+## Once per attempt, regardless of Premium or a rewarded advertisement.
 func revive_after_reward() -> bool:
 	if not can_continue():
 		return false
+	_continue_used = true
 	_pending_loss = false
 	is_over = false
 	continuation_grace = 4.0

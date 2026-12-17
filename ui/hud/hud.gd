@@ -26,6 +26,12 @@ var _info: Label
 var show_objectives: bool = true
 var _message: Label
 var _end_panel: PanelContainer
+const CONTINUE_SECONDS := 6.0
+var _continue_overlay: ColorRect
+var _continue_timer: Timer
+var _continue_clock: Label
+var _continue_yes: Button
+var _continue_no: Button
 ## Hay una pausa publicitaria en curso (evita pulsar dos veces).
 var _ad_busy: bool = false
 var _reward_busy: bool = false
@@ -972,7 +978,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 				_with_ad(_to_menu, ad_after))
 		box.add_child(next)
 	var replay_locked: bool = story_win and GameSession.mission_locked(GameSession.mission_index)
-	var retry_text: String = Loc.t("REINTENTAR")
+	var retry_text: String = Loc.t("REINICIAR MISIÓN") if director is StoryMode else Loc.t("REINTENTAR")
 	if victory:
 		retry_text = Loc.t("JUGAR OTRA VEZ (PREMIUM)") if replay_locked else Loc.t("JUGAR OTRA VEZ")
 	var retry := _button(retry_text)
@@ -1018,7 +1024,11 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	box.add_child(menu)
 	# Deja ver la escena unos instantes antes de mostrar el panel.
 	get_tree().create_timer(1.2).timeout.connect(func() -> void:
-		if is_instance_valid(box) and box.get_parent() == _end_panel:
+		if not is_instance_valid(box) or box.get_parent() != _end_panel:
+			return
+		if not victory and director is StoryMode and (director as StoryMode).can_continue() and (Premium.is_premium() or Ads.rewarded_offered()):
+			_show_continue_offer(director as StoryMode)
+		else:
 			_show_end_panel())
 
 
@@ -1035,11 +1045,6 @@ func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
 				CloudSave.queue_save()
 				RankPanel.show_pending_promotion(self))
 	elif not victory:
-		if story.can_continue():
-			if Premium.is_premium():
-				box.add_child(_continue_button(story))
-			else:
-				_add_reward_button(box, Loc.t("VER ANUNCIO PARA CONTINUAR"), "revive", _continue_story.bind(story))
 		var partial: int = GameSession.failure_reward(GameSession.mission_index, director.score)
 		if partial > 0 and Ads.rewarded_offered():
 			_add_reward_button(box, Loc.t("VER ANUNCIO: CONSERVAR %d MÉRITOS") % partial, "keep_partial",
@@ -1053,10 +1058,100 @@ func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
 						RankPanel.show_pending_promotion(self))
 
 
-func _continue_button(story: StoryMode) -> Button:
-	var button := _button(Loc.t("CONTINUAR"),22)
-	button.pressed.connect(_continue_story.bind(story))
-	return button
+func _show_continue_offer(story: StoryMode) -> void:
+	var premium := Premium.is_premium()
+	_continue_overlay = ColorRect.new()
+	_continue_overlay.name = "ArcadeContinue"
+	_continue_overlay.color = Color("#070906c4")
+	_continue_overlay.z_index = 24
+	add_child(_continue_overlay)
+	_continue_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if touch != null:
+		touch.exclusions.append(_continue_overlay)
+	var panel := _centered_panel()
+	panel.reparent(_continue_overlay, false)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 13)
+	panel.add_child(box)
+	var title := RankPanel._label(Loc.t("¿CONTINUAR?"), 52, Color("#f0e2b9"), true)
+	box.add_child(title)
+	preload("res://ui/dossier.gd").style_heading(title, 52)
+	_continue_clock = RankPanel._label("6", 160, Color("#ffe037"), true)
+	_continue_clock.add_theme_color_override("font_shadow_color", Color("#986219"))
+	_continue_clock.add_theme_constant_override("shadow_offset_y", 6)
+	box.add_child(_continue_clock)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 16)
+	box.add_child(actions)
+	_continue_yes = _button(Loc.t("SÍ"), 28)
+	_continue_yes.custom_minimum_size = Vector2(188, 64)
+	_continue_no = _button(Loc.t("NO"), 28)
+	_continue_no.custom_minimum_size = _continue_yes.custom_minimum_size
+	for action: Button in [_continue_yes, _continue_no]:
+		actions.add_child(action)
+	if not premium:
+		box.add_child(RankPanel._label(Loc.t("VER ANUNCIO PARA CONTINUAR"), 20, Color("#e1cfa0"), true))
+		Ads.reward_offer("revive")
+		Ads.prepare_rewarded()
+	_continue_timer = Timer.new()
+	_continue_timer.ignore_time_scale = true
+	_continue_timer.one_shot = true
+	_continue_overlay.add_child(_continue_timer)
+	_continue_timer.timeout.connect(_close_continue_offer.bind(true))
+	_continue_yes.pressed.connect(_accept_continue_offer.bind(story))
+	_continue_no.pressed.connect(_close_continue_offer.bind(true))
+	if not premium:
+		var yes := _continue_yes
+		var timer := _continue_timer
+		var refresh := func() -> void:
+			if is_instance_valid(yes) and is_instance_valid(timer) and not timer.is_stopped():
+				yes.disabled = not Ads.rewarded_ready()
+		Ads.changed.connect(refresh)
+		yes.tree_exiting.connect(func() -> void: Ads.changed.disconnect(refresh), CONNECT_ONE_SHOT)
+		_continue_yes.disabled = not Ads.rewarded_ready()
+	panel.show()
+	_continue_timer.start(CONTINUE_SECONDS)
+
+
+func _close_continue_offer(show_results: bool) -> void:
+	if not is_instance_valid(_continue_overlay):
+		return
+	_continue_timer.stop()
+	_continue_overlay.hide()
+	if touch != null:
+		touch.exclusions.erase(_continue_overlay)
+	_continue_overlay.queue_free()
+	_continue_overlay = null
+	if show_results:
+		_show_end_panel()
+
+
+func _accept_continue_offer(story: StoryMode) -> void:
+	if not is_instance_valid(_continue_overlay) or _continue_timer.is_stopped() or _reward_busy or not story.can_continue():
+		return
+	if Premium.is_premium():
+		_close_continue_offer(false)
+		_continue_story(story)
+		return
+	if not Ads.rewarded_ready():
+		return
+	_continue_timer.stop()
+	_continue_yes.disabled = true
+	_continue_no.disabled = true
+	_reward_busy = true
+	Ads.show_rewarded("revive", func(granted: bool) -> void:
+		if not is_inside_tree() or not is_instance_valid(_continue_overlay):
+			return
+		_reward_busy = false
+		var resumed := granted and story.can_continue()
+		_close_continue_offer(not resumed)
+		if resumed:
+			_continue_story(story)
+		else:
+			Ads.prepare_rewarded()
+			_show_message(Loc.t("No se ha completado el anuncio."), false))
 
 
 func _continue_story(story: StoryMode) -> void:
@@ -1112,8 +1207,6 @@ func _add_reward_button(box: VBoxContainer, label: String, placement: String, gr
 	# El anuncio puede terminar de cargarse mientras el jugador lee los resultados.
 	var refresh := func() -> void:
 		if is_instance_valid(button) and not button.is_queued_for_deletion() and not _ad_busy and not _reward_busy and not _failure_reward_claimed:
-			if placement == "revive" and not (director as StoryMode).can_continue():
-				return
 			if placement == "double_reward" and (director as StoryMode).rewarded_double_used:
 				return
 			button.disabled = not Ads.rewarded_ready()
@@ -1229,6 +1322,8 @@ func _warn_border(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_continue_overlay) and not _continue_timer.is_stopped():
+		_continue_clock.text = str(maxi(1, ceili(_continue_timer.time_left)))
 	if _headlight_button != null:
 		if touch != null and is_instance_valid(tank) and touch.fire_enabled != tank.weapon.authorized:
 			touch.fire_enabled = tank.weapon.authorized
