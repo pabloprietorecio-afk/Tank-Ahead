@@ -89,7 +89,7 @@ func toggle() -> void:
 	lamps.visible = headlights
 
 func tick(delta: float) -> void:
-	if mode.is_over or mode.player.is_destroyed:
+	if caught or mode.is_over or mode.player.is_destroyed:
 		return
 	var player := mode.player
 	for guard in patrols:
@@ -98,6 +98,15 @@ func tick(delta: float) -> void:
 		var searchlight := guard.turret.get_node("PatrolLamp") as SpotLight3D
 		if _illuminates(searchlight, player.global_position + Vector3.UP*1.35):
 			caught = true
+			var shot := AudioStreamPlayer3D.new()
+			shot.stream = Sfx.CANNON
+			shot.bus = AudioSetup.SFX
+			shot.unit_size = 30.0
+			shot.process_mode = Node.PROCESS_MODE_ALWAYS
+			add_child(shot)
+			shot.global_position = guard.muzzle.global_position
+			shot.finished.connect(shot.queue_free)
+			shot.play()
 			player.health.apply_damage(player.health.max_health, guard)
 			return
 		_patrol(guard)

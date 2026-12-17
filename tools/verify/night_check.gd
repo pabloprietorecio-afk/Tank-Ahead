@@ -110,6 +110,13 @@ func run() -> void:
 		assert(mode.recon_marked and not target.health.invulnerable)
 		assert(mode.player.camera.current and mode.player.weapon.authorized)
 		assert(target.is_in_group(&"radar_marks") and target.get_meta("radar_shape") == "diamond")
+		var brain: AIBrain = target.get_node("AIBrain")
+		assert(brain.focus_objective and brain.objective == mode._recon_exit)
+		assert(target.position.distance_to(mode.player.position) < brain.objective.distance_to(mode.player.position))
+		if args.has("escape"):
+			target.position = mode._recon_exit
+			mode._process(0.01)
+			assert(mode.is_over and not GameSession.mission_completed(GameSession.mission_index))
 	if mode.kind == "rail_escort" and args.has("shells"):
 		var raider := mode._raiders[0]
 		mode.convoy.set_physics_process(false)
@@ -278,6 +285,13 @@ func run() -> void:
 			await get_tree().physics_frame
 			night.tick(.01)
 			assert(night.caught and mode.player.is_destroyed and mode.is_over and not mode.revive_after_reward())
+			night.tick(.01)
+			var shots := 0
+			for audio: AudioStreamPlayer3D in night.find_children("*", "AudioStreamPlayer3D", true, false):
+				if audio.stream == Sfx.CANNON:
+					assert(audio.playing and audio.bus == AudioSetup.SFX and audio.can_process())
+					shots += 1
+			assert(shots == 1)
 		else:
 			mode.player.position = night.signs[1].global_position + Vector3(0,-2.2,24)
 			button.pressed.emit()

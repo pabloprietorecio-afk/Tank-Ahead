@@ -50,6 +50,7 @@ const ReconTower := preload("res://levels/modes/recon_tower.gd")
 var recon_tower: ReconTower
 var recon_seconds := 90.0
 var recon_marked := false
+var _recon_exit := Vector3.ZERO
 var _recon_guards: Array[Tank] = []
 var _commander: Tank
 var _objectives: Array[Destructible] = []
@@ -533,6 +534,9 @@ func _process(delta: float) -> void:
 					message.emit(Loc.t(hint), false)
 				if recon_seconds == 0:
 					finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("EL BLINDADO HA ESCAPADO SIN IDENTIFICAR"))
+			elif recon_marked and is_instance_valid(_commander) and not _commander.is_destroyed:
+				if _commander.position.distance_to(_recon_exit) < 8.0:
+					finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("¡%s HA ESCAPADO!") % _commander.stats.display_name)
 		"rail_escort":
 			_tick_escort(delta)
 		"infiltration":
@@ -631,7 +635,12 @@ func mark_recon() -> void:
 	_commander.is_objective = true
 	_commander.health.invulnerable = false
 	_commander.refresh_highlight()
-	_commander.get_node("AIBrain").process_mode = Node.PROCESS_MODE_INHERIT
+	var away := _commander.position - player.position
+	var exit_point := free_point_near(Vector2(_commander.position.x + away.x, -formation_limit()), 0.0, 6.0)
+	_recon_exit = Terrain.on_ground(Vector3(exit_point.x, 0, exit_point.y))
+	var brain: AIBrain = _commander.get_node("AIBrain")
+	brain.process_mode = Node.PROCESS_MODE_INHERIT
+	brain.order(_recon_exit, 0.0, true)
 	var report := Loc.t("TRIPULACIÓN · %s IDENTIFICADO") % _commander.stats.display_name
 	message.emit(report, true)
 	get_tree().call_group(&"voice", &"mission_line", "recon_identified", "locked")
