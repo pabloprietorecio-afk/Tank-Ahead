@@ -809,7 +809,7 @@ func _restart() -> void:
 func _to_menu() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	get_tree().change_scene_to_file("res://levels/main_menu.tscn")
+	get_tree().change_scene_to_file("res://sandbox/setup.tscn")
 
 
 func _offer_train_gun() -> void:
@@ -869,6 +869,15 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 24)
 	box.add_child(info)
+	if not GameSession.sandbox_mission.is_empty():
+		var replay := _button("Repetir batalla")
+		replay.pressed.connect(_restart)
+		box.add_child(replay)
+		var configure := _button("Cambiar configuración")
+		configure.pressed.connect(_to_menu)
+		box.add_child(configure)
+		get_tree().create_timer(1.2).timeout.connect(_show_end_panel)
+		return
 	if ServiceRecord.challenge > 0 and director is SurvivalMode:
 		var weekly := RankPanel._label(Loc.t("Práctica local"), 21, RankPanel.GOLD, true)
 		box.add_child(weekly)

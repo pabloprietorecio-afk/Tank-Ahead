@@ -179,6 +179,8 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 	get_tree().call_group(&"voice", &"say", "mission_start", VoiceManager.Priority.HIGH)
 	# Una misión marcada `"solo": true` se juega sin aliados ni refuerzos propios.
 	var allies: int = 0 if mission.get("solo", false) else mission.get("allies", 0) + EXTRA_ALLIES
+	if mission.has("entry"):
+		allies = mission.allies
 	var spawn: Vector3 = player_spawn().origin
 	for i in allies:
 		await Loading.breathe()
@@ -186,7 +188,7 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 		var rank: int = i / 2 + 1
 		var side: float = 1.0 if i % 2 == 0 else -1.0
 		spawn_tank(_ally_stats(), PLAYER_TEAM, Vector2(spawn.x + side * rank * 9.0, spawn.z + 6.0 + (rank - 1) * 4.0))
-	allies_reserve = allies
+	allies_reserve = 0 if mission.has("entry") else allies
 	match kind:
 		"night_route":
 			night = NightRoute.new()
@@ -234,6 +236,8 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 			await _deploy_escort_raiders()
 		"assault":
 			_to_spawn = maxi(roundi(mission["count"] * 2 * GameSettings.total_factor()), 2)
+			if mission.has("entry"):
+				_to_spawn = mission["count"]
 			# Carros que esperan en posición (atrincherados o en apoyo) además de las oleadas.
 			remaining = _to_spawn + await _dig_in(int(mission.get("dug_in", 0)), true) + await _dig_in(int(mission.get("overwatch", 0)), false)
 		"destroy":
@@ -828,7 +832,8 @@ func _roaming() -> int:
 
 ## Una oleada: `count` carros que entran juntos, en línea, por el mismo lado del mapa.
 func _spawn_wave(count: int) -> void:
-	var lead: Vector2 = edge_point()
+	var entry := int(mission.get("entry", 0))
+	var lead: Vector2 = edge_point(110.0, entry == 1, entry == 2)
 	# La línea sigue el borde por el que entran.
 	var along: Vector2 = Vector2(1.0, 0.0) if absf(lead.y) > absf(lead.x) else Vector2(0.0, 1.0)
 	for i in count:
@@ -984,7 +989,8 @@ func _win(detail: String) -> void:
 		if is_instance_valid(player) and player.is_destroyed and not rewarded_revive_used:
 			_deferred_victory = detail
 		return
-	earned_merits = GameSession.mark_mission_completed(GameSession.mission_index)
+	if GameSession.sandbox_mission.is_empty():
+		earned_merits = GameSession.mark_mission_completed(GameSession.mission_index)
 	if kind == "liberate":
 		get_tree().call_group(&"voice", &"say", "liberation", VoiceManager.Priority.CRITICAL)
 	finish(true, Loc.t("¡MISIÓN CUMPLIDA!"), "%s — %s" % [Loc.t(mission["title"]), detail])

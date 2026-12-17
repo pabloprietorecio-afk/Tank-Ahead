@@ -6,6 +6,7 @@ enum Mode { SURVIVAL, CTF, STORY, TUTORIAL }
 const MODE_NAMES: Array[String] = ["SUPERVIVENCIA", "CAPTURA LA BANDERA", "HISTORIA", "TUTORIAL"]
 const PROGRESS_PATH: String = "user://progress.cfg"
 
+static var sandbox_mission: Dictionary = {}
 static var mode: int = Mode.SURVIVAL
 static var faction: int = Fronts.Faction.ALLIES
 ## Frente elegido en el menú.
@@ -129,6 +130,8 @@ static func player_tank_id(for_front: int = -1) -> String:
 	var standard: String = Fronts.PLAYER_TANK[for_front][faction]
 	if mode == Mode.STORY and current_mission().get("type") == "rescue":
 		return "m4_sherman"
+	if not sandbox_mission.is_empty() and tank_choice in Fronts.ROSTERS[for_front][faction]:
+		return tank_choice
 	if has_tank_trial(mission_index) and _trial_tank in Fronts.ROSTERS[for_front][faction]:
 		return _trial_tank
 	if tank_choice == "" or not can_choose_tank(mission_index):
@@ -203,6 +206,8 @@ static func missions() -> Array[Dictionary]:
 
 
 static func current_mission() -> Dictionary:
+	if not sandbox_mission.is_empty():
+		return sandbox_mission
 	var list: Array[Dictionary] = missions()
 	return list[clampi(mission_index, 0, list.size() - 1)]
 

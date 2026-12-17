@@ -1,0 +1,48 @@
+name: APK del sandbox
+on:
+  push:
+    branches: [sandbox/batalla-personalizada]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar Godot
+        run: |
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+          curl --retry 3 -fsSL "$base/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot* /usr/local/bin/godot
+          curl --retry 3 -fsSL "$base/Godot_v4.7.2-stable_export_templates.tpz" -o /tmp/templates.zip
+          dest=~/.local/share/godot/export_templates/4.7.2.stable
+          mkdir -p "$dest"
+          unzip -jq /tmp/templates.zip templates/android_debug.apk templates/version.txt -d "$dest"
+      - name: Generar APK independiente
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/ci/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: tankahead
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          godot --headless --import > /tmp/import.log 2>&1 || { tail -100 /tmp/import.log; exit 1; }
+          settings=$(ls ~/.config/godot/editor_settings-*.tres | head -1)
+          echo "export/android/android_sdk_path = \"$ANDROID_HOME\"" >> "$settings"
+          echo "export/android/java_sdk_path = \"$JAVA_HOME\"" >> "$settings"
+          mkdir -p build
+          godot --headless --export-debug Android build/ATankStory-Sandbox.apk
+          bt=$(ls -dv "$ANDROID_HOME"/build-tools/* | tail -1)
+          "$bt/apksigner" verify build/ATankStory-Sandbox.apk
+          "$bt/aapt" dump badging build/ATankStory-Sandbox.apk > /tmp/apk-info
+          grep -F "package: name='com.pabloprieto.tankahead.sandbox'" /tmp/apk-info
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATankStory-Sandbox
+          path: build/ATankStory-Sandbox.apk
+          compression-level: 0
