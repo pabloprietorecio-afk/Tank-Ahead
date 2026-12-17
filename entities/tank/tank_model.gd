@@ -122,6 +122,10 @@ func _build() -> void:
 	var dust: Color = Color(0.27, 0.24, 0.20) if _gallery_material else Fronts.ground_colors(GameSession.front)[2]
 	material = VectorMaterials.armor(paint, k, dust, _gallery_material)
 	material.set_shader_parameter("paint_base", paint.get("base", Color(0.35, 0.38, 0.25)))
+	if stats.id == "m8_greyhound" and (_display_detail or _detail_quality >= 1):
+		# La piel parte del mismo acabado que el Sherman, con un pase propio
+		# de pintura envejecida y polvo, sin otro material ni otra malla.
+		material.set_shader_parameter("recon_patina", 1.0)
 	var parents: Array[Node3D] = [tank, turret, gun_pivot]
 	for i in 3:
 		var mesh: ArrayMesh = meshes[i]
