@@ -39,8 +39,8 @@ jobs:
           godot --headless --export-debug Android build/ATankStory-Sandbox.apk
           bt=$(ls -dv "$ANDROID_HOME"/build-tools/* | tail -1)
           "$bt/apksigner" verify build/ATankStory-Sandbox.apk
-          "$bt/aapt" dump badging build/ATankStory-Sandbox.apk > /tmp/apk-info
-          grep -F "package: name='com.pabloprieto.tankahead.sandbox'" /tmp/apk-info
+          "$bt/aapt" dump xmltree build/ATankStory-Sandbox.apk AndroidManifest.xml > /tmp/apk-info
+          grep -F 'A: package="com.pabloprieto.tankahead.sandbox"' /tmp/apk-info
       - uses: actions/upload-artifact@v4
         with:
           name: ATankStory-Sandbox
