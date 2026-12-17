@@ -36,6 +36,16 @@ const REWARD_TEXT: Dictionary = {
 	"VER ANUNCIO: CONSERVAR %d MÉRITOS": ["WATCH AD: KEEP %d MERITS","VOIR PUB : GARDER %d MÉRITES","GUARDA ANNUNCIO: CONSERVA %d MERITI","広告を見る：功績%dを保持","VER ANÚNCIO: MANTER %d MÉRITOS","TONTON IKLAN: SIMPAN %d JASA","विज्ञापन देखें: %d योग्यता रखें","WERBUNG: %d VERDIENSTE BEHALTEN","РЕКЛАМА: СОХРАНИТЬ %d ЗАСЛУГ"],
 }
 
+const KURSK_MAP_TEXT: Dictionary = {
+	"ABRIR MAPA": ["OPEN MAP", "OUVRIR LA CARTE", "APRI MAPPA", "地図を開く", "ABRIR MAPA", "BUKA PETA", "नक्शा खोलें", "KARTE ÖFFNEN", "ОТКРЫТЬ КАРТУ"],
+	"BORRAR TRAZO": ["ERASE ROUTE", "EFFACER LE TRACÉ", "CANCELLA TRACCIATO", "経路を消す", "APAGAR TRAÇADO", "HAPUS RUTE", "मार्ग मिटाएँ", "ROUTE LÖSCHEN", "СТЕРЕТЬ МАРШРУТ"],
+	"SALIDA": ["START", "DÉPART", "PARTENZA", "出発", "PARTIDA", "MULAI", "प्रस्थान", "START", "СТАРТ"],
+	"CRUCE": ["CROSSROADS", "CARREFOUR", "INCROCIO", "交差点", "CRUZAMENTO", "PERSIMPANGAN", "चौराहा", "KREUZUNG", "ПЕРЕКРЁСТОК"],
+	"Ruta marcada. Ya puedes comenzar.": ["Route marked. You can start now.", "Itinéraire tracé. Vous pouvez commencer.", "Percorso segnato. Puoi cominciare.", "経路を記入しました。開始できます。", "Trajeto marcado. Já podes começar.", "Rute ditandai. Kamu bisa mulai.", "मार्ग चिह्नित है। अब शुरू कर सकते हैं।", "Route eingezeichnet. Du kannst beginnen.", "Маршрут отмечен. Можно начинать."],
+	"Traza la ruta desde SALIDA, pasando por el CRUCE, hasta el puesto. También puedes tocar los tres puntos.": ["Draw a route from START via the CROSSROADS to the post. You can also tap the three points.", "Tracez le trajet du DÉPART au poste en passant par le CARREFOUR. Vous pouvez aussi toucher les trois points.", "Traccia il percorso dalla PARTENZA al posto di comando passando per l’INCROCIO. Puoi anche toccare i tre punti.", "出発地点から交差点を通って司令部まで経路を描こう。3つの地点を順にタップしても構いません。", "Traça a rota da PARTIDA ao posto pelo CRUZAMENTO. Também podes tocar nos três pontos.", "Gambar rute dari MULAI melalui PERSIMPANGAN ke pos. Kamu juga bisa mengetuk ketiga titik.", "प्रस्थान से चौराहे होते हुए चौकी तक मार्ग बनाएं। तीनों बिंदुओं पर क्रम से टैप भी कर सकते हैं।", "Zeichne den Weg vom START über die KREUZUNG bis zum Posten. Du kannst auch alle drei Punkte antippen.", "Проведите маршрут от СТАРТА через ПЕРЕКРЁСТОК к штабу. Можно также нажать на три точки по порядку."],
+	"Busca el edificio con antena en el mapa y tócalo para marcar el objetivo.": ["Find the building with an antenna on the map and tap it to mark the objective.", "Repérez le bâtiment avec une antenne et touchez-le pour marquer l’objectif.", "Trova sulla mappa l’edificio con l’antenna e toccalo per segnare l’obiettivo.", "地図でアンテナのある建物を見つけ、タップして目標を示そう。", "Encontra no mapa o edifício com antena e toca nele para marcar o objetivo.", "Cari bangunan berantena di peta dan ketuk untuk menandai sasaran.", "नक्शे पर एंटीना वाली इमारत ढूँढें और लक्ष्य चिह्नित करने के लिए टैप करें।", "Finde auf der Karte das Haus mit Antenne und tippe darauf, um das Ziel zu markieren.", "Найдите на карте здание с антенной и нажмите на него, чтобы отметить цель."],
+}
+
 static var language: String = "es"
 static var _registered: bool = false
 static var _tight_fonts: Dictionary = {}
@@ -118,6 +128,8 @@ static func _tight_font(path: String) -> Font:
 static func t(message: String) -> String:
 	if language == "es" or message.is_empty():
 		return message
+	if KURSK_MAP_TEXT.has(message):
+		return str(KURSK_MAP_TEXT[message][LANGUAGES.find(language) - 1])
 	if REWARD_TEXT.has(message):
 		return str(REWARD_TEXT[message][LANGUAGES.find(language) - 1])
 	return String(TranslationServer.translate(StringName(message)))

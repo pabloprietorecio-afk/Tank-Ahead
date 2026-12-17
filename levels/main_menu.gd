@@ -1171,7 +1171,8 @@ func _page_briefing(index: int) -> void:
 	var actions := HBoxContainer.new()
 	report.footer.add_child(actions)
 	report.action(Loc.t("◀ VOLVER").trim_prefix("◀ "),_page_missions,actions)
-	report.action(Loc.t("▶ COMENZAR").trim_prefix("▶ "),_play_mission,actions)
+	var start_text := Loc.t("ABRIR MAPA") if mission.get("plan_map", false) else Loc.t("▶ COMENZAR").trim_prefix("▶ ")
+	report.action(start_text,_play_mission,actions)
 
 	_mission_viewer = desk.viewer
 	_mission_viewer.name = "MissionTankPreview"
@@ -1266,6 +1267,18 @@ func _watch_support(placement: String, grant: Callable) -> void:
 
 ## COMENZAR de una misión de la historia: sin interrupciones publicitarias.
 func _play_mission() -> void:
+	if _start_ad_busy or has_node("KurskPlanningMap"):
+		return
+	if GameSession.current_mission().get("plan_map", false):
+		var planning := preload("res://ui/kursk_planning_map.gd").new()
+		planning.name = "KurskPlanningMap"
+		planning.confirmed.connect(_launch_story_mission)
+		add_child(planning)
+		return
+	_launch_story_mission()
+
+
+func _launch_story_mission() -> void:
 	if _start_ad_busy:
 		return
 	_start_ad_busy = true

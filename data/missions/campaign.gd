@@ -110,7 +110,7 @@ const DATA: Dictionary = {
 		Fronts.Faction.ALLIES: [
 			{"title": "LA ESTEPA ARDE", "type": "assault", "count": 6, "allies": 2, "map": "defences", "overwatch": 2, "backdrop": {"skyline": {"w": "village_ru"}, "smoke": 8},
 				"briefing": "Julio de 1943, Kursk. La mayor batalla de carros de la historia empieza. Detén a la vanguardia alemana."},
-			{"title": "EL PUESTO DE MANDO", "type": "sabotage", "target": "hq", "allies": 1, "map": "woods", "backdrop": {"relief": "forest"},
+			{"title": "EL PUESTO DE MANDO", "type": "sabotage", "target": "hq", "plan_map": true, "allies": 1, "map": "woods", "backdrop": {"relief": "forest"},
 				"briefing": "Los partisanos han localizado un puesto de mando alemán. Destruye el búnker, la antena, los barracones y el combustible."},
 			{"title": "PROJOROVKA", "type": "defend", "time": 180, "allies": 3, "map": "town_center", "backdrop": {"skyline": {"n": "station_ru"}, "smoke": 9},
 				"briefing": "Los Tiger avanzan hacia la aldea. Resiste tres minutos: nuestra reserva está en camino."},
