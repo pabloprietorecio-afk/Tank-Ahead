@@ -213,6 +213,7 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 			var flank := -1 if randf() < 0.5 else 1
 			_commander = spawn_tank(Fronts.tank("panzer4"), ENEMY_TEAM, Vector2(flank * 36 - 1, -12), flank * 1.15, true)
 			_commander.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
+			_recon_start = _commander.position
 			_commander.health.invulnerable = true
 			_commander.remove_from_group(&"tanks")
 			for side: float in [-1,1]:
@@ -363,6 +364,7 @@ func _moor_fleet() -> void:
 		var ship := Ship.make(Ship.Kind.GUNBOAT if gunboat else Ship.Kind.TRANSPORT)
 		ship.speed = SHIP_SPEED[GameSettings.difficulty] * (1.15 if gunboat else 1.0)
 		ship.target = player
+		ship.hold_for_retry = true
 		if not gunboat:
 			transports += 1
 		StructureFactory._objective(ship, Loc.t("CAÑONERA") if gunboat else Loc.t("TRANSPORTE %d") % transports)
@@ -373,6 +375,7 @@ func _moor_fleet() -> void:
 		ship.position = Vector3(berth.x, 0.4, berth.y)
 		ship.face(mouth - berth)
 		ship.course = PackedVector2Array([mouth, Backdrop.sea_point(out + 170.0, 480.0)])
+		ship.berth_pose = ship.transform
 		world.add_child(ship)
 		_track(ship)
 		ship.escaped.connect(_on_ship_escaped)
@@ -523,6 +526,10 @@ func _process(delta: float) -> void:
 		if is_instance_valid(convoy):
 			convoy.moving = false
 		return
+	if continuation_grace > 0.0:
+		continuation_grace = maxf(0.0,continuation_grace-delta)
+		if continuation_grace == 0.0 and not (base_alert and (base_alert.on_foot or base_alert.leaving_hangar)):
+			player.health.invulnerable = false
 	_penalty_cooldown = maxf(_penalty_cooldown - delta, 0.0)
 	_spawn_timer -= delta
 	if kind == "sink" and _next_ship < _fleet.size():
@@ -797,6 +804,11 @@ func _tick_escort(delta: float) -> void:
 		return
 	var offset_to_car := convoy.protected_offset(player.position)
 	var distance := offset_to_car.length() if escort_post == EscortPost.SHERMAN else 0.0
+	if _return_to_convoy and distance <= RailConvoy.ESCORT_LIMIT:
+		_return_to_convoy = false
+	if distance > RailConvoy.ESCORT_LIMIT and _return_to_convoy:
+		convoy.moving = false
+		return
 	if distance > RailConvoy.ESCORT_LIMIT:
 		convoy.moving = false
 		finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("HAS SUPERADO LOS 300 m DEL VAGÓN"))
@@ -1007,14 +1019,17 @@ func _on_tank_destroyed(tank: Tank, killer: Node) -> void:
 
 ## Méritos ganados en esta misión, antes de ofrecer el doble.
 var earned_merits: int = 0
-var rewarded_revive_used: bool = false
+var defeat_pose := Transform3D.IDENTITY
+var continuation_grace := 0.0
+var _return_to_convoy := false
+var _recon_start := Vector3.ZERO
 var rewarded_double_used: bool = false
 var _deferred_victory: String = ""
 
 
 func _win(detail: String) -> void:
 	if is_over:
-		if is_instance_valid(player) and player.is_destroyed and not rewarded_revive_used:
+		if _pending_loss and is_instance_valid(player) and player.is_destroyed:
 			_deferred_victory = detail
 		return
 	earned_merits = GameSession.mark_mission_completed(GameSession.mission_index)
@@ -1057,27 +1072,65 @@ func _on_player_destroyed(_tank: Tank, _killer: Node) -> void:
 	finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("%s — TU TANQUE HA SIDO DESTRUIDO") % Loc.t(mission["title"]))
 
 
-## Recuperación en la misma arena; no se reinician los objetivos ni las tropas.
+func finish(victory: bool, title: String, detail: String) -> void:
+	if not victory and not is_over:
+		defeat_pose = player.global_transform
+		if escort_post == EscortPost.GUN and is_instance_valid(convoy):
+			# The gunner was on the wagon. Place the new hull beside it, off the rails.
+			defeat_pose.origin = Terrain.on_ground(convoy.battery.global_position + Vector3(8,0,0))
+	super.finish(victory,title,detail)
+
+
+func can_continue() -> bool:
+	return is_over and _pending_loss and is_instance_valid(player)
+
+
+## One earned reward consumes one defeat. The arena and completed objectives stay in place.
 func revive_after_reward() -> bool:
-	if (kind == "night_route" and night != null and night.caught) or escort_post != EscortPost.SHERMAN or not is_over or rewarded_revive_used or not is_instance_valid(player) or not player.is_destroyed:
+	if not can_continue():
 		return false
-	rewarded_revive_used = true
 	_pending_loss = false
-	var spawn: Transform3D = player.global_transform
-	# Si la posición del carro destruido ha quedado ocupada, busca un punto libre cercano.
-	var at := Vector2(spawn.origin.x, spawn.origin.z)
-	if not fits(at):
-		var nearby: Vector2 = free_point_near(at, 6.0, 15.0)
-		if fits(nearby):
-			spawn.origin.x = nearby.x
-			spawn.origin.z = nearby.y
-	player.revive(spawn)
-	player.health.current = player.health.max_health * 0.5
-	player.health.invulnerable = true
 	is_over = false
-	get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
-		if is_instance_valid(player):
-			player.health.invulnerable = false)
+	continuation_grace = 4.0
+	player.health.invulnerable = true
+	if base_alert and base_alert.resume_foot():
+		return true
+	player.revive(defeat_pose)
+	player.drive_input = Vector2.ZERO
+	player.trigger_held = false
+	player.weapon.reset_reload()
+	if is_instance_valid(AaBattery.active):
+		AaBattery.active.leave()
+	if kind == "rail_escort":
+		escort_post = EscortPost.SHERMAN
+		if convoy.integrity <= 0:
+			convoy.integrity = 100
+		_return_to_convoy = convoy.escort_distance(player.position) > RailConvoy.ESCORT_LIMIT
+	elif kind == "night_route":
+		night.caught = false
+	elif kind == "recon":
+		if not recon_marked and recon_seconds <= 0.0:
+			recon_seconds = 90.0
+		elif recon_marked and is_instance_valid(_commander) and _commander.position.distance_to(_recon_exit) < 8.0:
+			_commander.position = _recon_start
+			_commander.velocity = Vector3.ZERO
+	elif kind == "infiltration":
+		_suspicion = 0
+		if _phase == InfiltrationPhase.COLUMN:
+			for guard in _column:
+				if is_instance_valid(guard) and guard.is_destroyed:
+					guard.revive(guard.global_transform)
+		if _phase == InfiltrationPhase.CONTACT:
+			_shot_pending = false
+			_general.show()
+			_general_hitbox.set_deferred("collision_layer",Tank.LAYER_HURTBOX)
+	elif kind == "rescue":
+		rescue.restore_required_crew()
+	elif kind == "sink":
+		for ship in _fleet:
+			if is_instance_valid(ship) and ship.has_escaped:
+				ship.return_to_berth()
+				_escaped.erase(ship.objective_name)
 	if not _deferred_victory.is_empty():
 		_win.call_deferred(_deferred_victory)
 		_deferred_victory = ""

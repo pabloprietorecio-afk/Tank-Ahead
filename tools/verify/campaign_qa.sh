@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+python3 tools/verify/menu_catalog.py
+logs=$(mktemp -d)
+run_check() {
+  local scenario=$1 scene=$2 marker=$3
+  shift 3
+  local output="$logs/$scenario.log"
+  XDG_DATA_HOME="$logs/$scenario" timeout 180 godot --headless --fixed-fps 60 \
+    "res://tools/verify/$scene.tscn" --quit-after 20000 -- "$@" > "$output" 2>&1 || { cat "$output"; return 1; }
+  if grep -q '^SCRIPT ERROR' "$output" || ! grep -q "^$marker" "$output"; then
+    cat "$output"
+    return 1
+  fi
+  grep -E '^(MENU_AUDIT_OK|RETRY_BENCH|RETRY_REPAIRED_MS|MISSION_RETRY_OK)' "$output"
+}
+for layout in standard wide tablet; do
+  run_check "$layout" menu_audit MENU_AUDIT_OK "--$layout"
+done
+for kind in assault base_alert boss breakthrough defend destroy infiltration liberate night_route rail_escort recon rescue sabotage sink; do
+  run_check "$kind" mission_retry MISSION_RETRY_OK "$kind" restart
+done

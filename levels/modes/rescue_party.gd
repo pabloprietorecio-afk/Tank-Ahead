@@ -125,6 +125,21 @@ func _add_grip(seat: Transform3D) -> void:
 		foot.position = Vector3(s*.219,0,-.16)
 		base.add_child(foot)
 
+func restore_required_crew() -> void:
+	for man in crew:
+		if lost <= 2:
+			break
+		if man.state == Crew.State.LOST:
+			man.state = Crew.State.SHELTER
+			man.position = man.home
+			man.climb = 0
+			man.run_speed = 0
+			man.show()
+			man.get_node("Hurtbox").set_deferred("collision_layer",Tank.LAYER_HURTBOX)
+			lost -= 1
+	beacon.visible = aboard + lost < 5
+
+
 func _shelter_lost(_shelter: Destructible) -> void:
 	for man in crew:
 		if man.state in [Crew.State.SHELTER,Crew.State.RETURN] and man.position.distance_to(man.home)<3:

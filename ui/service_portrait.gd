@@ -66,7 +66,13 @@ func _draw() -> void:
 		star.append(Vector2.from_angle(i*PI/5-PI/2)*(26 if i%2==0 else 11))
 	draw_colored_polygon(star,ink)
 	_arc_text("A TANK STORY", -PI/2, 36, 1, ink)
-	_arc_text("ARCHIVO", PI/2, 45, -1, ink)
+	draw_set_transform(size/2+Vector2(106,132),-0.21)
+	var archive := Loc.t("ARCHIVO")
+	var face := D.font(D.BOLD)
+	var pixels := 12
+	while pixels > 8 and face.get_string_size(archive,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x > 64:
+		pixels -= 1
+	draw_string(face,Vector2(-32,42),archive,HORIZONTAL_ALIGNMENT_CENTER,64,pixels,ink)
 	draw_set_transform(Vector2.ZERO)
 
 func _arc_text(title: String, angle: float, radius: float, direction: int, ink: Color) -> void:

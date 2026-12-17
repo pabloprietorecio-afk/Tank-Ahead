@@ -58,6 +58,18 @@ static func attach(field: Node3D, field_size: Vector2, rows: int, row_width: flo
 	return trample
 
 
+func reset() -> void:
+	_last.clear()
+	_due = 0.0
+	_data.fill(0)
+	_image.set_data(_cells.x, _cells.y, false, Image.FORMAT_R8, _data)
+	_texture.update(_image)
+	if _scorch_image != null:
+		_scorch_data.fill(0)
+		_scorch_image.set_data(_cells.x, _cells.y, false, Image.FORMAT_R8, _scorch_data)
+		_scorch_texture.update(_scorch_image)
+
+
 func _physics_process(delta: float) -> void:
 	_due -= delta
 	if _due > 0.0:

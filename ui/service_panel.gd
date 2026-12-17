@@ -137,9 +137,11 @@ func _build_monitor() -> void:
 	controls.add_child(actions)
 	var choose := _button(Loc.t("Cambiar foto"),_pick_photo)
 	D.button(choose,true,true)
+	choose.custom_minimum_size.x = 205
 	actions.add_child(choose)
 	remove_photo = _button(Loc.t("Quitar foto"),_remove_photo)
 	D.button(remove_photo,true,true)
+	remove_photo.custom_minimum_size.x = 205
 	actions.add_child(remove_photo)
 	remove_photo.visible = FileAccess.file_exists(Portrait.PATH)
 

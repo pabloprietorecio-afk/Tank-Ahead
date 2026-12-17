@@ -803,7 +803,11 @@ func _restart() -> void:
 		ServiceRecord.begin_challenge()
 	Engine.time_scale = 1.0
 	var heading: String = Loc.t(GameSession.current_mission()["title"]) if GameSession.mode == GameSession.Mode.STORY else ""
-	Loading.open(get_tree(), get_tree().current_scene.scene_file_path, heading)
+	var arena := get_tree().current_scene
+	var restart := Callable()
+	if director is StoryMode and arena.has_method("can_retry_in_place") and arena.can_retry_in_place():
+		restart = arena.restart_in_place
+	Loading.open(get_tree(), arena.scene_file_path, heading, restart)
 
 
 func _to_menu() -> void:
@@ -842,7 +846,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		AaBattery.active._stop_fire()
 		touch.fire_enabled = false
 	# En una derrota bonificable, congela el estado del combate para poder recuperarlo.
-	if not victory and director is StoryMode and tank.is_destroyed and director.escort_post == StoryMode.EscortPost.SHERMAN and Ads.rewarded_offered():
+	if not victory and director is StoryMode:
 		get_tree().paused = true
 	_reward_buttons.clear()
 	_failure_reward_claimed = false
@@ -889,7 +893,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	if story_win:
 		# El desbloqueo por anuncio recompensado vale hasta superar la misión.
 		GameSession.clear_reward_unlock()
-	if director is StoryMode and Ads.rewarded_offered():
+	if director is StoryMode and (not victory or Ads.rewarded_offered()):
 		_add_story_rewards(box, victory)
 	if story_win and (director as StoryMode).has_next_mission():
 		var next_locked: bool = GameSession.mission_locked(GameSession.next_story_index())
@@ -952,7 +956,9 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		_with_ad(_to_menu, ad_after))
 	box.add_child(menu)
 	# Deja ver la escena unos instantes antes de mostrar el panel.
-	get_tree().create_timer(1.2).timeout.connect(_show_end_panel)
+	get_tree().create_timer(1.2).timeout.connect(func() -> void:
+		if is_instance_valid(box) and box.get_parent() == _end_panel:
+			_show_end_panel())
 
 
 ## Ofertas de la campaña. Se desbloquean solo tras el callback de premio real del SDK.
@@ -968,23 +974,13 @@ func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
 				CloudSave.queue_save()
 				RankPanel.show_pending_promotion(self))
 	elif not victory:
-		if tank.is_destroyed and not (story.night != null and story.night.caught) and not story.rewarded_revive_used and story.escort_post == StoryMode.EscortPost.SHERMAN:
-			_add_reward_button(box, Loc.t("VER ANUNCIO: CONTINUAR CON 50% DE BLINDAJE"), "revive",
-				func() -> void:
-					if _failure_reward_claimed or not story.revive_after_reward():
-						return
-					_end_panel.visible = false
-					for child in _end_panel.get_children():
-						_end_panel.remove_child(child)
-						child.queue_free()
-					_reward_buttons.clear()
-					_ad_busy = false
-					Engine.time_scale = 1.0
-					get_tree().paused = false
-					_show_message(Loc.t("¡DE VUELTA AL COMBATE!"), false)
-					Ads.event("rewarded_revive_applied"))
+		if story.can_continue():
+			if Premium.is_premium():
+				box.add_child(_continue_button(story))
+			else:
+				_add_reward_button(box, Loc.t("VER ANUNCIO PARA CONTINUAR"), "revive", _continue_story.bind(story))
 		var partial: int = GameSession.failure_reward(GameSession.mission_index, director.score)
-		if partial > 0:
+		if partial > 0 and Ads.rewarded_offered():
 			_add_reward_button(box, Loc.t("VER ANUNCIO: CONSERVAR %d MÉRITOS") % partial, "keep_partial",
 				func() -> void:
 					var amount: int = GameSession.claim_failure_reward(GameSession.mission_index, director.score)
@@ -994,6 +990,30 @@ func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
 							if is_instance_valid(button):
 								button.disabled = true
 						RankPanel.show_pending_promotion(self))
+
+
+func _continue_button(story: StoryMode) -> Button:
+	var button := _button(Loc.t("CONTINUAR"),22)
+	button.pressed.connect(_continue_story.bind(story))
+	return button
+
+
+func _continue_story(story: StoryMode) -> void:
+	if _failure_reward_claimed or not story.revive_after_reward():
+		return
+	_end_panel.hide()
+	for child in _end_panel.get_children():
+		_end_panel.remove_child(child)
+		child.queue_free()
+	_reward_buttons.clear()
+	_ad_busy = false
+	Engine.time_scale = 1.0
+	touch.reset_contacts()
+	touch.fire_enabled = true
+	get_tree().paused = false
+	_show_message(Loc.t("¡DE VUELTA AL COMBATE!"),false)
+	if not Premium.is_premium():
+		Ads.event("rewarded_revive_applied")
 
 
 func _add_reward_button(box: VBoxContainer, label: String, placement: String, grant: Callable) -> void:
@@ -1023,15 +1043,21 @@ func _add_reward_button(box: VBoxContainer, label: String, placement: String, gr
 				button.disabled = true
 				grant.call()
 			else:
+				Ads.prepare_rewarded()
+				for offer in _reward_buttons:
+					if is_instance_valid(offer):
+						offer.disabled = not Ads.rewarded_ready()
 				_show_message(Loc.t("No se ha completado el anuncio."), false)))
 	# El anuncio puede terminar de cargarse mientras el jugador lee los resultados.
-	Ads.changed.connect(func() -> void:
+	var refresh := func() -> void:
 		if is_instance_valid(button) and not button.is_queued_for_deletion() and not _ad_busy and not _reward_busy and not _failure_reward_claimed:
-			if placement == "revive" and (director as StoryMode).rewarded_revive_used:
+			if placement == "revive" and not (director as StoryMode).can_continue():
 				return
 			if placement == "double_reward" and (director as StoryMode).rewarded_double_used:
 				return
-			button.disabled = not Ads.rewarded_ready())
+			button.disabled = not Ads.rewarded_ready()
+	Ads.changed.connect(refresh)
+	button.tree_exiting.connect(func() -> void: Ads.changed.disconnect(refresh), CONNECT_ONE_SHOT)
 
 
 func _show_end_panel() -> void:

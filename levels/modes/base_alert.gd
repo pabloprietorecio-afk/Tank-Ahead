@@ -18,6 +18,7 @@ var inside_office := true
 var reminder_time := 0.0
 var radio := AudioStreamPlayer.new()
 var leaving_hangar := false
+var _foot_defeat := false
 var take_button := Button.new()
 var hangar_mark := Node3D.new()
 var lit_time := 0.0
@@ -58,9 +59,7 @@ func begin(owner_mode: StoryMode) -> void:
 	masonry.uv1_triplanar = true
 	masonry.uv1_world_triplanar = true
 	masonry.uv1_scale = Vector3.ONE*.4
-	var office := Office.new()
-	office.position = Office.CENTER
-	add_child(office)
+	mode.world.command_office()
 	# A sloped threshold connects the raised parquet and the yard for travel both ways.
 	var threshold := StaticBody3D.new()
 	threshold.position = Vector3(2.2,Office.FLOOR*.5-.045,85.52)
@@ -166,6 +165,7 @@ func begin(owner_mode: StoryMode) -> void:
 		hud._set_paused(true))
 	mode.ended.connect(func(_win: bool, _title: String, _detail: String) -> void:
 		if on_foot:
+			_foot_defeat = not _win
 			_leave_foot_view())
 	hud.get_parent().add_child(take_button)
 	take_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -332,6 +332,10 @@ func _physics_process(delta: float) -> void:
 		breath.stop()
 		orders.text = Loc.t("SUBIENDO AL TANQUE")
 		return
+	if mode.continuation_grace > 0:
+		for lookout in lookouts:
+			lookout.drive()
+		return
 	for tank in patrols:
 		if tank.position.distance_to(runner.position) < 3.0:
 			_start_reveal(tank,true)
@@ -427,6 +431,37 @@ func _advance_reveal(delta: float) -> void:
 	radar.visible = has_plans
 	orders.show()
 	distance_display = -1
+
+func resume_foot() -> bool:
+	if not _foot_defeat:
+		return false
+	_foot_defeat = false
+	on_foot = true
+	hits = 0
+	lit_time = 0
+	climbing = -1
+	distance_display = -1
+	runner.velocity = Vector3.ZERO
+	for lookout in lookouts:
+		lookout.stop()
+		lookout.announced = false
+	for tower in towers:
+		tower.exposure = 0
+	eyes.make_current()
+	breath.stream_paused = false
+	hud.hide()
+	radar.observer = runner
+	radar.visible = has_plans
+	if has_plans and not hangar_mark.is_in_group(&"radar_marks"):
+		hangar_mark.add_to_group(&"radar_marks")
+	touch.exclusions.append(pause_button)
+	touch.exclusions.append(take_button)
+	touch.reset_contacts()
+	pause_button.show()
+	orders.show()
+	set_physics_process(true)
+	return true
+
 
 func _leave_foot_view() -> void:
 	on_foot = false

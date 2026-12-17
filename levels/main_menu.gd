@@ -139,7 +139,6 @@ func _use_menu_sheet() -> void:
 	_era.hide()
 	_version.hide()
 	_title.hide()
-	menu_scroll.size.y = 473
 	_heading_title.add_theme_color_override("font_color", FolderInk.INK)
 
 
@@ -410,7 +409,7 @@ func _fit() -> void:
 			var group: Array = child.get_children().filter(func(item: Node) -> bool: return item is Button)
 			if not group.is_empty():
 				rows.append(group)
-	var gap: int = ROW_GAP
+	var gap: int = _content.get_theme_constant("separation")
 	while gap > 5 and over > 0.0:
 		gap -= 1
 		over -= maxi(shown - 1, 0)
@@ -487,7 +486,7 @@ func _group_gap() -> void:
 
 
 func _paper_button(button: Button, inset: int = 16) -> void:
-	button.add_theme_font_override("font",FolderInk.TYPE)
+	button.add_theme_font_override("font",FolderInk.font(FolderInk.TYPE))
 	for state in ["normal","pressed","hover","focus","disabled"]:
 		var ink := StyleBoxFlat.new()
 		ink.bg_color = Color("7a491819") if state != "normal" else Color.TRANSPARENT
@@ -543,7 +542,7 @@ func _feature_button(title: String, action: Callable, tint: Color, marker: Strin
 		button.add_theme_stylebox_override(state, style)
 	if menu_sheet.visible:
 		_paper_button(button,75 if marker.is_empty() else 16)
-		button.custom_minimum_size = Vector2(828,61)
+		button.custom_minimum_size = Vector2(828,56)
 		button.add_theme_font_size_override("font_size",32)
 	button.pressed.connect(action)
 	_content.add_child(button)
@@ -767,7 +766,7 @@ func _page_options() -> void:
 	_button(Loc.t("Dificultad y ayudas"), _page_assists)
 	_button(Loc.t("Sonido y voz"), _page_sound)
 	_button(Loc.t("Gráficos"), _page_graphics)
-	_button("IDIOMA / LANGUAGE: %s" % Loc.LANGUAGE_NAMES[GameSettings.language], _choose_language)
+	_button(Loc.t("IDIOMA: %s") % Loc.LANGUAGE_NAMES[GameSettings.language], _choose_language)
 	if Ads.privacy_options_available():
 		_button(Loc.t("PRIVACIDAD DE LOS ANUNCIOS"), Ads.show_privacy_options)
 	_back(_page_mode)
@@ -1014,7 +1013,7 @@ func _page_premium(index: int = -1) -> void:
 		note.custom_minimum_size = Vector2(760.0, 0.0)
 		_content.add_child(note)
 	if Premium.debug_toggle_available():
-		_button("[PRUEBAS] Activar premium", func() -> void:
+		_button(Loc.t("[PRUEBAS] Activar premium"), func() -> void:
 			Premium.set_premium(true)
 			_page_missions())
 	_back(_page_missions)

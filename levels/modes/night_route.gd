@@ -96,7 +96,7 @@ func tick(delta: float) -> void:
 		if not is_instance_valid(guard) or guard.is_destroyed:
 			continue
 		var searchlight := guard.turret.get_node("PatrolLamp") as SpotLight3D
-		if _illuminates(searchlight, player.global_position + Vector3.UP*1.35):
+		if mode.continuation_grace <= 0 and _illuminates(searchlight, player.global_position + Vector3.UP*1.35):
 			caught = true
 			var shot := AudioStreamPlayer3D.new()
 			shot.stream = Sfx.CANNON

@@ -48,3 +48,7 @@ func fire() -> bool:
 	shell_launched.emit(shell)
 	fired.emit()
 	return true
+
+
+func reset_reload() -> void:
+	_cooldown = 0.0

@@ -25,6 +25,7 @@ static var current: Loading
 ## del menú, que es donde se puede leer en un móvil.
 static var last_report: String = ""
 
+var warm_retry := false
 var title: String = ""
 var _art: LoadingArt
 var _fading: float = -1.0
@@ -45,14 +46,19 @@ static func prepare_menu() -> void:
 
 ## Abre la pantalla de carga y, cuando ya se ve, cambia a la escena `path`. La escena se lee del
 ## disco en otro hilo: mientras, la pantalla sigue pintándose a su ritmo.
-static func open(tree: SceneTree, path: String, heading: String = "") -> void:
+static func open(tree: SceneTree, path: String, heading: String = "", restart: Callable = Callable()) -> void:
 	if current != null:
 		return
 	var screen := Loading.new()
 	screen.title = heading
+	screen.warm_retry = restart.is_valid()
 	tree.root.add_child(screen)
 	tree.paused = true
 	tree.root.disable_3d = true
+	if restart.is_valid():
+		await tree.process_frame
+		restart.call_deferred()
+		return
 	var threaded: bool
 	if path == MENU and _menu_requested:
 		threaded = true
@@ -81,7 +87,10 @@ static func step(progress: float, what: String = "") -> void:
 	if current == null:
 		return
 	current._note(progress, what)
-	await current.get_tree().process_frame
+	if current.warm_retry:
+		await breathe()
+	else:
+		await current.get_tree().process_frame
 
 
 ## Para los bucles largos del montaje: cede un cuadro si el actual ya lleva BUDGET_MS de trabajo,
@@ -102,7 +111,7 @@ static func close() -> void:
 	screen._note(1.0, "fin")
 	screen._report()
 	screen.get_tree().root.disable_3d = false
-	for i in 3:
+	for i in (1 if screen.warm_retry else 3):
 		await screen.get_tree().process_frame
 	last_report += " | %d ms en pintar el campo por primera vez" % (Time.get_ticks_msec() - screen._frame_at + (screen._gaps[-1] if not screen._gaps.is_empty() else 0) + (screen._gaps[-2] if screen._gaps.size() > 1 else 0))
 	if screen._trace:
@@ -118,7 +127,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if current == self:
 		current = null
-	if get_tree() != null:
+	if current == null and get_tree() != null:
 		get_tree().root.disable_3d = false
 
 
@@ -172,6 +181,6 @@ func _process(delta: float) -> void:
 	if _fading < 0.0:
 		return
 	_fading += delta
-	_art.modulate.a = 1.0 - clampf(_fading / FADE, 0.0, 1.0)
-	if _fading >= FADE:
+	_art.modulate.a = 1.0 - clampf(_fading / (0.12 if warm_retry else FADE), 0.0, 1.0)
+	if _art.modulate.a <= 0.0:
 		queue_free()

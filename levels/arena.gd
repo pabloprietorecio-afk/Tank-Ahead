@@ -26,7 +26,81 @@ var _rng := RandomNumberGenerator.new()
 var _spawn_point: Vector2
 
 
+# Only this arena owns the field. Leaving it releases the cache with the scene.
+var _mission_key: Array = []
+var _shell: Dictionary = {}
+var _scenery_nodes: Dictionary = {}
+var _border_props: Array[WeakRef] = []
+var _destructibles: Array[WeakRef] = []
+var _land_obstacles: Array[Rect2] = []
+var _land_clear: Array[Rect2] = []
+var _land_mounds: Array = []
+var _land_water: Array = []
+var _scenery_seed: int
+var _layout_name: String
+var _office: Node3D
+var _mounted := false
+
 func _ready() -> void:
+	await _mount(false, false)
+
+func _key() -> Array:
+	return [GameSession.mode, GameSession.front_choice, GameSession.faction, GameSession.mission_index,
+		GameSettings.active_scenery, GameSettings.active_effects, GameSettings.active_shadows,
+		GameSession.debug_layout, GameSession.debug_seed, GameSession.debug_bare, GameSession.debug_coast]
+
+func can_retry_in_place() -> bool:
+	GameSettings.apply_graphics_profile()
+	return _mounted and GameSession.mode == GameSession.Mode.STORY and _key() == _mission_key
+
+func restart_in_place() -> void:
+	_mounted = false
+	var clean := _props_intact(_destructibles)
+	if not _props_intact(_border_props):
+		_shell.clear()
+		_border_props.clear()
+	if clean:
+		for field in get_tree().get_nodes_in_group(&"crop_fields"):
+			var tracks := field.get_node_or_null(^"Pisadas") as CropTrample
+			if is_ancestor_of(field) and tracks != null:
+				tracks.reset()
+	if not clean:
+		_scenery_nodes.clear()
+		_destructibles.clear()
+	# Drop all actors, projectiles, tracks, controls and timers owned by the previous attempt.
+	var children := get_children()
+	children.reverse()
+	for child in children:
+		var id := child.get_instance_id()
+		if not _shell.has(id) and not _scenery_nodes.has(id) and child != _office:
+			child.free()
+	_obstacle_rects.clear()
+	_keep_clear.clear()
+	_far_mountains.clear()
+	await _mount(true, clean)
+
+func _props_intact(props: Array[WeakRef]) -> bool:
+	for ref in props:
+		var prop := ref.get_ref() as Destructible
+		if not is_instance_valid(prop) or prop.is_destroyed or prop.is_queued_for_deletion() or prop.health != prop.max_health:
+			return false
+	return true
+
+func command_office() -> Node3D:
+	if not is_instance_valid(_office):
+		_office = preload("res://levels/modes/barracks.gd").new()
+		_office.position = preload("res://levels/modes/barracks.gd").CENTER
+		add_child(_office)
+	return _office
+
+func _watch_damage(node: Node, props: Array[WeakRef]) -> void:
+	if node is Destructible:
+		props.append(weakref(node))
+	for child in node.get_children():
+		if child is Node3D and not child is GeometryInstance3D and not child is CollisionShape3D:
+			_watch_damage(child, props)
+
+func _mount(warm: bool, clean: bool) -> void:
 	_rng.randomize()
 	if ServiceRecord.challenge > 0:
 		_rng.seed = ServiceRecord.challenge
@@ -52,10 +126,11 @@ func _ready() -> void:
 	var spawn: Transform3D = _mode.player_spawn()
 	_spawn_point = Vector2(spawn.origin.x, spawn.origin.z)
 	_obstacle_rects.append_array(_mode.reserved_zones())
-	var layout_name: String = _mode.map_layout()
-	if layout_name == "*":
-		layout_name = Layouts.random_open(GameSession.front) if GameSession.debug_layout == "" else GameSession.debug_layout
-	_layout = Layouts.get_layout(GameSession.front, layout_name)
+	if not warm:
+		_layout_name = _mode.map_layout()
+	if _layout_name == "*":
+		_layout_name = Layouts.random_open(GameSession.front) if GameSession.debug_layout == "" else GameSession.debug_layout
+	_layout = Layouts.get_layout(GameSession.front, _layout_name)
 	_build_environment()
 	await Loading.step(0.05, "entorno")
 	var far_spec: Dictionary = Backdrop.spec_for(GameSession.front, _mode.backdrop())
@@ -68,18 +143,48 @@ func _ready() -> void:
 		var near_corner: Vector2 = inland - along
 		_keep_clear.append(Rect2(Vector2(minf(near_corner.x, far_corner.x), minf(near_corner.y, far_corner.y)), (far_corner - near_corner).abs()))
 	Backdrop.sea_side = _beach_dir
-	_build_ground()
-	await Loading.breathe()
-	_build_walls(far_spec.get("sea", ""))
-	await Loading.step(0.14, "suelo y borde")
-	if not GameSession.debug_bare:
-		# El paisaje de fuera del campo, hasta el horizonte.
-		var backdrop := Backdrop.new()
-		add_child(backdrop)
-		await backdrop.build(GameSession.front, far_spec)
-	await Loading.step(0.32, "horizonte")
-	if _mode.wants_scenery() and not GameSession.debug_bare:
+	var story := _mode is StoryMode
+	if not warm or _shell.is_empty():
+		var start := get_child_count()
+		_build_ground()
+		await Loading.breathe()
+		_build_walls(far_spec.get("sea", ""))
+		await Loading.step(0.14, "suelo y borde")
+		if not GameSession.debug_bare:
+			# El paisaje de fuera del campo, hasta el horizonte.
+			var backdrop := Backdrop.new()
+			add_child(backdrop)
+			await backdrop.build(GameSession.front, far_spec)
+		await Loading.step(0.32, "horizonte")
+		if story:
+			for i in range(start, get_child_count()):
+				_shell[get_child(i).get_instance_id()] = true
+				_watch_damage(get_child(i), _border_props)
+			if not warm:
+				_scenery_seed = _rng.randi()
+	if story:
+		_rng.seed = _scenery_seed
+		seed(_scenery_seed)
+	if warm and clean:
+		_obstacle_rects.assign(_land_obstacles)
+		_keep_clear.assign(_land_clear)
+		Terrain.mounds().assign(_land_mounds)
+		Water.courses().assign(_land_water)
+		Water.cut_ground(VectorMaterials.ground())
+	elif _mode.wants_scenery() and not GameSession.debug_bare:
+		Water.cut_ground(VectorMaterials.ground())
+		var start := get_child_count()
 		await _build_scenery()
+		if story:
+			for i in range(start, get_child_count()):
+				var child := get_child(i)
+				_scenery_nodes[child.get_instance_id()] = true
+				_watch_damage(child, _destructibles)
+	if story and not (warm and clean):
+		_land_obstacles.assign(_obstacle_rects)
+		_land_clear.assign(_keep_clear)
+		_land_mounds.assign(Terrain.mounds())
+		_land_water.assign(Water.courses())
 	await Loading.step(0.7, "decorado")
 	_spawn_player(spawn)
 	await Loading.breathe()
@@ -151,7 +256,9 @@ func _ready() -> void:
 		start_battle_audio()
 	await Loading.step(0.88, "voz y música")
 	await _mode.start(_player, self)
-	var with_intro: bool = GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false) and (_mode as StoryMode).kind != "base_alert"
+	_mission_key = _key()
+	_mounted = true
+	var with_intro: bool = not warm and GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false) and (_mode as StoryMode).kind != "base_alert"
 	if Loading.current != null:
 		# Con pantalla de carga: se retira cuando el campo ya está pintado debajo; la partida
 		# (en pausa mientras se montaba) arranca entonces, o lo hace la entrada aérea.

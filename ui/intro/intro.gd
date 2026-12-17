@@ -32,6 +32,7 @@ var start_button: Button
 var flags: Dictionary = {}
 
 var _video: VideoStreamPlayer
+var _returning_to_menu := false
 var _language_heading: Label
 var _hint: Label
 var _panel: VBoxContainer
@@ -93,6 +94,7 @@ func _ready() -> void:
 
 ## Desde el menú: la pantalla del título con las banderas, ya colocada, saliendo del negro.
 func _from_menu() -> void:
+	_returning_to_menu = true
 	stage = Stage.LANGUAGE
 	_build_language_screen()
 	_layout()
@@ -270,12 +272,12 @@ func _place_panel() -> void:
 
 
 func _refresh_language() -> void:
-	_language_heading.text = "IDIOMA / LANGUAGE"
+	_language_heading.text = Loc.t("IDIOMA")
 	for code: String in flags:
 		var current: bool = code == GameSettings.language
 		(flags[code] as FlagButton).current = current
 		(_names[code] as Button).add_theme_color_override("font_color", UiKit.FEATURED if current else Color(0.8, 0.8, 0.74))
-	start_button.text = Loc.t("EMPEZAR LA BATALLA")
+	start_button.text = Loc.t("◀ VOLVER") if _returning_to_menu else Loc.t("CONTINUAR")
 
 
 ## Elige idioma: cambia los textos y viste el título con su bandera.

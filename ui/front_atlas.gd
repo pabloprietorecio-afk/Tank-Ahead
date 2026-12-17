@@ -44,7 +44,7 @@ func _ready() -> void:
 		add_child(label)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.mouse_filter = MOUSE_FILTER_IGNORE
-		label.add_theme_font_override("font",ART.TYPE)
+		label.add_theme_font_override("font",ART.font(ART.TYPE))
 		label.add_theme_color_override("font_color",ART.INK)
 	title.position = Vector2(190,0)
 	title.size = Vector2(501,50)
@@ -96,7 +96,7 @@ func _button(caption: String, at: Vector2, dimensions: Vector2, callback: Callab
 	button.size = dimensions
 	button.flat = true
 	button.begin_bulk_theme_override()
-	button.add_theme_font_override("font",ART.PEN)
+	button.add_theme_font_override("font",ART.font(ART.PEN))
 	button.add_theme_font_size_override("font_size",45 if caption in ["◀","▶"] else 34)
 	for key in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
 		button.add_theme_color_override(key,ART.INK)
@@ -181,7 +181,7 @@ func _list_missions() -> void:
 			mark = "🔒 "
 		row.text = "%s%d. %s" % [mark,id+1,Loc.t(campaign[id].title)]
 		row.begin_bulk_theme_override()
-		row.add_theme_font_override("font",ART.TYPE)
+		row.add_theme_font_override("font",ART.font(ART.TYPE))
 		row.add_theme_font_size_override("font_size",24)
 		for state in ["normal","pressed","hover","hover_pressed","focus"]:
 			var box := StyleBoxFlat.new()

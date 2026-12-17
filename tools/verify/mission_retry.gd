@@ -1,0 +1,201 @@
+extends Node
+## Exercise the same loading screen, results buttons and SDK callbacks used on Android.
+class TestAds extends Admob:
+	var loaded := false
+	var shown := 0
+	func get_consent_status() -> UserConsent:
+		return UserConsent.new("NOT_REQUIRED")
+	func load_rewarded_ad(_request: LoadAdRequest = null) -> void:
+		pass
+	func is_interstitial_ad_loaded() -> bool:
+		return false
+	func is_rewarded_ad_loaded() -> bool:
+		return loaded
+	func show_rewarded_ad(_id: String = "") -> void:
+		shown += 1
+		loaded = false
+
+var sdk := TestAds.new()
+var info := AdInfo.new({"ad_id":"test"})
+var arena: Node
+var clock: int
+var start_ms: int
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	run.call_deferred()
+
+func offer() -> Button:
+	var hud: Hud = arena._hud
+	var button := hud._reward_buttons[0] as Button
+	assert(button.text == Loc.t("VER ANUNCIO PARA CONTINUAR"))
+	sdk.loaded = true
+	Ads._loaded_r_id = info.get_ad_id()
+	Ads.changed.emit()
+	assert(not button.disabled)
+	button.pressed.emit()
+	return button
+
+func reward() -> void:
+	offer()
+	Ads._on_reward_earned(AdInfo.new({"ad_id":"other"}),null)
+	assert(not Ads._earned)
+	Ads._on_reward_earned(info,null)
+	assert(arena._mode.is_over)
+	Ads._on_rewarded_closed(info)
+	assert(not arena._mode.is_over and not get_tree().paused)
+	Ads._on_reward_earned(info,null)
+	assert(not arena._mode.revive_after_reward())
+
+func wait_load() -> void:
+	while Loading.current != null or get_tree().paused:
+		await get_tree().process_frame
+
+func run() -> void:
+	var tree := get_tree()
+	# Keep the fixture alive when the loader replaces the initial scene.
+	tree.current_scene = null
+	Ads._admob = sdk
+	Ads.state = Ads.State.READY
+	GameSession.mode = GameSession.Mode.STORY
+	GameSession.debug_seed = 69
+	GameSession.skip_intro = true
+	var args := OS.get_cmdline_user_args()
+	var kind := args[0] if args.size() else "base_alert"
+	var found := false
+	for side in [Fronts.Faction.ALLIES, Fronts.Faction.AXIS]:
+		for front in [Fronts.Id.NORMANDY,Fronts.Id.AFRICA,Fronts.Id.KURSK]:
+			GameSession.faction = side
+			GameSession.front_choice = front
+			var list := GameSession.missions()
+			for i in list.size():
+				if list[i]["type"] == kind:
+					GameSession.mission_index = i
+					found = true
+					break
+			if found:
+				break
+		if found:
+			break
+	assert(found)
+	clock = Time.get_ticks_msec()
+	Loading.open(tree,"res://levels/arena.tscn","test")
+	await wait_load()
+	start_ms = Time.get_ticks_msec()-clock
+	arena = tree.current_scene
+	var mode: StoryMode = arena._mode
+	assert(mode.kind == kind and arena.can_retry_in_place())
+	var points := 340
+	mode.score = points
+	var tank := mode.player
+	var at := tank.global_position + Vector3(3,0,2)
+	tank.global_position = at
+	var foot = mode.base_alert
+	var runner_at := Vector3.ZERO
+	if foot:
+		runner_at = foot.runner.global_position
+	if kind == "rescue":
+		for i in 3:
+			mode.rescue._lose(mode.rescue.crew[i])
+	if kind == "infiltration":
+		mode._phase = StoryMode.InfiltrationPhase.CONTACT
+		mode._shot_pending = true
+		mode._general.hide()
+		mode._general_hitbox.collision_layer = 0
+	if kind == "sink":
+		for ship: Ship in mode._fleet:
+			ship._leg = ship.course.size()
+			ship._sail(.01)
+			if mode.is_over:
+				break
+	if kind == "rail_escort":
+		mode.convoy.integrity = 0
+		mode._tick_escort(.01)
+	if kind == "recon":
+		mode.recon_seconds = 0
+	if kind == "night_route":
+		mode.night.caught = true
+	if not mode.is_over and not foot and kind != "rail_escort":
+		tank.health.invulnerable = false
+		tank.health.apply_damage(100000.0)
+	if not mode.is_over:
+		mode.finish(false,"test","test")
+	assert(mode.can_continue() and tree.paused)
+	assert(arena._hud._reward_buttons[0].disabled)
+	offer()
+	Ads._on_rewarded_closed(info)
+	await tree.create_timer(1.7,true,false,true).timeout
+	assert(mode.is_over and tree.paused and not Ads._rewarded_open)
+	reward()
+	assert(mode.score == points)
+	if foot:
+		assert(foot.on_foot and foot.eyes.current and not foot.has_plans and foot.runner.global_position == runner_at)
+		foot.runner.position = foot.PLAN_TABLE + Vector3(0,foot.Office.FLOOR,1)
+		foot.take_plans()
+		assert(foot.has_plans)
+		foot.runner.position += Vector3(1,0,3)
+		runner_at = foot.runner.global_position
+		mode.finish(false,"test","test")
+		reward()
+		assert(foot.has_plans and foot.on_foot and foot.eyes.current and foot.radar.visible and foot.runner.global_position == runner_at)
+	else:
+		assert(not tank.is_destroyed and tank.health.fraction() == 1 and tank.global_position.is_equal_approx(at))
+		if kind == "rescue":
+			assert(mode.rescue.lost == 2)
+		if kind == "infiltration":
+			assert(mode._general.visible and not mode._shot_pending)
+		if kind == "sink":
+			for ship: Ship in mode._fleet:
+				assert(not ship.has_escaped and ship.is_visible_in_tree())
+		if kind == "rail_escort":
+			assert(mode.convoy.integrity > 0)
+		if kind == "recon":
+			assert(mode.recon_seconds > 0)
+		if kind == "night_route":
+			assert(not mode.night.caught)
+	if args.has("restart"):
+		await check_restart()
+	print("MISSION_RETRY_OK ",kind," shows=",sdk.shown)
+	Ads._admob = null
+	sdk.free()
+	tree.quit()
+
+func check_restart() -> void:
+	var shell: Dictionary = arena._shell.duplicate()
+	var land: Dictionary = arena._scenery_nodes.duplicate()
+	var boundaries: Array = arena._obstacle_rects.duplicate()
+	var old_hull: int = arena._player.get_instance_id()
+	var office: int = arena._office.get_instance_id() if arena._office else 0
+	var weak_arena: WeakRef = weakref(arena)
+	clock = Time.get_ticks_msec()
+	arena._hud._restart()
+	await wait_load()
+	var warm_ms := Time.get_ticks_msec()-clock
+	assert(get_tree().current_scene == arena and arena._shell == shell and arena._scenery_nodes == land)
+	assert(not is_instance_id_valid(old_hull) and arena._mode.score == 0 and not arena._mode.is_over)
+	if office:
+		assert(arena._office.get_instance_id() == office and not arena._mode.base_alert.has_plans)
+	assert(arena._obstacle_rects == boundaries and arena._player.health.fraction() == 1)
+	print("RETRY_BENCH ",arena._mode.kind," cold_ms=",start_ms," clean_ms=",warm_ms)
+	if not arena._destructibles.is_empty():
+		var prop: Destructible
+		for ref: WeakRef in arena._destructibles:
+			prop = ref.get_ref()
+			if not prop.indestructible:
+				break
+		assert(not prop.indestructible)
+		prop.take_hit(200000)
+		clock = Time.get_ticks_msec()
+		arena._hud._restart()
+		await wait_load()
+		var repaired_ms := Time.get_ticks_msec()-clock
+		assert(arena._shell == shell and arena._scenery_nodes != land and arena._obstacle_rects == boundaries)
+		for ref: WeakRef in arena._destructibles:
+			assert(ref.get_ref().health == ref.get_ref().max_health)
+		print("RETRY_REPAIRED_MS ",repaired_ms)
+	GameSession.mission_index = (GameSession.mission_index + 1) % GameSession.missions().size()
+	assert(not arena.can_retry_in_place())
+	arena._hud._to_menu()
+	for i in 3:
+		await get_tree().process_frame
+	assert(weak_arena.get_ref() == null)

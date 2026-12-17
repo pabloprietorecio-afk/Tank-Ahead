@@ -131,6 +131,10 @@ func event(name: String) -> void:
 ## con la señal `changed` cuando el anuncio está listo.
 func reward_offer(placement: String) -> void:
 	event("rewarded_offer_shown_" + placement)
+	prepare_rewarded()
+
+
+func prepare_rewarded() -> void:
 	_wanted_r = true
 	_load_rewarded()
 

@@ -601,7 +601,8 @@ func revive(spawn: Transform3D) -> void:
 	health.revive()
 	is_destroyed = false
 	_set_sound_running(true)
-	add_to_group(&"tanks")
+	if not is_in_group(&"tanks"):
+		add_to_group(&"tanks")
 	hurtbox.collision_layer = LAYER_HURTBOX
 	hurtbox.set_deferred("monitorable", true)
 	for i in _meshes.size():

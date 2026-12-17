@@ -192,7 +192,7 @@ func run() -> void:
 		else:
 			mode.convoy.position.z = RailConvoy.END_Z
 		mode._tick_escort(0.01)
-		assert(mode.is_over and not mode.revive_after_reward())
+		assert(mode.is_over and mode.can_continue() == args.has("loss"))
 		assert(GameSession.mission_completed(1) == (not args.has("loss")))
 		print("PASS train gun modal, camera, firing, kill, convoy result ", args)
 		get_tree().quit()
@@ -284,7 +284,7 @@ func run() -> void:
 			wall.position.x = 50
 			await get_tree().physics_frame
 			night.tick(.01)
-			assert(night.caught and mode.player.is_destroyed and mode.is_over and not mode.revive_after_reward())
+			assert(night.caught and mode.player.is_destroyed and mode.is_over and mode.can_continue())
 			night.tick(.01)
 			var shots := 0
 			for audio: AudioStreamPlayer3D in night.find_children("*", "AudioStreamPlayer3D", true, false):

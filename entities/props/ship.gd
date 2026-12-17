@@ -30,6 +30,8 @@ var sailing: bool = false
 ## A quién dispara la cañonera.
 var target: Tank
 var has_escaped: bool = false
+var hold_for_retry := false
+var berth_pose := Transform3D.IDENTITY
 
 var _model: Node3D
 var _wake: MeshInstance3D
@@ -162,6 +164,18 @@ func _process(delta: float) -> void:
 		_shoot(delta)
 
 
+func return_to_berth() -> void:
+	transform = berth_pose
+	_leg = 0
+	_leg_from = Vector2.INF
+	has_escaped = false
+	sailing = true
+	collision_layer = Tank.LAYER_WORLD
+	add_to_group(&"radar_marks")
+	show()
+	set_process(true)
+
+
 func _sail(delta: float) -> void:
 	_wake.visible = true
 	if _leg >= course.size():
@@ -170,7 +184,11 @@ func _sail(delta: float) -> void:
 		collision_layer = 0
 		remove_from_group(&"radar_marks")
 		escaped.emit(self)
-		queue_free()
+		if hold_for_retry:
+			hide()
+			set_process(false)
+		else:
+			queue_free()
 		return
 	var here := Vector2(position.x, position.z)
 	if _leg_from == Vector2.INF:

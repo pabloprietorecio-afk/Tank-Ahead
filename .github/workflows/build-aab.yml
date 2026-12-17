@@ -176,6 +176,21 @@ jobs:
       - name: Importar recursos
         run: godot --headless --import || true
 
+      - name: Probar menús, anuncios de continuación y reinicios
+        run: bash tools/verify/campaign_qa.sh
+
+      - name: Capturar los menús en inglés, alemán, hindi y japonés
+        run: |
+          set -o pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/menu-shots" xvfb-run -a timeout 180 godot --rendering-method gl_compatibility --resolution 1600x720 --fixed-fps 60 res://tools/verify/menu_audit.tscn --quit-after 2000 -- --shots | tee "$RUNNER_TEMP/menu-shots.log"
+          grep -q '^MENU_AUDIT_OK' "$RUNNER_TEMP/menu-shots.log"
+          test "$(find /tmp/ats-menu-shots -name '*.png' | wc -l)" -eq 8
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Menus-${{ env.VERSION_NAME }}
+          path: /tmp/ats-menu-shots/*.png
+
       - name: Exportar AAB
         run: |
           mkdir -p build
