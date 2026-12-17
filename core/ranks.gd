@@ -96,7 +96,7 @@ static func missions_won() -> int:
 	var total: int = 0
 	for faction in 2:
 		for front in 3:
-			total += int(cfg.get_value("campaign", "f%d_c%d" % [faction, front], 0))
+			total += GameSession.campaign_completed_missions(cfg, faction, front)
 	return total
 
 
@@ -104,7 +104,7 @@ static func _earned_before(cfg: ConfigFile) -> int:
 	var total: int = 0
 	for faction in 2:
 		for front in 3:
-			total += int(cfg.get_value("campaign", "f%d_c%d" % [faction, front], 0)) * MISSION
+			total += GameSession.campaign_completed_missions(cfg, faction, front) * MISSION
 	if cfg.get_value("tutorial", "completed", false):
 		total += TUTORIAL
 	total += int(cfg.get_value("survival", "best_wave", 0)) * WAVE

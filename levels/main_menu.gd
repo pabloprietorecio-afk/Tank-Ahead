@@ -952,10 +952,7 @@ func _page_start() -> void:
 
 func _page_missions() -> void:
 	_clear(Loc.t("CAMPAÑA — %s — %s") % [Loc.t(Fronts.FACTION_NAMES[GameSession.faction]), Loc.t(Fronts.NAMES[GameSession.front_choice])])
-	var ids: Array[int] = []
-	for i in GameSession.missions().size():
-		ids.append(i)
-	var pages := _open_atlas(ids)
+	var pages := _open_atlas(GameSession.story_order())
 	pages.back.connect(_page_front)
 	pages.selected.connect(func(i: int):
 		if GameSession.mission_locked(i):

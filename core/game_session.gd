@@ -86,6 +86,33 @@ const INSERTED_MISSIONS := {1: "normandy_convoy", 3: "normandy_infiltration", 5:
 
 const FRONT_PREFIX := ["normandy", "africa", "kursk"]
 
+# Fuga conserva su índice histórico: lo usan las recompensas y las partidas guardadas.
+const FUGA_LEGACY_INDEX: int = 13
+const FUGA_SLOT: int = 2
+# Contador 0/1 (no bool), para que también lo acepte el lector de copias v1 anterior.
+const FUGA_EARLY_KEY: String = "normandy_fuga_early"
+
+
+static func _has_early_fuga(for_faction: int, for_front: int) -> bool:
+	return for_faction == Fronts.Faction.ALLIES and for_front == Fronts.Id.NORMANDY
+
+
+static func _is_fuga(index: int) -> bool:
+	return index == FUGA_LEGACY_INDEX and _has_early_fuga(faction, front_choice)
+
+
+static func campaign_progress_limit(key: String) -> int:
+	match key:
+		FUGA_EARLY_KEY:
+			return 1
+		"f0_c0":
+			return 9 + INSERTED_MISSIONS.size()
+		"f0_c1", "f0_c2":
+			return 8 + INSERTED_MISSIONS.size()
+		_:
+			return 8
+
+
 static func inserted_key(index: int, campaign_front: int) -> String:
 	return String(INSERTED_MISSIONS[index]).replace("normandy", FRONT_PREFIX[campaign_front])
 
@@ -106,10 +133,10 @@ static func _original_index(index: int) -> int:
 	return original
 
 
-static func _inserted_wins(cfg: ConfigFile) -> int:
+static func _inserted_wins(cfg: ConfigFile, for_front: int) -> int:
 	var count := 0
 	for index: int in INSERTED_MISSIONS:
-		count += int(cfg.get_value("campaign", inserted_key(index, front_choice), false))
+		count += int(cfg.get_value("campaign", inserted_key(index, for_front), false))
 	return count
 
 
@@ -119,11 +146,19 @@ static func _mission_won(cfg: ConfigFile, index: int) -> bool:
 		return index < total
 	if INSERTED_MISSIONS.has(index):
 		return cfg.get_value("campaign", inserted_key(index, front_choice), false)
-	return _original_index(index) < total - _inserted_wins(cfg)
+	if _is_fuga(index) and cfg.get_value("campaign", FUGA_EARLY_KEY, 0) == 1:
+		return true
+	return _original_index(index) < total - _inserted_wins(cfg, front_choice)
 
 
 static func mission_available(index: int, cfg: ConfigFile = null) -> bool:
-	return index == 0 or mission_completed(index - 1,cfg) or mission_completed(index,cfg)
+	if cfg == null:
+		cfg = ConfigFile.new()
+		cfg.load(PROGRESS_PATH)
+	# Fuga se puede jugar tras la segunda misión. Las demás conservan los accesos previos.
+	if _is_fuga(index) and _mission_won(cfg, 1):
+		return true
+	return index == 0 or _mission_won(cfg, index - 1) or _mission_won(cfg, index)
 
 
 ## Repetir una misión con otro tanque: solo las ya superadas y solo con premium.
@@ -235,8 +270,21 @@ static func test_missions_only() -> bool:
 	return OS.has_feature("mission_preview")
 
 
+## Orden de presentación; los índices de Campaign.missions() no se renumeran.
+static func story_order() -> Array[int]:
+	var order: Array[int] = []
+	for index in missions().size():
+		order.append(index)
+	if _has_early_fuga(faction, front_choice):
+		order.remove_at(FUGA_LEGACY_INDEX)
+		order.insert(FUGA_SLOT, FUGA_LEGACY_INDEX)
+	return order
+
+
 static func next_story_index() -> int:
-	return mission_index + 1
+	var order := story_order()
+	var slot := order.find(mission_index)
+	return order[slot + 1] if slot >= 0 and slot + 1 < order.size() else order.size()
 
 
 static func mission_locked(index: int) -> bool:
@@ -259,7 +307,16 @@ static func _campaign_key() -> String:
 static func completed_missions() -> int:
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
-	return cfg.get_value("campaign", _campaign_key(), 0)
+	return campaign_completed_missions(cfg, faction, front_choice)
+
+
+static func campaign_completed_missions(cfg: ConfigFile, for_faction: int, for_front: int) -> int:
+	var total: int = cfg.get_value("campaign", "f%d_c%d" % [for_faction, for_front], 0)
+	if _has_early_fuga(for_faction, for_front) and cfg.get_value("campaign", FUGA_EARLY_KEY, 0) == 1:
+		# Una versión anterior podía haber contado Fuga al final. No contarla dos veces.
+		if total - _inserted_wins(cfg, for_front) <= _original_index(FUGA_LEGACY_INDEX):
+			total += 1
+	return total
 
 
 static func mark_mission_completed(index: int) -> int:
@@ -269,13 +326,20 @@ static func mark_mission_completed(index: int) -> int:
 	var current: int = cfg.get_value("campaign", _campaign_key(), 0)
 	if _mission_won(cfg, index):
 		return 0
+	if _is_fuga(index):
+		# Ganarla pronto no debe dar por superadas las misiones intermedias.
+		cfg.set_value("campaign", FUGA_EARLY_KEY, 1)
+		if cfg.save(PROGRESS_PATH) != OK:
+			return 0
+		Ranks.add(Ranks.MISSION)
+		return Ranks.MISSION
 	var total := maxi(current, index + 1)
 	if _has_inserted_missions():
 		if INSERTED_MISSIONS.has(index):
 			cfg.set_value("campaign", inserted_key(index, front_choice), true)
 			total = current + 1
 		else:
-			total = maxi(current, _original_index(index) + 1 + _inserted_wins(cfg))
+			total = maxi(current, _original_index(index) + 1 + _inserted_wins(cfg, front_choice))
 	cfg.set_value("campaign", _campaign_key(), total)
 	cfg.save(PROGRESS_PATH)
 	# Méritos solo la primera vez que se gana.

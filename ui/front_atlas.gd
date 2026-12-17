@@ -228,7 +228,7 @@ func _list_missions() -> void:
 			mark = "★ "
 		elif not GameSession.test_missions_only() and not GameSession.mission_available(id,progress):
 			mark = "🔒 "
-		var caption := "%s%d. %s" % [mark,id+1,Loc.t(campaign[id].title)]
+		var caption := "%s%d. %s" % [mark,slot+1,Loc.t(campaign[id].title)]
 		var stars := GameSession.mission_stars(id,progress) if completed else 0
 		row.accessibility_name = caption
 		if completed:
