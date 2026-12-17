@@ -172,6 +172,7 @@ func _open_orders() -> void:
 		return
 	if touch != null:
 		touch.reset_contacts()
+	_orders_button.hide()
 	_orders_was_paused = get_tree().paused
 	get_tree().paused = true
 	_objective_banner.hide()

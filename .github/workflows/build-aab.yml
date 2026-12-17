@@ -186,7 +186,7 @@ jobs:
           grep -q '^MENU_AUDIT_OK' "$RUNNER_TEMP/menu-shots.log"
           XDG_DATA_HOME="$RUNNER_TEMP/mission-shots" xvfb-run -a timeout 180 godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --fixed-fps 60 res://tools/verify/mission_retry.tscn --quit-after 6000 -- base_alert --shots | tee "$RUNNER_TEMP/mission-shots.log"
           grep -q '^MISSION_RETRY_OK' "$RUNNER_TEMP/mission-shots.log"
-          test "$(find /tmp/ats-menu-shots -name '*.png' | wc -l)" -eq 10
+          test "$(find /tmp/ats-menu-shots -name '*.png' | wc -l)" -eq 11
 
       - uses: actions/upload-artifact@v4
         with:

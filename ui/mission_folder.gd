@@ -9,15 +9,47 @@ const Objectives := preload("res://levels/modes/mission_objectives.gd")
 var footer := VBoxContainer.new()
 var body := VBoxContainer.new()
 
+# The photograph has Spanish print below the badge. Typeset this area in the
+# selected language on both the desk and the field clipboard.
+class FormHeader extends Node2D:
+	var completed := 0
+	var total := 0
+	var face := Dossier.font(Dossier.TYPE)
+
+	func _draw() -> void:
+		var factor := PHOTO.get_width()/800.0
+		draw_set_transform(Vector2.ZERO,0,Vector2(.5,.5))
+		var paper := Rect2(Vector2(182,140)*factor,Vector2(145,42)*factor)
+		var heading := Rect2(296,146,304,33)
+		var count := Rect2(596,96,130,82)
+		var rule := Rect2(295,179,428,24)
+		for area: Rect2 in [heading,count,rule]:
+			draw_texture_rect_region(PHOTO,area,paper)
+		draw_line(Vector2(297,195),Vector2(722,195),Color("8e7750"),1.2,true)
+		var title := Loc.t("ORDEN DE MISIÓN")
+		var title_size := 17
+		while title_size > 10 and face.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x > 297:
+			title_size -= 1
+		draw_string(face,Vector2(298,170),title,HORIZONTAL_ALIGNMENT_CENTER,297,title_size,Dossier.INK)
+		draw_string(face,Vector2(596,127),Loc.t("OBJETIVOS"),HORIZONTAL_ALIGNMENT_CENTER,130,12,Dossier.FADED)
+		draw_string(face,Vector2(596,157),"%d / %d" % [completed,total],HORIZONTAL_ALIGNMENT_CENTER,130,21,Dossier.RED)
+
 func populate(mission: Dictionary, on_desk := false, sign_index := StoryMode.next_recon_sign, mode: StoryMode = null) -> void:
 	var column := VBoxContainer.new()
+	var rows := Objectives.rows(mission,sign_index,mode)
+	var header := FormHeader.new()
+	header.total = rows.size()
+	for row in rows:
+		header.completed += int(row.done)
 	if on_desk:
+		get_parent().add_child(header)
+		header.scale = Vector2.ONE*2
 		add_child(column)
 	else:
-		_attach_photo(column)
-	_fill(column,mission,on_desk,sign_index,mode)
+		_attach_photo(column,header)
+	_fill(column,mission,on_desk,sign_index,rows)
 
-func _attach_photo(column: VBoxContainer) -> void:
+func _attach_photo(column: VBoxContainer, header: FormHeader) -> void:
 	# Trace the original clipboard so the game remains visible around the document.
 	var frame := Control.new()
 	add_child(frame)
@@ -30,6 +62,7 @@ func _attach_photo(column: VBoxContainer) -> void:
 		uv.append(point * PHOTO.get_width() / 800.0)
 	board.uv = uv
 	frame.add_child(board)
+	board.add_child(header)
 	board.add_child(column)
 	column.position = Vector2(157,105)
 	column.size = Vector2(207,222)
@@ -43,7 +76,7 @@ func _attach_photo(column: VBoxContainer) -> void:
 	frame.resized.connect(fit_board)
 	fit_board.call()
 
-func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index: int, mode: StoryMode) -> void:
+func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index: int, rows: Array[Dictionary]) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -63,7 +96,7 @@ func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index
 		if n == 1:
 			Dossier.style_heading(label, 31 if on_desk else 28)
 			body.add_child(Dossier.heading_rule(16))
-			_checklist(Objectives.rows(mission,sign_index,mode), on_desk)
+			_checklist(rows,on_desk)
 
 class ObjectiveMark extends Control:
 	var checked := false
@@ -77,6 +110,7 @@ func _checklist(rows: Array[Dictionary], on_desk: bool) -> void:
 	var heading := Label.new()
 	heading.text = Loc.t("OBJETIVOS")
 	Dossier.style_heading(heading,22)
+	heading.add_theme_color_override("font_color",Dossier.INK)
 	body.add_child(heading)
 	var first_pending := true
 	for item in rows:

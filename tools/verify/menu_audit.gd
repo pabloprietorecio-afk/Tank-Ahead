@@ -107,6 +107,7 @@ func run() -> void:
 		if not capture_dir.is_empty():
 			if locale == "en":
 				await page("gallery",menu._page_vehicles)
+				await page("briefing",menu._page_briefing.bind(0))
 			if locale == "de":
 				await page("graphics",menu._page_graphics)
 			if locale == "ja" or locale == "hi":
