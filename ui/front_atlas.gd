@@ -12,7 +12,7 @@ const ROW_FONT_SIZE := 24
 # Trazos de bolígrafo: forma y presión ligeramente distintas en cada estrella.
 class MissionInk extends Control:
 	const PEN := Color("9b3024e8")
-	const TRACE := Color("a13a2d8e")
+	const MARKER := Color(0.608,0.188,0.141,0.70)
 	const STAR_STEP := 21.0
 	const STAR_GAP := 11.0
 	const STAR_PATH := [
@@ -39,11 +39,8 @@ class MissionInk extends Control:
 		for i in range(13):
 			var t := float(i) / 12.0
 			points.append(Vector2(lerpf(start,finish,t),y+lerpf(1.7,-1.7,t)+sin(t*11.0+row_seed*0.8)*0.63))
-		draw_polyline(points,PEN,1.85,true)
-		var echo := PackedVector2Array()
-		for i in range(4,11):
-			echo.append(points[i]+Vector2(0,0.82))
-		draw_polyline(echo,TRACE,0.65,true)
+		# Una sola pasada: la opacidad no se acumula en el centro del trazo.
+		draw_polyline(points,MARKER,2.85,true)
 		for i in range(star_count):
 			var star := PackedVector2Array()
 			var angle: float = [-0.17,0.10,-0.06][(row_seed+i)%3]
