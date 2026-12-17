@@ -255,11 +255,31 @@ func check_battle_menus() -> void:
 		result.free()
 	arena._mode.score = 400
 	arena._mode.finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("%s — TU TANQUE HA SIDO DESTRUIDO") % Loc.t(arena._mode.mission["title"]))
-	hud._show_end_panel()
+	hud._end_panel.hide()
+	hud._show_continue_offer(arena._mode as StoryMode)
 	await settle()
 	screen_name = "continue"
+	inspect_panel(hud._continue_overlay)
+	var arcade_texts: Array[String] = []
+	for label: Label in hud._continue_overlay.find_children("*", "Label", true, false):
+		arcade_texts.append(label.text)
+	check(Loc.t("¿CONTINUAR?") in arcade_texts and Loc.t("VER ANUNCIO PARA CONTINUAR") in arcade_texts, "arcade title and ad explanation")
+	for button: Button in [hud._continue_yes, hud._continue_no]:
+		var expected := Loc.t("SÍ") if button == hud._continue_yes else Loc.t("NO")
+		check(button.text == expected and button.icon != null, "localized arcade action with icon: " + expected)
+		var font := button.get_theme_font("font")
+		var text_width := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+		var used_width := text_width + button.icon.get_width() + button.get_theme_constant("h_separation") + button.get_theme_stylebox("normal").get_minimum_size().x
+		check(button.size.x >= used_width - 1 and button.size.y >= 94, "arcade action and icon fit: " + expected)
+	check(hud._continue_clock.seconds == 6 and hud._continue_clock.texture != null, "initial six-second counter")
+	hud._continue_no.pressed.emit()
+	await settle()
+	check(not is_instance_valid(hud._continue_overlay) and hud._end_panel.visible, "No opens the restart menu")
+	var restart_found := false
+	for button: Button in hud._end_panel.find_children("*", "Button", true, false):
+		restart_found = restart_found or button.text == Loc.t("REINICIAR MISIÓN")
+	check(restart_found, "localized restart action")
 	inspect_panel(hud._end_panel)
-	check(not hud._reward_buttons.is_empty() and hud._reward_buttons[0].text == Loc.t("VER ANUNCIO PARA CONTINUAR"),"rewarded continue label")
 	get_tree().paused = false
 	arena.queue_free()
 	await settle()
