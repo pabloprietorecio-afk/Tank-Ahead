@@ -11,7 +11,6 @@ extends Control
 
 const VIDEO: String = "res://assets/video/intro.ogv"
 const VIDEO_SIZE: Vector2 = Vector2(1280.0, 720.0)
-const MENU: String = "res://levels/main_menu.tscn"
 ## Dónde queda el título al dejar sitio a las banderas (fracción del ancho) y cuánto se encoge.
 const TITLE_AT: float = 0.24
 const TITLE_SHRINK: float = 0.7
@@ -44,6 +43,7 @@ const SWALLOW_MS: int = 350
 
 
 func _ready() -> void:
+	Loading.prepare_menu()
 	GameSettings.ensure_loaded()
 	AudioSetup.ensure()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -323,4 +323,4 @@ func _leave() -> void:
 	fade.tween_property(veil, "color:a", 1.0, 0.4)
 	# La pantalla de carga vive en la raíz y sobrevive al cambio de escena. Así nunca se
 	# enseña el fotograma vacío mientras Godot carga y prepara la portada del menú.
-	fade.tween_callback(func() -> void: Loading.open(get_tree(), MENU, "A TANK STORY"))
+	fade.tween_callback(func() -> void: Loading.open(get_tree(), Loading.MENU, "A TANK STORY"))

@@ -4,6 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"No olvides recoger los planos.": "Não se esqueça de pegar os planos.",
+	"SACA EL TANQUE DEL HANGAR": "SAIA DO HANGAR COM O TANQUE",
+	"FUGA CON LOS PLANOS": "FUGA COM OS PLANOS",
+	"LOCALIZA LOS PLANOS": "ENCONTRE OS PLANOS",
+	"ROBAR LOS PLANOS": "ROUBAR OS PLANOS",
+	"HANGAR · ROMBO AZUL": "HANGAR · LOSANGO AZUL",
+	"¡FOCO! BUSCA COBERTURA": "HOLOFOTE! PROCURE ABRIGO",
+	"PLANOS RECUPERADOS": "PLANOS RECUPERADOS",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Roube os planos da mesa no gabinete dos oficiais. Atravesse o pátio à noite, evitando os holofotes das torres e os tanques de patrulha. Siga o losango azul no radar até o hangar. Roube o tanque e derrote seus perseguidores.",
+	"ALCANZA EL HANGAR": "CHEGUE AO HANGAR",
+	"HERIDO": "FERIDO",
+	"SUBIENDO AL TANQUE": "ENTRANDO NO TANQUE",
+	"NO HAS LLEGADO AL HANGAR": "VOCÊ NÃO CHEGOU AO HANGAR",
 	"PANTALLA COMPLETA": "Tela cheia",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Consulte o objetivo durante a campanha",
 	"SALA DE OFICIALES": "SALA DOS OFICIAIS",

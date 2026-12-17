@@ -3,7 +3,7 @@ extends RefCounted
 
 static var _mesh: ArrayMesh
 
-static func build() -> MeshInstance3D:
+static func prepare() -> void:
 	if _mesh == null:
 		var g := MeshKit.new()
 		var iron := Color("#414a47")
@@ -63,6 +63,9 @@ static func build() -> MeshInstance3D:
 		material.vertex_color_is_srgb = true
 		material.roughness = 0.93
 		_mesh.surface_set_material(0, material)
+
+static func build() -> MeshInstance3D:
+	prepare()
 	var instance := MeshInstance3D.new()
 	instance.mesh = _mesh
 	return instance

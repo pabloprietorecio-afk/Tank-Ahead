@@ -61,9 +61,10 @@ static func chosen_weather(for_front: int) -> int:
 
 
 ## ¿Está ya superada la misión `index` de la campaña elegida?
-static func mission_completed(index: int) -> bool:
-	var cfg := ConfigFile.new()
-	cfg.load(PROGRESS_PATH)
+static func mission_completed(index: int, cfg: ConfigFile = null) -> bool:
+	if cfg == null:
+		cfg = ConfigFile.new()
+		cfg.load(PROGRESS_PATH)
 	return _mission_won(cfg, index)
 
 
@@ -112,8 +113,8 @@ static func _mission_won(cfg: ConfigFile, index: int) -> bool:
 	return _original_index(index) < total - _inserted_wins(cfg)
 
 
-static func mission_available(index: int) -> bool:
-	return index == 0 or mission_completed(index - 1) or mission_completed(index)
+static func mission_available(index: int, cfg: ConfigFile = null) -> bool:
+	return index == 0 or mission_completed(index - 1,cfg) or mission_completed(index,cfg)
 
 
 ## Repetir una misión con otro tanque: solo las ya superadas y solo con premium.

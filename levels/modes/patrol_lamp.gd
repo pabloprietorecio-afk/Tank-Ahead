@@ -10,6 +10,7 @@ func _ready() -> void:
 	rotation.x = deg_to_rad(-5.0)
 	light_color = Color("#ffdeaa")
 	light_energy = 9.0
+	light_cull_mask &= ~preload("res://levels/modes/barracks.gd").INDOOR_LAYER
 	spot_range = REACH
 	spot_angle = rad_to_deg(atan(0.19)) # Apertura del haz visible en patrol_lamp.gdshader.
 	spot_attenuation = 0.65
@@ -47,7 +48,7 @@ func _ready() -> void:
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lens)
 	shaft = _scatter(false)
-	shaft.scale.z = REACH
+	shaft.scale.z = spot_range
 	_scatter(true)
 
 func _scatter(halo: bool) -> MeshInstance3D:
@@ -72,6 +73,16 @@ func _physics_process(delta: float) -> void:
 		return
 	sample_time = 0.15
 	var start := shaft.global_position
-	var ray := PhysicsRayQueryParameters3D.create(start,start - global_basis.z * REACH,Tank.LAYER_WORLD | Terrain.LAYER)
+	var ray := PhysicsRayQueryParameters3D.create(start,start - global_basis.z * spot_range,Tank.LAYER_WORLD | Terrain.LAYER)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-	shaft.scale.z = maxf(0.05,start.distance_to(hit.position)) if not hit.is_empty() else REACH
+	shaft.scale.z = maxf(0.05,start.distance_to(hit.position)) if not hit.is_empty() else spot_range
+
+## Detection uses the same axis, aperture and reach as the illuminated patch.
+func lights_point(point: Vector3, exclude: Array[RID] = []) -> bool:
+	var ray := point - global_position
+	if not is_visible_in_tree() or ray.length_squared() > spot_range * spot_range:
+		return false
+	if (-global_basis.z).angle_to(ray) > deg_to_rad(spot_angle):
+		return false
+	var query := PhysicsRayQueryParameters3D.create(global_position,point,Tank.LAYER_WORLD | Tank.LAYER_TANK | Terrain.LAYER,exclude)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()

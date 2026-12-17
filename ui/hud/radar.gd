@@ -10,6 +10,11 @@ const RANGE: float = 200.0
 const SWEEP_PERIOD: float = 2.5
 
 @export var player: Tank
+var observer: Node3D
+var center_position: Vector3:
+	get: return observer.global_position if is_instance_valid(observer) else player.global_position
+var heading: float:
+	get: return observer.global_rotation.y if is_instance_valid(observer) else player.turret_controller.world_yaw
 
 var _time: float = 0.0
 ## Fondo con el mapa táctico (se monta en cuanto el campo está listo).
@@ -52,8 +57,8 @@ func _process(delta: float) -> void:
 			_map_material.set_shader_parameter("map_size", map["size"])
 			_map_layer.visible = true
 	if _map_layer.visible and player != null and not player.is_destroyed:
-		_map_material.set_shader_parameter("player", Vector2(player.global_position.x, player.global_position.z))
-		_map_material.set_shader_parameter("yaw", player.turret_controller.world_yaw)
+		_map_material.set_shader_parameter("player", Vector2(center_position.x, center_position.z))
+		_map_material.set_shader_parameter("yaw", heading)
 	queue_redraw()
 
 
@@ -86,6 +91,7 @@ func toggle_scope() -> RadarScope:
 		return null
 	_scope = RadarScope.new()
 	_scope.player = player
+	_scope.radar = self
 	_scope.touch = touch
 	get_parent().add_child(_scope)
 	return _scope
@@ -106,8 +112,8 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([c + Vector2(0.0, -9.0), c + Vector2(-6.0, 7.0), c + Vector2(6.0, 7.0)]), green)
 	if player == null or player.is_destroyed:
 		return
-	var yaw: float = player.turret_controller.world_yaw
-	var origin: Vector3 = player.global_position
+	var yaw: float = heading
+	var origin := center_position
 	# Ríos y arroyos: una línea azul (más gruesa la de los ríos, que no se vadean).
 	# (Con el mapa táctico ya se ven en él.)
 	for course in Water.courses():

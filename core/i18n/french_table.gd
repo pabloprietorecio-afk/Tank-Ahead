@@ -4,6 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"No olvides recoger los planos.": "N’oublie pas de récupérer les plans.",
+	"SACA EL TANQUE DEL HANGAR": "SORS LE CHAR DU HANGAR",
+	"FUGA CON LOS PLANOS": "ÉVASION AVEC LES PLANS",
+	"LOCALIZA LOS PLANOS": "TROUVEZ LES PLANS",
+	"ROBAR LOS PLANOS": "VOLER LES PLANS",
+	"HANGAR · ROMBO AZUL": "HANGAR · LOSANGE BLEU",
+	"¡FOCO! BUSCA COBERTURA": "PROJECTEUR ! À COUVERT",
+	"PLANOS RECUPERADOS": "PLANS RÉCUPÉRÉS",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Volez les plans sur le bureau des officiers. Traversez la cour de nuit en évitant les projecteurs des miradors et les patrouilles de chars. Suivez le losange bleu du radar jusqu’au hangar. Emparez-vous du char et repoussez vos poursuivants.",
+	"ALCANZA EL HANGAR": "REJOIGNEZ LE HANGAR",
+	"HERIDO": "BLESSÉ",
+	"SUBIENDO AL TANQUE": "EMBARQUEMENT",
+	"NO HAS LLEGADO AL HANGAR": "VOUS N’AVEZ PAS ATTEINT LE HANGAR",
 	"PANTALLA COMPLETA": "Plein écran",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Consultez votre objectif en mission de campagne",
 	"SALA DE OFICIALES": "MESS DES OFFICIERS",

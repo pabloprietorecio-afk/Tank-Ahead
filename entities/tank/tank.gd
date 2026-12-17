@@ -58,6 +58,7 @@ var weapon: TankWeapon
 var turret_controller: TurretController
 var is_destroyed: bool = false
 ## Ancho y largo de lo que pisa el tanque (m): lo usan los cultivos para aplastarse a su paso.
+var collision_bounds: AABB
 var footprint: Vector2 = Vector2(3.0, 6.0)
 ## Enemigo fijado por la ayuda de apuntado (solo jugador).
 var aim_lock: Tank = null
@@ -652,6 +653,7 @@ func _build_body() -> void:
 	footprint = Vector2(box.size.x, box.size.z)
 	shape.shape = box
 	shape.position.y = 0.75 * k
+	collision_bounds = AABB(shape.position - box.size * .5,box.size)
 	add_child(shape)
 
 	if is_player:

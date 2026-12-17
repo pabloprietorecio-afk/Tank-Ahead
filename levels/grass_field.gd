@@ -15,6 +15,8 @@ var beach_dir: Vector2 = Vector2.ZERO
 var beach_from: float = 128.0
 var front: int = 0
 
+var paved_areas: Array[Rect2] = []
+
 var _spacing: float = SPACING
 var _material: ShaderMaterial
 
@@ -96,6 +98,10 @@ func _build_map() -> void:
 				grow = 0.0
 			elif beach_dir != Vector2.ZERO and Vector2(x, z).dot(beach_dir) > beach_from - 14.0:
 				grow = 0.0
+			for area in paved_areas:
+				if area.has_point(Vector2(x,z)):
+					grow = 0.0
+					break
 			image.set_pixel(i, j, Color(grow, 0.0 if flat else Terrain.height(x, z), 0.0))
 	# Caminos, calles, plazas, orillas, trincheras... (cintas de suelo) y trigales.
 	for node in get_tree().get_nodes_in_group(&"ground_strips"):

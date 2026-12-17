@@ -4,6 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"No olvides recoger los planos.": "Vergiss nicht, die Pläne mitzunehmen.",
+	"SACA EL TANQUE DEL HANGAR": "FAHRE DEN PANZER AUS DEM HANGAR",
+	"FUGA CON LOS PLANOS": "FLUCHT MIT DEN PLÄNEN",
+	"LOCALIZA LOS PLANOS": "FINDE DIE PLÄNE",
+	"ROBAR LOS PLANOS": "PLÄNE STEHLEN",
+	"HANGAR · ROMBO AZUL": "HANGAR · BLAUE RAUTE",
+	"¡FOCO! BUSCA COBERTURA": "SCHEINWERFER! IN DECKUNG",
+	"PLANOS RECUPERADOS": "PLÄNE GESICHERT",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Stiehl die Pläne vom Schreibtisch im Offiziersbüro. Überquere nachts den Hof und weiche den Suchscheinwerfern der Wachtürme und den Panzerpatrouillen aus. Folge der blauen Raute auf dem Radar zum Hangar. Stiehl den Panzer und besiege deine Verfolger.",
+	"ALCANZA EL HANGAR": "ERREICHE DEN HANGAR",
+	"HERIDO": "VERWUNDET",
+	"SUBIENDO AL TANQUE": "EINSTEIGEN",
+	"NO HAS LLEGADO AL HANGAR": "HANGAR NICHT ERREICHT",
 	"PANTALLA COMPLETA": "Vollbild",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Missionsziel im Feldzug nachlesen",
 	"SALA DE OFICIALES": "OFFIZIERSMESSE",

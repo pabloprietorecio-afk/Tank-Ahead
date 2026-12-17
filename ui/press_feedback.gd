@@ -1,13 +1,29 @@
 extends Node
 
+var _click := AudioStreamPlayer.new()
+
 ## El destello es hijo del botón. Sigue su transformación y nunca intercepta el toque.
 func _ready() -> void:
+	AudioSetup.ensure()
+	_click.stream = preload("res://assets/audio/menu_click.wav")
+	_click.bus = AudioSetup.SFX
+	_click.volume_db = -11.0
+	_click.max_polyphony = 3
+	_click.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_click)
 	get_tree().node_added.connect(_observe)
 
 
 func _observe(node: Node) -> void:
 	if node is BaseButton and not node.button_down.is_connected(flash.bind(node)):
 		node.button_down.connect(flash.bind(node))
+		node.pressed.connect(play_click)
+	elif node is PopupMenu and not node.id_pressed.is_connected(play_click.unbind(1)):
+		node.id_pressed.connect(play_click.unbind(1))
+
+
+func play_click() -> void:
+	_click.play()
 
 
 func flash(button: BaseButton) -> void:

@@ -4,6 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"No olvides recoger los planos.": "Не забудь забрать чертежи.",
+	"SACA EL TANQUE DEL HANGAR": "ВЫВЕДИ ТАНК ИЗ АНГАРА",
+	"FUGA CON LOS PLANOS": "ПОБЕГ С ЧЕРТЕЖАМИ",
+	"LOCALIZA LOS PLANOS": "НАЙДИТЕ ЧЕРТЕЖИ",
+	"ROBAR LOS PLANOS": "УКРАСТЬ ЧЕРТЕЖИ",
+	"HANGAR · ROMBO AZUL": "АНГАР · СИНИЙ РОМБ",
+	"¡FOCO! BUSCA COBERTURA": "ПРОЖЕКТОР! В УКРЫТИЕ",
+	"PLANOS RECUPERADOS": "ЧЕРТЕЖИ ДОБЫТЫ",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Украдите чертежи со стола в офицерском кабинете. Ночью пересеките двор, избегая прожекторов на вышках и танковых патрулей. Следуйте к синему ромбу на радаре. В ангаре захватите танк и разбейте преследователей.",
+	"ALCANZA EL HANGAR": "ДОБЕРИТЕСЬ ДО АНГАРА",
+	"HERIDO": "РАНЕНИЕ",
+	"SUBIENDO AL TANQUE": "ПОСАДКА В ТАНК",
+	"NO HAS LLEGADO AL HANGAR": "ВЫ НЕ ДОБРАЛИСЬ ДО АНГАРА",
 	"PANTALLA COMPLETA": "Во весь экран",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Посмотри задачу во время миссии кампании",
 	"SALA DE OFICIALES": "ОФИЦЕРСКИЙ ЗАЛ",

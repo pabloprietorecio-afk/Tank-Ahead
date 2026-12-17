@@ -4,6 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"No olvides recoger los planos.": "設計図を忘れずに回収しろ。",
+	"SACA EL TANQUE DEL HANGAR": "戦車で格納庫を出ろ",
+	"FUGA CON LOS PLANOS": "設計図を奪って脱出",
+	"LOCALIZA LOS PLANOS": "設計図を探せ",
+	"ROBAR LOS PLANOS": "設計図を盗む",
+	"HANGAR · ROMBO AZUL": "格納庫・青いひし形",
+	"¡FOCO! BUSCA COBERTURA": "探照灯だ！物陰へ",
+	"PLANOS RECUPERADOS": "設計図を確保",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "士官室の机から設計図を盗め。監視塔の探照灯と巡回戦車を避けて夜の中庭を横切れ。レーダーの青いひし形を目印に格納庫へ向かい、戦車を奪って追手を撃退せよ。",
+	"ALCANZA EL HANGAR": "格納庫へ向かえ",
+	"HERIDO": "負傷",
+	"SUBIENDO AL TANQUE": "戦車に搭乗中",
+	"NO HAS LLEGADO AL HANGAR": "格納庫にたどり着けなかった",
 	"PANTALLA COMPLETA": "全画面",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "作戦中に任務の目標を確認",
 	"SALA DE OFICIALES": "士官室",

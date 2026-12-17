@@ -46,6 +46,7 @@ func _ready() -> void:
 	_mode = _create_mode()
 	_mode.name = "GameMode"
 	var quiet_night := _mode is StoryMode and (_mode as StoryMode).kind == "night_route"
+	var infiltration_night := _mode is StoryMode and (_mode as StoryMode).kind == "base_alert"
 	if quiet_night:
 		add_to_group(&"quiet_night_arena")
 	var spawn: Transform3D = _mode.player_spawn()
@@ -92,7 +93,7 @@ func _ready() -> void:
 	await Loading.breathe()
 	_build_weather()
 	await Loading.step(0.76, "jugador y clima")
-	if not quiet_night and _mode.wants_scenery() and not GameSession.debug_bare:
+	if not quiet_night and not infiltration_night and _mode.wants_scenery() and not GameSession.debug_bare:
 		# Aviones de paso, antiaérea y algún derribo lejano: solo ambiente.
 		var sky := SkyWar.new()
 		sky.name = "SkyWar"
@@ -106,7 +107,7 @@ func _ready() -> void:
 		spawner.player = _player
 		spawner.is_free_point = _mode.is_free_point
 		add_child(spawner)
-	if quiet_night:
+	if quiet_night or infiltration_night:
 		var crickets := AudioStreamPlayer.new()
 		crickets.name = "Crickets"
 		crickets.stream = preload("res://assets/audio/night_crickets.ogg")
@@ -135,6 +136,8 @@ func _ready() -> void:
 			and (get_node("Weather") as Weather).kind != Weather.Kind.SNOW:
 		# Hierba en 3D alrededor de la cámara.
 		var grass := GrassField.new()
+		if infiltration_night:
+			grass.paved_areas = [preload("res://levels/modes/barracks.gd").FOOTPRINT.grow(2.0),Rect2(-11,-42,22,24)]
 		grass.arena_half = ARENA_HALF
 		grass.beach_dir = _beach_dir
 		grass.beach_from = BEACH_FROM
@@ -144,17 +147,11 @@ func _ready() -> void:
 	await Loading.breathe()
 	_build_ui()
 	await Loading.step(0.84, "interfaz")
-	if not quiet_night:
-		var voice := VoiceManager.new()
-		voice.name = "VoiceManager"
-		voice.player = _player
-		add_child(voice)
-		var music := AudioSetup.music_player("res://assets/music/battle_theme.ogg")
-		music.volume_db = -6.0
-		add_child(music)
+	if not quiet_night and not infiltration_night:
+		start_battle_audio()
 	await Loading.step(0.88, "voz y música")
 	await _mode.start(_player, self)
-	var with_intro: bool = GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false)
+	var with_intro: bool = GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false) and (_mode as StoryMode).kind != "base_alert"
 	if Loading.current != null:
 		# Con pantalla de carga: se retira cuando el campo ya está pintado debajo; la partida
 		# (en pausa mientras se montaba) arranca entonces, o lo hace la entrada aérea.
@@ -170,6 +167,16 @@ func _ready() -> void:
 		intro.title = Loc.t(GameSession.current_mission()["title"])
 		intro.subtitle = "%s · %s" % [Loc.t(Fronts.NAMES[GameSession.front]), (get_node("Weather") as Weather).display_name()]
 		add_child(intro)
+
+
+func start_battle_audio() -> void:
+	var voice := VoiceManager.new()
+	voice.name = "VoiceManager"
+	voice.player = _player
+	add_child(voice)
+	var music := AudioSetup.music_player("res://assets/music/battle_theme.ogg")
+	music.volume_db = -6.0
+	add_child(music)
 
 
 func _create_mode() -> GameMode:

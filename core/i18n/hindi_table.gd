@@ -4,6 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"No olvides recoger los planos.": "नक्शे लेना मत भूलना।",
+	"SACA EL TANQUE DEL HANGAR": "टैंक को हैंगर से बाहर निकालो",
+	"FUGA CON LOS PLANOS": "नक्शे लेकर फ़रार",
+	"LOCALIZA LOS PLANOS": "नक्शे ढूँढें",
+	"ROBAR LOS PLANOS": "नक्शे चुराएँ",
+	"HANGAR · ROMBO AZUL": "हैंगर · नीला हीरा",
+	"¡FOCO! BUSCA COBERTURA": "सर्चलाइट! आड़ लें",
+	"PLANOS RECUPERADOS": "नक्शे हासिल हुए",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "अफसरों के दफ़्तर की मेज़ से नक्शे चुराएँ। रात में चौकियों की सर्चलाइट और गश्ती टैंकों से बचते हुए मैदान पार करें। रडार पर नीले हीरे के निशान तक पहुँचें। हैंगर से टैंक चुराएँ और पीछा करने वालों को हराएँ।",
+	"ALCANZA EL HANGAR": "हैंगर तक पहुँचें",
+	"HERIDO": "घायल",
+	"SUBIENDO AL TANQUE": "टैंक में चढ़ रहे हैं",
+	"NO HAS LLEGADO AL HANGAR": "आप हैंगर तक नहीं पहुँच सके",
 	"PANTALLA COMPLETA": "पूर्ण स्क्रीन",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "अभियान के दौरान लक्ष्य देखें",
 	"SALA DE OFICIALES": "अधिकारी कक्ष",

@@ -4,6 +4,19 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"No olvides recoger los planos.": "Jangan lupa ambil cetak birunya.",
+	"SACA EL TANQUE DEL HANGAR": "BAWA TANK KELUAR DARI HANGGAR",
+	"FUGA CON LOS PLANOS": "KABUR MEMBAWA CETAK BIRU",
+	"LOCALIZA LOS PLANOS": "TEMUKAN CETAK BIRU",
+	"ROBAR LOS PLANOS": "CURI CETAK BIRU",
+	"HANGAR · ROMBO AZUL": "HANGGAR · WAJIK BIRU",
+	"¡FOCO! BUSCA COBERTURA": "LAMPU SOROT! BERLINDUNG",
+	"PLANOS RECUPERADOS": "CETAK BIRU DIPEROLEH",
+	"Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores.": "Curi cetak biru dari meja di kantor perwira. Seberangi halaman pada malam hari sambil menghindari lampu sorot menara dan patroli tank. Ikuti wajik biru pada radar menuju hanggar. Rebut tank dan kalahkan para pengejar.",
+	"ALCANZA EL HANGAR": "CAPAI HANGGAR",
+	"HERIDO": "TERLUKA",
+	"SUBIENDO AL TANQUE": "NAIK KE TANK",
+	"NO HAS LLEGADO AL HANGAR": "KAMU GAGAL MENCAPAI HANGGAR",
 	"PANTALLA COMPLETA": "Layar penuh",
 	"CONSULTA EL OBJETIVO DURANTE LA CAMPAÑA": "Lihat tujuan saat menjalankan misi kampanye",
 	"SALA DE OFICIALES": "RUANG PERWIRA",
