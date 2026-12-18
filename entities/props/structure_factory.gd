@@ -217,41 +217,19 @@ static func _plane(name: String) -> Destructible:
 
 static func _port(root: Node3D) -> Array[Destructible]:
 	var parts: Array[Destructible] = []
-	# Dársena: agua contenida por muelles de hormigón.
-	var water := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(70.0, 26.0)
-	water.mesh = plane
-	var water_mat := StandardMaterial3D.new()
-	water_mat.albedo_color = Color(0.1, 0.2, 0.25)
-	water_mat.roughness = 0.1
-	water_mat.metallic = 0.3
-	water.material_override = water_mat
-	water.position = Vector3(0.0, 0.05, -14.0)
-	root.add_child(water)
-	var basin := StaticBody3D.new()
-	_shape(basin, Vector3(70.0, 3.0, 26.0), Vector3(0.0, 1.5, -14.0))
-	root.add_child(basin)
-	_box(root, Vector3(74.0, 1.2, 4.0), Vector3(0.0, 0.6, 1.0), CONCRETE, 4, 3.0)
-	var ship := _objective(_part(260.0, 6.0, Color(0.3, 0.3, 0.3)), Loc.t("MERCANTE"))
-	_box(ship, Vector3(40.0, 5.0, 9.0), Vector3(0.0, 1.0, 0.0), Color(0.22, 0.24, 0.26), 4, 2.0)
-	_box(ship, Vector3(10.0, 5.0, 7.0), Vector3(6.0, 6.0, 0.0), Color(0.8, 0.8, 0.75), 1, 1.5)
-	_cylinder(ship, 1.2, 5.0, Vector3(4.0, 10.0, 0.0), Color(0.2, 0.2, 0.2))
-	_smoke(ship, Vector3(4.0, 12.5, 0.0))
-	_shape(ship, Vector3(40.0, 10.0, 9.0), Vector3(0.0, 3.0, 0.0))
-	parts.append(_add(root, ship, Vector3(0.0, 0.0, -12.0)))
+	root.name = "PuertoDeTrabajo"
+	HarborScenery.build(root, GameSession.front)
+	var ship := _objective(Ship.make(Ship.Kind.MERCHANT), Loc.t("MERCANTE"))
+	parts.append(_add(root, ship, HarborScenery.BERTH))
+	ship.tie_to_quay(Vector3(-30.36, 0.78, -9.0) - HarborScenery.BERTH,
+		Vector3(21.66, 0.78, -9.0) - HarborScenery.BERTH)
 	for i in 2:
 		var crane := _objective(_part(110.0, 4.0, STEEL), Loc.t("GRÚA %d") % (i + 1))
-		for x in [-1.5, 1.5]:
-			_box(crane, Vector3(0.5, 14.0, 0.5), Vector3(x, 7.0, 0.0), Color(0.7, 0.45, 0.15), 6, 0.4)
-		_box(crane, Vector3(4.0, 1.5, 3.0), Vector3(0.0, 14.5, 0.0), Color(0.7, 0.45, 0.15), 4, 0.8)
-		_box(crane, Vector3(0.5, 0.6, 16.0), Vector3(0.0, 15.0, -6.0), Color(0.7, 0.45, 0.15), 6, 0.4)
-		_shape(crane, Vector3(4.0, 16.0, 3.0), Vector3(0.0, 8.0, 0.0))
-		parts.append(_add(root, crane, Vector3(-20.0 + i * 40.0, 0.0, 4.0)))
+		HarborScenery.crane(crane)
+		parts.append(_add(root, crane, Vector3(-19.0 + i * 38.0, 0.0, -2.2)))
 	var warehouse := _objective(_part(200.0, 5.0), Loc.t("ALMACÉN"))
-	_box(warehouse, Vector3(24.0, 8.0, 12.0), Vector3(0.0, 4.0, 0.0), BRICK, 2, 1.5)
-	_shape(warehouse, Vector3(24.0, 8.0, 12.0), Vector3(0.0, 4.0, 0.0))
-	parts.append(_add(root, warehouse, Vector3(0.0, 0.0, 16.0)))
+	HarborScenery.warehouse(warehouse, GameSession.front)
+	parts.append(_add(root, warehouse, Vector3(0.0, 0.0, 21.0)))
 	return parts
 
 

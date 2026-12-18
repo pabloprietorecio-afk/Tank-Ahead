@@ -28,3 +28,5 @@ run_check fog-150m fog_hud_check FOG_GOALS_OK --complete --drive-exit
 run_check africa-fog night_check PASS 9 africa fog
 run_check kursk-fog night_check PASS 9 kursk fog
 run_check world-maps mission_maps_world_check MISSION_MAPS_WORLD_OK
+run_check puerto-africa merchant_port_check MERCHANT_PORT_OK
+run_check puerto-normandia merchant_port_check MERCHANT_PORT_OK --normandy
