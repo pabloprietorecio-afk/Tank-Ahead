@@ -13,7 +13,7 @@ run_check() {
     cat "$output"
     return 1
   fi
-  grep -E '^(MENU_AUDIT_OK|RETRY_BENCH|RETRY_REPAIRED_MS|MISSION_RETRY_OK)' "$output"
+  grep -E "^($marker|RETRY_BENCH|RETRY_REPAIRED_MS)" "$output"
 }
 for layout in standard wide tablet; do
   run_check "$layout" menu_audit MENU_AUDIT_OK "--$layout"
