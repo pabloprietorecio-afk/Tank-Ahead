@@ -72,6 +72,10 @@ var _goal_check := 0.0
 var _banner_left := 0.0
 var _orders_button: Button
 var _orders_overlay: ColorRect
+const MissionGuidance := preload("res://ui/hud/mission_guidance.gd")
+const DefeatNote := preload("res://ui/hud/defeat_note.gd")
+var _mission_guidance: MissionGuidance
+var _guidance_sample := 0.0
 var _suspicion_label: Label
 var _tank_zoom: VSlider
 var _tank_power: Label
@@ -128,6 +132,17 @@ func _ready() -> void:
 
 	if GameSession.mode == GameSession.Mode.STORY:
 		_build_orders_button()
+		if director is StoryMode and director.kind == "night_route":
+			_mission_guidance = MissionGuidance.new()
+			_mission_guidance.name = "MissionGuidance"
+			add_child(_mission_guidance)
+			_mission_guidance.set_anchors_preset(Control.PRESET_CENTER_TOP)
+			_mission_guidance.offset_left = -241
+			_mission_guidance.offset_right = 241
+			_mission_guidance.offset_top = 108
+			_mission_guidance.offset_bottom = 166
+			_mission_guidance.hide()
+			_message.offset_top = 180
 		if director is StoryMode and director.kind == "infiltration":
 			_suspicion_label = _make_label(34,Vector2.ZERO)
 			_suspicion_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -228,7 +243,7 @@ func _close_orders() -> void:
 
 func _tick_goal_banner(delta: float) -> void:
 	var story := director as StoryMode
-	if story == null or not story.goals_ready or get_tree().paused or story.is_over or Loading.current != null:
+	if story == null or is_instance_valid(_mission_guidance) or not story.goals_ready or get_tree().paused or story.is_over or Loading.current != null:
 		_objective_banner.hide()
 		return
 	_goal_check -= delta
@@ -948,11 +963,19 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		tally.confirmed = true
 		tally.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(tally)
-	var info := Label.new()
-	info.text = detail
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 24)
-	box.add_child(info)
+	if not victory and director is StoryMode and not detail.is_empty():
+		var lamp_reason: bool = director.kind == "night_route" and detail in [
+			Loc.t("TUS FAROS TE HAN DELATADO"), Loc.t("EL FARO ENEMIGO TE HA DESCUBIERTO")]
+		var wording := Loc.t("Tus faros te han delatado") if detail == Loc.t("TUS FAROS TE HAN DELATADO") else detail
+		var note := DefeatNote.new(wording,lamp_reason)
+		note.name = "DefeatNote"
+		box.add_child(note)
+	else:
+		var info := Label.new()
+		info.text = detail
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.add_theme_font_size_override("font_size", 24)
+		box.add_child(info)
 	if ServiceRecord.challenge > 0 and director is SurvivalMode:
 		var weekly := RankPanel._label(Loc.t("Práctica local"), 21, RankPanel.GOLD, true)
 		box.add_child(weekly)
@@ -1480,7 +1503,20 @@ func _process(delta: float) -> void:
 	if _binocular_mask.visible:
 		(_binocular_mask.material as ShaderMaterial).set_shader_parameter("screen_size", size)
 	var sky: String = weather.display_name() if weather != null else ""
-	_info.text = "v%s  %d FPS   %s   %s\n%s" % [_version, Engine.get_frames_per_second(), Loc.t(Fronts.NAMES[director.front]), sky, director.status_text()]
+	var status := ""
+	var story := director as StoryMode
+	if is_instance_valid(_mission_guidance) and story != null and is_instance_valid(story.night):
+		var night := story.night
+		status = night.progress_text()
+		var show_guide := not tank.is_destroyed and not story.is_over and not night.caught and not get_tree().paused and not _pause_panel.visible and Loading.current == null
+		_guidance_sample -= delta
+		if show_guide and (_guidance_sample <= 0.0 or not _mission_guidance.visible):
+			_guidance_sample = 0.10
+			_mission_guidance.update_guidance(night.objective(),night.bearing())
+		_mission_guidance.visible = show_guide
+	else:
+		status = director.status_text()
+	_info.text = "v%s  %d FPS   %s   %s\n%s" % [_version, Engine.get_frames_per_second(), Loc.t(Fronts.NAMES[director.front]), sky, status]
 	queue_redraw()
 
 

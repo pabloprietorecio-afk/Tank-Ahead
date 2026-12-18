@@ -169,14 +169,21 @@ func objective() -> String:
 	return Loc.t(ROUTE_HINTS[signs_read]) if signs_read < ROUTE_HINTS.size() else Loc.t("LLEGA AL PUESTO ALIADO")
 
 
-func guidance() -> String:
+func bearing() -> Vector2i:
 	var destination: Vector3 = signs[signs_read].global_position if signs_read < signs.size() else POST
 	var offset := destination - mode.player.global_position
-	var distance := Vector2(offset.x, offset.z).length()
 	var local := mode.player.global_basis.inverse() * offset
+	return Vector2i(posmod(roundi(atan2(local.x,-local.z) / (PI / 4.0)),8),roundi(Vector2(offset.x,offset.z).length()))
+
+
+func guidance() -> String:
+	var direction := bearing()
 	var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
-	var arrow: String = arrows[posmod(roundi(atan2(local.x, -local.z) / (PI / 4)), 8)]
-	return "%s   %s %d m" % [Loc.t(ROUTE), arrow, roundi(distance)]
+	return "%s   %s %d m" % [Loc.t(ROUTE), arrows[direction.x], direction.y]
+
+
+func progress_text() -> String:
+	return (Loc.t("FAROS ENCENDIDOS") if headlights else Loc.t("FAROS APAGADOS")) + " · %d/3" % signs_read
 
 
 func _catch(guard: Tank, in_beam: bool) -> void:

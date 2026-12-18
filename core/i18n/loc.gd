@@ -37,6 +37,9 @@ const REWARD_TEXT: Dictionary = {
 }
 
 const MISSION_MAP_TEXT: Dictionary = {
+	"Tus faros te han delatado": ["Your headlights gave you away", "Tes phares t’ont trahi", "I tuoi fari ti hanno tradito", "ヘッドライトで見つかった", "Os teus faróis denunciaram-te", "Lampu tankmu membocorkan posisimu", "तुम्हारी हेडलाइट ने तुम्हारा पता दे दिया", "Deine Scheinwerfer haben dich verraten", "Тебя выдали фары"],
+	"OBJETIVO": ["OBJECTIVE", "OBJECTIF", "OBIETTIVO", "目標", "OBJETIVO", "TUJUAN", "उद्देश्य", "ZIEL", "ЦЕЛЬ"],
+	"CAUSA DE LA DERROTA": ["CAUSE OF DEFEAT", "CAUSE DE LA DÉFAITE", "CAUSA DELLA SCONFITTA", "敗北の原因", "CAUSA DA DERROTA", "PENYEBAB KEKALAHAN", "हार का कारण", "GRUND DER NIEDERLAGE", "ПРИЧИНА ПОРАЖЕНИЯ"],
 	"ÓPTICA · %s · 10× O MÁS": ["OPTICS · %s · 10× OR MORE","OPTIQUE · %s · 10× OU PLUS","OTTICA · %s · 10× O PIÙ","照準器 · %s · 10倍以上","ÓTICA · %s · 10× OU MAIS","OPTIK · %s · 10× ATAU LEBIH","प्रकाशिकी · %s · 10× या अधिक","OPTIK · %s · 10× ODER MEHR","ОПТИКА · %s · ОТ 10×"],
 	"ABRIR MAPA": ["OPEN MAP", "OUVRIR LA CARTE", "APRI MAPPA", "地図を開く", "ABRIR MAPA", "BUKA PETA", "नक्शा खोलें", "KARTE ÖFFNEN", "ОТКРЫТЬ КАРТУ"],
 	"BORRAR TRAZO": ["ERASE ROUTE", "EFFACER LE TRACÉ", "CANCELLA TRACCIATO", "経路を消す", "APAGAR TRAÇADO", "HAPUS RUTE", "मार्ग मिटाएँ", "ROUTE LÖSCHEN", "СТЕРЕТЬ МАРШРУТ"],

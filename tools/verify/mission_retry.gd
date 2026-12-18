@@ -267,7 +267,12 @@ func check_goals(mode: StoryMode, complete: int) -> void:
 	assert(checked == complete and first >= 0)
 	hud._goal_check = 0
 	hud._tick_goal_banner(.01)
-	assert(hud._objective_banner.is_visible_in_tree() and hud._objective_banner.text == rows[first].title)
+	if mode.kind == "night_route":
+		await get_tree().process_frame
+		assert(not hud._objective_banner.visible and hud._mission_guidance.visible)
+		assert(hud._mission_guidance._goal.text == rows[first].title)
+	else:
+		assert(hud._objective_banner.is_visible_in_tree() and hud._objective_banner.text == rows[first].title)
 	var left := hud._banner_left
 	hud._orders_button.pressed.emit()
 	assert(get_tree().paused and hud._orders_overlay.is_visible_in_tree())

@@ -257,6 +257,13 @@ static func claim_failure_reward(index: int, points: int) -> int:
 
 
 static func missions() -> Array[Dictionary]:
+	if test_fog_only():
+		var preview: Array[Dictionary] = []
+		for entry: Dictionary in Campaign.missions(Fronts.Faction.ALLIES,Fronts.Id.NORMANDY):
+			if entry.type == "night_route":
+				preview.append(entry)
+				break
+		return preview
 	return Campaign.missions(faction, front_choice)
 
 
@@ -280,7 +287,11 @@ static func _reward_key(index: int) -> String:
 
 ## ¿La misión exige premium y aún no se tiene? (El anuncio recompensado la abre una vez.)
 static func test_missions_only() -> bool:
-	return OS.has_feature("mission_preview")
+	return OS.has_feature("mission_preview") or test_fog_only()
+
+
+static func test_fog_only() -> bool:
+	return OS.has_feature("fog_preview") or (OS.is_debug_build() and OS.get_cmdline_user_args().has("--fog-preview"))
 
 
 ## Orden de presentación; los índices de Campaign.missions() no se renumeran.
@@ -288,7 +299,7 @@ static func story_order() -> Array[int]:
 	var order: Array[int] = []
 	for index in missions().size():
 		order.append(index)
-	if _has_early_fuga(faction, front_choice):
+	if not test_fog_only() and _has_early_fuga(faction, front_choice):
 		order.remove_at(FUGA_LEGACY_INDEX)
 		order.insert(FUGA_SLOT, FUGA_LEGACY_INDEX)
 	return order

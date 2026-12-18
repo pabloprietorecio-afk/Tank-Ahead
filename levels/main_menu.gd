@@ -233,7 +233,13 @@ func _ready() -> void:
 	Ads.rewarded_result.connect(_on_rewarded_result)
 	var page: String = GameSession.menu_page
 	GameSession.menu_page = ""
-	if GameSession.test_missions_only():
+	if GameSession.test_fog_only():
+		GameSession.mode = GameSession.Mode.STORY
+		GameSession.faction = Fronts.Faction.ALLIES
+		GameSession.front_choice = Fronts.Id.NORMANDY
+		GameSession.skip_intro = true
+		_page_briefing(0)
+	elif GameSession.test_missions_only():
 		GameSession.mode = GameSession.Mode.STORY
 		GameSession.faction = Fronts.Faction.ALLIES
 		if page == "briefing" and GameSession.mission_index >= 0 and GameSession.mission_index < GameSession.missions().size():
@@ -1170,8 +1176,9 @@ func _page_briefing(index: int) -> void:
 		report.action(Loc.t("APOYO OPCIONAL"),_open_reward_support,report.footer)
 	var actions := HBoxContainer.new()
 	report.footer.add_child(actions)
-	report.action(Loc.t("◀ VOLVER").trim_prefix("◀ "),_page_missions,actions)
-	var start_text := Loc.t("ABRIR MAPA") if mission.has("plan_map") else Loc.t("▶ COMENZAR").trim_prefix("▶ ")
+	if not GameSession.test_fog_only():
+		report.action(Loc.t("◀ VOLVER").trim_prefix("◀ "),_page_missions,actions)
+	var start_text := Loc.t("ABRIR MAPA") if mission.has("plan_map") and not GameSession.test_fog_only() else Loc.t("▶ COMENZAR").trim_prefix("▶ ")
 	report.action(start_text,_play_mission,actions)
 
 	_mission_viewer = desk.viewer
@@ -1269,7 +1276,7 @@ func _watch_support(placement: String, grant: Callable) -> void:
 func _play_mission() -> void:
 	if _start_ad_busy or has_node("MissionPlanningMap"):
 		return
-	if GameSession.current_mission().has("plan_map"):
+	if GameSession.current_mission().has("plan_map") and not GameSession.test_fog_only():
 		var planning := preload("res://ui/kursk_planning_map.gd").new()
 		planning.name = "MissionPlanningMap"
 		planning.configure(GameSession.current_mission(), StoryMode.next_recon_sign, -1 if randf() < .5 else 1)
