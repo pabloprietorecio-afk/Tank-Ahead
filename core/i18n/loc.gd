@@ -37,6 +37,7 @@ const REWARD_TEXT: Dictionary = {
 }
 
 const MISSION_MAP_TEXT: Dictionary = {
+	"ÓPTICA · %s · 10× O MÁS": ["OPTICS · %s · 10× OR MORE","OPTIQUE · %s · 10× OU PLUS","OTTICA · %s · 10× O PIÙ","照準器 · %s · 10倍以上","ÓTICA · %s · 10× OU MAIS","OPTIK · %s · 10× ATAU LEBIH","प्रकाशिकी · %s · 10× या अधिक","OPTIK · %s · 10× ODER MEHR","ОПТИКА · %s · ОТ 10×"],
 	"ABRIR MAPA": ["OPEN MAP", "OUVRIR LA CARTE", "APRI MAPPA", "地図を開く", "ABRIR MAPA", "BUKA PETA", "नक्शा खोलें", "KARTE ÖFFNEN", "ОТКРЫТЬ КАРТУ"],
 	"BORRAR TRAZO": ["ERASE ROUTE", "EFFACER LE TRACÉ", "CANCELLA TRACCIATO", "経路を消す", "APAGAR TRAÇADO", "HAPUS RUTE", "मार्ग मिटाएँ", "ROUTE LÖSCHEN", "СТЕРЕТЬ МАРШРУТ"],
 	"SALIDA": ["START", "DÉPART", "PARTENZA", "出発", "PARTIDA", "MULAI", "प्रस्थान", "START", "СТАРТ"],
