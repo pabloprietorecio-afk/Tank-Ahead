@@ -56,7 +56,7 @@ func _ready() -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 12)
 	page.add_child(bar)
-	var back := _button(Loc.t("VOLVER"))
+	var back := _button(Loc.t("◀ VOLVER").trim_prefix("◀ "))
 	back.pressed.connect(_cancel)
 	bar.add_child(back)
 	clear_route = _button(Loc.t("BORRAR TRAZO"))
