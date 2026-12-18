@@ -87,6 +87,8 @@ func _fill(column: VBoxContainer, mission: Dictionary, on_desk: bool, sign_index
 	var briefing_key: String = mission["briefing"]
 	if mission.get("plan_map") == "recon" and (mode == null or mode.route_plan.has("sign")):
 		briefing_key = "Localiza {sign} en el mapa. Desde la torreta, encuentra esa misma marca, centra el carro con al menos 10× y pulsa MARCAR antes de 90 segundos."
+	if mission.get("plan_map") == "signs":
+		briefing_key = "Ruta: {route}. Ilumina los tres carteles en orden. Las patrullas pasan junto a ellos: apaga los faros después de leer cada cartel. Si un tanque mira hacia ti, puede ver tus faros aunque su foco no te alcance."
 	var lines := [Loc.t(Fronts.NAMES[mission["front"]]), Loc.t(mission["title"]), Loc.t(briefing_key).replace("{route}", Loc.t(StoryMode.NightRoute.ROUTE)).replace("{sign}", Loc.t(StoryMode.RECON_SIGNS[sign_index])).replace("{tank}", "T-34" if mission.front == Fronts.Id.KURSK else ("Crusader" if mission.front == Fronts.Id.AFRICA else "Sherman"))]
 	for n in lines.size():
 		var label := Label.new()

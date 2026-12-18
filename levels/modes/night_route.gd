@@ -1,5 +1,15 @@
 extends Node3D
 const PatrolLamp := preload("res://levels/modes/patrol_lamp.gd")
+const DetectionCamera := preload("res://levels/modes/detection_camera.gd")
+const HEADLIGHT_SIGHT := 57.0
+const HEADLIGHT_VIEW := 32.0
+# Normandy patrols pass through the three sign approaches, with gaps between passes.
+const SIGN_PATROLS := [
+	[Vector2(-32,65),Vector2(4,65)],
+	[Vector2(68,61),Vector2(43,54),Vector2(31,67)],
+	[Vector2(38,-52),Vector2(15,-55)],
+	[Vector2(69,-78),Vector2(41,-74),Vector2(51,-63)],
+]
 const CHURCH := Vector3(23,0,53)
 const POST := Vector3(42,0,-80)
 var mode: StoryMode
@@ -14,10 +24,20 @@ var caught := false
 var patrols: Array[Tank] = []
 var signs: Array[Label3D] = []
 var crossed := false
+var reveal: DetectionCamera
+var defeat_detail := ""
+var patrol_legs: Array[int] = []
+
+
+func enhanced_patrols() -> bool:
+	return mode.front == Fronts.Id.NORMANDY
 
 
 func setup(owner_mode: StoryMode) -> void:
 	mode = owner_mode
+	if enhanced_patrols():
+		reveal = DetectionCamera.new()
+		add_child(reveal)
 	mode.player.weapon.authorized = false
 	var weather: Weather = mode.world.get_node("Weather")
 	weather._apply(Color("#111a32"),Color("#34405a"),Color("#aecafa"),.32,.025,Color("#263347"),.6)
@@ -46,9 +66,13 @@ func setup(owner_mode: StoryMode) -> void:
 		lamp.position = Vector3(side*.83,1.31,-2.14)
 		lamp.rotation.x = -.105
 		lamps.add_child(lamp)
-	for at: Vector2 in [Vector2(-34,65),Vector2(68,31),Vector2(14,-21),Vector2(69,-69)]:
-		var point := mode.free_point_near(at,0,8)
-		var guard := mode.spawn_tank(Fronts.tank("panzer4"),GameMode.ENEMY_TEAM,point,-PI/2)
+	var starts := [Vector2(-34,65),Vector2(68,31),Vector2(14,-21),Vector2(69,-69)]
+	for i in starts.size():
+		var at: Vector2 = SIGN_PATROLS[i][0] if enhanced_patrols() else starts[i]
+		var point := at if enhanced_patrols() and mode.fits(at) else mode.free_point_near(at,0,8)
+		var heading := mode.yaw_towards(point,SIGN_PATROLS[i][1]) if enhanced_patrols() else -PI/2
+		var guard := mode.spawn_tank(Fronts.tank("panzer4"),GameMode.ENEMY_TEAM,point,heading)
+		patrol_legs.append(1)
 		var searchlight := PatrolLamp.new()
 		searchlight.name = "PatrolLamp"
 		guard.turret.add_child(searchlight)
@@ -83,33 +107,36 @@ func _sign(at: Vector3, words: String) -> void:
 	signs.append(label)
 
 func toggle() -> void:
-	if mode.is_over:
+	if mode.is_over or mode.player.is_destroyed:
 		return
 	headlights = not headlights
 	lamps.visible = headlights
 
 func tick(delta: float) -> void:
+	if is_instance_valid(reveal) and reveal.detector != null:
+		if not is_instance_valid(reveal.detector) or reveal.advance(delta):
+			reveal.detector = null
+			mode.finish(false,Loc.t("MISIÓN FRACASADA"),defeat_detail)
+		return
 	if caught or mode.is_over or mode.player.is_destroyed:
 		return
 	var player := mode.player
-	for guard in patrols:
+	for i in patrols.size():
+		var guard := patrols[i]
 		if not is_instance_valid(guard) or guard.is_destroyed:
 			continue
 		var searchlight := guard.turret.get_node("PatrolLamp") as SpotLight3D
-		if mode.continuation_grace <= 0 and _illuminates(searchlight, player.global_position + Vector3.UP*1.35):
-			caught = true
-			var shot := AudioStreamPlayer3D.new()
-			shot.stream = Sfx.CANNON
-			shot.bus = AudioSetup.SFX
-			shot.unit_size = 30.0
-			shot.process_mode = Node.PROCESS_MODE_ALWAYS
-			add_child(shot)
-			shot.global_position = guard.muzzle.global_position
-			shot.finished.connect(shot.queue_free)
-			shot.play()
-			player.health.apply_damage(player.health.max_health, guard)
-			return
-		_patrol(guard)
+		var target := player.global_position + Vector3.UP*1.35
+		if mode.continuation_grace <= 0 and not player.health.invulnerable:
+			var in_beam := _illuminates(searchlight, target)
+			var lights_seen := enhanced_patrols() and headlights and _sees_headlights(guard,target)
+			if in_beam or lights_seen:
+				_catch(guard,in_beam)
+				return
+		if enhanced_patrols():
+			_patrol_sign(i,guard,delta)
+		else:
+			_patrol(guard)
 	_update_signs()
 	if signs_read < signs.size():
 		var sign_label := signs[signs_read]
@@ -150,6 +177,60 @@ func guidance() -> String:
 	var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
 	var arrow: String = arrows[posmod(roundi(atan2(local.x, -local.z) / (PI / 4)), 8)]
 	return "%s   %s %d m" % [Loc.t(ROUTE), arrow, roundi(distance)]
+
+
+func _catch(guard: Tank, in_beam: bool) -> void:
+	caught = true
+	defeat_detail = Loc.t("EL FARO ENEMIGO TE HA DESCUBIERTO" if in_beam else "TUS FAROS TE HAN DELATADO")
+	var shot := AudioStreamPlayer3D.new()
+	shot.stream = Sfx.CANNON
+	shot.bus = AudioSetup.SFX
+	shot.unit_size = 30.0
+	shot.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(shot)
+	shot.global_position = guard.muzzle.global_position
+	shot.finished.connect(shot.queue_free)
+	shot.play()
+	mode.player.health.apply_damage(mode.player.health.max_health,guard)
+
+
+func show_attacker(guard: Tank) -> bool:
+	if not is_instance_valid(reveal) or not is_instance_valid(guard) or guard.team != GameMode.ENEMY_TEAM:
+		return false
+	for patrol in patrols:
+		if is_instance_valid(patrol):
+			patrol.drive_input = Vector2.ZERO
+			patrol.velocity = Vector3.ZERO
+	reveal.begin(mode.player.camera,guard)
+	return true
+
+
+func restore_player_camera() -> void:
+	if is_instance_valid(reveal) and reveal.current:
+		mode.player.camera.make_current()
+
+
+func _sees_headlights(guard: Tank, target: Vector3) -> bool:
+	var start := guard.turret.global_position + Vector3.UP * .45
+	var offset := target - start
+	if offset.length_squared() > HEADLIGHT_SIGHT * HEADLIGHT_SIGHT:
+		return false
+	var forward := -guard.turret.global_basis.z
+	if absf(Vector2(forward.x,forward.z).angle_to(Vector2(offset.x,offset.z))) > deg_to_rad(HEADLIGHT_VIEW):
+		return false
+	var excluded: Array[RID] = [guard.get_rid(),mode.player.get_rid()]
+	var ray := PhysicsRayQueryParameters3D.create(start,target,Tank.LAYER_WORLD | Tank.LAYER_TANK | Terrain.LAYER,excluded)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func _patrol_sign(index: int, guard: Tank, delta: float) -> void:
+	var route: Array = SIGN_PATROLS[index]
+	var point: Vector2 = route[patrol_legs[index]]
+	var brain: AIBrain = guard.get_node("AIBrain")
+	# Only reuse navigation, not target acquisition or ordinary AI fire.
+	brain._nav_tick(delta)
+	if brain.drive_to(Vector3(point.x,0,point.y),.46,3.8):
+		patrol_legs[index] = (patrol_legs[index] + 1) % route.size()
 
 
 func _patrol(guard: Tank) -> void:

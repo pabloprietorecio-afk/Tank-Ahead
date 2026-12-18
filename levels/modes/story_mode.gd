@@ -166,6 +166,10 @@ func reserved_zones() -> Array[Rect2]:
 		"night_route":
 			zones.append(Rect2(-60,45,115,44))
 			zones.append(Rect2(28,-94,32,28))
+			if front == Fronts.Id.NORMANDY:
+				# Keep the patrol lanes clear of randomly placed buildings and hedges.
+				zones.append(Rect2(27,43,51,33))
+				zones.append(Rect2(7,-88,72,44))
 		"rescue":
 			zones.append(Rect2(-30,-113,60,57))
 		"recon":
@@ -1081,9 +1085,14 @@ func occupy_train_gun() -> void:
 func _on_player_destroyed(_tank: Tank, _killer: Node) -> void:
 	if is_over:
 		return
-	if kind == "night_route" and night != null and night.caught:
-		finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("EL FARO ENEMIGO TE HA DESCUBIERTO"))
-		return
+	if kind == "night_route" and night != null:
+		if _killer is Tank and night.show_attacker(_killer):
+			if night.defeat_detail.is_empty():
+				night.defeat_detail = Loc.t("TE HAN ABATIDO")
+			return
+		if night.caught:
+			finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("EL FARO ENEMIGO TE HA DESCUBIERTO"))
+			return
 	if kind == "rail_escort" and is_instance_valid(convoy) and convoy.integrity > 0 and escort_post == EscortPost.SHERMAN:
 		escort_post = EscortPost.OFFER
 		get_tree().paused = true
@@ -1133,6 +1142,8 @@ func revive_after_reward() -> bool:
 		_return_to_convoy = convoy.escort_distance(player.position) > RailConvoy.ESCORT_LIMIT
 	elif kind == "night_route":
 		night.caught = false
+		night.defeat_detail = ""
+		night.restore_player_camera()
 	elif kind == "recon":
 		if not recon_marked and recon_seconds <= 0.0:
 			recon_seconds = 90.0
