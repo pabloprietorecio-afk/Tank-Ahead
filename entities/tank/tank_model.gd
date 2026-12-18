@@ -141,7 +141,7 @@ func _build() -> void:
 		material.set_shader_parameter("camo_scale", float(german_scheme.get("scale", 1.0)) * k)
 		material.set_shader_parameter("recon_patina", 0.62 if stats.id in ["marder3", "panzer3"] else 0.48)
 	material.set_shader_parameter("paint_base", paint.get("base", Color(0.35, 0.38, 0.25)))
-	if stats.id in ["m8_greyhound", "crusader", "puma", "churchill", "elefant", "cromwell"] and (_display_detail or _detail_quality >= 1):
+	if _gallery_material and stats.id in ["m8_greyhound", "crusader", "puma", "churchill", "elefant", "cromwell"] and (_display_detail or _detail_quality >= 1):
 		# La piel parte del mismo acabado que el Sherman, con un pase propio
 		# de pintura envejecida y polvo, sin otro material ni otra malla.
 		var patina: float = 1.0 if stats.id == "m8_greyhound" else (0.44 if stats.id == "cromwell" else 0.69)
