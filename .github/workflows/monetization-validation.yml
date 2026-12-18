@@ -61,6 +61,7 @@ jobs:
           TPL=~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}
           mkdir -p android/build
           unzip -q "$TPL/android_source.zip" -d android/build
+          python3 tools/android/install_render_compatibility.py android/build
           echo "${GODOT_VERSION}.${GODOT_CHANNEL}" > android/.build_version
           touch android/build/.gdignore
       # Las versiones del SDK salen de la propia plantilla de Godot, para que no se desajusten.

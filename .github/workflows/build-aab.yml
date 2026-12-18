@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [aab-setup, feature/auto-adaptive-graphics]
+    branches: [aab-setup, feature/auto-adaptive-graphics, fix/materiales-render-mobile-20261218]
     tags: ['aab-*']
 
 permissions:
@@ -88,6 +88,9 @@ jobs:
           TPL=~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}
           mkdir -p android/build
           unzip -q "$TPL/android_source.zip" -d android/build
+          python3 tools/android/install_render_compatibility.py android/build
+          javac -d "$RUNNER_TEMP/renderer-test" tools/android/RenderCompatibility{,Test}.java
+          java -cp "$RUNNER_TEMP/renderer-test" com.godot.game.RenderCompatibilityTest
           echo "${GODOT_VERSION}.${GODOT_CHANNEL}" > android/.build_version
           touch android/build/.gdignore
           grep -n -E "compileSdk|targetSdk|minSdk|buildTools|ndkVersion|androidGradlePlugin" android/build/config.gradle | grep -v "//"
@@ -259,7 +262,7 @@ jobs:
 
       # La rama de pruebas internas conserva su AAB como artefacto y no toca la release de producción.
       - name: Guardar AAB firmado para prueba interna
-        if: ${{ success() && env.MODE == 'firmado' && github.event_name == 'workflow_dispatch' }}
+        if: ${{ success() && env.MODE == 'firmado' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/fix/materiales-render-mobile-20261218') }}
         uses: actions/upload-artifact@v4
         with:
           name: ATankStory-INTERNAL-${{ github.run_number }}
