@@ -396,10 +396,15 @@ func _build_sea(extras: Array) -> void:
 		surf_mat.set_shader_parameter("shore", SHORE)
 		surf_mat.set_shader_parameter("water_color", Color(0.25, 0.45, 0.45) if mediterranean else Color(0.3, 0.37, 0.35))
 		surf_mat.set_shader_parameter("wet_sand", sand.darkened(0.62))
-		var surf: MeshInstance3D = Ribbon.node(PackedVector2Array([dir * (SHORE + 4.0) - side * REACH, dir * (SHORE + 4.0) + side * REACH]), 18.0, 0.45, surf_mat)
-		surf.name = "Rompiente"
-		surf.remove_from_group(&"ground_strips")
-		add_child(surf)
+		var surf_ranges: Array[Vector2] = [Vector2(-REACH, REACH)]
+		if spec.get("working_harbor", false):
+			# Open water between the breakwaters: no beach or foam stripe across the channel.
+			surf_ranges = [Vector2(-REACH, -HarborScenery.HALF_BASIN), Vector2(HarborScenery.HALF_BASIN, REACH)]
+		for span in surf_ranges:
+			var surf: MeshInstance3D = Ribbon.node(PackedVector2Array([dir * (SHORE + 4.0) + side * span.x, dir * (SHORE + 4.0) + side * span.y]), 18.0, 0.45, surf_mat)
+			surf.name = "Rompiente"
+			surf.remove_from_group(&"ground_strips")
+			add_child(surf)
 	var b := Blocks.new()
 	if extras.has("fleet"):
 		# Flota de invasión: transportes fondeados, destructores de escolta y algún acorazado.

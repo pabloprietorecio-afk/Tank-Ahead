@@ -7,7 +7,9 @@ extends Destructible
 
 signal escaped(ship: Ship)
 
-enum Kind { TRANSPORT, GUNBOAT }
+enum Kind { TRANSPORT, GUNBOAT, MERCHANT }
+
+const MerchantModel := preload("res://entities/props/merchant_model.gd")
 
 const HULL_DARK := Color(0.14, 0.15, 0.17)
 const HULL_RED := Color(0.38, 0.12, 0.1)
@@ -35,6 +37,7 @@ var berth_pose := Transform3D.IDENTITY
 
 var _model: Node3D
 var _wake: MeshInstance3D
+var _moorings: Node3D
 var _leg: int = 0
 var _leg_from: Vector2 = Vector2.INF
 var _clock: float = 0.0
@@ -77,6 +80,12 @@ func _build() -> void:
 		_muzzle = Vector3(-15.0, 3.8, 0.0)
 		_hit_box(Vector3(50.0, 5.0, 6.8), Vector3(1.0, 0.0, 0.0))
 		_hit_box(Vector3(14.0, 5.0, 5.0), Vector3(-1.0, 4.8, 0.0))
+	elif kind == Kind.MERCHANT:
+		_length = 52.0
+		max_health = 260.0
+		size_hint = 6.0
+		MerchantModel.build(_model)
+		_merchant_collision()
 	else:
 		_length = 38.0
 		max_health = 150.0
@@ -143,6 +152,39 @@ func _hit_box(size: Vector3, base: Vector3) -> void:
 	add_child(shape)
 
 
+## The anchors are in ship-local coordinates; ropes release when the merchant sinks.
+func tie_to_quay(stern_bollard: Vector3, bow_bollard: Vector3) -> void:
+	_moorings = Node3D.new()
+	add_child(_moorings)
+	MerchantModel.mooring_lines(_moorings, stern_bollard, bow_bollard)
+
+
+## Docked freighter: a tapered, low hull instead of an invisible blocking cuboid.
+func _merchant_collision() -> void:
+	var vertices := PackedVector3Array()
+	for station in MerchantModel.STATIONS:
+		for side in [-1.0, 1.0]:
+			vertices.append(Vector3(station.x * 0.94, -1.95, station.y * side * 0.47))
+			vertices.append(Vector3(station.x, 0.0, station.y * side))
+			vertices.append(Vector3(station.x, station.z, station.w * side))
+	var convex := ConvexPolygonShape3D.new()
+	convex.points = vertices
+	var hit := CollisionShape3D.new()
+	hit.shape = convex
+	add_child(hit)
+	_hit_box(Vector3(8.7, 1.8, 6.35), Vector3(-3.0, 2.95, 0.0))
+	_hit_box(Vector3(5.5, 1.0, 5.8), Vector3(-2.2, 4.66, 0.0))
+
+
+func refresh_highlight() -> void:
+	if kind != Kind.MERCHANT:
+		super.refresh_highlight()
+		return
+	var hull := _model.get_node_or_null("MerchantHull") as MeshInstance3D
+	if hull != null:
+		hull.material_overlay = VectorMaterials.outline(VectorMaterials.OBJECTIVE_OUTLINE, 0.04, 1.35) 			if objective_name != "" and GameSettings.highlight_objectives and not is_destroyed else null
+
+
 ## Proa hacia `heading` (x, z). El modelo tiene la proa en +X.
 func face(heading: Vector2) -> void:
 	if heading.length_squared() > 0.0001:
@@ -153,6 +195,8 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if _sink >= 0.0:
 		_go_down(delta)
+		return
+	if kind == Kind.MERCHANT:
 		return
 	# Cabeceo y balanceo de la mar.
 	_model.position.y = sin(_clock * 0.9 + position.x * 0.05) * 0.12
@@ -243,6 +287,8 @@ func _destroy() -> void:
 	collision_layer = 0
 	sailing = false
 	_wake.visible = false
+	if is_instance_valid(_moorings):
+		_moorings.hide()
 	var center: Vector3 = global_position + Vector3.UP * 3.0
 	Fx.on(self).fuel_blast(center, 2.2)
 	Sfx.play_at(self, Sfx.EXPLOSION, center, 9.0, 0.75)
@@ -266,7 +312,7 @@ func _go_down(delta: float) -> void:
 	var lean: float = smoothstep(0.0, 0.55, t)
 	_model.rotation.x = _list_side * lean * 0.5
 	_model.rotation.z = lean * 0.26
-	_model.position.y = -smoothstep(0.25, 1.0, t) * 9.5
+	_model.position.y = -smoothstep(0.25, 1.0, t) * (19.0 if kind == Kind.MERCHANT else 9.5)
 	if _sink >= SINK_TIME:
 		# Lo último, un borbollón de espuma donde estaba.
 		fx.shell_water(global_position, 2.2)

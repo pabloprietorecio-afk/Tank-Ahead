@@ -30,6 +30,7 @@ const BANK_SLOPE: float = 2.4
 const CUT_MARGIN: float = 1.0
 
 static var _courses: Array[Course] = []
+static var _basins: Array[Rect2] = []
 
 
 ## Un cauce: la línea por la que corre y sus pasos.
@@ -70,6 +71,7 @@ class Course:
 
 static func clear() -> void:
 	_courses.clear()
+	_basins.clear()
 
 
 static func courses() -> Array[Course]:
@@ -81,9 +83,16 @@ static func add(course: Course) -> void:
 	_courses.append(course)
 
 
+static func add_basin(bounds: Rect2) -> void:
+	_basins.append(bounds)
+
+
 ## ¿Cae el punto en agua honda (un río, fuera de sus pasos)? `margin` aleja además de la orilla.
 static func deep_at(x: float, z: float, margin: float = 0.0) -> bool:
 	var point := Vector2(x, z)
+	for basin in _basins:
+		if basin.grow(margin).has_point(point):
+			return true
 	for course in _courses:
 		if course.kind != Kind.RIVER or not course.bounds.grow(margin).has_point(point):
 			continue

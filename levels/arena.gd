@@ -18,6 +18,7 @@ var _keep_clear: Array[Rect2] = []
 ## Hacia dónde queda el mar (cero si la misión no tiene) y a qué distancia del centro empieza
 ## la arena de la playa dentro del campo.
 const BEACH_FROM: float = 128.0
+var _working_harbor := false
 var _beach_dir: Vector2 = Vector2.ZERO
 ## Rasgos del trazado de esta partida (ver Layouts).
 var _layout: Dictionary = {}
@@ -132,9 +133,13 @@ func _mount(warm: bool, clean: bool) -> void:
 	var infiltration_night := _mode is StoryMode and (_mode as StoryMode).kind == "base_alert"
 	if quiet_night:
 		add_to_group(&"quiet_night_arena")
+	_working_harbor = _mode is StoryMode and (_mode as StoryMode).mission.get("target", "") == "port"
 	var spawn: Transform3D = _mode.player_spawn()
 	_spawn_point = Vector2(spawn.origin.x, spawn.origin.z)
 	_obstacle_rects.append_array(_mode.reserved_zones())
+	if _working_harbor:
+		_obstacle_rects.append(HarborScenery.basin(StoryMode.TARGET_CENTER).grow(6.0))
+		_obstacle_rects.append(HarborScenery.paved_area(StoryMode.TARGET_CENTER))
 	if not warm:
 		_layout_name = _mode.map_layout()
 	if _layout_name == "*":
@@ -149,6 +154,7 @@ func _mount(warm: bool, clean: bool) -> void:
 	if Backdrop.SIDES.has(far_spec.get("sea", "")) and not GameSession.debug_bare:
 		# Junto al mar, la última franja del campo es la playa: arena despejada.
 		_beach_dir = Backdrop.SIDES[far_spec["sea"]]
+		far_spec["working_harbor"] = _working_harbor
 		var inland: Vector2 = _beach_dir * (BEACH_FROM + 4.0)
 		var along := Vector2(absf(_beach_dir.y), absf(_beach_dir.x)) * ARENA_HALF
 		var far_corner: Vector2 = _beach_dir * ARENA_HALF + along
@@ -256,6 +262,11 @@ func _mount(warm: bool, clean: bool) -> void:
 		var grass := GrassField.new()
 		if infiltration_night:
 			grass.paved_areas = [preload("res://levels/modes/barracks.gd").FOOTPRINT.grow(2.0),Rect2(-11,-42,22,24)]
+		if _working_harbor:
+			grass.paved_areas = [
+				HarborScenery.basin(StoryMode.TARGET_CENTER).grow(6.0),
+				HarborScenery.paved_area(StoryMode.TARGET_CENTER),
+			]
 		grass.arena_half = ARENA_HALF
 		grass.beach_dir = _beach_dir
 		grass.beach_from = BEACH_FROM
@@ -968,6 +979,9 @@ func _recon_hedge(x: float, z: float, length: float, height_scale: float) -> voi
 
 
 func _build_layout() -> void:
+	if _working_harbor:
+		_build_harbor_access()
+		return
 	if _layout.is_empty():
 		return
 	if _layout.get("beach_lane", false):
@@ -1046,6 +1060,19 @@ func _build_layout() -> void:
 		add_child(field)
 		_keep_clear.append(Rect2(pos - size * 0.5, size).grow(2.0))
 
+
+func _build_harbor_access() -> void:
+	# The lane starts behind the unloading yard. Nothing crosses the water or runs into the ship.
+	var paving := Color(0.47, 0.43, 0.37)
+	_road(Vector2(0, 153), Vector2(0, 52), 4.7, 0, paving)
+	_road(Vector2(0, 52), Vector2(-13, 18), 4.7, 0, paving)
+	_road(Vector2(-13, 18), Vector2(-29, -59), 4.7, 0, paving)
+	_road(Vector2(-13, 18), Vector2(28, -3), 4.0, 0, paving)
+	_road(Vector2(28, -3), Vector2(32, -59), 4.0, 0, paving)
+	# Two lateral access lanes also give the player routes around the exposed central approach.
+	for side: float in [-1, 1]:
+		_road(Vector2(side * 28, -58), Vector2(side * 74, -56), 3.8, 0, paving)
+		_road(Vector2(side * 74, -56), Vector2(side * 91, 37), 3.8, 0, paving)
 
 ## Dónde va el pueblo: el primer sitio de los de su tipo que no pisa nada reservado.
 func _town_site(kind: String) -> Vector2:
