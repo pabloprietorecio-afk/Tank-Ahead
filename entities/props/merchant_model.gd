@@ -53,7 +53,10 @@ static func build(model: Node3D) -> void:
 		for j in 5:
 			_quad(hull, left[j], right[j], right[j + 1], left[j + 1],
 				RED if j < 3 else STEEL, Vector3.RIGHT if i > 0 else Vector3.LEFT)
-	_finish(model, hull, "MerchantHull")
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/merchant_hull.gdshader")
+	paint.set_shader_parameter("noise_tex", VectorMaterials.noise())
+	_finish(model, hull, "MerchantHull", paint)
 
 	var items := SurfaceTool.new()
 	items.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -155,7 +158,7 @@ static func _rail(station: Vector4, side: float) -> Vector3:
 	return Vector3(station.x, station.z + 0.69, maxf(0.0, station.w - 0.14) * side)
 
 
-static func _finish(parent: Node3D, surface: SurfaceTool, label: String) -> void:
+static func _finish(parent: Node3D, surface: SurfaceTool, label: String, skin: Material = null) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
@@ -163,7 +166,7 @@ static func _finish(parent: Node3D, surface: SurfaceTool, label: String) -> void
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = surface.commit()
-	node.material_override = mat
+	node.material_override = skin if skin != null else mat
 	parent.add_child(node)
 
 
