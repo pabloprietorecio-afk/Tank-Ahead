@@ -57,6 +57,14 @@ jobs:
           echo "AdsConfig.IS_REAL=$A, android_export.cfg is_real=$B"
           [ -n "$A" ] && [ "$A" = "$B" ] || { echo "IS_REAL no coincide entre core/ads_config.gd y android_export.cfg"; exit 1; }
 
+      - name: Alcance de los materiales y visibilidad en Vulkan Mobile
+        run: |
+          set -o pipefail
+          python3 tools/verify/material_scope.py
+          timeout 240 xvfb-run -a -s "-screen 0 960x540x24" godot --path . --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan res://tools/verify/material_visibility.tscn 2>&1 | tee material_visibility.log
+          grep -q '^MATERIAL_VISIBILITY cases=30 failures=0$' material_visibility.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR|^ERROR:' material_visibility.log; then exit 1; fi
+
       - name: Capturas
         run: |
           timeout 2100 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --audio-driver Dummy --rendering-driver vulkan --rendering-method mobile --resolution 1280x720 res://tools/verify/shots.tscn 2>&1 | tee run.log || true

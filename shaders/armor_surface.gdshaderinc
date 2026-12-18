@@ -14,8 +14,10 @@ uniform vec3 camo_b : source_color = vec3(0.35, 0.25, 0.15);
 uniform float camo_scale = 1.0;
 uniform vec3 dust_color : source_color = vec3(0.34, 0.29, 0.2);
 uniform float wear = 0.6;
+#ifdef HISTORICAL_FINISH
 // Activado solo en los modelos revisados; el resto conserva exactamente su acabado habitual.
 uniform float recon_patina : hint_range(0.0, 1.0) = 0.0;
+#endif
 uniform float burnt = 0.0;
 uniform vec2 track_offset = vec2(0.0);
 uniform float detail_scale = 1.0;
@@ -193,9 +195,11 @@ void fragment() {
 	rough = mix(rough, 0.97, dust);
 	metal *= 1.0 - dust;
 
+#ifdef HISTORICAL_FINISH
 	// La pátina reutiliza las lecturas que ya hace la chapa del Sherman.
 	float patina_grain = fine.r;
 	float patina_mottling = n_large;
+#endif
 	// Grano de la pintura y de la chapa (foto): la pintura deja de ser un color plano.
 #ifdef HISTORICAL_FINISH
 	if (kind <= 2) {
@@ -220,10 +224,14 @@ void fragment() {
 		float grain = dot(texture(photo_metal, tp / s * 0.7 + vec2(lp.y * 0.13)).rgb, vec3(0.666));
 		col *= mix(1.0, 0.55 + grain * 0.45, close);
 		// Manchas de grasa y suciedad de formas reales (no de ruido).
+#ifdef HISTORICAL_FINISH
 		float grime_photo = texture(photo_rust_mask, tp / s * 0.35 + 0.2).r;
 		float grime = smoothstep(0.55, 0.85, grime_photo);
 		patina_grain = clamp(grain * 0.75, 0.0, 1.0);
 		patina_mottling = mix(n_large, grime_photo, 0.48);
+#else
+		float grime = smoothstep(0.55, 0.85, texture(photo_rust_mask, tp / s * 0.35 + 0.2).r);
+#endif
 		col = mix(col, col * vec3(0.62, 0.55, 0.48), grime * 0.48 * wear * close);
 		rough = clamp(rough + ((grain - 1.0) * 0.28 + grime * 0.12 - 0.09) * close, 0.25, 0.98);
 		h += (grain - 1.0) * (kind == 1 ? 0.009 : 0.003) * s * close;
@@ -238,6 +246,7 @@ void fragment() {
 
 #endif
 
+#ifdef HISTORICAL_FINISH
 	// Pátina de vehículos revisados: arañazos en la chapa, pátina bajo la lluvia y polvo
 	// que se concentra bajo los guardabarros. Usa las texturas del acabado histórico.
 	if (recon_patina > 0.0 && (kind <= 2 || kind == 4)) {
@@ -245,17 +254,10 @@ void fragment() {
 		float y = (world_y - ground_y) / max(s, 0.001);
 		float grain = patina_grain;
 		float grime_pattern = patina_mottling;
-#ifdef HISTORICAL_FINISH
 		if (kind == 4) {
 			grain = texture(exhibit_steel, q * 2.7 + 0.37).r;
 			grime_pattern = mix(grime_pattern, texture(exhibit_oxidation, q * 1.22 + 0.39).r, 0.68);
 		}
-#else
-		if (kind == 4 && scenery_photo > 0.0) {
-			grain = texture(photo_metal, q * 1.25 + 0.37).r;
-			grime_pattern = mix(grime_pattern, texture(photo_rust_mask, q * 0.75 + 0.39).r, 0.48);
-		}
-#endif
 		float mottling = smoothstep(0.29, 0.78, grime_pattern);
 		float apron = 1.0 - smoothstep(0.60, 1.48, y + (n_large - 0.46) * 0.62);
 		float grit = mix(fine.g, grain, 0.68);
@@ -283,6 +285,7 @@ void fragment() {
 		}
 	}
 
+#endif
 	// Bisel óptico de la plancha. La normal cambia de ángulo hacia el canto,
 	// así que el reflejo recorre el borde al girar el carro o la cámara.
 	if (kind <= 1) {
