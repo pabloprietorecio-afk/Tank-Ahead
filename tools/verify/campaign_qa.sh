@@ -22,3 +22,9 @@ for kind in assault base_alert boss breakthrough defend destroy infiltration lib
   run_check "$kind" mission_retry MISSION_RETRY_OK "$kind" restart
 done
 run_check arcade mission_retry MISSION_RETRY_OK base_alert restart arcade
+
+run_check fog-hud fog_hud_check FOG_HUD_OK
+run_check fog-150m fog_hud_check FOG_GOALS_OK --complete --drive-exit
+run_check africa-fog night_check PASS 9 africa fog
+run_check kursk-fog night_check PASS 9 kursk fog
+run_check world-maps mission_maps_world_check MISSION_MAPS_WORLD_OK

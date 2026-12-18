@@ -72,6 +72,12 @@ var _goal_check := 0.0
 var _banner_left := 0.0
 var _orders_button: Button
 var _orders_overlay: ColorRect
+const MissionGuidance := preload("res://ui/hud/mission_guidance.gd")
+const DefeatNote := preload("res://ui/hud/defeat_note.gd")
+var _mission_guidance: MissionGuidance
+var _guidance_sample := 0.0
+var _confirmed_rows: Dictionary = {}
+const Goals := preload("res://levels/modes/mission_objectives.gd")
 var _suspicion_label: Label
 var _tank_zoom: VSlider
 var _tank_power: Label
@@ -128,6 +134,21 @@ func _ready() -> void:
 
 	if GameSession.mode == GameSession.Mode.STORY:
 		_build_orders_button()
+		if director is StoryMode:
+			_mission_guidance = MissionGuidance.new()
+			_mission_guidance.name = "MissionGuidance"
+			# On-foot Fuga hides the vehicle HUD, but still needs objective confirmation.
+			add_child(_mission_guidance)
+			if director.kind == "base_alert":
+				_mission_guidance.reparent.call_deferred(get_parent(),false)
+			_mission_guidance.set_anchors_preset(Control.PRESET_CENTER_TOP)
+			_mission_guidance.offset_left = -MissionGuidance.PLATE_SIZE.x * .5
+			_mission_guidance.offset_right = MissionGuidance.PLATE_SIZE.x * .5
+			_mission_guidance.offset_top = 108
+			_mission_guidance.offset_bottom = 108 + MissionGuidance.PLATE_SIZE.y
+			_mission_guidance.hide()
+			(director as StoryMode).objective_completed.connect(_mission_guidance.complete_objective)
+			_message.offset_top = 180
 		if director is StoryMode and director.kind == "infiltration":
 			_suspicion_label = _make_label(34,Vector2.ZERO)
 			_suspicion_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -228,7 +249,7 @@ func _close_orders() -> void:
 
 func _tick_goal_banner(delta: float) -> void:
 	var story := director as StoryMode
-	if story == null or not story.goals_ready or get_tree().paused or story.is_over or Loading.current != null:
+	if story == null or is_instance_valid(_mission_guidance) or not story.goals_ready or get_tree().paused or story.is_over or Loading.current != null:
 		_objective_banner.hide()
 		return
 	_goal_check -= delta
@@ -921,6 +942,15 @@ func _offer_train_gun() -> void:
 
 
 func _on_ended(victory: bool, title_text: String, detail: String) -> void:
+	if is_instance_valid(_mission_guidance):
+		if victory:
+			var story := director as StoryMode
+			if story.kind != "night_route":
+				_sample_campaign_goals(story)
+			if _mission_guidance.confirming():
+				await _mission_guidance.confirmations_finished
+		elif not victory:
+			_mission_guidance.clear_confirmations()
 	if AaBattery.active != null and AaBattery.active.on_train:
 		AaBattery.active.trigger = false
 		AaBattery.active._stop_fire()
@@ -948,11 +978,19 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 		tally.confirmed = true
 		tally.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(tally)
-	var info := Label.new()
-	info.text = detail
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 24)
-	box.add_child(info)
+	if not victory and director is StoryMode and not detail.is_empty():
+		var lamp_reason: bool = director.kind == "night_route" and detail in [
+			Loc.t("TUS FAROS TE HAN DELATADO"), Loc.t("EL FARO ENEMIGO TE HA DESCUBIERTO")]
+		var wording := Loc.t("Tus faros te han delatado") if detail == Loc.t("TUS FAROS TE HAN DELATADO") else detail
+		var note := DefeatNote.new(wording,lamp_reason)
+		note.name = "DefeatNote"
+		box.add_child(note)
+	else:
+		var info := Label.new()
+		info.text = detail
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.add_theme_font_size_override("font_size", 24)
+		box.add_child(info)
 	if ServiceRecord.challenge > 0 and director is SurvivalMode:
 		var weekly := RankPanel._label(Loc.t("Práctica local"), 21, RankPanel.GOLD, true)
 		box.add_child(weekly)
@@ -1366,6 +1404,52 @@ func _warn_border(delta: float) -> void:
 		_border_notice = 6.0
 
 
+## The guide reads the same verified milestones as Orden de misión.
+func _sample_campaign_goals(story: StoryMode) -> void:
+	var rows := Goals.rows(story.mission,story.recon_sign,story)
+	var next := -1
+	var completed := ""
+	for i in rows.size():
+		if rows[i].done:
+			if not _confirmed_rows.has(i):
+				_confirmed_rows[i] = true
+				# Simultaneous hits produce one chime; all stay checked in Orders.
+				if completed.is_empty():
+					completed = rows[i].title
+		elif next < 0:
+			next = i
+	if not completed.is_empty():
+		_mission_guidance.complete_objective(completed)
+	_mission_guidance.update_guidance(rows[next].title if next >= 0 else "",story.goal_bearing(next))
+
+
+func _tick_campaign_guidance(story: StoryMode, delta: float, status: String) -> String:
+	var night := story.night
+	var foot := is_instance_valid(story.base_alert) and story.base_alert.on_foot
+	var revealing := (is_instance_valid(night) and night.caught) or (foot and story.base_alert.reveal.detector != null)
+	var can_show := story.goals_ready and not tank.is_destroyed and not revealing and not get_tree().paused and not _pause_panel.visible and Loading.current == null
+	if story.kind == "base_alert":
+		var y := 52.0 if foot else 108.0
+		_mission_guidance.offset_top = y
+		_mission_guidance.offset_bottom = y + MissionGuidance.PLATE_SIZE.y
+	_guidance_sample -= delta
+	if can_show and not story.is_over and (_guidance_sample <= 0.0 or not _mission_guidance.visible):
+		_guidance_sample = 0.10
+		if is_instance_valid(night):
+			_mission_guidance.update_guidance(night.objective(),night.bearing())
+		else:
+			_sample_campaign_goals(story)
+	if _mission_guidance.confirming() and (can_show or story.is_over):
+		_mission_guidance.advance_confirmation(delta)
+	_mission_guidance.visible = can_show and (_mission_guidance.confirming() or (not story.is_over and not _mission_guidance._active_goal.is_empty()))
+	if is_instance_valid(night):
+		return night.progress_text()
+	if story.kind in ["base_alert","recon","infiltration","breakthrough"]:
+		return ""
+	return status
+
+
+
 func _process(delta: float) -> void:
 	if is_instance_valid(_continue_overlay) and not _continue_timer.is_stopped():
 		_continue_clock.show_seconds(ceili(_continue_timer.time_left))
@@ -1480,7 +1564,11 @@ func _process(delta: float) -> void:
 	if _binocular_mask.visible:
 		(_binocular_mask.material as ShaderMaterial).set_shader_parameter("screen_size", size)
 	var sky: String = weather.display_name() if weather != null else ""
-	_info.text = "v%s  %d FPS   %s   %s\n%s" % [_version, Engine.get_frames_per_second(), Loc.t(Fronts.NAMES[director.front]), sky, director.status_text()]
+	var story := director as StoryMode
+	var status := director.status_text()
+	if is_instance_valid(_mission_guidance):
+		status = _tick_campaign_guidance(story,delta,status)
+	_info.text = "v%s  %d FPS   %s   %s\n%s" % [_version, Engine.get_frames_per_second(), Loc.t(Fronts.NAMES[director.front]), sky, status]
 	queue_redraw()
 
 
@@ -1579,6 +1667,10 @@ func _draw_reticle(aim: Vector2, locked: bool) -> void:
 	# Y, mientras hay un mensaje en pantalla (va en esa franja), también su renglón.
 	var margin: float = 46.0
 	var top: float = 192.0 if _message_time > 0.0 and _message.text != "" else 150.0
+	if is_instance_valid(_mission_guidance) and _mission_guidance.visible:
+		var bounds := _mission_guidance.get_global_rect()
+		if aim.x >= bounds.position.x - 26.0 and aim.x <= bounds.end.x + 26.0:
+			top = maxf(top,bounds.end.y + 26.0)
 	var inside := Rect2(Vector2(margin, top), Vector2(size.x - margin * 2.0, size.y - top - margin))
 	var pointer := Vector2.ZERO
 	if not inside.has_point(aim):

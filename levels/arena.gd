@@ -4,6 +4,7 @@ extends Node3D
 
 const ARENA_HALF: float = 200.0
 const SAFE_RADIUS: float = 20.0
+var _field := Rect2(-ARENA_HALF,-ARENA_HALF,ARENA_HALF*2.0,ARENA_HALF*2.0)
 
 var _player: Tank
 var _hud: Hud
@@ -125,6 +126,9 @@ func _mount(warm: bool, clean: bool) -> void:
 	_mode = _create_mode()
 	_mode.name = "GameMode"
 	var quiet_night := _mode is StoryMode and (_mode as StoryMode).kind == "night_route"
+	if quiet_night and GameSession.front == Fronts.Id.NORMANDY:
+		_field = Rect2(-ARENA_HALF,StoryMode.NightRoute.NORTH_EDGE,ARENA_HALF*2.0,ARENA_HALF-StoryMode.NightRoute.NORTH_EDGE)
+		set_meta(&"playable_field",_field)
 	var infiltration_night := _mode is StoryMode and (_mode as StoryMode).kind == "base_alert"
 	if quiet_night:
 		add_to_group(&"quiet_night_arena")
@@ -162,6 +166,7 @@ func _mount(warm: bool, clean: bool) -> void:
 			# El paisaje de fuera del campo, hasta el horizonte.
 			var backdrop := Backdrop.new()
 			add_child(backdrop)
+			backdrop.field = _field
 			await backdrop.build(GameSession.front, far_spec)
 		await Loading.step(0.32, "horizonte")
 		if story:
@@ -350,7 +355,7 @@ func _build_ground() -> void:
 	material.set_shader_parameter("dry_grass", colors[1])
 	material.set_shader_parameter("dirt", colors[2])
 	material.set_shader_parameter("gravel", colors[3])
-	material.set_shader_parameter("arena_half", ARENA_HALF)
+	material.set_shader_parameter("arena_half", maxf(ARENA_HALF,-_field.position.y))
 	material.set_shader_parameter("beach_dir", _beach_dir)
 	material.set_shader_parameter("beach_from", BEACH_FROM)
 	material.set_shader_parameter("beach_color", Backdrop.beach_sand(GameSession.front))
@@ -402,20 +407,21 @@ func _add_boundary(center: Vector3, size: Vector3, layer: int = Tank.LAYER_BOUND
 ## minas, que dejan ver el paisaje (también hacia el mar, `sea_side`, en Normandía). En el
 ## desierto no hay nada: la arena sigue hasta las dunas (`Backdrop.open_border`).
 func _build_walls(sea_side: String = "") -> void:
-	var length: float = ARENA_HALF * 2.0
-	for side in [-1.0, 1.0]:
-		_add_boundary(Vector3(0.0, 40.0, side * (ARENA_HALF + 2.0)), Vector3(length + 20.0, 80.0, 6.0))
-		_add_boundary(Vector3(side * (ARENA_HALF + 2.0), 40.0, 0.0), Vector3(6.0, 80.0, length + 20.0))
 	var hedges: bool = GameSession.front == Fronts.Id.NORMANDY
+	var center := _field.get_center()
 	for key: String in Backdrop.SIDES:
 		var dir: Vector2 = Backdrop.SIDES[key]
+		var east_west := dir.y != 0.0
+		var length := _field.size.x if east_west else _field.size.y
+		var at := center + dir * (0.5 * (_field.size.y if east_west else _field.size.x))
+		_add_boundary(Vector3(at.x + dir.x*2.0,40.0,at.y + dir.y*2.0),Vector3(length+20.0,80.0,6.0) if east_west else Vector3(6.0,80.0,length+20.0))
 		var edge := Node3D.new()
 		edge.name = "Borde" + key.to_upper()
-		edge.position = Vector3(dir.x, 0.0, dir.y) * ARENA_HALF
+		edge.position = Vector3(at.x,0.0,at.y)
 		# El eje X del borde corre a lo largo del lado.
-		edge.rotation.y = 0.0 if dir.x == 0.0 else PI * 0.5
+		edge.rotation.y = 0.0 if east_west else PI * 0.5
 		add_child(edge)
-		var along: Vector3 = Vector3(length, 0.0, 2.0) if dir.x == 0.0 else Vector3(2.0, 0.0, length)
+		var along := Vector3(length,0.0,2.0) if east_west else Vector3(2.0,0.0,length)
 		if hedges and key != sea_side:
 			edge.add_child(_hedge_edge(length))
 			# El seto para los disparos, como un muro.
@@ -1173,12 +1179,12 @@ func _build_water(kind: String, through: Vector2) -> Vector2:
 
 ## Metros desde `from` en la dirección `dir` hasta salir del campo.
 func _reach(from: Vector2, dir: Vector2) -> float:
-	var limit: float = ARENA_HALF + 15.0
-	var best: float = 600.0
+	var bounds := _field.grow(15.0)
+	var best: float = 700.0
 	if absf(dir.x) > 0.001:
-		best = minf(best, (limit * signf(dir.x) - from.x) / dir.x)
+		best = minf(best, ((bounds.end.x if dir.x > 0.0 else bounds.position.x) - from.x) / dir.x)
 	if absf(dir.y) > 0.001:
-		best = minf(best, (limit * signf(dir.y) - from.y) / dir.y)
+		best = minf(best, ((bounds.end.y if dir.y > 0.0 else bounds.position.y) - from.y) / dir.y)
 	return maxf(best, 0.0)
 
 

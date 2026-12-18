@@ -26,6 +26,8 @@ var recon_sign := 0
 var route_plan: Dictionary = {}
 const COLUMN_GAP := 15.0
 
+signal objective_completed(goal: String)
+
 signal gun_post_offered
 enum EscortPost { SHERMAN, OFFER, GUN }
 var escort_post := EscortPost.SHERMAN
@@ -166,6 +168,10 @@ func reserved_zones() -> Array[Rect2]:
 		"night_route":
 			zones.append(Rect2(-60,45,115,44))
 			zones.append(Rect2(28,-94,32,28))
+			if front == Fronts.Id.NORMANDY:
+				# Keep the patrol lanes clear of randomly placed buildings and hedges.
+				zones.append(Rect2(27,43,51,33))
+				zones.append(Rect2(7,-88,72,44))
 		"rescue":
 			zones.append(Rect2(-30,-113,60,57))
 		"recon":
@@ -471,6 +477,44 @@ func _objective_line() -> String:
 			return Loc.t("CRUZA LAS LÍNEAS ENEMIGAS HASTA LA SALIDA (ROMBO AZUL EN EL RADAR)")
 		_:
 			return Loc.t("DESTRUYE AL COMANDANTE (ROMBO VIOLETA EN EL RADAR)")
+
+
+## Only milestones already visible in the world or on the radar may have bearings.
+func goal_bearing(index: int) -> Vector2i:
+	if index < 0 or not is_instance_valid(player):
+		return Vector2i(-1,0)
+	var observer: Node3D = player
+	var destination := Vector3.INF
+	match kind:
+		"night_route":
+			return night.bearing() if is_instance_valid(night) else Vector2i(-1,0)
+		"rescue":
+			if index == 0:
+				destination = RescueParty.DOOR
+			elif index == 2:
+				destination = RescueParty.POST
+		"base_alert":
+			if index == 1 and is_instance_valid(base_alert) and base_alert.has_plans and base_alert.on_foot:
+				observer = base_alert.eyes
+				destination = base_alert.hangar_mark.global_position
+		"breakthrough":
+			destination = EXIT_POINT
+		"infiltration":
+			if _phase == InfiltrationPhase.ESCAPE:
+				destination = EXIT_POINT
+		"boss", "recon":
+			if (kind == "boss" or recon_marked) and is_instance_valid(_commander) and not _commander.is_destroyed:
+				destination = _commander.global_position
+		"destroy", "liberate", "sabotage":
+			if index < _objectives.size() and is_instance_valid(_objectives[index]) and _objectives[index].is_in_group(&"radar_marks"):
+				destination = _objectives[index].global_position
+	if not destination.is_finite():
+		return Vector2i(-1,0)
+	var offset := destination - observer.global_position
+	offset.y = 0.0
+	var local := observer.global_basis.inverse() * offset
+	return Vector2i(posmod(roundi(atan2(local.x,-local.z) / (PI / 4.0)),8),roundi(offset.length()))
+
 
 
 func status_text() -> String:
@@ -1081,9 +1125,14 @@ func occupy_train_gun() -> void:
 func _on_player_destroyed(_tank: Tank, _killer: Node) -> void:
 	if is_over:
 		return
-	if kind == "night_route" and night != null and night.caught:
-		finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("EL FARO ENEMIGO TE HA DESCUBIERTO"))
-		return
+	if kind == "night_route" and night != null:
+		if _killer is Tank and night.show_attacker(_killer):
+			if night.defeat_detail.is_empty():
+				night.defeat_detail = Loc.t("TE HAN ABATIDO")
+			return
+		if night.caught:
+			finish(false,Loc.t("MISIÓN FRACASADA"),Loc.t("EL FARO ENEMIGO TE HA DESCUBIERTO"))
+			return
 	if kind == "rail_escort" and is_instance_valid(convoy) and convoy.integrity > 0 and escort_post == EscortPost.SHERMAN:
 		escort_post = EscortPost.OFFER
 		get_tree().paused = true
@@ -1133,6 +1182,8 @@ func revive_after_reward() -> bool:
 		_return_to_convoy = convoy.escort_distance(player.position) > RailConvoy.ESCORT_LIMIT
 	elif kind == "night_route":
 		night.caught = false
+		night.defeat_detail = ""
+		night.restore_player_camera()
 	elif kind == "recon":
 		if not recon_marked and recon_seconds <= 0.0:
 			recon_seconds = 90.0

@@ -265,14 +265,25 @@ func check_goals(mode: StoryMode, complete: int) -> void:
 		elif first < 0:
 			first = i
 	assert(checked == complete and first >= 0)
-	hud._goal_check = 0
-	hud._tick_goal_banner(.01)
-	assert(hud._objective_banner.is_visible_in_tree() and hud._objective_banner.text == rows[first].title)
-	var left := hud._banner_left
+	var guide := hud._mission_guidance
+	hud._guidance_sample = 0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert(not hud._objective_banner.visible and guide.is_visible_in_tree())
+	if guide.confirming():
+		assert(complete > 0 and guide._distance.modulate.a == 0.0)
+		guide.advance_confirmation(guide.CONFIRM_SECONDS)
+	assert(guide._goal.text == rows[first].title)
+	assert(guide.size == guide.PLATE_SIZE)
+	if mode.kind in ["recon","defend"] or (mode.kind == "base_alert" and complete == 0):
+		assert(guide._bearing.x < 0 and guide._distance.text.is_empty() and not guide._divider.visible)
+	if mode.kind in ["rescue","breakthrough","boss","night_route"] or (mode.kind == "base_alert" and complete == 1):
+		assert(guide._bearing.x >= 0 and guide._distance.text.ends_with(" m"))
 	hud._orders_button.pressed.emit()
 	assert(get_tree().paused and hud._orders_overlay.is_visible_in_tree())
-	hud._tick_goal_banner(.5)
-	assert(hud._banner_left == left and not hud._objective_banner.visible)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert(not guide.visible)
 	var boxes := []
 	for control in hud._orders_overlay.find_children("*","Control",true,false):
 		if control is Folder.ObjectiveMark:

@@ -41,6 +41,7 @@ static var sea_side: Vector2 = Vector2.ZERO
 static func open_border(front: int) -> bool:
 	return front == Fronts.Id.AFRICA
 
+var field := Rect2(-FIELD,-FIELD,FIELD*2.0,FIELD*2.0)
 var front: int = 0
 var spec: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
@@ -108,8 +109,10 @@ func _spot(near: float, far: float, apart: float) -> Vector2:
 	for attempt in 30:
 		var angle: float = _rng.randf() * TAU
 		var dir := Vector2(cos(angle), sin(angle))
-		# El campo es cuadrado: la distancia al muro depende del rumbo.
-		var wall: float = FIELD / maxf(absf(dir.x), absf(dir.y))
+		# La distancia al borde depende del rumbo y del perímetro de esta misión.
+		var limit_x := field.end.x if dir.x >= 0.0 else -field.position.x
+		var limit_z := field.end.y if dir.y >= 0.0 else -field.position.y
+		var wall := minf(limit_x / maxf(absf(dir.x),.0001),limit_z / maxf(absf(dir.y),.0001))
 		var point: Vector2 = dir * (wall + _rng.randf_range(near, far))
 		if _in_sea(point):
 			continue

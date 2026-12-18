@@ -319,7 +319,7 @@ func _physics_process(delta: float) -> void:
 	var meters := ceili(to_tank) if has_plans else 0
 	if meters != distance_display:
 		distance_display = meters
-		orders.text = ("%s  ·  %d m" % [Loc.t("HANGAR · ROMBO AZUL"), meters]) if has_plans else Loc.t("LOCALIZA LOS PLANOS")
+		orders.text = ""
 		if reminder_time > 0:
 			orders.text = Loc.t(PLANS_REMINDER)
 	if has_plans and to_tank < 5:

@@ -50,9 +50,12 @@ static func of(tree: SceneTree) -> Dictionary:
 
 
 static func _build(scene: Node) -> Dictionary:
-	var half: float = FIELD_HALF + MARGIN
-	var cells: int = int(ceil(half * 2.0 / STEP))
-	var origin := Vector2(-half, -half)
+	var playable: Rect2 = scene.get_meta(&"playable_field",Rect2(-FIELD_HALF,-FIELD_HALF,FIELD_HALF*2.0,FIELD_HALF*2.0))
+	var bounds := playable.grow(MARGIN)
+	# Square texture and scalar size are required by the radar shader; outline the real playable rectangle.
+	var span := maxf(bounds.size.x,bounds.size.y)
+	var cells := ceili(span / STEP)
+	var origin := bounds.get_center() - Vector2.ONE * (cells * STEP * .5)
 	var image := Image.create(cells, cells, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0.0, 0.0, 0.0, 0.0))
 	_relief(image, origin, cells)
@@ -148,8 +151,7 @@ static func _build(scene: Node) -> Dictionary:
 	for at in trees:
 		_disc(image, origin, cells, at, 2.6, TREE)
 	# Límite del campo.
-	var edge: float = FIELD_HALF
-	_stroke(image, origin, cells, PackedVector2Array([Vector2(-edge, -edge), Vector2(edge, -edge), Vector2(edge, edge), Vector2(-edge, edge), Vector2(-edge, -edge)]), 0.6, BORDER)
+	_stroke(image, origin, cells, PackedVector2Array([playable.position,Vector2(playable.end.x,playable.position.y),playable.end,Vector2(playable.position.x,playable.end.y),playable.position]),0.6,BORDER)
 	image.generate_mipmaps()
 	return {"texture": ImageTexture.create_from_image(image), "origin": origin, "size": cells * STEP, "field": field_color}
 

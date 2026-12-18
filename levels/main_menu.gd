@@ -1171,7 +1171,7 @@ func _page_briefing(index: int) -> void:
 	var actions := HBoxContainer.new()
 	report.footer.add_child(actions)
 	report.action(Loc.t("◀ VOLVER").trim_prefix("◀ "),_page_missions,actions)
-	var start_text := Loc.t("ABRIR MAPA") if mission.has("plan_map") else Loc.t("▶ COMENZAR").trim_prefix("▶ ")
+	var start_text := Loc.t("ABRIR MAPA") if _requires_mission_plan(mission) else Loc.t("▶ COMENZAR").trim_prefix("▶ ")
 	report.action(start_text,_play_mission,actions)
 
 	_mission_viewer = desk.viewer
@@ -1266,10 +1266,15 @@ func _watch_support(placement: String, grant: Callable) -> void:
 
 
 ## COMENZAR de una misión de la historia: sin interrupciones publicitarias.
+func _requires_mission_plan(mission: Dictionary) -> bool:
+	# Niebla conserva el mapa en Orden de misión, sin exigir marcar los carteles antes de jugar.
+	return mission.has("plan_map") and mission.get("plan_map") != "signs"
+
+
 func _play_mission() -> void:
 	if _start_ad_busy or has_node("MissionPlanningMap"):
 		return
-	if GameSession.current_mission().has("plan_map"):
+	if _requires_mission_plan(GameSession.current_mission()):
 		var planning := preload("res://ui/kursk_planning_map.gd").new()
 		planning.name = "MissionPlanningMap"
 		planning.configure(GameSession.current_mission(), StoryMode.next_recon_sign, -1 if randf() < .5 else 1)

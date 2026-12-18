@@ -16,6 +16,13 @@ func run() -> void:
 		GameSession.debug_weather = Weather.Kind.SUNNY
 	GameSession.debug_seed = int(args[1]) if args.size() > 1 and args[1].is_valid_int() else 69
 	GameSession.mission_index=int(args[0]) if args.size()>0 else 9
+	if args.has("fog"):
+		var campaign := GameSession.missions()
+		for index in campaign.size():
+			if campaign[index].type == "night_route":
+				GameSession.mission_index = index
+				break
+		assert(GameSession.current_mission().type == "night_route")
 	var arena:=preload("res://levels/arena.tscn").instantiate()
 	add_child(arena)
 	var mode: StoryMode=arena.get_node("GameMode")
@@ -31,7 +38,12 @@ func run() -> void:
 	if args.has("capture"):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/recon-folder.png")
-	var resume := arena._hud._orders_overlay.find_children("*","Button",true,false)[0] as Button
+	var resume: Button
+	for button: Button in arena._hud._orders_overlay.find_children("*","Button",true,false):
+		if button.text == Loc.t("CONTINUAR"):
+			resume = button
+			break
+	assert(is_instance_valid(resume))
 	resume.pressed.emit()
 	assert(not get_tree().paused and arena._hud._orders_overlay == null)
 	if mode.kind == "infiltration":
@@ -234,7 +246,7 @@ func run() -> void:
 			assert(guard._engine_sound != null)
 		for audio in arena.find_children("*", "AudioStreamPlayer", true, false):
 			assert(not audio.playing or audio.name == "Crickets")
-		assert(mode.player.position.distance_to(night.POST)>100)
+		assert(mode.player.position.distance_to(night.exit_position(mode.front))>100)
 		assert(night.patrols.size() == 4 and not mode.player.weapon.fire())
 		mode.missiles = 1
 		mode.strikes = 1
@@ -256,42 +268,84 @@ func run() -> void:
 		assert(not button.active and not touch.show_fire_control)
 		assert(button.get_global_rect().has_point(touch.fire_center()))
 		assert(button.global_position.x > touch.size.x * TouchControls.LEFT_ZONE_FRACTION)
+		if args.has("patrols"):
+			assert(night.enhanced_patrols())
+			var near := [INF,INF,INF]
+			for frame in 60 * 34:
+				await get_tree().physics_frame
+				for sign_index in 3:
+					var label: Label3D = night.signs[sign_index]
+					var guard: Tank = night.patrols[[0,1,3][sign_index]]
+					var offset := guard.global_position - label.global_position
+					near[sign_index] = minf(near[sign_index],Vector2(offset.x,offset.z).length())
+			print("FOG_SIGN_DISTANCES ",near)
+			for distance in near:
+				assert(distance <= 12.0)
+			print("FOG_PATROLS_OK")
+			get_tree().quit()
+			return
 		for guard: Tank in night.patrols:
 			assert(guard.concealed_from_instruments)
 			guard.position = Vector3(-120,0,-140)
 		mode.player.position = Vector3(130,0,-95)
 		night.tick(1.0)
 		assert(not mode.is_over and night.signs_read == 0 and mode.player.position.z > 80)
-		if args.has("caught"):
+		if args.has("caught") or args.has("own-lights"):
 			var first: Tank = night.patrols[0]
-			first.position = Vector3(0,0,80)
-			mode.player.position = Vector3(0,0,105)
+			for guard: Tank in night.patrols:
+				guard.get_node("TankMovement").set_physics_process(false)
+			var own_lights := args.has("own-lights")
+			first.position = Vector3(0,0,81)
+			mode.player.position = Vector3(0,0,120 if own_lights else 106)
 			first.rotation.y = 0
+			if own_lights:
+				button.pressed.emit()
 			night.tick(.01)
 			assert(not night.caught)
 			first.rotation.y = PI
+			if own_lights:
+				button.pressed.emit()
+				night.tick(.01)
+				assert(not night.caught and not night._illuminates(first.turret.get_node("PatrolLamp"),mode.player.position + Vector3.UP*1.35))
+				button.pressed.emit()
+				mode.continuation_grace = 5.0
+				night.tick(.01)
+				assert(not night.caught)
+				mode.continuation_grace = 0.0
 			var wall := StaticBody3D.new()
+			wall.collision_layer = Tank.LAYER_WORLD
 			var shape := CollisionShape3D.new()
 			var box := BoxShape3D.new()
 			box.size = Vector3(12,6,1)
 			shape.shape = box
 			wall.add_child(shape)
 			arena.add_child(wall)
-			wall.position = Vector3(0,2,92)
+			wall.position = Vector3(0,2,98)
 			await get_tree().physics_frame
 			night.tick(.01)
 			assert(not night.caught)
 			wall.position.x = 50
 			await get_tree().physics_frame
 			night.tick(.01)
-			assert(night.caught and mode.player.is_destroyed and mode.is_over and mode.can_continue())
-			night.tick(.01)
+			assert(night.caught and mode.player.is_destroyed)
+			if night.enhanced_patrols():
+				assert(not mode.is_over and night.reveal.detector == first and night.reveal.current)
 			var shots := 0
 			for audio: AudioStreamPlayer3D in night.find_children("*", "AudioStreamPlayer3D", true, false):
 				if audio.stream == Sfx.CANNON:
 					assert(audio.playing and audio.bus == AudioSetup.SFX and audio.can_process())
 					shots += 1
 			assert(shots == 1)
+			if night.enhanced_patrols():
+				var initial_distance: float = night.reveal.global_position.distance_to(first.turret.global_position)
+				for frame in 100:
+					if mode.is_over:
+						break
+					await get_tree().physics_frame
+				assert(night.reveal.current and night.reveal.global_position.distance_to(first.turret.global_position) < minf(initial_distance,12))
+			assert(mode.is_over and mode.can_continue())
+			assert(mode.revive_after_reward() and mode.player.camera.current and not night.caught)
+			print("FOG_DETECTION_OK ", "headlights" if own_lights else "beam")
 		else:
 			mode.player.position = night.signs[1].global_position + Vector3(0,-2.2,24)
 			button.pressed.emit()
@@ -304,8 +358,8 @@ func run() -> void:
 				assert(night.signs_read == index)
 				night.tick(.4)
 				assert(night.signs_read == index+1)
-			mode.player.position = night.POST
+			mode.player.position = night.exit_position(mode.front)
 			night.tick(.05)
-			assert(mode.is_over and GameSession.mission_completed(9))
+			assert(mode.is_over and GameSession.mission_completed(GameSession.mission_index))
 	print("PASS arena ",GameSession.mission_index+1," ",mode.kind)
 	get_tree().quit()
