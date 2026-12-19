@@ -4,6 +4,9 @@ extends RefCounted
 ## Lo que no está aquí se muestra tal cual. Para añadir un texto nuevo basta una línea.
 
 const TABLE: Dictionary = {
+	"REGRESA A LA ZONA DE DEFENSA": "RETOURNE DANS LA ZONE DE DÉFENSE",
+	"EL ENEMIGO ESTÁ TOMANDO LA POSICIÓN · %d s": "L’ENNEMI PREND LA POSITION · %d s",
+	"EL ENEMIGO HA TOMADO LA POSICIÓN": "L’ENNEMI A PRIS LA POSITION",
 	"Ferdinand de 1943: cazacarros alemán de casamata fija sobre un chasis Porsche. Debutó en Kursk. Los vehículos supervivientes se modernizaron en 1944; esa variante posterior se conoció como Elefant.": "Ferdinand, 1943 : chasseur de chars allemand à casemate fixe sur un châssis Porsche. Il a fait ses débuts à Koursk. Les véhicules survivants ont été modernisés en 1944 ; cette version ultérieure a pris le nom d’Elefant.",
 	"ROBA EL TANQUE DEL HANGAR": "VOLE LE CHAR DANS LE HANGAR",
 	"RECOGE A TRES TRIPULANTES": "EMBARQUE TROIS MEMBRES D’ÉQUIPAGE",
