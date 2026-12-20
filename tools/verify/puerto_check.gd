@@ -236,8 +236,15 @@ func run() -> void:
 	mode._update_naval(0.01)
 	_expect(mode._ship_silenced_until > mode._clock, "buque silenciado por daños")
 	_expect(ship.max_health == 2400.0, "buque siempre con la misma resistencia (%.0f)" % ship.max_health)
-	# Buque-imagen: un plano con la imagen, sin reconstruirse cada fotograma.
-	_expect(ship._impostor != null and is_instance_valid(ship._impostor), "buque-imagen presente")
+	# Buque 3D detallado: casco y pertrechos fusionados + 4 torretas que giran,
+	# construido una vez (nodos estables, sin reconstrucción por fotograma).
+	_expect(ship._model.get_node_or_null("WarshipHull") != null
+		and ship._model.get_node_or_null("WarshipGear") != null, "buque 3D presente")
+	_expect(ship._turrets.size() == 4, "cuatro torretas dobles (%d)" % ship._turrets.size())
+	ship.salvo_flash(ship.global_position + Vector3(60.0, 0.0, 120.0))
+	await tree.create_timer(1.0).timeout
+	_expect(absf(ship._turrets[0].rotation.y) > 0.1,
+		"las torretas giran hacia la salva (%.2f rad)" % ship._turrets[0].rotation.y)
 	var nodes_before: int = _count_nodes(ship)
 	await tree.create_timer(2.0).timeout
 	_expect(_count_nodes(ship) == nodes_before,
@@ -250,10 +257,10 @@ func run() -> void:
 	_expect(not mode._night_glows.is_empty() and mode._night_glows[0].visible,
 		"farolas y ventanas encendidas de noche")
 	await _shot("10-noche-focos-buque")
-	# El buque sigue recibiendo daño y hundiéndose con la imagen.
+	# El buque 3D sigue recibiendo daño y hundiéndose.
 	ship.take_hit(ship.max_health, mode.player, ship.global_position + Vector3.UP * 6.0)
 	await tree.create_timer(1.0).timeout
-	_expect(ship.is_destroyed and ship._sink >= 0.0, "buque-imagen se hunde al destruirlo")
+	_expect(ship.is_destroyed and ship._sink >= 0.0, "buque 3D se hunde al destruirlo")
 	_expect(not ship._searchlights[0].visible, "focos del buque apagados al hundirse")
 	await _shot("11-buque-hundiendose")
 	_finish()

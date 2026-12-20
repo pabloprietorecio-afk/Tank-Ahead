@@ -211,88 +211,229 @@ static func _tube(s: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float, 
 		_tri(s, b, b + r1 * q, b + r1 * w, col, axis)
 
 
-## Buque de guerra para Supervivencia Puerto: casco largo con proa afilada (mismas
-## estaciones que el mercante, estiradas), gris naval, puente con alas, dos chimeneas,
-## mástiles con cofa, torretas dobles a proa y popa con los cañones hacia la costa
-## (-Z local al fondear de costado) y antiaéreas. Se lee como barco, no como cajas.
-static func build_warship(model: Node3D) -> void:
+## Buque de guerra 3D para Supervivencia Puerto (decisión de Pablo 20/12: fuera la
+## imagen, vuelta al 3D más detallado). Acorazado original de la época: casco largo
+## con proa afilada y popa redondeada, casamatas, superestructura por capas con
+## puente y ventanales, dos chimeneas, mástiles de celosía con cofa y jarcia,
+## cuatro torretas dobles (dos a proa, dos a popa) con los cañones hacia la costa
+## (+Z local al fondear de costado), antiaéreas, botes, grúa, ventiladores,
+## barandillas, anclas y ojos de buey. Todo fusionado en dos mallas (casco y
+## pertrechos) más una malla por torreta para que puedan girar hacia la salva:
+## 6 llamadas de dibujo, construido una sola vez. Proa en +X, flotación en y=0.
+static func build_warship(model: Node3D) -> Array[Node3D]:
+	var stretch := 1.42
+	var beam := 1.28
+	var stations: Array[Vector4] = []
+	for s in STATIONS:
+		stations.append(Vector4(s.x * stretch, s.y * beam, s.z + 0.55, s.w * beam))
 	var hull := SurfaceTool.new()
 	hull.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stretch := 1.32
-	for i in STATIONS.size() - 1:
-		var a: Vector4 = STATIONS[i]
-		var b: Vector4 = STATIONS[i + 1]
-		a.x *= stretch
-		b.x *= stretch
+	for i in stations.size() - 1:
+		var a: Vector4 = stations[i]
+		var b: Vector4 = stations[i + 1]
 		var al := _section(a, -1.0)
 		var bl := _section(b, -1.0)
 		var ar := _section(a, 1.0)
 		var br := _section(b, 1.0)
 		for j in 5:
-			var paint: Color = [RED.darkened(0.25), RED.darkened(0.1), Color("#5a4a42"),
-				Color("#4c565c"), Color("#576268")][j]
-			paint = paint.lightened(0.02 * sin(i * 1.7 + j))
+			var paint: Color = [RED.darkened(0.30), RED.darkened(0.12), Color("#4a3f38"),
+				Color("#36434b"), Color("#414e57")][j]
+			paint = paint.lightened(0.022 * sin(i * 1.9 + j * 2.3))
 			_quad(hull, al[j], bl[j], bl[j + 1], al[j + 1], paint, Vector3.FORWARD)
 			_quad(hull, ar[j], br[j], br[j + 1], ar[j + 1], paint, Vector3.BACK)
-		_quad(hull, al[5], bl[5], br[5], ar[5], Color("#6a6257"), Vector3.UP)
-		_quad(hull, al[0], bl[0], br[0], ar[0], RED.darkened(0.35), Vector3.DOWN)
+		# Cubierta de madera grisácea con junta central.
+		_quad(hull, al[5], bl[5], br[5], ar[5], Color("#6d6357").lightened(0.03 * sin(i * 2.7)), Vector3.UP)
+		_quad(hull, al[0], bl[0], br[0], ar[0], RED.darkened(0.38), Vector3.DOWN)
+	for i in [0, stations.size() - 1]:
+		var station: Vector4 = stations[i]
+		var left := _section(station, -1.0)
+		var right := _section(station, 1.0)
+		for j in 5:
+			_quad(hull, left[j], right[j], right[j + 1], left[j + 1],
+				RED.darkened(0.2) if j < 3 else Color("#3a454d"),
+				Vector3.RIGHT if i > 0 else Vector3.LEFT)
 	_finish(model, hull, "WarshipHull")
 
 	var g := SurfaceTool.new()
 	g.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var grey := Color("#5d676e")
-	var dark := Color("#394148")
-	var light := Color("#77828a")
-	# Caseta corrida y puente con alas y ventanales.
-	_box(g, Vector3(-1.0, 4.1, 0.0), Vector3(15.0, 2.2, 6.4), grey)
-	_box(g, Vector3(1.5, 6.0, 0.0), Vector3(7.5, 1.8, 6.0), light)
-	_box(g, Vector3(2.6, 7.6, 0.0), Vector3(5.2, 1.5, 8.6), grey)
-	_box(g, Vector3(5.25, 7.75, 0.0), Vector3(0.25, 0.62, 7.6), GLASS)
+	var grey := Color("#4c575f")
+	var dark := Color("#333c43")
+	var light := Color("#67737c")
+	var deck_grey := Color("#39444b")
+	# --- Casco: ojos de buey, casamatas con cañones secundarios, anclas y cadenas.
 	for side in [-1.0, 1.0]:
-		_box(g, Vector3(2.6, 7.75, side * 4.32), Vector3(4.6, 0.55, 0.18), GLASS)
+		for i in 17:
+			var x := -28.0 + i * 3.5
+			var half := 5.45 - 0.055 * pow(absf(x) / 3.0, 1.6)
+			_tube(g, Vector3(x, 2.55, side * (half - 0.12)), Vector3(x, 2.55, side * (half + 0.04)),
+				0.21, 0.21, dark, 8)
+		for i in 5:
+			var x := -13.0 + i * 6.5
+			_box(g, Vector3(x, 3.35, side * 5.15), Vector3(3.4, 1.7, 0.9), grey.darkened(0.06))
+			_box(g, Vector3(x, 3.55, side * 5.62), Vector3(1.15, 0.85, 0.16), dark)
+			_tube(g, Vector3(x, 3.55, side * 5.5), Vector3(x, 3.85, side * 8.6), 0.13, 0.09, dark)
+		# Ancla en la proa con su escobén y cadena hacia cubierta.
+		var at := Vector3(32.6, 2.9, side * 2.35)
+		_tube(g, at + Vector3(-0.5, 0.9, -side * 0.35), at + Vector3(0.1, 0.1, 0.0), 0.16, 0.16, dark)
+		_tube(g, at + Vector3(0.1, 0.1, 0.0), at + Vector3(0.15, -1.15, side * 0.12), 0.15, 0.15, dark)
+		_tube(g, at + Vector3(-0.85, -0.85, side * 0.28), at + Vector3(0.95, -1.25, -side * 0.1), 0.14, 0.14, dark)
+		_tube(g, Vector3(30.5, 4.55, side * 2.2), at + Vector3(-0.5, 0.9, -side * 0.35), 0.07, 0.07, dark, 5)
+		# Bita y cabrestante en cubierta.
+		for x in [-30.0, 29.0]:
+			_tube(g, Vector3(x, 4.1, side * 2.6), Vector3(x, 4.95, side * 2.6), 0.30, 0.34, dark, 10)
+	# --- Superestructura por capas: caseta corrida, pisos y puente con alas.
+	_box(g, Vector3(-1.0, 4.85, 0.0), Vector3(24.0, 2.3, 8.6), grey)
+	_box(g, Vector3(-1.0, 6.12, 0.0), Vector3(24.6, 0.28, 9.1), deck_grey)
+	_box(g, Vector3(1.0, 7.15, 0.0), Vector3(17.0, 1.9, 7.6), light)
+	_box(g, Vector3(1.0, 8.22, 0.0), Vector3(17.6, 0.26, 8.1), deck_grey)
+	_box(g, Vector3(6.5, 9.25, 0.0), Vector3(9.0, 1.9, 7.0), grey)
+	_box(g, Vector3(7.5, 10.95, 0.0), Vector3(7.0, 1.6, 11.6), light)
+	_box(g, Vector3(7.5, 11.88, 0.0), Vector3(7.6, 0.28, 12.2), deck_grey)
+	# Ventanales del puente: frente y costados, con montantes.
+	_box(g, Vector3(11.06, 11.15, 0.0), Vector3(0.18, 0.72, 10.6), GLASS)
+	for i in 9:
+		_box(g, Vector3(11.16, 11.15, -4.8 + i * 1.2), Vector3(0.10, 0.82, 0.16), light)
+	for side in [-1.0, 1.0]:
+		_box(g, Vector3(7.5, 11.15, side * 5.84), Vector3(6.4, 0.66, 0.16), GLASS)
+		# Ventanas y puertas de las casetas, en los dos costados.
+		for i in 10:
+			_box(g, Vector3(-11.0 + i * 2.3, 5.25, side * 4.34), Vector3(0.52, 0.62, 0.12), GLASS)
 		for i in 7:
-			_box(g, Vector3(-6.6 + i * 1.9, 4.45, side * 3.22), Vector3(0.34, 0.4, 0.1), GLASS)
-	# Dos chimeneas con caperuza oscura y banda.
-	for x in [-3.6, -8.6]:
-		_tube(g, Vector3(x, 5.2, 0.0), Vector3(x - 0.5, 10.6, 0.0), 1.05, 0.92, grey.darkened(0.12))
-		_tube(g, Vector3(x - 0.42, 9.9, 0.0), Vector3(x - 0.5, 10.65, 0.0), 0.95, 0.93, dark)
-	# Mástiles de proa y popa con cofa, vergas y obenques.
-	for mast in [Vector3(9.5, 3.2, 0.0), Vector3(-13.5, 3.2, 0.0)]:
-		var top: Vector3 = mast + Vector3(-0.4, 12.5, 0.0)
-		_tube(g, mast, top, 0.20, 0.08, dark)
-		_box(g, mast + Vector3(-0.18, 7.6, 0.0), Vector3(1.7, 0.22, 2.5), grey.darkened(0.15))
-		_tube(g, top - Vector3(0.0, 1.1, 1.7), top - Vector3(0.0, 1.1, -1.7), 0.07, 0.07, dark)
+			_box(g, Vector3(-6.0 + i * 2.3, 7.45, side * 3.84), Vector3(0.48, 0.56, 0.12), GLASS)
+		for x in [-9.5, 3.5, 10.5]:
+			_box(g, Vector3(x, 4.85, side * 4.34), Vector3(0.95, 1.9, 0.14), dark)
+		# Escaleras exteriores entre pisos (peldaños y pasamanos).
+		for step in 6:
+			_box(g, Vector3(12.6 + step * 0.42, 4.15 + step * 0.34, side * 4.0),
+				Vector3(0.5, 0.12, 1.1), dark)
+		_tube(g, Vector3(12.4, 5.1, side * 4.55), Vector3(15.2, 7.1, side * 4.55), 0.05, 0.05, RAIL, 5)
+	# Telémetro y director de tiro sobre el puente.
+	_box(g, Vector3(7.5, 12.55, 0.0), Vector3(3.6, 1.05, 3.4), grey)
+	_tube(g, Vector3(7.5, 13.25, -3.4), Vector3(7.5, 13.25, 3.4), 0.30, 0.30, dark, 10)
+	for side in [-1.0, 1.0]:
+		_tube(g, Vector3(7.5, 13.25, side * 3.4), Vector3(7.5, 13.7, side * 3.4), 0.22, 0.26, dark, 8)
+	# --- Dos chimeneas con caperuza, banda y tuberías de vapor.
+	for x in [0.5, -7.5]:
+		_tube(g, Vector3(x, 6.0, 0.0), Vector3(x - 0.7, 13.4, 0.0), 1.45, 1.22, grey.darkened(0.10), 14)
+		_tube(g, Vector3(x - 0.58, 12.35, 0.0), Vector3(x - 0.72, 13.45, 0.0), 1.28, 1.24, dark, 14)
+		_tube(g, Vector3(x - 0.30, 10.4, 0.0), Vector3(x - 0.36, 11.1, 0.0), 1.36, 1.33, light, 14)
 		for side in [-1.0, 1.0]:
-			_tube(g, top, mast + Vector3(-3.2, 0.1, side * 3.6), 0.03, 0.03, dark, 4)
-			_tube(g, top, mast + Vector3(3.4, 0.1, side * 3.4), 0.03, 0.03, dark, 4)
-	_tube(g, Vector3(9.1, 15.5, 0.0), Vector3(-13.9, 15.5, 0.0), 0.03, 0.03, dark, 4)
-	# Torretas dobles: dos a proa (una elevada) y una a popa, cañones hacia la costa (-Z).
-	for turret in [Vector3(17.5, 3.6, 0.0), Vector3(12.8, 4.6, 0.0), Vector3(-19.5, 3.6, 0.0)]:
-		_tube(g, turret, turret + Vector3(0.0, 0.75, 0.0), 2.05, 1.9, grey.darkened(0.08), 12)
-		_box(g, turret + Vector3(0.0, 1.15, -0.35), Vector3(3.5, 0.95, 4.1), grey)
-		_box(g, turret + Vector3(0.0, 1.72, -0.55), Vector3(3.1, 0.28, 3.6), light)
-		for dx in [-0.85, 0.85]:
-			_tube(g, turret + Vector3(dx, 1.28, -2.2), turret + Vector3(dx, 1.85, -8.6), 0.17, 0.12, dark)
-			_tube(g, turret + Vector3(dx, 1.28, -2.2), turret + Vector3(dx, 1.38, -3.4), 0.30, 0.26, dark)
-	# Antiaéreas y botes a los costados de la caseta.
+			_tube(g, Vector3(x + 1.7, 6.2, side * 1.1), Vector3(x + 0.9, 10.8, side * 0.8),
+				0.16, 0.16, dark, 6)
+	# --- Mástiles de celosía con cofa, vergas, antenas y jarcia.
+	for mast_x in [14.5, -13.5]:
+		var base_y := 6.2
+		var top := Vector3(mast_x - 0.6, 20.5, 0.0)
+		for side in [-1.0, 1.0]:
+			_tube(g, Vector3(mast_x, base_y, side * 1.9), top, 0.17, 0.08, dark)
+			_tube(g, Vector3(mast_x - 2.2, base_y, side * 1.2), top - Vector3(0.0, 2.5, 0.0),
+				0.10, 0.06, dark)
+		for rung in 6:
+			var t := float(rung) / 5.0
+			var y := lerpf(base_y + 1.6, 18.6, t)
+			var half := lerpf(1.65, 0.25, t)
+			_tube(g, Vector3(mast_x - 0.6 * t, y, -half), Vector3(mast_x - 0.6 * t, y, half),
+				0.055, 0.055, dark, 5)
+		_box(g, Vector3(mast_x - 0.42, 15.6, 0.0), Vector3(2.3, 0.24, 3.6), grey.darkened(0.12))
+		_box(g, Vector3(mast_x - 0.42, 16.15, 0.0), Vector3(1.5, 0.85, 1.7), grey)
+		_tube(g, top - Vector3(0.0, 1.6, 2.6), top - Vector3(0.0, 1.6, -2.6), 0.07, 0.07, dark)
+		_tube(g, top, top + Vector3(0.0, 2.0, 0.0), 0.045, 0.02, dark, 5)
+		for side in [-1.0, 1.0]:
+			_tube(g, top, Vector3(mast_x - 7.5, 4.4, side * 4.6), 0.028, 0.028, dark, 4)
+			_tube(g, top, Vector3(mast_x + 8.0, 4.4, side * 4.4), 0.028, 0.028, dark, 4)
+			_tube(g, top - Vector3(0.0, 1.6, side * 2.6),
+				Vector3(mast_x - 4.5, 8.3, side * 3.9), 0.024, 0.024, dark, 4)
+	_tube(g, Vector3(13.9, 22.3, 0.0), Vector3(-14.1, 22.3, 0.0), 0.026, 0.026, dark, 4)
+	_tube(g, Vector3(13.9, 20.4, 0.0), Vector3(-14.1, 20.4, 0.0), 0.022, 0.022, dark, 4)
+	# --- Antiaéreas: montajes dobles con escudo en casetas y cubierta.
+	for mount in [Vector3(12.5, 8.35, 3.0), Vector3(12.5, 8.35, -3.0),
+			Vector3(-10.5, 8.35, 3.0), Vector3(-10.5, 8.35, -3.0),
+			Vector3(16.5, 4.5, 3.9), Vector3(-16.5, 4.5, -3.9)]:
+		_tube(g, mount, mount + Vector3(0.0, 0.85, 0.0), 0.72, 0.58, grey, 10)
+		_box(g, mount + Vector3(0.0, 1.25, 0.55), Vector3(1.7, 1.05, 0.16), grey.darkened(0.08))
+		for dx in [-0.34, 0.34]:
+			_tube(g, mount + Vector3(dx, 1.25, 0.3), mount + Vector3(dx, 3.1, 2.5), 0.075, 0.055, dark)
+	# --- Botes salvavidas con pescantes, a los dos costados.
 	for side in [-1.0, 1.0]:
-		for x in [5.5, -11.5]:
-			_tube(g, Vector3(x, 5.2, side * 2.7), Vector3(x, 6.0, side * 2.7), 0.55, 0.45, grey, 10)
-			_tube(g, Vector3(x, 6.0, side * 2.7), Vector3(x + 0.5, 7.6, side * 3.6), 0.07, 0.05, dark)
-		_tube(g, Vector3(-1.5, 5.6, side * 3.6), Vector3(2.8, 5.6, side * 3.6), 0.42, 0.30, light, 8)
-		_box(g, Vector3(0.65, 5.85, side * 3.6), Vector3(3.9, 0.14, 0.72), CANVAS)
-	# Barandilla corrida y anclas en la proa.
+		for bx in [-3.5, 3.5]:
+			_tube(g, Vector3(bx - 2.6, 7.0, side * 4.55), Vector3(bx + 2.6, 7.0, side * 4.55),
+				0.52, 0.36, light, 9)
+			_box(g, Vector3(bx, 7.38, side * 4.55), Vector3(4.9, 0.16, 0.95), CANVAS)
+			for dx in [-2.2, 2.2]:
+				_tube(g, Vector3(bx + dx, 6.25, side * 3.9), Vector3(bx + dx, 7.95, side * 4.75),
+					0.07, 0.07, RAIL, 5)
+				_tube(g, Vector3(bx + dx, 7.95, side * 4.75), Vector3(bx + dx, 7.45, side * 4.55),
+					0.028, 0.028, dark, 4)
+	# --- Grúa de botes a popa de la superestructura y ventiladores de cubierta.
+	_tube(g, Vector3(-15.5, 4.2, 0.0), Vector3(-15.5, 10.6, 0.0), 0.34, 0.22, grey.darkened(0.1), 10)
+	_tube(g, Vector3(-15.5, 9.6, 0.0), Vector3(-21.5, 12.6, 2.8), 0.16, 0.09, dark)
+	_tube(g, Vector3(-15.5, 10.6, 0.0), Vector3(-21.5, 12.6, 2.8), 0.028, 0.028, dark, 4)
+	_tube(g, Vector3(-21.5, 12.6, 2.8), Vector3(-21.5, 8.8, 2.8), 0.024, 0.024, dark, 4)
+	for vent in [Vector3(15.0, 4.4, -3.4), Vector3(-15.0, 4.4, 3.4),
+			Vector3(5.0, 8.35, -3.2), Vector3(-6.0, 8.35, 3.2)]:
+		_tube(g, vent, vent + Vector3(0.0, 1.5, 0.0), 0.30, 0.30, light, 9)
+		_tube(g, vent + Vector3(0.0, 1.5, 0.0), vent + Vector3(0.75, 1.95, 0.0), 0.42, 0.52, light, 9)
+	# Tambores de focos sobre plataformas (las lentes encendidas van en los pivotes).
+	for spot in [Vector3(10.5, 12.6, 3.2), Vector3(-1.0, 9.6, 3.9), Vector3(-13.0, 14.2, 2.6)]:
+		_box(g, spot - Vector3(0.0, 0.75, 0.0), Vector3(1.5, 0.22, 1.5), deck_grey)
+		_tube(g, spot + Vector3(0.0, 0.0, -0.45), spot + Vector3(0.0, 0.0, 0.45), 0.52, 0.58, dark, 12)
+	# --- Barandilla corrida con candeleros, siguiendo la arrufo de cubierta.
 	for side in [-1.0, 1.0]:
-		for i in STATIONS.size() - 1:
-			var a: Vector4 = STATIONS[i]
-			var b: Vector4 = STATIONS[i + 1]
-			a.x *= stretch
-			b.x *= stretch
-			var p := _rail(a, side)
-			var q := _rail(b, side)
-			_tube(g, p, q, 0.045, 0.045, RAIL, 5)
-			_tube(g, p - Vector3.UP * 0.36, q - Vector3.UP * 0.36, 0.03, 0.03, RAIL, 4)
-		var at := Vector3(29.5, 2.5, side * 2.0)
-		_tube(g, at - Vector3(0.2, 0.55, -side * 0.12), at + Vector3(0.3, 0.55, -side * 0.1), 0.11, 0.11, dark)
-		_tube(g, at + Vector3(-0.75, -0.4, side * 0.15), at + Vector3(0.25, -0.68, -side * 0.08), 0.11, 0.11, dark)
+		for i in stations.size() - 1:
+			var p := _rail(stations[i], side)
+			var q := _rail(stations[i + 1], side)
+			_tube(g, p, q, 0.05, 0.05, RAIL, 5)
+			_tube(g, p - Vector3.UP * 0.38, q - Vector3.UP * 0.38, 0.032, 0.032, RAIL, 4)
+			var n := maxi(1, ceili(p.distance_to(q) / 2.4))
+			for j in n:
+				var at := p.lerp(q, float(j) / n)
+				_tube(g, at - Vector3.UP * 0.72, at, 0.055, 0.04, RAIL, 5)
 	_finish(model, g, "WarshipGear")
+
+	# --- Cuatro torretas dobles en nodos propios para girar hacia la salva.
+	var turrets: Array[Node3D] = []
+	for spec in [Vector3(26.0, 4.35, 0.0), Vector3(19.0, 5.75, 0.0),
+			Vector3(-19.0, 5.75, 0.0), Vector3(-26.0, 4.35, 0.0)]:
+		var pivot := Node3D.new()
+		pivot.name = "TorretaBuque"
+		pivot.position = spec
+		model.add_child(pivot)
+		_build_warship_turret(pivot, spec.y > 5.0)
+		turrets.append(pivot)
+	return turrets
+
+
+## Torreta doble: barbeta, casamata con frente inclinado, manteletes y dos cañones
+## con freno de boca apuntando a +Z (hacia la costa al fondear de costado).
+static func _build_warship_turret(pivot: Node3D, raised: bool) -> void:
+	var g := SurfaceTool.new()
+	g.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grey := Color("#4c575f")
+	var dark := Color("#333c43")
+	var light := Color("#67737c")
+	var barbette_h := 1.9 if raised else 0.85
+	_tube(g, Vector3(0.0, -barbette_h, 0.0), Vector3(0.0, 0.55, 0.0), 2.65, 2.45, grey.darkened(0.14), 14)
+	_box(g, Vector3(0.0, 1.15, -0.35), Vector3(4.5, 1.25, 5.6), grey)
+	_box(g, Vector3(0.0, 1.92, -0.55), Vector3(4.05, 0.34, 5.0), light)
+	_obox(g, Vector3(0.0, 1.35, 2.55), Vector3(4.5, 1.5, 0.5), grey.darkened(0.05),
+		Basis(Vector3.RIGHT, -0.42))
+	_box(g, Vector3(0.0, 2.22, -1.7), Vector3(1.7, 0.42, 1.5), grey.darkened(0.1))
+	_tube(g, Vector3(0.0, 2.55, -2.6), Vector3(0.0, 2.55, 0.6), 0.20, 0.20, dark, 8)
+	for dx in [-1.05, 1.05]:
+		_box(g, Vector3(dx, 1.42, 2.72), Vector3(1.05, 1.05, 0.65), dark)
+		_tube(g, Vector3(dx, 1.48, 2.8), Vector3(dx, 2.05, 6.2), 0.30, 0.21, dark, 10)
+		_tube(g, Vector3(dx, 2.05, 6.2), Vector3(dx, 2.42, 9.8), 0.20, 0.145, dark, 10)
+		_tube(g, Vector3(dx, 2.34, 9.15), Vector3(dx, 2.46, 10.15), 0.24, 0.24, dark, 10)
+	_finish(pivot, g, "Torreta")
+
+
+## Caja orientada (para frentes inclinados) dentro de la malla fusionada.
+static func _obox(s: SurfaceTool, center: Vector3, size: Vector3, col: Color, basis: Basis) -> void:
+	for face_normal in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
+		var normal: Vector3 = face_normal
+		var axis := Vector3.BACK if absf(normal.y) > 0.5 else Vector3.UP
+		var across := normal.cross(axis)
+		var p := center + basis * (normal * size * 0.5)
+		var u := basis * (axis * size * 0.5)
+		var v := basis * (across * size * 0.5)
+		_quad(s, p - u - v, p + u - v, p + u + v, p - u + v, col, basis * normal)
