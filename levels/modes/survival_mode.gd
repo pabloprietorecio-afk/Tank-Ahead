@@ -60,7 +60,7 @@ var _air_spawned: int = 0
 ## Ciudad/puerto con estación, buque de guerra en la rada que bombardea desde la oleada
 ## NAVAL_FROM_WAVE, averías por módulos con salida a pie a por la pieza, jefe cada
 ## BOSS_EVERY oleadas y cines cortos al aparecer cada amenaza nueva.
-const NAVAL_FROM_WAVE: int = 3
+const NAVAL_FROM_WAVE: int = 2
 const BOSS_EVERY: int = 5
 const BREAKDOWN_FROM_WAVE: int = 3
 const BREAKDOWN_MIN_HIT: float = 10.0
@@ -80,7 +80,7 @@ const BOSS_NAMES: Array[String] = ["EL MARTILLO", "LA BESTIA", "EL COLOSO", "EL 
 var _ship: Ship
 var _ship_silenced_until: float = 0.0
 var _ship_health_mark: float = 1.0
-var _naval_timer: float = 18.0
+var _naval_timer: float = 6.0
 var _naval_seen: bool = false
 var _boss: Tank
 var _boss_wave: int = 0
@@ -95,6 +95,22 @@ var _carrying: bool = false
 var _runner: CharacterBody3D
 var _runner_cam: Camera3D
 var _runner_yaw: float = 0.0
+var _foot_left: float = 0.0
+var _breath: AudioStreamPlayer
+var _stride: float = 0.0
+var _exertion: float = 0.0
+const FOOT_PHASE_TIME: float = 90.0
+## Fase del convoy: cada 4 oleadas el tren de suministros cruza el puerto y el jugador
+## dispara la ametralladora/antiaérea de un vagón a los aviones que lo atacan.
+const CONVOY_EVERY: int = 4
+const CONVOY_TIME: float = 30.0
+var convoy_phase: bool = false
+var _convoy_warning: float = -1.0
+var _convoy: RailConvoy
+var _convoy_left: float = 0.0
+var _convoy_kills: int = 0
+var _convoy_spawn_timer: float = 0.0
+var _convoy_spawned: int = 0
 var _hud: Hud
 var _touch: TouchControls
 var _input: PlayerInputSource
@@ -157,12 +173,27 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _on_foot and not is_over:
+		# Fase a pie separada (como la antiaérea): oleada y buque en pausa, sin fuego al tanque.
+		_foot_left -= delta
+		if _foot_left <= 0.0:
+			_foot_timeout()
+		return
 	_update_naval(delta)
 	if _parts_button != null:
 		_parts_button.visible = _module_broken != "" and not _on_foot and not air_phase and not is_over
 	if is_over:
 		if air_phase:
 			_end_air_phase()
+		return
+	if convoy_phase:
+		_update_convoy_phase(delta)
+		return
+	if _convoy_warning >= 0.0:
+		_convoy_warning -= delta
+		if _convoy_warning < 0.0:
+			_convoy_warning = -1.0
+			_start_convoy_phase()
 		return
 	if air_phase:
 		_update_air_phase(delta)
@@ -277,6 +308,9 @@ func _begin_wave() -> void:
 	_change_weather()
 	message.emit(Loc.t("OLEADA %d — %d ENEMIGOS") % [wave, _pending.size()], true)
 	get_tree().call_group(&"voice", &"say", "wave_start", VoiceManager.Priority.HIGH)
+	if wave == NAVAL_FROM_WAVE:
+		_naval_timer = 6.0
+		message.emit(Loc.t("EL BUQUE DE LA RADA EMPIEZA A BOMBARDEAR: ATENTO A LAS ZONAS ROJAS"), true)
 	if wave == 1 and not _entry_cine_done and _ship != null:
 		_entry_cine_done = true
 		_play_cine( _ship, Loc.t("SUPERVIVENCIA PUERTO"),
@@ -318,7 +352,9 @@ func _end_wave() -> void:
 	else:
 		message.emit(Loc.t("OLEADA %d SUPERADA  +%d") % [wave, WAVE_BONUS], false)
 	get_tree().call_group(&"voice", &"say", "wave_clear", VoiceManager.Priority.HIGH)
-	if wave % AIR_EVERY == 0 and not _on_foot:
+	if wave % CONVOY_EVERY == 0 and not _on_foot:
+		_convoy_warning = AIR_WARNING
+	elif wave % AIR_EVERY == 0 and not _on_foot:
 		_air_warning = AIR_WARNING
 	# Cada 4 oleadas se repone el arsenal especial.
 	if wave % 4 == 0:
@@ -412,6 +448,11 @@ func _update_air_phase(delta: float) -> void:
 ## Un avión derribado. En la batería cuenta para el objetivo de la fase; fuera de ella (los
 ## ataques aéreos sueltos) da el premio de siempre.
 func air_reward(where: Vector3) -> void:
+	if convoy_phase:
+		score += 200
+		_convoy_kills += 1
+		message.emit(Loc.t("AVIÓN DERRIBADO DESDE EL CONVOY  %d") % _convoy_kills, false)
+		return
 	if not air_phase:
 		super.air_reward(where)
 		return
@@ -446,6 +487,61 @@ func _end_air_phase() -> void:
 		get_tree().call_group(&"voice", &"say", "air_clear", VoiceManager.Priority.NORMAL)
 
 
+# ---------------------------------------------------------------- fase del convoy
+
+func _start_convoy_phase() -> void:
+	convoy_phase = true
+	_convoy_left = CONVOY_TIME
+	_convoy_kills = 0
+	_convoy_spawned = 0
+	_convoy_spawn_timer = 2.0
+	player.aim_lock = null
+	player.set_binoculars(false)
+	player.health.invulnerable = true
+	_freeze_enemies(true)
+	_convoy = RailConvoy.new()
+	_convoy.name = "ConvoyPuerto"
+	_convoy.position = Vector3(RailConvoy.RAIL_X, 0.0, 95.0)
+	world.add_child(_convoy)
+	_convoy.moving = true
+	if _convoy.battery != null:
+		_convoy.battery.arc_half = PI
+		_convoy.battery.man(player, player.camera, Vector3(RailConvoy.RAIL_X, 0.0, -120.0))
+	message.emit(Loc.t("¡EL CONVOY CRUZA EL PUERTO! A LA AMETRALLADORA DEL VAGÓN: DERRIBA LOS AVIONES"), true)
+
+
+func _update_convoy_phase(delta: float) -> void:
+	_convoy_left -= delta
+	if _convoy_left <= 0.0 or _convoy == null or not is_instance_valid(_convoy):
+		_end_convoy_phase()
+		return
+	_convoy_spawn_timer -= delta
+	if _convoy_spawn_timer <= 0.0 and _convoy_spawned < 8:
+		_convoy_spawn_timer = 3.4
+		_convoy_spawned += 1
+		var kind: int = AirTarget.Kind.ATTACK if _convoy_spawned % 2 == 0 else AirTarget.Kind.FIGHTER
+		AirTarget.spawn(world, kind, _convoy.global_position + Vector3(0.0, 0.0, 20.0), 1.35, 0.0, deg_to_rad(80.0))
+
+
+func _end_convoy_phase() -> void:
+	convoy_phase = false
+	if _convoy != null and is_instance_valid(_convoy):
+		if _convoy.battery != null:
+			_convoy.battery.leave()
+		_convoy.queue_free()
+	_convoy = null
+	for node in get_tree().get_nodes_in_group(&"air_targets"):
+		(node as AirTarget).leave()
+	player.health.invulnerable = false
+	_freeze_enemies(false)
+	if not is_over:
+		var heal: float = 25.0 + 15.0 * float(_convoy_kills)
+		player.health.heal(heal)
+		if _convoy_kills >= 3:
+			strikes = maxi(strikes, 1)
+		message.emit(Loc.t("CONVOY A SALVO: %d AVIONES, BLINDAJE +%d — VUELVES AL TANQUE") % [_convoy_kills, int(heal)], true)
+
+
 func objective_lines() -> Array[String]:
 	var lines: Array[String] = []
 	if _boss != null and is_instance_valid(_boss) and not _boss.is_destroyed:
@@ -465,6 +561,10 @@ func objective_lines() -> Array[String]:
 
 
 func status_text() -> String:
+	if convoy_phase:
+		return Loc.t("CONVOY   AVIONES DERRIBADOS %d   %d s") % [_convoy_kills, ceili(maxf(_convoy_left, 0.0))]
+	if _on_foot:
+		return Loc.t("FASE A PIE   %s   %d s") % [Loc.t("VUELVE AL TANQUE CON LA PIEZA") if _carrying else Loc.t("COGE LA PIEZA MARCADA"), ceili(maxf(_foot_left, 0.0))]
 	if air_phase:
 		return Loc.t("PUNTOS %d   OLEADA %d   AVIONES %d / %d   %d s") % [score, wave, _air_kills, AIR_GOAL, ceili(air_seconds_left())]
 	return _status_normal()
@@ -512,7 +612,7 @@ func _place_warship() -> void:
 	_ship.max_health = 650.0
 	_ship.health = 650.0
 	_ship.prize_points = 0
-	var berth: Vector2 = Backdrop.sea_point(38.0, -55.0)
+	var berth: Vector2 = Backdrop.sea_point(20.0, -30.0)
 	_ship.position = Vector3(berth.x, 0.4, berth.y)
 	_ship.face(Vector2.RIGHT)
 	_ship.objective_name = Loc.t("BUQUE DE GUERRA")
@@ -546,7 +646,7 @@ func _update_naval(delta: float) -> void:
 	if _naval_timer > 0.0:
 		return
 	# Cada vez más seguido con las oleadas, con tope.
-	_naval_timer = clampf(30.0 - float(wave) * 1.6, 15.0, 30.0) * randf_range(0.85, 1.2)
+	_naval_timer = clampf(24.0 - float(wave) * 1.4, 12.0, 24.0) * randf_range(0.85, 1.15)
 	var center: Vector3 = player.global_position + player.velocity * 1.2 \
 		+ Vector3(randf_range(-9.0, 9.0), 0.0, randf_range(-9.0, 9.0))
 	center.x = clampf(center.x, -185.0, 185.0)
@@ -556,8 +656,6 @@ func _update_naval(delta: float) -> void:
 	if not _naval_seen:
 		_naval_seen = true
 		message.emit(Loc.t("¡EL BUQUE BOMBARDEA! SAL DE LA ZONA ROJA"), true)
-		_play_cine( _ship, Loc.t("ARTILLERÍA NAVAL"),
-			Loc.t("Sal de la zona marcada y dispárale para silenciarlo"), 3.0)
 	else:
 		message.emit(Loc.t("¡SALVA NAVAL! SAL DE LA ZONA ROJA"), true)
 
@@ -584,8 +682,11 @@ func _spawn_boss() -> void:
 	stats.reload_time = base.reload_time * 0.78
 	stats.damage = base.damage * 1.15
 	stats.aim_error_deg = base.aim_error_deg * 0.7
+	# Jefe rápido: velocidad de tanque medio aunque el casco sea pesado (feedback de Pablo).
+	stats.max_speed = maxf(base.max_speed * 1.6, 13.5)
+	stats.hull_turn_speed = base.hull_turn_speed * 1.35
 	var origin := Vector2(player.global_position.x, player.global_position.z)
-	_boss = spawn_tank(stats, ENEMY_TEAM, edge_point(120.0, true), 0.0)
+	_boss = spawn_tank(stats, ENEMY_TEAM, edge_point(80.0), 0.0)
 	_boss.rotation.y = yaw_towards(Vector2(_boss.global_position.x, _boss.global_position.z), origin)
 	_boss.is_objective = true
 	_boss.refresh_highlight()
@@ -594,7 +695,7 @@ func _spawn_boss() -> void:
 	_boss.set_meta("radar_shape", "diamond")
 	alive += 1
 	_boss_wave = wave
-	message.emit(Loc.t("¡JEFE! %s SE ACERCA POR EL NORTE") % stats.display_name, true)
+	message.emit(Loc.t("¡JEFE! %s SE ACERCA") % stats.display_name, true)
 	get_tree().call_group(&"voice", &"say", "wave_start", VoiceManager.Priority.CRITICAL)
 	_play_cine( _boss, stats.display_name,
 		Loc.t("Jefe de la oleada %d — no se retira") % wave, 3.4)
@@ -702,16 +803,25 @@ func _place_parts() -> void:
 
 # ---------------------------------------------------------------- salida a pie
 
-## Bajar del tanque como soldado (tercera persona, mismo joystick; arrastrar gira).
-## El tanque queda quieto, sin disparar y vulnerable hasta que vuelvas con la pieza.
+## Bajar del tanque en PRIMERA PERSONA, como la misión de robar los planos
+## (base_alert.gd): sin muñeco, ojos a 1,64 m, balanceo al correr y respiración.
+## Es una fase separada, como la antiaérea: la oleada se pausa, los enemigos dejan
+## de disparar y el tanque vacío es invulnerable hasta que vuelvas.
 func _go_on_foot() -> void:
 	if _on_foot or _module_broken == "" or is_over or air_phase:
 		return
 	_on_foot = true
 	_carrying = false
+	if _parts_button != null:
+		_parts_button.hide()
+	_foot_left = FOOT_PHASE_TIME
+	_stride = 0.0
+	_exertion = 0.0
 	player.drive_input = Vector2.ZERO
 	player.trigger_held = false
 	player.weapon.authorized = false
+	player.health.invulnerable = true
+	_freeze_enemies(true)
 	if _input != null:
 		_input.set_process(false)
 	if _touch != null:
@@ -728,74 +838,81 @@ func _go_on_foot() -> void:
 	shape.position.y = 0.85
 	shape.shape = capsule
 	_runner.add_child(shape)
-	_build_soldier(_runner)
+	_runner.floor_snap_length = 0.30
 	var side: Vector3 = player.global_transform.basis.x * 3.2
 	_runner.position = player.global_position + side + Vector3.UP * 0.2
 	world.add_child(_runner)
 	_runner_yaw = player.global_rotation.y
 	_runner.rotation.y = _runner_yaw
 	_runner_cam = Camera3D.new()
+	_runner_cam.position.y = 1.64
+	_runner_cam.fov = 77.0
 	_runner_cam.far = 1200.0
-	world.add_child(_runner_cam)
-	_place_runner_cam()
+	_runner.add_child(_runner_cam)
 	_runner_cam.current = true
-	message.emit(Loc.t("A PIE: COGE LA PIEZA MARCADA Y VUELVE AL TANQUE"), true)
+	_breath = AudioStreamPlayer.new()
+	_breath.stream = preload("res://assets/audio/running_breath.ogg")
+	_breath.bus = AudioSetup.SFX
+	_breath.volume_db = -52.0
+	add_child(_breath)
+	message.emit(Loc.t("FASE A PIE: LA OLEADA SE PAUSA — COGE LA PIEZA MARCADA Y VUELVE AL TANQUE"), true)
 
 
-func _build_soldier(body: Node3D) -> void:
-	var uniform := VectorMaterials.paint(Color(0.30, 0.34, 0.22))
-	var skin := VectorMaterials.paint(Color(0.76, 0.58, 0.44))
-	var parts: Array = [
-		[Vector3(0.52, 0.72, 0.30), Vector3(0.0, 1.08, 0.0), uniform],
-		[Vector3(0.20, 0.72, 0.22), Vector3(-0.15, 0.36, 0.0), uniform],
-		[Vector3(0.20, 0.72, 0.22), Vector3(0.15, 0.36, 0.0), uniform],
-		[Vector3(0.16, 0.62, 0.18), Vector3(-0.36, 1.08, 0.0), uniform],
-		[Vector3(0.16, 0.62, 0.18), Vector3(0.36, 1.08, 0.0), uniform],
-		[Vector3(0.34, 0.34, 0.34), Vector3(0.0, 1.62, 0.0), skin],
-		[Vector3(0.46, 0.16, 0.46), Vector3(0.0, 1.82, 0.0), uniform],
-		[Vector3(0.44, 0.5, 0.2), Vector3(0.0, 1.12, 0.26), VectorMaterials.paint(Color(0.42, 0.36, 0.24))],
-	]
-	for part: Array in parts:
-		var mesh := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = part[0]
-		mesh.mesh = box
-		mesh.material_override = part[2]
-		mesh.position = part[1]
-		body.add_child(mesh)
+## Congela o despierta a los enemigos durante la fase a pie: sin IA, sin fuego, sin avance.
+func _freeze_enemies(frozen: bool) -> void:
+	for node in get_tree().get_nodes_in_group(&"tanks"):
+		var tank := node as Tank
+		if tank == null or tank == player or tank.is_destroyed:
+			continue
+		tank.drive_input = Vector2.ZERO
+		tank.weapon.authorized = not frozen
+		var brain: Node = tank.get_node_or_null("AIBrain")
+		if brain != null:
+			brain.process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+		var movement: Node = tank.get_node_or_null("TankMovement")
+		if movement != null:
+			movement.set_physics_process(not frozen)
 
 
-func _place_runner_cam() -> void:
-	if _runner == null or _runner_cam == null:
+func _foot_timeout() -> void:
+	if not _on_foot:
 		return
-	var back := Vector3(sin(_runner_yaw), 0.0, cos(_runner_yaw))
-	_runner_cam.global_position = _runner.global_position + back * 6.5 + Vector3.UP * 3.4
-	_runner_cam.look_at(_runner.global_position + Vector3.UP * 1.5 - back * 8.0, Vector3.UP)
+	message.emit(Loc.t("SIN TIEMPO A PIE — VUELVES AL TANQUE SIN REPARAR"), true)
+	_back_in_tank()
 
 
 func _update_on_foot(delta: float) -> void:
 	if _runner == null or not is_instance_valid(_runner):
 		return
-	var look: Vector2 = _touch.consume_look_delta() if _touch != null else Vector2.ZERO
-	_runner_yaw = wrapf(_runner_yaw - look.x * 0.004, -PI, PI)
+	var pan: Vector2 = _touch.consume_look_delta() if _touch != null else Vector2.ZERO
+	var sensitivity: float = _input.look_sensitivity if _input != null else 0.004
+	_runner.rotate_y(-pan.x * sensitivity)
+	_runner_yaw = _runner.rotation.y
+	if _runner_cam != null:
+		_runner_cam.rotation.x = clampf(_runner_cam.rotation.x - pan.y * sensitivity, -0.9, 0.9)
 	var stick: Vector2 = _touch.move_vector if _touch != null else Vector2.ZERO
 	stick += Input.get_vector("ui_left", "ui_right", "ui_down", "ui_up")
-	stick = stick.limit_length(1.0)
-	if stick.length() > 0.12:
-		# El soldado corre hacia donde empuja el joystick respecto a la cámara.
-		var move_yaw: float = _runner_yaw + atan2(stick.x, stick.y)
-		_runner.rotation.y = move_yaw
-		var speed: float = 5.2 if _carrying else 6.8
-		_runner.velocity.x = -sin(move_yaw) * speed * stick.length()
-		_runner.velocity.z = -cos(move_yaw) * speed * stick.length()
-	else:
-		_runner.velocity.x = 0.0
-		_runner.velocity.z = 0.0
+	var move: Vector3 = _runner.basis * Vector3(stick.x, 0.0, -stick.y).limit_length(1.0)
+	var speed: float = 5.2 if _carrying else 6.8
+	var before: Vector3 = _runner.position
+	_runner.velocity.x = move.x * speed
+	_runner.velocity.z = move.z * speed
 	_runner.velocity.y = minf(_runner.velocity.y, 0.0) - 24.0 * delta
 	_runner.move_and_slide()
 	_runner.position.x = clampf(_runner.position.x, -192.0, 192.0)
 	_runner.position.z = clampf(_runner.position.z, -192.0, 192.0)
-	_place_runner_cam()
+	var distance: float = Vector2(_runner.position.x - before.x, _runner.position.z - before.z).length()
+	_stride += distance * 2.65
+	var effort: float = clampf(distance / maxf(0.001, delta * 6.8), 0.0, 1.0)
+	_exertion = move_toward(_exertion, effort, delta * (0.70 if effort > _exertion else 0.24))
+	if _breath != null:
+		_breath.volume_db = linear_to_db(maxf(0.001, _exertion * 0.9))
+		if _exertion >= 0.07 and not _breath.playing:
+			_breath.play()
+		elif _exertion <= 0.012 and _breath.playing:
+			_breath.stop()
+	if _runner_cam != null:
+		_runner_cam.position.y = 1.64 + sin(_stride) * 0.042 * effort
 	if not _carrying and _parts != null and is_instance_valid(_parts) \
 			and _runner.global_position.distance_to(_parts.global_position) < 3.0:
 		_carrying = true
@@ -811,14 +928,18 @@ func _update_on_foot(delta: float) -> void:
 func _back_in_tank() -> void:
 	_on_foot = false
 	_carrying = false
+	if _breath != null and is_instance_valid(_breath):
+		_breath.stop()
+		_breath.queue_free()
+	_breath = null
 	if _runner != null and is_instance_valid(_runner):
 		_runner.queue_free()
 	_runner = null
-	if _runner_cam != null and is_instance_valid(_runner_cam):
-		_runner_cam.queue_free()
 	_runner_cam = null
 	player.camera.current = true
 	player.weapon.authorized = true
+	player.health.invulnerable = false
+	_freeze_enemies(false)
 	if _input != null:
 		_input.set_process(true)
 	if _touch != null:

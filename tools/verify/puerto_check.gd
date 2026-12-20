@@ -67,8 +67,8 @@ func run() -> void:
 	_expect(not tree.paused, "cine saltable devuelve el control")
 	await tree.create_timer(1.0).timeout
 	await _shot("02-puerto-tanque")
-	# Salva naval forzada en oleada 3.
-	mode.wave = 3
+	# Salva naval forzada en oleada 2 (adelantada tras el feedback de Pablo).
+	mode.wave = 2
 	mode._naval_timer = 0.01
 	mode._naval_seen = true
 	await tree.create_timer(0.6).timeout
@@ -76,6 +76,7 @@ func run() -> void:
 	await _shot("03-marca-bombardeo-naval")
 	await tree.create_timer(2.0).timeout
 	# Avería: aviso amarillo y luego rotura de oruga.
+	mode.wave = 3
 	mode._module_warned = ""
 	mode._on_player_damaged(20.0, null)
 	_expect(mode._module_warned != "", "aviso amarillo de módulo (%s)" % mode._module_warned)
@@ -89,10 +90,15 @@ func run() -> void:
 	await tree.process_frame
 	await _shot("04-averia-en-pantalla")
 	# Salida a pie: bajar, ir a la pieza (teletransporte de prueba), volver y reparar.
+	var health_before: float = mode.player.health.current
 	mode._go_on_foot()
 	await tree.physics_frame
-	_expect(mode._on_foot and mode._runner != null, "soldado a pie")
-	await _shot("05-soldado-a-pie")
+	_expect(mode._on_foot and mode._runner != null, "fase a pie")
+	_expect(mode._runner_cam != null and mode._runner_cam.current, "primera persona a pie")
+	_expect(mode.player.health.invulnerable, "tanque invulnerable en la fase a pie")
+	mode.player.health.apply_damage(50.0, null)
+	_expect(mode.player.health.current == health_before, "sin daño al tanque durante la fase a pie")
+	await _shot("05-primera-persona-pieza")
 	mode._runner.global_position = mode._parts.global_position + Vector3(1.5, 0.3, 0.0)
 	await tree.physics_frame
 	await tree.physics_frame
@@ -101,6 +107,7 @@ func run() -> void:
 	await tree.physics_frame
 	await tree.physics_frame
 	_expect(not mode._on_foot and mode._module_broken == "", "reparado al volver al tanque")
+	_expect(not mode.player.health.invulnerable, "invulnerabilidad retirada al volver")
 	_expect(mode.player.speed_factor == 1.0 and mode.player.turret_controller.speed_factor == 1.0,
 		"factores restaurados")
 	# Jefe de oleada 5 con cine.
@@ -110,12 +117,26 @@ func run() -> void:
 	_expect(mode._boss != null and is_instance_valid(mode._boss), "jefe en el campo")
 	if mode._boss != null:
 		_expect(mode._boss.health.max_health > 250.0, "jefe con vida extra (%.0f)" % mode._boss.health.max_health)
+		_expect(mode._boss.stats.max_speed >= 12.0, "jefe rápido (%.1f m/s)" % mode._boss.stats.max_speed)
 		_expect(mode.objective_lines().size() > 0, "barra de vida del jefe en objetivos")
 	await _shot("06-cine-jefe")
 	for node in arena.get_children():
 		if node is PuertoCine:
 			(node as PuertoCine).finish()
 	await tree.process_frame
+	# Fase del convoy: tren en marcha, ametralladora del vagón y recompensa.
+	for node in arena.get_children():
+		if node is PuertoCine:
+			(node as PuertoCine).finish()
+	await tree.process_frame
+	mode._start_convoy_phase()
+	await tree.create_timer(1.0).timeout
+	_expect(mode.convoy_phase and mode._convoy != null and is_instance_valid(mode._convoy), "convoy en marcha")
+	_expect(AaBattery.active != null, "ametralladora del vagón ocupada")
+	await _shot("07-convoy-ametralladora")
+	mode.air_reward(Vector3.ZERO)
+	mode._end_convoy_phase()
+	_expect(not mode.convoy_phase, "fase del convoy cerrada con recompensa")
 	# Silencio del buque al perder un cuarto de vida.
 	var ship: Ship = mode._ship
 	ship.take_hit(ship.max_health * 0.3, mode.player, ship.global_position + Vector3.UP * 3.0)

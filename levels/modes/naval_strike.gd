@@ -6,7 +6,7 @@ extends Node3D
 const SHELLS: int = 5
 const FLIGHT_TIME: float = 1.6
 
-var radius: float = 13.0
+var radius: float = 15.0
 var warning_time: float = 4.5
 var damage: float = 45.0
 var caller: Node = null
@@ -48,12 +48,39 @@ func _ready() -> void:
 	zone.position.y = 0.07
 	zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(zone)
+	# Columna roja: la marca se ve aunque la zona quede tras un edificio.
+	var beacon := MeshInstance3D.new()
+	var column := CylinderMesh.new()
+	column.top_radius = 1.1
+	column.bottom_radius = 2.2
+	column.height = 34.0
+	column.radial_segments = 12
+	beacon.mesh = column
+	var beacon_mat := StandardMaterial3D.new()
+	beacon_mat.albedo_color = Color(1.0, 0.18, 0.06, 0.30)
+	beacon_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beacon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beacon_mat.no_depth_test = true
+	beacon.material_override = beacon_mat
+	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon.position.y = 17.0
+	add_child(beacon)
+	var label := Label3D.new()
+	label.text = "¡SALVA NAVAL!"
+	label.font_size = 128
+	label.pixel_size = 0.02
+	label.modulate = Color(1.0, 0.35, 0.2)
+	label.outline_size = 16
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position.y = 9.0
+	add_child(label)
 	for i in SHELLS:
 		_offsets.append(Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius * 0.8)
 		var shell := MeshInstance3D.new()
 		var body := CapsuleMesh.new()
-		body.radius = 0.16
-		body.height = 1.1
+		body.radius = 0.30
+		body.height = 1.9
 		body.radial_segments = 8
 		shell.mesh = body
 		shell.material_override = VectorMaterials.paint(Color(0.12, 0.12, 0.13))
