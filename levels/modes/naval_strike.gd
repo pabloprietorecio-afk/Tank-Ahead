@@ -3,11 +3,13 @@ extends Node3D
 ## Bombardeo naval de Supervivencia Puerto: el buque marca una zona en el suelo, da unos
 ## segundos para salir y suelta una salva que llega en arco desde el mar.
 
-const SHELLS: int = 5
+const SHELLS: int = 8
 const FLIGHT_TIME: float = 1.6
 
-var radius: float = 15.0
-var warning_time: float = 4.5
+## Zona rectangular alargada (eje largo este-oeste, como la andanada de un buque):
+## 46 x 24 m, para diferenciarla del cerco circular del bombardeo aéreo.
+var size: Vector2 = Vector2(46.0, 24.0)
+var warning_time: float = 5.0
 var damage: float = 45.0
 var caller: Node = null
 var from_point: Vector3 = Vector3.ZERO
@@ -34,12 +36,12 @@ func _ready() -> void:
 	add_to_group(&"radar_marks")
 	set_meta("radar_color", Color(1.0, 0.15, 0.05))
 	set_meta("radar_shape", "zone")
-	set_meta("radar_radius", radius)
+	set_meta("radar_radius", size.x * 0.5)
 	var quad := QuadMesh.new()
-	quad.size = Vector2(radius * 2.0, radius * 2.0) / 0.965
+	quad.size = size
 	quad.orientation = PlaneMesh.FACE_Y
 	_zone_material = ShaderMaterial.new()
-	_zone_material.shader = load("res://shaders/strike_zone.gdshader")
+	_zone_material.shader = load("res://shaders/naval_zone.gdshader")
 	_zone_material.set_shader_parameter("color", Color(1.0, 0.15, 0.05))
 	_zone_material.render_priority = 1
 	var zone := MeshInstance3D.new()
@@ -76,7 +78,7 @@ func _ready() -> void:
 	label.position.y = 9.0
 	add_child(label)
 	for i in SHELLS:
-		_offsets.append(Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius * 0.8)
+		_offsets.append(Vector2(randf_range(-0.46, 0.46) * size.x, randf_range(-0.42, 0.42) * size.y))
 		var shell := MeshInstance3D.new()
 		var body := CapsuleMesh.new()
 		body.radius = 0.30
@@ -95,7 +97,8 @@ func time_left() -> float:
 
 
 func contains(point: Vector3) -> bool:
-	return Vector2(point.x - global_position.x, point.z - global_position.z).length() <= radius
+	var local := Vector2(point.x - global_position.x, point.z - global_position.z)
+	return absf(local.x) <= size.x * 0.5 and absf(local.y) <= size.y * 0.5
 
 
 func _process(delta: float) -> void:
@@ -134,11 +137,12 @@ func _impact() -> void:
 		var tank := node as Tank
 		if tank == null or tank.is_destroyed or not contains(tank.global_position):
 			continue
-		var dist: float = Vector2(tank.global_position.x - global_position.x, tank.global_position.z - global_position.z).length()
-		var amount: float = damage * lerpf(1.0, 0.35, clampf(dist / radius, 0.0, 1.0))
+		var local := Vector2(tank.global_position.x - global_position.x, tank.global_position.z - global_position.z)
+		var edge: float = maxf(absf(local.x) / (size.x * 0.5), absf(local.y) / (size.y * 0.5))
+		var amount: float = damage * lerpf(1.0, 0.35, clampf(edge, 0.0, 1.0))
 		tank.health.apply_damage(amount, caller)
-	var sphere := SphereShape3D.new()
-	sphere.radius = radius
+	var sphere := BoxShape3D.new()
+	sphere.size = Vector3(size.x, 6.0, size.y)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), global_position)

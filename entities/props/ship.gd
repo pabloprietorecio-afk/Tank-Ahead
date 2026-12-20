@@ -7,7 +7,7 @@ extends Destructible
 
 signal escaped(ship: Ship)
 
-enum Kind { TRANSPORT, GUNBOAT, MERCHANT }
+enum Kind { TRANSPORT, GUNBOAT, MERCHANT, WARSHIP }
 
 const MerchantModel := preload("res://entities/props/merchant_model.gd")
 
@@ -62,7 +62,18 @@ func _build() -> void:
 	_model = Node3D.new()
 	add_child(_model)
 	debris_color = Color(0.4, 0.42, 0.45)
-	if kind == Kind.GUNBOAT:
+	if kind == Kind.WARSHIP:
+		# Buque de guerra de Supervivencia Puerto: casco largo de verdad (merchant_model),
+		# torretas dobles hacia la costa. Su amenaza es la salva naval del modo, no el
+		# cañón automático: target queda nulo.
+		_length = 69.0
+		max_health = 2400.0
+		size_hint = 9.0
+		MerchantModel.build_warship(_model)
+		_muzzle = Vector3(17.5, 5.4, -8.6)
+		_hit_box(Vector3(66.0, 6.0, 9.0), Vector3(0.0, -1.0, 0.0))
+		_hit_box(Vector3(18.0, 7.0, 7.0), Vector3(-2.0, 3.0, 0.0))
+	elif kind == Kind.GUNBOAT:
 		_length = 46.0
 		max_health = 240.0
 		size_hint = 7.0
@@ -177,7 +188,7 @@ func _merchant_collision() -> void:
 
 
 func refresh_highlight() -> void:
-	if kind != Kind.MERCHANT:
+	if kind != Kind.MERCHANT and kind != Kind.WARSHIP:
 		super.refresh_highlight()
 		return
 	var hull := _model.get_node_or_null("MerchantHull") as MeshInstance3D
@@ -204,7 +215,18 @@ func _process(delta: float) -> void:
 	_model.rotation.z = sin(_clock * 0.55) * 0.012
 	if sailing:
 		_sail(delta)
-	if kind == Kind.GUNBOAT:
+	if kind == Kind.WARSHIP:
+		# Buque de guerra de Supervivencia Puerto: casco largo de verdad (merchant_model),
+		# torretas dobles hacia la costa. Su amenaza es la salva naval del modo, no el
+		# cañón automático: target queda nulo.
+		_length = 69.0
+		max_health = 2400.0
+		size_hint = 9.0
+		MerchantModel.build_warship(_model)
+		_muzzle = Vector3(17.5, 5.4, -8.6)
+		_hit_box(Vector3(66.0, 6.0, 9.0), Vector3(0.0, -1.0, 0.0))
+		_hit_box(Vector3(18.0, 7.0, 7.0), Vector3(-2.0, 3.0, 0.0))
+	elif kind == Kind.GUNBOAT:
 		_shoot(delta)
 
 
@@ -312,7 +334,7 @@ func _go_down(delta: float) -> void:
 	var lean: float = smoothstep(0.0, 0.55, t)
 	_model.rotation.x = _list_side * lean * 0.5
 	_model.rotation.z = lean * 0.26
-	_model.position.y = -smoothstep(0.25, 1.0, t) * (19.0 if kind == Kind.MERCHANT else 9.5)
+	_model.position.y = -smoothstep(0.25, 1.0, t) * (19.0 if kind == Kind.MERCHANT or kind == Kind.WARSHIP else 9.5)
 	if _sink >= SINK_TIME:
 		# Lo último, un borbollón de espuma donde estaba.
 		fx.shell_water(global_position, 2.2)

@@ -111,6 +111,17 @@ var _convoy_left: float = 0.0
 var _convoy_kills: int = 0
 var _convoy_spawn_timer: float = 0.0
 var _convoy_spawned: int = 0
+var _ship_respawn_at: float = -1.0
+var _ship_count: int = 0
+var _convoy_tanks: Array[Tank] = []
+var _convoy_tank_total: int = 0
+var _convoy_tanks_spawned: int = 0
+var _foot_runs: int = 0
+var _foot_variant: String = "reloj"
+var _hangar: Node3D
+var _hangar_lights: Array[SpotLight3D] = []
+var _detection: float = 0.0
+var _night: bool = false
 var _hud: Hud
 var _touch: TouchControls
 var _input: PlayerInputSource
@@ -322,6 +333,8 @@ func _begin_wave() -> void:
 ## Cada WEATHER_EVERY oleadas (la 4, la 7, la 10…) cambia el tiempo, a otro de los del frente.
 ## Si el jugador eligió un clima concreto en el menú, se respeta.
 func _change_weather() -> void:
+	if _night:
+		return
 	if ServiceRecord.challenge > 0 or wave < 2 or (wave - 1) % WEATHER_EVERY != 0 or GameSession.chosen_weather(GameSession.front) >= 0:
 		return
 	var weather: Weather = get_tree().get_first_node_in_group(&"weather") as Weather
@@ -489,12 +502,21 @@ func _end_air_phase() -> void:
 
 # ---------------------------------------------------------------- fase del convoy
 
+## Tanques que atacan el convoy: 3 la primera vez y dos más cada vez que toca
+## convoy (oleadas 4, 8, 12…: 3, 5, 7, 9, 11 con tope).
+func convoy_tank_total() -> int:
+	return mini(3 + 2 * maxi(wave / CONVOY_EVERY - 1, 0), 11)
+
+
 func _start_convoy_phase() -> void:
 	convoy_phase = true
-	_convoy_left = CONVOY_TIME
+	_convoy_left = CONVOY_TIME + 4.0 * float(convoy_tank_total())
 	_convoy_kills = 0
 	_convoy_spawned = 0
-	_convoy_spawn_timer = 2.0
+	_convoy_tanks_spawned = 0
+	_convoy_tank_total = convoy_tank_total()
+	_convoy_tanks.clear()
+	_convoy_spawn_timer = 1.5
 	player.aim_lock = null
 	player.set_binoculars(false)
 	player.health.invulnerable = true
@@ -507,7 +529,7 @@ func _start_convoy_phase() -> void:
 	if _convoy.battery != null:
 		_convoy.battery.arc_half = PI
 		_convoy.battery.man(player, player.camera, Vector3(RailConvoy.RAIL_X, 0.0, -120.0))
-	message.emit(Loc.t("¡EL CONVOY CRUZA EL PUERTO! A LA AMETRALLADORA DEL VAGÓN: DERRIBA LOS AVIONES"), true)
+	message.emit(Loc.t("¡EL CONVOY CRUZA EL PUERTO! A LA AMETRALLADORA: %d TANQUES LO ATACAN") % _convoy_tank_total, true)
 
 
 func _update_convoy_phase(delta: float) -> void:
@@ -516,15 +538,48 @@ func _update_convoy_phase(delta: float) -> void:
 		_end_convoy_phase()
 		return
 	_convoy_spawn_timer -= delta
-	if _convoy_spawn_timer <= 0.0 and _convoy_spawned < 8:
-		_convoy_spawn_timer = 3.4
+	if _convoy_spawn_timer <= 0.0 and _convoy_tanks_spawned < _convoy_tank_total:
+		_convoy_spawn_timer = 3.2
+		_spawn_convoy_tank()
+	# Algún avión de vez en cuando, pero el foco son los tanques.
+	if _convoy_spawned < 3 and _convoy_left < CONVOY_TIME - 6.0 * float(_convoy_spawned + 1):
 		_convoy_spawned += 1
-		var kind: int = AirTarget.Kind.ATTACK if _convoy_spawned % 2 == 0 else AirTarget.Kind.FIGHTER
-		AirTarget.spawn(world, kind, _convoy.global_position + Vector3(0.0, 0.0, 20.0), 1.35, 0.0, deg_to_rad(80.0))
+		AirTarget.spawn(world, AirTarget.Kind.ATTACK, _convoy.global_position + Vector3(0.0, 0.0, 20.0), 1.35, 0.0, deg_to_rad(80.0))
+
+
+## Tanque emboscado junto a la vía que ataca el convoy (brain.train_target, como la
+## escolta de campaña). Blindaje reducido: la ametralladora del vagón lo funde en
+## unos segundos de fuego concentrado y se nota cada impacto.
+func _spawn_convoy_tank() -> void:
+	_convoy_tanks_spawned += 1
+	var pool: Array[TankStats] = roster(ENEMY_TEAM)
+	if pool.is_empty():
+		return
+	var light: Array[TankStats] = pool.filter(func(s: TankStats) -> bool: return s.unlock_wave <= maxi(wave, 4))
+	var stats: TankStats = (light if not light.is_empty() else pool).pick_random().duplicate()
+	stats.max_armor *= 0.55
+	stats.damage *= 0.7
+	var side: float = 1.0 if _convoy_tanks_spawned % 2 == 0 else -1.0
+	var at := Vector2(RailConvoy.RAIL_X + side * randf_range(34.0, 52.0),
+		clampf(_convoy.global_position.z - randf_range(55.0, 95.0), -175.0, 175.0))
+	var tank := spawn_tank(stats, ENEMY_TEAM, at, yaw_towards(at, Vector2(RailConvoy.RAIL_X, _convoy.global_position.z)))
+	tank.weapon.authorized = true
+	var brain: Node = tank.get_node_or_null("AIBrain")
+	if brain != null:
+		brain.set("train_target", _convoy)
+		brain.set("objective", _convoy.global_position + Vector3(side * 26.0, 0.0, 10.0))
+	tank.add_to_group(&"radar_marks")
+	tank.set_meta("radar_color", Color(1.0, 0.45, 0.15))
+	tank.set_meta("radar_shape", "diamond")
+	_convoy_tanks.append(tank)
 
 
 func _end_convoy_phase() -> void:
 	convoy_phase = false
+	for tank in _convoy_tanks:
+		if is_instance_valid(tank) and not tank.is_destroyed:
+			tank.queue_free()
+	_convoy_tanks.clear()
 	if _convoy != null and is_instance_valid(_convoy):
 		if _convoy.battery != null:
 			_convoy.battery.leave()
@@ -539,7 +594,7 @@ func _end_convoy_phase() -> void:
 		player.health.heal(heal)
 		if _convoy_kills >= 3:
 			strikes = maxi(strikes, 1)
-		message.emit(Loc.t("CONVOY A SALVO: %d AVIONES, BLINDAJE +%d — VUELVES AL TANQUE") % [_convoy_kills, int(heal)], true)
+		message.emit(Loc.t("CONVOY A SALVO: %d DESTRUIDOS, BLINDAJE +%d — VUELVES AL TANQUE") % [_convoy_kills, int(heal)], true)
 
 
 func objective_lines() -> Array[String]:
@@ -562,9 +617,11 @@ func objective_lines() -> Array[String]:
 
 func status_text() -> String:
 	if convoy_phase:
-		return Loc.t("CONVOY   AVIONES DERRIBADOS %d   %d s") % [_convoy_kills, ceili(maxf(_convoy_left, 0.0))]
+		return Loc.t("CONVOY   TANQUES %d / %d   %d s") % [_convoy_kills, _convoy_tank_total, ceili(maxf(_convoy_left, 0.0))]
 	if _on_foot:
-		return Loc.t("FASE A PIE   %s   %d s") % [Loc.t("VUELVE AL TANQUE CON LA PIEZA") if _carrying else Loc.t("COGE LA PIEZA MARCADA"), ceili(maxf(_foot_left, 0.0))]
+		if _foot_variant == "hangar":
+			return Loc.t("HANGAR ENEMIGO   DETECCIÓN %d%%   %d s") % [int(_detection * 100.0), ceili(maxf(_foot_left, 0.0))]
+		return Loc.t("¡CONTRARRELOJ!   %s   %d s") % [Loc.t("VUELVE AL TANQUE CON LA PIEZA") if _carrying else Loc.t("COGE LA PIEZA MARCADA"), ceili(maxf(_foot_left, 0.0))]
 	if air_phase:
 		return Loc.t("PUNTOS %d   OLEADA %d   AVIONES %d / %d   %d s") % [score, wave, _air_kills, AIR_GOAL, ceili(air_seconds_left())]
 	return _status_normal()
@@ -586,7 +643,12 @@ func _spawn(stats: TankStats) -> void:
 
 func _on_tank_destroyed(tank: Tank, killer: Node) -> void:
 	super._on_tank_destroyed(tank, killer)
-	if tank.team == ENEMY_TEAM:
+	if tank in _convoy_tanks:
+		if convoy_phase:
+			_convoy_kills += 1
+			score += 250
+			message.emit(Loc.t("TANQUE DEL CONVOY DESTRUIDO  %d / %d") % [_convoy_kills, _convoy_tank_total], false)
+	elif tank.team == ENEMY_TEAM:
 		alive -= 1
 	if tank == _boss:
 		score += 1000
@@ -607,10 +669,14 @@ func _on_player_destroyed(_tank: Tank, _killer: Node) -> void:
 ## su amenaza es la salva naval sobre zonas marcadas. Se le puede disparar: cada cuarto
 ## de vida que pierde se silencia un rato, y al hundirlo hay recompensa grande.
 func _place_warship() -> void:
-	_ship = Ship.make(Ship.Kind.GUNBOAT)
+	_ship = Ship.make(Ship.Kind.WARSHIP)
 	_ship.name = "BuqueDeGuerra"
-	_ship.max_health = 650.0
-	_ship.health = 650.0
+	# Presencia constante (feedback de Pablo): aguanta muchas oleadas; si lo hunden,
+	# otro buque ocupa su sitio en la rada al cabo de un rato.
+	_ship.max_health = 2400.0 + 400.0 * float(_ship_count)
+	_ship.health = _ship.max_health
+	_ship_health_mark = 1.0
+	_ship_count += 1
 	_ship.prize_points = 0
 	var berth: Vector2 = Backdrop.sea_point(20.0, -30.0)
 	_ship.position = Vector3(berth.x, 0.4, berth.y)
@@ -628,36 +694,43 @@ func _on_ship_destroyed(_ship_node: Destructible) -> void:
 	score += 1500
 	player.health.heal(80.0)
 	strikes += 1
-	message.emit(Loc.t("¡BUQUE HUNDIDO! +1500 Y BOMBARDEO REPUESTO"), true)
+	_ship_respawn_at = _clock + 50.0
+	message.emit(Loc.t("¡BUQUE HUNDIDO! +1500 — PERO OTRO OCUPARÁ LA RADA"), true)
 
 
 func _update_naval(delta: float) -> void:
 	if _ship == null or not is_instance_valid(_ship) or _ship.is_destroyed:
+		if _ship_respawn_at > 0.0 and _clock >= _ship_respawn_at and not is_over:
+			_ship_respawn_at = -1.0
+			_place_warship()
+			_naval_timer = 8.0
+			message.emit(Loc.t("OTRO BUQUE DE GUERRA FONDEA EN LA RADA"), true)
 		return
-	# Silencio por daños: cada 25 % de vida perdido, 20 s sin disparar.
+	# Silencio por daños: cada 15 % de vida perdido, 12 s sin disparar. Con 2400 de
+	# vida el buque está presente casi toda la partida.
 	var frac: float = _ship.health / _ship.max_health
-	if frac < _ship_health_mark - 0.25:
+	if frac < _ship_health_mark - 0.15:
 		_ship_health_mark = frac
-		_ship_silenced_until = _clock + 20.0
+		_ship_silenced_until = _clock + 12.0
 		message.emit(Loc.t("¡BUQUE TOCADO! SU ARTILLERÍA CALLA UN RATO"), true)
 	if is_over or air_phase or wave < NAVAL_FROM_WAVE or _clock < _ship_silenced_until:
 		return
 	_naval_timer -= delta
 	if _naval_timer > 0.0:
 		return
-	# Cada vez más seguido con las oleadas, con tope.
-	_naval_timer = clampf(24.0 - float(wave) * 1.4, 12.0, 24.0) * randf_range(0.85, 1.15)
+	# Más seguido que antes (feedback de Pablo): de ~12 s en la oleada 2 a 7 s con tope.
+	_naval_timer = clampf(13.5 - float(wave) * 0.75, 7.0, 12.0) * randf_range(0.85, 1.15)
 	var center: Vector3 = player.global_position + player.velocity * 1.2 \
 		+ Vector3(randf_range(-9.0, 9.0), 0.0, randf_range(-9.0, 9.0))
 	center.x = clampf(center.x, -185.0, 185.0)
 	center.z = clampf(center.z, -185.0, 185.0)
-	NavalStrike.launch(world, center, _ship.global_position + Vector3(10.0, 6.0, 0.0), _ship)
+	NavalStrike.launch(world, center, _ship.global_position + Vector3(17.5, 5.4, -8.6), _ship)
 	AirRaidSiren.sound(world, true)
 	if not _naval_seen:
 		_naval_seen = true
-		message.emit(Loc.t("¡EL BUQUE BOMBARDEA! SAL DE LA ZONA ROJA"), true)
+		message.emit(Loc.t("¡EL BUQUE BOMBARDEA! SAL DEL RECTÁNGULO ROJO"), true)
 	else:
-		message.emit(Loc.t("¡SALVA NAVAL! SAL DE LA ZONA ROJA"), true)
+		message.emit(Loc.t("¡SALVA NAVAL! SAL DEL RECTÁNGULO ROJO"), true)
 
 
 # ---------------------------------------------------------------- jefe de oleada
@@ -730,7 +803,6 @@ func _break_module(module: String) -> void:
 		"motor":
 			player.speed_factor = 0.5
 	message.emit(Loc.t(MODULE_BROKEN[module]), true)
-	_place_parts()
 	_play_cine( player, Loc.t(MODULE_BROKEN[module]),
 		Loc.t("La pieza está marcada: baja a por ella"), 2.6)
 
@@ -749,11 +821,11 @@ func _repair_module() -> void:
 
 ## Punto de piezas a 35-55 m del tanque, en sitio libre y con cobertura alrededor:
 ## caja con baliza luminosa y marca en el radar.
-func _place_parts() -> void:
+func _place_parts(min_dist: float = 35.0, max_dist: float = 55.0) -> float:
 	if _parts != null and is_instance_valid(_parts):
 		_parts.queue_free()
 	var here := Vector2(player.global_position.x, player.global_position.z)
-	var spot: Vector2 = free_point_near(here, 35.0, 55.0)
+	var spot: Vector2 = free_point_near(here, min_dist, max_dist)
 	_parts = Node3D.new()
 	_parts.name = "PuntoDePiezas"
 	_parts.position = Vector3(spot.x, Terrain.height(spot.x, spot.y), spot.y)
@@ -799,6 +871,7 @@ func _place_parts() -> void:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position.y = 3.2
 	_parts.add_child(label)
+	return here.distance_to(spot)
 
 
 # ---------------------------------------------------------------- salida a pie
@@ -814,7 +887,19 @@ func _go_on_foot() -> void:
 	_carrying = false
 	if _parts_button != null:
 		_parts_button.hide()
-	_foot_left = FOOT_PHASE_TIME
+	# Dos retos alternos (feedback de Pablo): contrarreloj e infiltración en hangar.
+	_foot_runs += 1
+	_foot_variant = "reloj" if _foot_runs % 2 == 1 else "hangar"
+	_detection = 0.0
+	if _foot_variant == "reloj":
+		var dist: float = _place_parts(48.0, 62.0)
+		# Ida y vuelta a la carrera (6,8 m/s, 5,2 cargando) con un margen corto:
+		# aprieta de verdad pero se puede.
+		_foot_left = clampf(dist / 6.8 + dist / 5.2 + 9.0, 26.0, 34.0)
+	else:
+		_place_parts(58.0, 72.0)
+		_build_hangar()
+		_foot_left = FOOT_PHASE_TIME
 	_stride = 0.0
 	_exertion = 0.0
 	player.drive_input = Vector2.ZERO
@@ -855,7 +940,10 @@ func _go_on_foot() -> void:
 	_breath.bus = AudioSetup.SFX
 	_breath.volume_db = -52.0
 	add_child(_breath)
-	message.emit(Loc.t("FASE A PIE: LA OLEADA SE PAUSA — COGE LA PIEZA MARCADA Y VUELVE AL TANQUE"), true)
+	if _foot_variant == "reloj":
+		message.emit(Loc.t("¡CONTRARRELOJ! COGE LA PIEZA Y VUELVE ANTES DE QUE ACABE EL CONTADOR"), true)
+	else:
+		message.emit(Loc.t("INFÍLTRATE EN EL HANGAR ENEMIGO: COGE LA PIEZA SIN QUE TE VEAN LOS FOCOS"), true)
 
 
 ## Congela o despierta a los enemigos durante la fase a pie: sin IA, sin fuego, sin avance.
@@ -913,6 +1001,12 @@ func _update_on_foot(delta: float) -> void:
 			_breath.stop()
 	if _runner_cam != null:
 		_runner_cam.position.y = 1.64 + sin(_stride) * 0.042 * effort
+	if _foot_variant == "hangar":
+		_update_hangar_watch(delta)
+		if _detection >= 1.0:
+			message.emit(Loc.t("¡TE HAN VISTO! ALARMA EN EL HANGAR — SALES SIN LA PIEZA"), true)
+			_back_in_tank()
+			return
 	if not _carrying and _parts != null and is_instance_valid(_parts) \
 			and _runner.global_position.distance_to(_parts.global_position) < 3.0:
 		_carrying = true
@@ -926,6 +1020,7 @@ func _update_on_foot(delta: float) -> void:
 
 
 func _back_in_tank() -> void:
+	var was_hangar: bool = _foot_variant == "hangar"
 	_on_foot = false
 	_carrying = false
 	if _breath != null and is_instance_valid(_breath):
@@ -945,6 +1040,8 @@ func _back_in_tank() -> void:
 	if _touch != null:
 		_touch.show_fire_control = true
 		_touch.reset_contacts()
+	if was_hangar and not _night:
+		_make_night()
 
 
 ## Cine corto con la interfaz escondida; al acabar (o saltarlo) vuelve todo.
@@ -956,3 +1053,152 @@ func _play_cine(look_at: Node3D, head: String, sub: String, seconds: float) -> v
 	cine.finished.connect(func() -> void:
 		if layer != null and is_instance_valid(layer):
 			layer.visible = true)
+
+
+# ---------------------------------------------------------------- hangar y noche
+
+## Hangar enemigo alrededor del punto de piezas: paredes con puerta hacia el tanque,
+## tejado, cajas dentro y dos focos que barren el patio. La pieza está al fondo.
+func _build_hangar() -> void:
+	if _hangar != null and is_instance_valid(_hangar):
+		_hangar.queue_free()
+	_hangar_lights.clear()
+	_hangar = Node3D.new()
+	_hangar.name = "HangarEnemigo"
+	var center: Vector3 = _parts.global_position
+	_hangar.position = Vector3(center.x, Terrain.height(center.x, center.z), center.z)
+	# La puerta mira hacia el tanque del jugador (+Z local tras el giro).
+	var to_player: Vector2 = Vector2(player.global_position.x - center.x,
+		player.global_position.z - center.z)
+	_hangar.rotation.y = atan2(to_player.x, to_player.y)
+	world.add_child(_hangar)
+	var wall := Color(0.36, 0.38, 0.34)
+	var dark := Color(0.22, 0.24, 0.22)
+	# Paredes: fondo, laterales y frontal con hueco de puerta de 5 m.
+	_hangar_wall(Vector3(18.0, 6.5, 0.6), Vector3(0.0, 3.25, -9.0), wall)
+	_hangar_wall(Vector3(0.6, 6.5, 18.0), Vector3(-9.0, 3.25, 0.0), wall)
+	_hangar_wall(Vector3(0.6, 6.5, 18.0), Vector3(9.0, 3.25, 0.0), wall)
+	_hangar_wall(Vector3(6.5, 6.5, 0.6), Vector3(-5.75, 3.25, 9.0), wall)
+	_hangar_wall(Vector3(6.5, 6.5, 0.6), Vector3(5.75, 3.25, 9.0), wall)
+	_hangar_wall(Vector3(5.0, 1.8, 0.6), Vector3(0.0, 5.6, 9.0), wall)
+	# Tejado a dos aguas y cumbrera.
+	for side in [-1.0, 1.0]:
+		var roof := MeshInstance3D.new()
+		var slab := BoxMesh.new()
+		slab.size = Vector3(10.6, 0.35, 19.4)
+		roof.mesh = slab
+		roof.material_override = VectorMaterials.paint(dark)
+		roof.position = Vector3(side * 4.4, 8.1, 0.0)
+		roof.rotation.z = -side * 0.36
+		_hangar.add_child(roof)
+	# Cajas y bidones dentro: cobertura contra los focos.
+	for at in [Vector3(-5.5, 0.0, 3.0), Vector3(5.0, 0.0, -2.0), Vector3(-4.0, 0.0, -5.5),
+			Vector3(6.0, 0.0, 5.5), Vector3(0.0, 0.0, -6.5)]:
+		_hangar_wall(Vector3(2.4, 1.6, 2.4), at + Vector3(0.0, 0.8, 0.0), Color(0.42, 0.36, 0.24))
+	var sign := Label3D.new()
+	sign.text = Loc.t("HANGAR ENEMIGO")
+	sign.font_size = 96
+	sign.pixel_size = 0.014
+	sign.modulate = Color(1.0, 0.75, 0.4)
+	sign.outline_size = 12
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.position = Vector3(0.0, 7.6, 9.6)
+	_hangar.add_child(sign)
+	# Dos focos en postes a los lados de la puerta, barriendo el patio y el interior.
+	for side in [-1.0, 1.0]:
+		var pole := MeshInstance3D.new()
+		var post := CylinderMesh.new()
+		post.top_radius = 0.09
+		post.bottom_radius = 0.09
+		post.height = 6.0
+		pole.mesh = post
+		pole.material_override = VectorMaterials.paint(dark)
+		pole.position = Vector3(side * 7.5, 3.0, 11.5)
+		_hangar.add_child(pole)
+		var spot := SpotLight3D.new()
+		spot.light_color = Color(1.0, 0.92, 0.72)
+		spot.light_energy = 9.0
+		spot.spot_range = 42.0
+		spot.spot_angle = 24.0
+		spot.spot_attenuation = 0.6
+		spot.position = Vector3(side * 7.5, 6.1, 11.5)
+		spot.set_meta("phase", side * 1.7)
+		_hangar.add_child(spot)
+		_hangar_lights.append(spot)
+	# La pieza, al fondo del hangar.
+	_parts.position = _hangar.global_transform * Vector3(0.0, 0.0, -6.5)
+
+
+func _hangar_wall(size: Vector3, at: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Tank.LAYER_WORLD
+	body.collision_mask = 0
+	body.position = at
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.material_override = VectorMaterials.paint(color)
+	body.add_child(mesh)
+	var shape := CollisionShape3D.new()
+	var solid := BoxShape3D.new()
+	solid.size = size
+	shape.shape = solid
+	body.add_child(shape)
+	_hangar.add_child(body)
+
+
+## Focos que barren y detección: si te pilla un haz, el medidor sube; a cubierto baja.
+func _update_hangar_watch(delta: float) -> void:
+	if _runner == null or not is_instance_valid(_runner):
+		return
+	var seen: bool = false
+	for spot in _hangar_lights:
+		if not is_instance_valid(spot):
+			continue
+		var sweep: float = sin(_clock * 0.55 + float(spot.get_meta("phase", 0.0))) * 0.85
+		spot.rotation = Vector3(-0.42, sweep, 0.0)
+		var to_runner: Vector3 = _runner.global_position + Vector3.UP * 1.2 - spot.global_position
+		var dist: float = to_runner.length()
+		if dist < 40.0:
+			var forward: Vector3 = -spot.global_transform.basis.z
+			if forward.angle_to(to_runner.normalized()) < deg_to_rad(23.0):
+				seen = true
+		spot.light_color = Color(1.0, 0.92, 0.72).lerp(Color(1.0, 0.25, 0.15), _detection)
+	_detection = clampf(_detection + delta * (0.55 if seen else -0.30), 0.0, 1.0)
+
+
+## Al salir del hangar es de noche y la batalla continúa de noche el resto de la
+## partida: cielo oscuro, luna floja, faros del tanque encendidos.
+func _make_night() -> void:
+	_night = true
+	var weather: Weather = get_tree().get_first_node_in_group(&"weather") as Weather
+	if weather != null:
+		if weather.sun != null:
+			weather.sun.light_color = Color(0.55, 0.65, 0.9)
+			weather.sun.light_energy = 0.22
+		if weather.sky_material != null:
+			weather.sky_material.sky_top_color = Color(0.015, 0.03, 0.08)
+			weather.sky_material.sky_horizon_color = Color(0.10, 0.14, 0.24)
+			weather.sky_material.ground_horizon_color = Color(0.05, 0.07, 0.12)
+			weather.sky_material.ground_bottom_color = Color(0.02, 0.03, 0.06)
+		if weather.environment != null:
+			weather.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			weather.environment.ambient_light_color = Color(0.35, 0.42, 0.58)
+			weather.environment.ambient_light_energy = 0.30
+			weather.environment.fog_density = 0.006
+			weather.environment.fog_light_color = Color(0.08, 0.11, 0.18)
+	var lamps := Node3D.new()
+	lamps.name = "FarosNoche"
+	player.chassis.add_child(lamps)
+	for side in [-1.0, 1.0]:
+		var lamp := SpotLight3D.new()
+		lamp.light_color = Color(1.0, 0.92, 0.73)
+		lamp.light_energy = 7.0
+		lamp.spot_range = 52.0
+		lamp.spot_angle = 26.0
+		lamp.spot_attenuation = 0.7
+		lamp.position = Vector3(side * 0.83, 1.31, -2.14)
+		lamp.rotation.x = -0.105
+		lamps.add_child(lamp)
+	message.emit(Loc.t("HA CAÍDO LA NOCHE — LA BATALLA SIGUE A OSCURAS, FAROS ENCENDIDOS"), true)

@@ -72,7 +72,14 @@ func run() -> void:
 	mode._naval_timer = 0.01
 	mode._naval_seen = true
 	await tree.create_timer(0.6).timeout
-	_expect(not tree.get_nodes_in_group(&"naval_strikes").is_empty(), "salva naval lanzada")
+	var strikes: Array = tree.get_nodes_in_group(&"naval_strikes")
+	_expect(not strikes.is_empty(), "salva naval lanzada")
+	if not strikes.is_empty():
+		var strike: NavalStrike = strikes[0]
+		_expect(strike.size.x > strike.size.y * 1.6, "salva rectangular %s" % str(strike.size))
+		_expect(strike.contains(strike.global_position + Vector3(20.0, 0.0, 0.0))
+			and not strike.contains(strike.global_position + Vector3(0.0, 0.0, 20.0)),
+			"zona rectangular: dentro a lo largo, fuera a lo ancho")
 	await _shot("03-marca-bombardeo-naval")
 	await tree.create_timer(2.0).timeout
 	# Avería: aviso amarillo y luego rotura de oruga.
@@ -83,7 +90,7 @@ func run() -> void:
 	mode._module_warned_at = mode._clock - 10.0
 	mode._on_player_damaged(20.0, null)
 	_expect(mode._module_broken != "", "avería grave (%s)" % mode._module_broken)
-	_expect(mode._parts != null and is_instance_valid(mode._parts), "punto de piezas colocado")
+	_expect(mode._ship.max_health >= 2000.0, "buque duradero (%.0f de vida)" % mode._ship.max_health)
 	for node in arena.get_children():
 		if node is PuertoCine:
 			(node as PuertoCine).finish()
@@ -94,6 +101,9 @@ func run() -> void:
 	mode._go_on_foot()
 	await tree.physics_frame
 	_expect(mode._on_foot and mode._runner != null, "fase a pie")
+	_expect(mode._foot_variant == "reloj" and mode._foot_left < 40.0,
+		"contrarreloj visible (%.0f s)" % mode._foot_left)
+	_expect(mode._parts != null and is_instance_valid(mode._parts), "punto de piezas colocado")
 	_expect(mode._runner_cam != null and mode._runner_cam.current, "primera persona a pie")
 	_expect(mode.player.health.invulnerable, "tanque invulnerable en la fase a pie")
 	mode.player.health.apply_damage(50.0, null)
@@ -137,9 +147,36 @@ func run() -> void:
 	mode.air_reward(Vector3.ZERO)
 	mode._end_convoy_phase()
 	_expect(not mode.convoy_phase, "fase del convoy cerrada con recompensa")
-	# Silencio del buque al perder un cuarto de vida.
+	_expect(mode._convoy_tank_total >= 3, "convoy contra tanques (%d)" % mode._convoy_tank_total)
+	mode.wave = 12
+	_expect(mode.convoy_tank_total() > mode._convoy_tank_total,
+		"tanques del convoy crecientes (%d en oleada 12)" % mode.convoy_tank_total())
+	# Segunda salida a pie: infiltración en hangar y noche al salir.
+	mode.wave = 6
+	mode._breakdown_wave = -1
+	mode._module_warned = "oruga"
+	mode._module_warned_at = mode._clock - 10.0
+	mode._on_player_damaged(20.0, null)
+	for node in arena.get_children():
+		if node is PuertoCine:
+			(node as PuertoCine).finish()
+	await tree.process_frame
+	mode._go_on_foot()
+	await tree.physics_frame
+	_expect(mode._foot_variant == "hangar" and mode._hangar != null, "variante hangar enemigo")
+	await _shot("08-hangar-pieza")
+	mode._runner.global_position = mode._parts.global_position + Vector3(1.5, 0.3, 0.0)
+	await tree.physics_frame
+	await tree.physics_frame
+	_expect(mode._carrying, "pieza cogida en el hangar")
+	mode._runner.global_position = mode.player.global_position + Vector3(3.0, 0.3, 0.0)
+	await tree.physics_frame
+	await tree.physics_frame
+	_expect(not mode._on_foot and mode._night, "noche al salir del hangar")
+	await _shot("09-noche-puerto")
+	# Silencio del buque al perder un tramo de vida.
 	var ship: Ship = mode._ship
-	ship.take_hit(ship.max_health * 0.3, mode.player, ship.global_position + Vector3.UP * 3.0)
+	ship.take_hit(ship.max_health * 0.2, mode.player, ship.global_position + Vector3.UP * 3.0)
 	mode._update_naval(0.01)
 	_expect(mode._ship_silenced_until > mode._clock, "buque silenciado por daños")
 	_finish()
