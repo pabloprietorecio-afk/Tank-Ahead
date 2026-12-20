@@ -7,7 +7,7 @@ extends Button
 ## (mira tachada), HISTORY la ficha histórica del vehículo (libro abierto) y FIRE el proyectil del
 ## disparo (solo en la leyenda del tutorial: el botón de disparo lo dibuja TouchControls).
 
-enum Kind { GEAR, BINOCULARS, CAMERA, MISSILE, PLANE, RELEASE, HISTORY, FIRE, HEADLIGHT }
+enum Kind { GEAR, BINOCULARS, CAMERA, MISSILE, PLANE, RELEASE, HISTORY, FIRE, HEADLIGHT, WRENCH }
 
 const IDLE := Color(0.86, 0.9, 0.84)
 const ON := Color(1.0, 0.68, 0.22)
@@ -54,7 +54,7 @@ func _init() -> void:
 
 func _draw() -> void:
 	var box: float = minf(size.x, size.y)
-	var c: Vector2 = size * 0.5
+	var c: Vector2 = Vector2(size.y * 0.5, size.y * 0.5) if text != "" else size * 0.5
 	# (En los botones anchos el dibujo crece algo con el ancho, sin salirse del alto.)
 	var r: float = box * 0.46 if flat else minf(box * 0.34 + maxf(size.x - size.y, 0.0) * 0.12, size.y * 0.4)
 	var color: Color = tint if tint.a > 0.0 else (ON if active else IDLE)
@@ -80,6 +80,8 @@ func _draw() -> void:
 			_headlight(c, r, color, w)
 		Kind.FIRE:
 			_shell(c, r, color)
+		Kind.WRENCH:
+			_wrench(c, r, color, w)
 	if count >= 0:
 		var font: Font = ThemeDB.fallback_font
 		var size_px: int = int(box * 0.28)
@@ -169,3 +171,19 @@ func _headlight(c: Vector2, r: float, color: Color, w: float) -> void:
 			draw_line(tip, tip + Vector2(-0.84,0.19)*r, color, w, true)
 	else:
 		draw_line(c + Vector2(-0.88,0.69)*r, c + Vector2(-0.22,-0.69)*r, color, w, true)
+
+
+## Llave inglesa diagonal: bajar a reparar / coger la pieza.
+func _wrench(c: Vector2, r: float, color: Color, w: float) -> void:
+	var dir := Vector2(1.0, 1.0).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	var head: Vector2 = c - dir * r * 0.55
+	var tail: Vector2 = c + dir * r * 0.85
+	draw_line(head, tail, color, w * 2.6, true)
+	draw_circle(head, r * 0.42, color)
+	# Boca abierta de la llave.
+	var notch := PackedVector2Array([
+		head + Vector2(-r * 0.55, -r * 0.55), head + Vector2(r * 0.05, -r * 0.62),
+		head + Vector2(-r * 0.08, -r * 0.05), head + Vector2(-r * 0.62, r * 0.05)])
+	draw_colored_polygon(notch, Color(0.08, 0.1, 0.08))
+	draw_circle(tail, r * 0.20, color)

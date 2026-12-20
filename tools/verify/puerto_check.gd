@@ -90,6 +90,9 @@ func run() -> void:
 	mode._module_warned_at = mode._clock - 10.0
 	mode._on_player_damaged(20.0, null)
 	_expect(mode._module_broken != "", "avería grave (%s)" % mode._module_broken)
+	_expect(mode._ceasefire, "alto el fuego desde que aparece el botón de bajar")
+	_expect(mode._parts_button.kind == HudIcon.Kind.WRENCH, "botón de bajar con icono de llave")
+	_expect(not mode.player.weapon.authorized, "jugador desarmado durante el alto el fuego")
 	_expect(mode._ship.max_health >= 2000.0, "buque duradero (%.0f de vida)" % mode._ship.max_health)
 	for node in arena.get_children():
 		if node is PuertoCine:
@@ -108,6 +111,9 @@ func run() -> void:
 	# Salida a pie: bajar, ir a la pieza (teletransporte de prueba), volver y reparar.
 	var health_before: float = mode.player.health.current
 	shots[0] = 0
+	await tree.create_timer(2.0).timeout
+	_expect(shots[0] == 0, "cero disparos con el botón de bajar en pantalla (%d)" % shots[0])
+	shots[0] = 0
 	mode._go_on_foot()
 	await tree.create_timer(3.0).timeout
 	_expect(shots[0] == 0, "cero disparos enemigos durante la fase a pie (%d)" % shots[0])
@@ -122,6 +128,12 @@ func run() -> void:
 	_expect(mode._foot_variant == "reloj" and mode._foot_left < 40.0,
 		"contrarreloj visible (%.0f s)" % mode._foot_left)
 	_expect(mode._parts != null and is_instance_valid(mode._parts), "punto de piezas colocado")
+	_expect(mode._parts.is_in_group(&"radar_marks")
+		and bool(mode._parts.get_meta("radar_blink", false)),
+		"herramientas marcadas y parpadeando en el radar")
+	var guide: Dictionary = mode.guidance_info()
+	_expect(not guide.is_empty() and int((guide["bearing"] as Vector2i).y) > 0,
+		"flechita hacia las herramientas (%s)" % str(guide.get("bearing", Vector2i.ZERO)))
 	_expect(mode._runner_cam != null and mode._runner_cam.current, "primera persona a pie")
 	_expect(mode.player.health.invulnerable, "tanque invulnerable en la fase a pie")
 	mode.player.health.apply_damage(50.0, null)
@@ -131,10 +143,31 @@ func run() -> void:
 	await tree.physics_frame
 	await tree.physics_frame
 	_expect(mode._carrying, "pieza cogida")
+	_expect(mode.player.is_in_group(&"radar_marks"), "tanque marcado en el radar a pie")
+	guide = mode.guidance_info()
+	_expect(not guide.is_empty() and str(guide["goal"]).contains("TANQUE"),
+		"flechita de vuelta al tanque al llevar la pieza")
+	await tree.process_frame
+	await tree.process_frame
+	_expect(mode._hud != null and is_instance_valid(mode._hud._mission_guidance)
+		and mode._hud._mission_guidance.visible,
+		"panel de flechita visible en pantalla a pie")
+	mode._foot_left = 30.0
+	# Sin tocar el tanque no hay reparación ni subida.
+	mode._runner.global_position = mode.player.global_position + Vector3(7.0, 0.3, 0.0)
+	await tree.create_timer(0.6).timeout
+	_expect(mode._on_foot and not mode._repairing and mode._repair_progress <= 0.01,
+		"sin contacto con el tanque no se repara ni se sube")
+	# Al chocar con el tanque: barra verde y aún a pie hasta llenarla.
 	mode._runner.global_position = mode.player.global_position + Vector3(3.0, 0.3, 0.0)
-	await tree.physics_frame
-	await tree.physics_frame
-	_expect(not mode._on_foot and mode._module_broken == "", "reparado al volver al tanque")
+	await tree.create_timer(1.2).timeout
+	_expect(mode._on_foot and mode._repairing and mode._repair_progress > 0.1,
+		"barra verde de reparación rellenándose (%.0f%%)" % (mode._repair_progress * 100.0))
+	_expect(mode._repair_bar.visible, "barra de reparación visible")
+	await _shot("05b-barra-reparacion")
+	await tree.create_timer(2.6).timeout
+	_expect(not mode._on_foot and mode._module_broken == "", "reparado y subido al tanque al llenar la barra en contacto")
+	_expect(not mode._ceasefire, "alto el fuego levantado tras reparar")
 	_expect(not mode.player.health.invulnerable, "invulnerabilidad retirada al volver")
 	_expect(mode.player.speed_factor == 1.0 and mode.player.turret_controller.speed_factor == 1.0,
 		"factores restaurados")
@@ -147,6 +180,12 @@ func run() -> void:
 		_expect(mode._boss.health.max_health > 250.0, "jefe con vida extra (%.0f)" % mode._boss.health.max_health)
 		_expect(mode._boss.stats.max_speed >= 12.0, "jefe rápido (%.1f m/s)" % mode._boss.stats.max_speed)
 		_expect(mode.objective_lines().size() > 0, "barra de vida del jefe en objetivos")
+	for node in arena.get_children():
+		if node is PuertoCine:
+			_expect((node as PuertoCine).duration >= 6.0,
+				"presentación del jefe más larga (%.1f s)" % (node as PuertoCine).duration)
+			_expect((node as PuertoCine).close_factor < 0.8,
+				"cámara del jefe más cerca (%.2f)" % (node as PuertoCine).close_factor)
 	await _shot("06-cine-jefe")
 	for node in arena.get_children():
 		if node is PuertoCine:
@@ -161,11 +200,29 @@ func run() -> void:
 	await tree.create_timer(1.0).timeout
 	_expect(mode.convoy_phase and mode._convoy != null and is_instance_valid(mode._convoy), "convoy en marcha")
 	_expect(AaBattery.active != null, "ametralladora del vagón ocupada")
+	_expect(absf(mode._convoy.position.x - arena.rail_line) < 0.5 and not arena.rail_ew,
+		"convoy sobre la vía norte-sur (x=%.0f)" % mode._convoy.position.x)
+	_expect(mode._convoy_tank_total >= 6, "más tanques ligeros contra el convoy (%d)" % mode._convoy_tank_total)
+	await tree.create_timer(3.0).timeout
+	_expect(mode._convoy_tanks.size() >= 1, "tanques extra del convoy en el campo (%d)" % mode._convoy_tanks.size())
 	await _shot("07-convoy-ametralladora")
 	mode.air_reward(Vector3.ZERO)
-	mode._end_convoy_phase()
-	_expect(not mode.convoy_phase, "fase del convoy cerrada con recompensa")
-	_expect(mode._convoy_tank_total >= 3, "convoy contra tanques (%d)" % mode._convoy_tank_total)
+	# Al llegar a destino, los enemigos extra desaparecen.
+	var extra: Tank = mode._convoy_tanks[0] if not mode._convoy_tanks.is_empty() else null
+	mode._convoy.position.z = SurvivalMode.CONVOY_DEST_Z - 1.0
+	mode._update_convoy_phase(0.01)
+	await tree.process_frame
+	_expect(not mode.convoy_phase, "convoy llega a destino y cierra la fase")
+	_expect(extra == null or not is_instance_valid(extra), "enemigos extra desaparecen al llegar el convoy")
+	# Y el convoy puede ser destruido, sin recompensa.
+	mode._start_convoy_phase()
+	await tree.create_timer(0.5).timeout
+	var heal_before: float = mode.player.health.current
+	mode._convoy.integrity = 0.0
+	mode._update_convoy_phase(0.01)
+	await tree.process_frame
+	_expect(not mode.convoy_phase and mode._convoy == null, "convoy destruido cierra la fase")
+	_expect(mode.player.health.current <= heal_before, "sin recompensa si destruyen el convoy")
 	mode.wave = 12
 	_expect(mode.convoy_tank_total() > mode._convoy_tank_total,
 		"tanques del convoy crecientes (%d en oleada 12)" % mode.convoy_tank_total())
@@ -182,15 +239,50 @@ func run() -> void:
 	mode._go_on_foot()
 	await tree.physics_frame
 	_expect(mode._foot_variant == "hangar" and mode._hangar != null, "variante hangar enemigo")
+	_expect(mode._dusk and not mode._night, "atardece al bajar hacia el hangar")
+	_expect(mode._hangar.get_node_or_null("HangarDetalle") != null,
+		"hangar detallado en una malla fusionada")
+	_expect(mode._hangar_lights.size() == 2, "dos focos barriendo el hangar")
+	# Interior en primera persona desde la puerta, mirando al fondo (pieza/banco).
+	mode._runner.global_position = mode._hangar.global_transform * Vector3(0.0, 0.3, 10.5)
+	mode._runner.rotation.y = mode._hangar.rotation.y
+	mode._runner_yaw = mode._runner.rotation.y
+	await tree.create_timer(0.8).timeout
 	await _shot("08-hangar-pieza")
+	mode._runner.global_position = mode._hangar.global_transform * Vector3(-1.5, 0.3, 5.5)
+	mode._runner.rotation.y = mode._hangar.rotation.y + 0.5
+	mode._runner_yaw = mode._runner.rotation.y
+	await tree.create_timer(0.5).timeout
+	await _shot("08b-hangar-tanque-reparacion")
 	mode._runner.global_position = mode._parts.global_position + Vector3(1.5, 0.3, 0.0)
 	await tree.physics_frame
 	await tree.physics_frame
 	_expect(mode._carrying, "pieza cogida en el hangar")
+	_expect(mode._night and mode._escaping and not mode._escaped,
+		"al recoger anochece y empieza el escape sigiloso")
+	guide = mode.guidance_info()
+	_expect(str(guide.get("goal", "")).contains("ESCAPA"),
+		"flechita de escape de la zona del hangar")
+	_expect(mode._escape_mark != null and mode._escape_mark.is_in_group(&"radar_marks"),
+		"salida del hangar marcada en el radar")
+	# Escape esquivando los focos: fuera de la zona, la flecha pasa al tanque.
+	mode._foot_left = 60.0
+	mode._runner.global_position = mode._hangar.global_transform * Vector3(0.0, 0.3, 16.0)
+	mode._runner.rotation.y = mode._hangar.rotation.y
+	mode._runner_yaw = mode._runner.rotation.y
+	await tree.create_timer(1.2).timeout
+	await _shot("08c-escape-noche-focos")
+	mode._runner.global_position = mode._escape_mark.global_position + Vector3(0.0, 0.3, 0.0)
+	await tree.physics_frame
+	await tree.physics_frame
+	_expect(mode._escaped, "fuera de la zona del hangar")
+	guide = mode.guidance_info()
+	_expect(str(guide.get("goal", "")).contains("TANQUE"),
+		"tras escapar, flechita de vuelta al tanque")
+	mode._foot_left = 30.0
 	mode._runner.global_position = mode.player.global_position + Vector3(3.0, 0.3, 0.0)
-	await tree.physics_frame
-	await tree.physics_frame
-	_expect(not mode._on_foot and mode._night, "noche al salir del hangar")
+	await tree.create_timer(3.8).timeout
+	_expect(not mode._on_foot and mode._night, "batalla de noche tras reparar")
 	await _shot("09-noche-puerto")
 	# Caso real de Pablo (0.1.198): una salva en curso coincide con el fin de la
 	# oleada 3 y el inicio de la fase antiaérea. Al caer no debe robar la cámara
@@ -257,12 +349,58 @@ func run() -> void:
 	_expect(not mode._night_glows.is_empty() and mode._night_glows[0].visible,
 		"farolas y ventanas encendidas de noche")
 	await _shot("10-noche-focos-buque")
+	_expect(mode._decor.get_node_or_null("PuertoDenso") != null, "puerto más denso (malla fusionada)")
+	_expect(mode._hud._tank_zoom.offset_right > -80.0,
+		"barra de zoom fuera de los prismáticos (borde %.0f)" % mode._hud._tank_zoom.offset_right)
+	mode.wave = 4
+	mode._side_spawn_at = 0.0
+	mode._update_side_objectives()
+	mode._update_side_objectives()
+	_expect(mode._side_objectives.size() >= 1,
+		"objetivos secundarios activos (%d)" % mode._side_objectives.size())
+	if not mode._side_objectives.is_empty():
+		var side_objective: Destructible = mode._side_objectives[0]
+		_expect(side_objective.is_in_group(&"radar_marks"), "objetivo secundario marcado en el radar")
+		var score_before: int = mode.score
+		side_objective.take_hit(9999.0, mode.player, side_objective.global_position + Vector3.UP * 3.0)
+		await tree.process_frame
+		_expect(mode.score >= score_before + 400, "recompensa por objetivo secundario (+%d)" % (mode.score - score_before))
+	await _shot("12-puerto-denso")
 	# El buque 3D sigue recibiendo daño y hundiéndose.
 	ship.take_hit(ship.max_health, mode.player, ship.global_position + Vector3.UP * 6.0)
 	await tree.create_timer(1.0).timeout
 	_expect(ship.is_destroyed and ship._sink >= 0.0, "buque 3D se hunde al destruirlo")
 	_expect(not ship._searchlights[0].visible, "focos del buque apagados al hundirse")
+	_expect(mode._ship_respawn_at - mode._clock > 290.0 and mode._ship_respawn_at - mode._clock < 305.0,
+		"buque de repuesto a ~5 minutos (%.0f s)" % (mode._ship_respawn_at - mode._clock))
 	await _shot("11-buque-hundiendose")
+	# Continuar viendo un anuncio como en main: al perder, oferta con cuenta
+	# atrás de 6 s; al completarlo (aquí se simula el premio ya concedido, sin
+	# anuncio real en el entorno de prueba) se reanuda la misma oleada.
+	var wave_before: int = mode.wave
+	mode.player.health.invulnerable = false
+	mode.player.health.apply_damage(9999.0, null)
+	await tree.create_timer(1.6).timeout
+	_expect(mode.is_over and mode.can_continue(), "al perder se puede ofrecer continuar")
+	if mode._hud._continue_overlay == null:
+		# Sin SDK de anuncios en el entorno de prueba la oferta no sale sola
+		# (como en main); se abre a mano solo para verificarla.
+		mode._hud._show_continue_offer()
+	await tree.process_frame
+	_expect(mode._hud._continue_overlay != null and mode._hud._continue_timer.time_left > 4.0,
+		"oferta de continuar con cuenta atrás (%.1f s)" % mode._hud._continue_timer.time_left)
+	for node in arena.get_children():
+		if node is PuertoCine:
+			(node as PuertoCine).finish()
+	await tree.process_frame
+	await _shot("13-continuar-anuncio")
+	mode._hud._close_continue_offer(false)
+	_expect(mode.revive_after_reward(), "continuar reanuda la partida")
+	_expect(not mode.is_over and mode.wave == wave_before and not mode.player.is_destroyed,
+		"misma oleada tras continuar (%d)" % mode.wave)
+	_expect(absf(mode.player.health.fraction() - 0.5) < 0.01,
+		"tanque revivido con el 50%% de blindaje")
+	_expect(not mode.can_continue(), "continuar solo una vez por partida")
 	_finish()
 
 

@@ -304,14 +304,18 @@ static func build_warship(model: Node3D) -> Array[Node3D]:
 			_box(g, Vector3(x, 4.85, side * 4.34), Vector3(0.95, 1.9, 0.14), dark)
 		# Escaleras exteriores entre pisos (peldaños y pasamanos).
 		for step in 6:
-			_box(g, Vector3(12.6 + step * 0.42, 4.15 + step * 0.34, side * 4.0),
+			_box(g, Vector3(10.9 + step * 0.42, 4.15 + step * 0.34, side * 3.95),
 				Vector3(0.5, 0.12, 1.1), dark)
-		_tube(g, Vector3(12.4, 5.1, side * 4.55), Vector3(15.2, 7.1, side * 4.55), 0.05, 0.05, RAIL, 5)
+			_tube(g, Vector3(10.9 + step * 0.42, 3.7, side * 4.35),
+				Vector3(10.9 + step * 0.42, 4.15 + step * 0.34, side * 4.35), 0.05, 0.05, dark, 5)
+		_box(g, Vector3(13.4, 6.18, side * 3.95), Vector3(1.3, 0.16, 1.2), deck_grey)
+		_tube(g, Vector3(10.7, 5.1, side * 4.5), Vector3(13.5, 7.1, side * 4.5), 0.05, 0.05, RAIL, 5)
 	# Telémetro y director de tiro sobre el puente.
 	_box(g, Vector3(7.5, 12.55, 0.0), Vector3(3.6, 1.05, 3.4), grey)
 	_tube(g, Vector3(7.5, 13.25, -3.4), Vector3(7.5, 13.25, 3.4), 0.30, 0.30, dark, 10)
 	for side in [-1.0, 1.0]:
 		_tube(g, Vector3(7.5, 13.25, side * 3.4), Vector3(7.5, 13.7, side * 3.4), 0.22, 0.26, dark, 8)
+		_tube(g, Vector3(7.5, 12.05, side * 2.9), Vector3(7.5, 13.2, side * 3.25), 0.09, 0.09, dark, 6)
 	# --- Dos chimeneas con caperuza, banda y tuberías de vapor.
 	for x in [0.5, -7.5]:
 		_tube(g, Vector3(x, 6.0, 0.0), Vector3(x - 0.7, 13.4, 0.0), 1.45, 1.22, grey.darkened(0.10), 14)
@@ -320,14 +324,20 @@ static func build_warship(model: Node3D) -> Array[Node3D]:
 		for side in [-1.0, 1.0]:
 			_tube(g, Vector3(x + 1.7, 6.2, side * 1.1), Vector3(x + 0.9, 10.8, side * 0.8),
 				0.16, 0.16, dark, 6)
+			_tube(g, Vector3(x + 1.35, 8.3, side * 0.95), Vector3(x - 0.25, 8.3, side * 0.55),
+				0.06, 0.06, dark, 5)
+			_tube(g, Vector3(x + 0.95, 10.5, side * 0.82), Vector3(x - 0.45, 10.5, side * 0.5),
+				0.06, 0.06, dark, 5)
 	# --- Mástiles de celosía con cofa, vergas, antenas y jarcia.
 	for mast_x in [14.5, -13.5]:
-		var base_y := 6.2
+		var base_y := 3.65
 		var top := Vector3(mast_x - 0.6, 20.5, 0.0)
 		for side in [-1.0, 1.0]:
 			_tube(g, Vector3(mast_x, base_y, side * 1.9), top, 0.17, 0.08, dark)
 			_tube(g, Vector3(mast_x - 2.2, base_y, side * 1.2), top - Vector3(0.0, 2.5, 0.0),
 				0.10, 0.06, dark)
+			_box(g, Vector3(mast_x, base_y + 0.22, side * 1.9), Vector3(0.85, 0.45, 0.85),
+				grey.darkened(0.15))
 		for rung in 6:
 			var t := float(rung) / 5.0
 			var y := lerpf(base_y + 1.6, 18.6, t)
@@ -346,10 +356,11 @@ static func build_warship(model: Node3D) -> Array[Node3D]:
 	_tube(g, Vector3(13.9, 22.3, 0.0), Vector3(-14.1, 22.3, 0.0), 0.026, 0.026, dark, 4)
 	_tube(g, Vector3(13.9, 20.4, 0.0), Vector3(-14.1, 20.4, 0.0), 0.022, 0.022, dark, 4)
 	# --- Antiaéreas: montajes dobles con escudo en casetas y cubierta.
-	for mount in [Vector3(12.5, 8.35, 3.0), Vector3(12.5, 8.35, -3.0),
-			Vector3(-10.5, 8.35, 3.0), Vector3(-10.5, 8.35, -3.0),
-			Vector3(16.5, 4.5, 3.9), Vector3(-16.5, 4.5, -3.9)]:
-		_tube(g, mount, mount + Vector3(0.0, 0.85, 0.0), 0.72, 0.58, grey, 10)
+	for mount in [Vector3(8.3, 8.35, 2.9), Vector3(8.3, 8.35, -2.9),
+			Vector3(-6.3, 8.35, 2.9), Vector3(-6.3, 8.35, -2.9),
+			Vector3(16.5, 3.72, 3.6), Vector3(-16.5, 3.62, -3.6)]:
+		_tube(g, mount - Vector3(0.0, 0.35, 0.0), mount + Vector3(0.0, 0.85, 0.0), 0.78, 0.58, grey, 10)
+		_box(g, mount - Vector3(0.0, 0.18, 0.0), Vector3(1.9, 0.36, 1.9), deck_grey)
 		_box(g, mount + Vector3(0.0, 1.25, 0.55), Vector3(1.7, 1.05, 0.16), grey.darkened(0.08))
 		for dx in [-0.34, 0.34]:
 			_tube(g, mount + Vector3(dx, 1.25, 0.3), mount + Vector3(dx, 3.1, 2.5), 0.075, 0.055, dark)
@@ -364,18 +375,25 @@ static func build_warship(model: Node3D) -> Array[Node3D]:
 					0.07, 0.07, RAIL, 5)
 				_tube(g, Vector3(bx + dx, 7.95, side * 4.75), Vector3(bx + dx, 7.45, side * 4.55),
 					0.028, 0.028, dark, 4)
+				_tube(g, Vector3(bx + dx, 6.26, side * 4.35), Vector3(bx + dx, 6.62, side * 4.55),
+					0.08, 0.08, dark, 5)
+			_box(g, Vector3(bx, 6.42, side * 4.55), Vector3(4.6, 0.18, 0.8), deck_grey)
 	# --- Grúa de botes a popa de la superestructura y ventiladores de cubierta.
-	_tube(g, Vector3(-15.5, 4.2, 0.0), Vector3(-15.5, 10.6, 0.0), 0.34, 0.22, grey.darkened(0.1), 10)
+	_tube(g, Vector3(-15.5, 3.55, 0.0), Vector3(-15.5, 10.6, 0.0), 0.38, 0.22, grey.darkened(0.1), 10)
+	_box(g, Vector3(-15.5, 3.85, 0.0), Vector3(1.7, 0.6, 1.7), grey.darkened(0.18))
 	_tube(g, Vector3(-15.5, 9.6, 0.0), Vector3(-21.5, 12.6, 2.8), 0.16, 0.09, dark)
 	_tube(g, Vector3(-15.5, 10.6, 0.0), Vector3(-21.5, 12.6, 2.8), 0.028, 0.028, dark, 4)
 	_tube(g, Vector3(-21.5, 12.6, 2.8), Vector3(-21.5, 8.8, 2.8), 0.024, 0.024, dark, 4)
-	for vent in [Vector3(15.0, 4.4, -3.4), Vector3(-15.0, 4.4, 3.4),
+	for vent in [Vector3(15.0, 3.72, -3.4), Vector3(-15.0, 3.62, 3.4),
 			Vector3(5.0, 8.35, -3.2), Vector3(-6.0, 8.35, 3.2)]:
 		_tube(g, vent, vent + Vector3(0.0, 1.5, 0.0), 0.30, 0.30, light, 9)
 		_tube(g, vent + Vector3(0.0, 1.5, 0.0), vent + Vector3(0.75, 1.95, 0.0), 0.42, 0.52, light, 9)
 	# Tambores de focos sobre plataformas (las lentes encendidas van en los pivotes).
-	for spot in [Vector3(10.5, 12.6, 3.2), Vector3(-1.0, 9.6, 3.9), Vector3(-13.0, 14.2, 2.6)]:
+	for spot in [Vector3(10.5, 12.6, 3.2), Vector3(-1.0, 9.6, 3.9), Vector3(-13.9, 16.95, 1.1)]:
 		_box(g, spot - Vector3(0.0, 0.75, 0.0), Vector3(1.5, 0.22, 1.5), deck_grey)
+		var floor_y: float = 16.58 if spot.y > 15.0 else (12.02 if spot.y > 12.0 else 8.35)
+		_tube(g, Vector3(spot.x, floor_y, spot.z), spot - Vector3(0.0, 0.7, 0.0),
+			0.14, 0.14, dark, 7)
 		_tube(g, spot + Vector3(0.0, 0.0, -0.45), spot + Vector3(0.0, 0.0, 0.45), 0.52, 0.58, dark, 12)
 	# --- Barandilla corrida con candeleros, siguiendo la arrufo de cubierta.
 	for side in [-1.0, 1.0]:
@@ -411,7 +429,7 @@ static func _build_warship_turret(pivot: Node3D, raised: bool) -> void:
 	var grey := Color("#4c575f")
 	var dark := Color("#333c43")
 	var light := Color("#67737c")
-	var barbette_h := 1.9 if raised else 0.85
+	var barbette_h := 2.15 if raised else 0.95
 	_tube(g, Vector3(0.0, -barbette_h, 0.0), Vector3(0.0, 0.55, 0.0), 2.65, 2.45, grey.darkened(0.14), 14)
 	_box(g, Vector3(0.0, 1.15, -0.35), Vector3(4.5, 1.25, 5.6), grey)
 	_box(g, Vector3(0.0, 1.92, -0.55), Vector3(4.05, 0.34, 5.0), light)

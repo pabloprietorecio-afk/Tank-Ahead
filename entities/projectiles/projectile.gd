@@ -81,6 +81,7 @@ static func _build_tracer_mesh() -> ArrayMesh:
 
 func launch(origin: Vector3, new_velocity: Vector3, new_damage: float, owner_node: Node, ignore: Array[RID], new_team: int) -> void:
 	_released = false
+	add_to_group(&"projectiles")
 	_life = LIFETIME
 	visible = true
 	set_physics_process(true)

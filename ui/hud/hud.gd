@@ -155,6 +155,19 @@ func _ready() -> void:
 			_suspicion_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 			_suspicion_label.offset_left = 22
 			_suspicion_label.offset_top = -66
+	if not is_instance_valid(_mission_guidance) and director.has_method("guidance_info"):
+		# Misma flechita de objetivo que en campaña (p. ej. herramientas a pie
+		# en Supervivencia Puerto): panel ámbar con dirección y metros.
+		_mission_guidance = MissionGuidance.new()
+		_mission_guidance.name = "MissionGuidance"
+		add_child(_mission_guidance)
+		_mission_guidance.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_mission_guidance.offset_left = -MissionGuidance.PLATE_SIZE.x * .5
+		_mission_guidance.offset_right = MissionGuidance.PLATE_SIZE.x * .5
+		_mission_guidance.offset_top = 108
+		_mission_guidance.offset_bottom = 108 + MissionGuidance.PLATE_SIZE.y
+		_mission_guidance.hide()
+		_message.offset_top = 180
 
 
 func _build_orders_button() -> void:
@@ -357,7 +370,7 @@ func _build_settings() -> void:
 		if touch != null:
 			touch.show_fire_control = false
 			touch.exclusions.append(_headlight_button)
-	_tank_zoom = _zoom_slider(-220,-190)
+	_tank_zoom = _zoom_slider(-8,-190)
 	_tank_power = _power_label(_tank_zoom)
 	_tank_zoom.min_value = 1
 	_tank_zoom.max_value = 10
@@ -1077,8 +1090,8 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 	get_tree().create_timer(1.2).timeout.connect(func() -> void:
 		if not is_instance_valid(box) or box.get_parent() != _end_panel:
 			return
-		if not victory and director is StoryMode and (director as StoryMode).can_continue() and (Premium.is_premium() or Ads.rewarded_offered()):
-			_show_continue_offer(director as StoryMode)
+		if not victory and director.can_continue() and (Premium.is_premium() or Ads.rewarded_offered()):
+			_show_continue_offer()
 		else:
 			_show_end_panel())
 
@@ -1109,7 +1122,7 @@ func _add_story_rewards(box: VBoxContainer, victory: bool) -> void:
 						RankPanel.show_pending_promotion(self))
 
 
-func _show_continue_offer(story: StoryMode) -> void:
+func _show_continue_offer() -> void:
 	var premium := Premium.is_premium()
 	_continue_overlay = ColorRect.new()
 	_continue_overlay.name = "ArcadeContinue"
@@ -1147,7 +1160,7 @@ func _show_continue_offer(story: StoryMode) -> void:
 	_continue_timer.one_shot = true
 	_continue_overlay.add_child(_continue_timer)
 	_continue_timer.timeout.connect(_close_continue_offer.bind(true))
-	_continue_yes.pressed.connect(_accept_continue_offer.bind(story))
+	_continue_yes.pressed.connect(_accept_continue_offer)
 	_continue_no.pressed.connect(_close_continue_offer.bind(true))
 	if not premium:
 		var yes := _continue_yes
@@ -1211,12 +1224,12 @@ func _close_continue_offer(show_results: bool) -> void:
 		_show_end_panel()
 
 
-func _accept_continue_offer(story: StoryMode) -> void:
-	if not is_instance_valid(_continue_overlay) or _continue_timer.is_stopped() or _reward_busy or not story.can_continue():
+func _accept_continue_offer() -> void:
+	if not is_instance_valid(_continue_overlay) or _continue_timer.is_stopped() or _reward_busy or not director.can_continue():
 		return
 	if Premium.is_premium():
 		_close_continue_offer(false)
-		_continue_story(story)
+		_continue_story()
 		return
 	if not Ads.rewarded_ready():
 		return
@@ -1228,17 +1241,17 @@ func _accept_continue_offer(story: StoryMode) -> void:
 		if not is_inside_tree() or not is_instance_valid(_continue_overlay):
 			return
 		_reward_busy = false
-		var resumed := granted and story.can_continue()
+		var resumed := granted and director.can_continue()
 		_close_continue_offer(not resumed)
 		if resumed:
-			_continue_story(story)
+			_continue_story()
 		else:
 			Ads.prepare_rewarded()
 			_show_message(Loc.t("No se ha completado el anuncio."), false))
 
 
-func _continue_story(story: StoryMode) -> void:
-	if _failure_reward_claimed or not story.revive_after_reward():
+func _continue_story() -> void:
+	if _failure_reward_claimed or not director.revive_after_reward():
 		return
 	_end_panel.hide()
 	for child in _end_panel.get_children():
@@ -1566,8 +1579,13 @@ func _process(delta: float) -> void:
 	var sky: String = weather.display_name() if weather != null else ""
 	var story := director as StoryMode
 	var status := director.status_text()
-	if is_instance_valid(_mission_guidance):
+	if is_instance_valid(_mission_guidance) and story != null:
 		status = _tick_campaign_guidance(story,delta,status)
+	elif is_instance_valid(_mission_guidance) and director.has_method("guidance_info"):
+		var info: Dictionary = director.guidance_info()
+		_mission_guidance.visible = not info.is_empty() and not get_tree().paused and Loading.current == null
+		if _mission_guidance.visible:
+			_mission_guidance.update_guidance(str(info.get("goal", "")), info.get("bearing", Vector2i(-1, 0)))
 	_info.text = "v%s  %d FPS   %s   %s\n%s" % [_version, Engine.get_frames_per_second(), Loc.t(Fronts.NAMES[director.front]), sky, status]
 	queue_redraw()
 

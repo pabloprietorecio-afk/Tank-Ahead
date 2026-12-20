@@ -20,6 +20,8 @@ var battery: AaBattery
 const ARMOR_POINTS := 650.0
 var integrity := 100.0
 var moving := false
+## Multiplicador de velocidad (el convoy de Puerto va más deprisa que el de escolta).
+var speed_scale := 1.0
 var _speed := 0.0
 var _wheel_angle := 0.0
 var _rods: Array[MeshInstance3D] = []
@@ -225,7 +227,7 @@ func escort_distance(at: Vector3) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	_speed = move_toward(_speed, SPEED if moving and integrity > 0 else 0.0, 2.5 * delta)
+	_speed = move_toward(_speed, SPEED * speed_scale if moving and integrity > 0 else 0.0, 2.5 * delta)
 	var travel := minf(_speed * delta, position.z - END_Z)
 	if travel <= 0.0:
 		return

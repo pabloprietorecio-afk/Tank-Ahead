@@ -13,6 +13,8 @@ var target: Node3D
 var title: String = ""
 var subtitle: String = ""
 var duration: float = 3.2
+## Factor de cercanía de la cámara (jefe: 0,55, más cerca).
+var close_factor: float = 1.0
 
 var _camera: Camera3D
 var _goal: Camera3D
@@ -27,13 +29,14 @@ var _overlay: CanvasLayer
 var _texts: VBoxContainer
 
 
-static func play(host: Node, tank: Tank, look_at: Node3D, head: String, sub: String = "", seconds: float = 3.2) -> PuertoCine:
+static func play(host: Node, tank: Tank, look_at: Node3D, head: String, sub: String = "", seconds: float = 3.2, close: float = 1.0) -> PuertoCine:
 	var cine := PuertoCine.new()
 	cine.player = tank
 	cine.target = look_at
 	cine.title = head
 	cine.subtitle = sub
 	cine.duration = seconds
+	cine.close_factor = close
 	host.add_child(cine)
 	return cine
 
@@ -124,7 +127,7 @@ func _place(t: float) -> void:
 	if Vector2(to_target.x, to_target.z).length() > 1.0:
 		var flat := Vector3(to_target.x, 0.0, to_target.z).normalized()
 		side = Vector3(-flat.z, 0.0, flat.x)
-	var dist: float = clampf(to_target.length() * 0.32, 24.0, 58.0)
+	var dist: float = clampf(to_target.length() * 0.32 * close_factor, 13.0, 58.0)
 	var orbit_angle: float = lerpf(-0.35, 0.35, smoothstep(0.25, 0.8, t))
 	var eye: Vector3 = focus - Vector3(to_target.x, 0.0, to_target.z).normalized() * dist \
 		+ side * sin(orbit_angle) * dist * 0.7 + Vector3.UP * clampf(dist * 0.32, 9.0, 30.0)

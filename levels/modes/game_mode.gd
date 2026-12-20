@@ -591,10 +591,20 @@ func finish(victory: bool, title: String, detail: String) -> void:
 	get_tree().call_group(&"voice", &"say", "mission_win" if victory else "mission_fail", VoiceManager.Priority.CRITICAL)
 	# A rewarded revival can replace a loss with a win. Only finalize that loss on exit.
 	if self is StoryMode or self is CtfMode or self is SurvivalMode:
-		_pending_loss = self is StoryMode and not victory
+		_pending_loss = (self is StoryMode or self is SurvivalMode) and not victory
 		if not _pending_loss:
 			_commit_result(victory)
 	ended.emit(victory, title, detail)
+
+
+## Oferta de continuar viendo un anuncio (cuenta atrás de main): cada modo
+## decide si puede y cómo revive. Por defecto, no.
+func can_continue() -> bool:
+	return false
+
+
+func revive_after_reward() -> bool:
+	return false
 
 
 func _on_tank_destroyed(tank: Tank, killer: Node) -> void:

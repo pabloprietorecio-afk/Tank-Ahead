@@ -41,6 +41,9 @@ var _land_water: Array = []
 var _scenery_seed: int
 var _placement_seed: int
 var _layout_name: String
+## Vía montada por el trazado (línea y orientación), para modos que la usan.
+var rail_line: float = INF
+var rail_ew: bool = false
 var _office: Node3D
 var _mounted := false
 
@@ -1000,7 +1003,8 @@ func _build_layout() -> void:
 		_road(Vector2(66,185),Vector2(66,70),4.6)
 		_road(Vector2(66,70),Vector2(32,-80),4.6)
 	var rail: String = _layout.get("rail", "")
-	var rail_line: float = INF
+	rail_line = INF
+	rail_ew = rail == "ew"
 	if _layout.get("night_route", false):
 		_road(Vector2(0,170),Vector2(0,65))
 		_road(Vector2(-70,65),Vector2(42,65))
@@ -1305,6 +1309,9 @@ func _build_rail(ew: bool, town_at: Vector2, town_gap: float = 50.0) -> float:
 	if town_at != Vector2.INF:
 		# Junto al pueblo: por el norte, o por el este si va de norte a sur.
 		options = [(town_at.y - town_gap) if ew else (town_at.x + town_gap), (town_at.y + town_gap) if ew else (town_at.x - town_gap)]
+		if _layout.get("convoy_track", false):
+			# La vía del convoy, hacia el centro del campo: visible y sin edificios.
+			options.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
 	var line: float = INF
 	for option in options:
 		var strip: Rect2 = Rect2(Vector2(-ARENA_HALF, option - 6.0), Vector2(ARENA_HALF * 2.0, 12.0)) if ew else Rect2(Vector2(option - 6.0, -ARENA_HALF), Vector2(12.0, ARENA_HALF * 2.0))
@@ -1314,6 +1321,8 @@ func _build_rail(ew: bool, town_at: Vector2, town_gap: float = 50.0) -> float:
 	if line == INF:
 		return INF
 	_lay_track(ew, line)
+	if _layout.get("convoy_track", false):
+		return line
 	# Vagones parados en la vía, en uno o dos cortes.
 	for group in 2:
 		var along: float = _rng.randf_range(-150.0, 130.0)

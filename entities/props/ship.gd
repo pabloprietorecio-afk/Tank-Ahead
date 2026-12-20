@@ -148,7 +148,7 @@ func _build_searchlights() -> void:
 	var cone_mat := ShaderMaterial.new()
 	cone_mat.shader = preload("res://shaders/searchlight_cone.gdshader")
 	# Lentes sobre los tambores de foco del modelo: puente, caseta y mástil de popa.
-	var lens_at := [Vector3(10.5, 12.6, 3.6), Vector3(-1.0, 9.6, 4.3), Vector3(-13.0, 14.2, 3.0)]
+	var lens_at := [Vector3(10.5, 12.6, 3.6), Vector3(-1.0, 9.6, 4.3), Vector3(-13.9, 16.95, 1.5)]
 	for i in 3:
 		var pivot := Node3D.new()
 		pivot.name = "FocoBuque%d" % i
