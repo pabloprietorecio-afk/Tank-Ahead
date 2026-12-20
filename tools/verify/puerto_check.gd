@@ -1,0 +1,129 @@
+extends Node
+## Verificación del prototipo Supervivencia Puerto (rama feature/supervivencia-puerto):
+## trazado puerto, buque + salva naval, avería por módulos, salida a pie a por la pieza,
+## jefe de oleada y cine. Con `-- --shots` guarda capturas en res://capturas/.
+
+var _failures: int = 0
+var _shots: bool = false
+
+
+func _ready() -> void:
+	_shots = "--shots" in OS.get_cmdline_user_args()
+	run.call_deferred()
+
+
+func _expect(cond: bool, what: String) -> bool:
+	if cond:
+		print("PUERTO OK ", what)
+	else:
+		_failures += 1
+		printerr("PUERTO FALLO ", what)
+	return cond
+
+
+func _shot(name: String) -> void:
+	if not _shots:
+		return
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://capturas"))
+	img.save_png(ProjectSettings.globalize_path("res://capturas/" + name + ".png"))
+	print("PUERTO SHOT ", name)
+
+
+func run() -> void:
+	GameSession.mode = GameSession.Mode.SURVIVAL
+	GameSession.faction = Fronts.Faction.ALLIES
+	GameSession.front_choice = Fronts.Id.NORMANDY
+	GameSession.skip_intro = true
+	GameSession.debug_seed = 20261220
+	Loc.apply("es")
+	var tree := get_tree()
+	tree.current_scene = null
+	Loading.open(tree, "res://levels/arena.tscn", "Puerto")
+	var guard: int = 0
+	while (tree.current_scene == null or Loading.current != null or not tree.current_scene._mounted) and guard < 3600:
+		await tree.process_frame
+		guard += 1
+	var arena: Node = tree.current_scene
+	if not _expect(arena != null and arena._mounted, "arena montada"):
+		_finish()
+		return
+	var mode: SurvivalMode = arena._mode
+	_expect(arena._layout_name == "puerto", "trazado puerto (es %s)" % arena._layout_name)
+	_expect(Backdrop.sea_side == Vector2(0, -1), "mar al norte")
+	_expect(mode._ship != null and is_instance_valid(mode._ship), "buque fondeado")
+	# Cine de entrada (al empezar la oleada 1): salta y comprueba que devuelve el control.
+	var cine_guard: int = 0
+	while mode.wave < 1 and cine_guard < 1800:
+		await tree.process_frame
+		cine_guard += 1
+	await tree.create_timer(1.4).timeout
+	await _shot("01-cine-entrada-puerto")
+	for node in arena.get_children():
+		if node is PuertoCine:
+			(node as PuertoCine).finish()
+	await tree.process_frame
+	_expect(not tree.paused, "cine saltable devuelve el control")
+	await tree.create_timer(1.0).timeout
+	await _shot("02-puerto-tanque")
+	# Salva naval forzada en oleada 3.
+	mode.wave = 3
+	mode._naval_timer = 0.01
+	mode._naval_seen = true
+	await tree.create_timer(0.6).timeout
+	_expect(not tree.get_nodes_in_group(&"naval_strikes").is_empty(), "salva naval lanzada")
+	await _shot("03-marca-bombardeo-naval")
+	await tree.create_timer(2.0).timeout
+	# Avería: aviso amarillo y luego rotura de oruga.
+	mode._module_warned = ""
+	mode._on_player_damaged(20.0, null)
+	_expect(mode._module_warned != "", "aviso amarillo de módulo (%s)" % mode._module_warned)
+	mode._module_warned_at = mode._clock - 10.0
+	mode._on_player_damaged(20.0, null)
+	_expect(mode._module_broken != "", "avería grave (%s)" % mode._module_broken)
+	_expect(mode._parts != null and is_instance_valid(mode._parts), "punto de piezas colocado")
+	for node in arena.get_children():
+		if node is PuertoCine:
+			(node as PuertoCine).finish()
+	await tree.process_frame
+	await _shot("04-averia-en-pantalla")
+	# Salida a pie: bajar, ir a la pieza (teletransporte de prueba), volver y reparar.
+	mode._go_on_foot()
+	await tree.physics_frame
+	_expect(mode._on_foot and mode._runner != null, "soldado a pie")
+	await _shot("05-soldado-a-pie")
+	mode._runner.global_position = mode._parts.global_position + Vector3(1.5, 0.3, 0.0)
+	await tree.physics_frame
+	await tree.physics_frame
+	_expect(mode._carrying, "pieza cogida")
+	mode._runner.global_position = mode.player.global_position + Vector3(3.0, 0.3, 0.0)
+	await tree.physics_frame
+	await tree.physics_frame
+	_expect(not mode._on_foot and mode._module_broken == "", "reparado al volver al tanque")
+	_expect(mode.player.speed_factor == 1.0 and mode.player.turret_controller.speed_factor == 1.0,
+		"factores restaurados")
+	# Jefe de oleada 5 con cine.
+	mode.wave = 5
+	mode._spawn_boss()
+	await tree.create_timer(1.2).timeout
+	_expect(mode._boss != null and is_instance_valid(mode._boss), "jefe en el campo")
+	if mode._boss != null:
+		_expect(mode._boss.health.max_health > 250.0, "jefe con vida extra (%.0f)" % mode._boss.health.max_health)
+		_expect(mode.objective_lines().size() > 0, "barra de vida del jefe en objetivos")
+	await _shot("06-cine-jefe")
+	for node in arena.get_children():
+		if node is PuertoCine:
+			(node as PuertoCine).finish()
+	await tree.process_frame
+	# Silencio del buque al perder un cuarto de vida.
+	var ship: Ship = mode._ship
+	ship.take_hit(ship.max_health * 0.3, mode.player, ship.global_position + Vector3.UP * 3.0)
+	mode._update_naval(0.01)
+	_expect(mode._ship_silenced_until > mode._clock, "buque silenciado por daños")
+	_finish()
+
+
+func _finish() -> void:
+	print("PUERTO RESULT fallos: ", _failures)
+	get_tree().quit(1 if _failures > 0 else 0)

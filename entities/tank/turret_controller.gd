@@ -28,6 +28,8 @@ var _target_pitch: float = 0.0
 var _prev_hull_yaw: float = 0.0
 ## Giro máximo respecto al casco (casamatas). 0 = sin límite.
 var traverse_limit: float = 0.0
+## Factor sobre la velocidad de giro (avería de torreta en Supervivencia Puerto).
+var speed_factor: float = 1.0
 
 
 func setup(tank: Tank) -> void:
@@ -113,7 +115,7 @@ func _process(delta: float) -> void:
 	if _world_mode:
 		local_yaw = wrapf(local_yaw - angle_difference(_prev_hull_yaw, hull_yaw), -PI, PI)
 	_prev_hull_yaw = hull_yaw
-	var max_step: float = _tank.stats.turret_turn_speed * delta
+	var max_step: float = _tank.stats.turret_turn_speed * speed_factor * delta
 	var ease: float = 1.0 - exp(-SMOOTHING * delta)
 	var diff: float = angle_difference(world_yaw, _desired_world())
 	local_yaw = wrapf(local_yaw + clampf(diff * ease, -max_step, max_step), -PI, PI)
