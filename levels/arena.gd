@@ -1282,7 +1282,7 @@ func _build_beach_lane() -> void:
 
 
 ## Camino de tierra de `from` a `to` (solo dibujo): nada del decorado se le pone encima.
-func _road(from: Vector2, to: Vector2, half_width: float = 3.6, pattern: int = 0, color: Color = Color(-1.0, 0.0, 0.0)) -> void:
+func _road(from: Vector2, to: Vector2, half_width: float = 3.6, pattern: int = 0, color: Color = Color(-1.0, 0.0, 0.0), y: float = Ribbon.Y_ROAD) -> void:
 	var length: float = from.distance_to(to)
 	if length < 4.0:
 		return
@@ -1291,7 +1291,7 @@ func _road(from: Vector2, to: Vector2, half_width: float = 3.6, pattern: int = 0
 	for i in steps + 1:
 		points.append(from.lerp(to, float(i) / steps))
 	var dirt: Color = Fronts.ground_colors(GameSession.front)[2].lightened(0.08) if color.r < 0.0 else color
-	add_child(Ribbon.node(points, half_width, Ribbon.Y_ROAD, Ribbon.strip(dirt, dirt.darkened(0.4), pattern, half_width * 2.0, 0.0 if pattern in [1, 8] else 0.6)))
+	add_child(Ribbon.node(points, half_width, y, Ribbon.strip(dirt, dirt.darkened(0.4), pattern, half_width * 2.0, 0.0 if pattern in [1, 8] else 0.6)))
 	for i in steps:
 		var a: Vector2 = points[i]
 		var b: Vector2 = points[i + 1]
@@ -1403,9 +1403,9 @@ func _build_town(origin: Vector2, kind: String, rail_ew: bool, rail_line: float)
 	# Calles, plaza y caminos que salen del pueblo.
 	var cobbles: bool = style == 0
 	var paving: Color = Color(0.44, 0.41, 0.37) if cobbles else Fronts.ground_colors(front)[2].lightened(0.1)
-	_road(origin - along * (main_half + 8.0), origin + along * (main_half + 8.0), street_half - 0.3, 8 if cobbles else 0, paving)
-	_road(origin - across * (cross_half + 8.0), origin + across * (cross_half + 8.0), street_half - 0.3, 1 if cobbles else 0, paving)
-	_road(origin - along * square, origin + along * square, square, 1 if cobbles else 0, paving)
+	_road(origin - along * (main_half + 8.0), origin + along * (main_half + 8.0), street_half - 0.3, 8 if cobbles else 0, paving, Ribbon.Y_ROAD)
+	_road(origin - across * (cross_half + 8.0), origin + across * (cross_half + 8.0), street_half - 0.3, 1 if cobbles else 0, paving, Ribbon.Y_ROAD + 0.03)
+	_road(origin - along * square, origin + along * square, square, 1 if cobbles else 0, paving, Ribbon.Y_ROAD + 0.06)
 	for dir: Vector2 in [along, -along, across, -across]:
 		var edge: float = main_half if dir.x == 0.0 else cross_half
 		_road(origin + dir * (edge + 8.0), origin + dir * _reach(origin, dir))

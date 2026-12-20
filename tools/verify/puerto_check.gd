@@ -96,9 +96,27 @@ func run() -> void:
 			(node as PuertoCine).finish()
 	await tree.process_frame
 	await _shot("04-averia-en-pantalla")
+	# Caso real de Pablo: enemigos vivos disparando antes de bajar; al bajar,
+	# alto el fuego total durante varios segundos (sin disparos ni daño nuevos).
+	var shots := [0]
+	for node in tree.get_nodes_in_group(&"tanks"):
+		var enemy := node as Tank
+		if enemy != null and enemy != mode.player and not enemy.is_destroyed:
+			enemy.weapon.fired.connect(func() -> void: shots[0] += 1)
+			enemy.trigger_held = true
+	await tree.create_timer(1.5).timeout
 	# Salida a pie: bajar, ir a la pieza (teletransporte de prueba), volver y reparar.
 	var health_before: float = mode.player.health.current
+	shots[0] = 0
 	mode._go_on_foot()
+	await tree.create_timer(3.0).timeout
+	_expect(shots[0] == 0, "cero disparos enemigos durante la fase a pie (%d)" % shots[0])
+	_expect(tree.get_nodes_in_group(&"air_strikes").is_empty()
+		and tree.get_nodes_in_group(&"strafes").is_empty()
+		and tree.get_nodes_in_group(&"naval_strikes").is_empty(),
+		"sin bombardeos ni salvas durante la fase a pie")
+	_expect(not mode.raids_active() and not mode.strafes_active(),
+		"aviación enemiga en pausa a pie")
 	await tree.physics_frame
 	_expect(mode._on_foot and mode._runner != null, "fase a pie")
 	_expect(mode._foot_variant == "reloj" and mode._foot_left < 40.0,
@@ -179,6 +197,7 @@ func run() -> void:
 	ship.take_hit(ship.max_health * 0.2, mode.player, ship.global_position + Vector3.UP * 3.0)
 	mode._update_naval(0.01)
 	_expect(mode._ship_silenced_until > mode._clock, "buque silenciado por daños")
+	_expect(ship.max_health == 2400.0, "buque siempre con la misma resistencia (%.0f)" % ship.max_health)
 	_finish()
 
 

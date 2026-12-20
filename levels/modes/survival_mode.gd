@@ -165,11 +165,13 @@ func backdrop() -> Dictionary:
 
 
 func raids_active() -> bool:
-	return wave >= 2 and not air_phase
+	# Sin bombardeos aéreos durante las fases separadas: a pie, antiaérea y convoy.
+	# (GameMode._physics_process los lanzaba aunque la oleada estuviera en pausa.)
+	return wave >= 2 and not air_phase and not _on_foot and not convoy_phase
 
 
 func strafes_active() -> bool:
-	return wave >= 3 and not air_phase
+	return wave >= 3 and not air_phase and not _on_foot and not convoy_phase
 
 
 func _status_normal() -> String:
@@ -186,6 +188,9 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if _on_foot and not is_over:
 		# Fase a pie separada (como la antiaérea): oleada y buque en pausa, sin fuego al tanque.
+		# Alto el fuego reimpuesto cada fotograma: ningún enemigo que aparezca o se
+		# reactive por otro sistema puede disparar al tanque vacío.
+		_freeze_enemies(true)
 		_foot_left -= delta
 		if _foot_left <= 0.0:
 			_foot_timeout()
@@ -587,8 +592,9 @@ func _end_convoy_phase() -> void:
 	_convoy = null
 	for node in get_tree().get_nodes_in_group(&"air_targets"):
 		(node as AirTarget).leave()
-	player.health.invulnerable = false
-	_freeze_enemies(false)
+	if not _on_foot:
+		player.health.invulnerable = false
+		_freeze_enemies(false)
 	if not is_over:
 		var heal: float = 25.0 + 15.0 * float(_convoy_kills)
 		player.health.heal(heal)
@@ -673,7 +679,8 @@ func _place_warship() -> void:
 	_ship.name = "BuqueDeGuerra"
 	# Presencia constante (feedback de Pablo): aguanta muchas oleadas; si lo hunden,
 	# otro buque ocupa su sitio en la rada al cabo de un rato.
-	_ship.max_health = 2400.0 + 400.0 * float(_ship_count)
+	# Siempre la misma resistencia (feedback de Pablo): también el de repuesto.
+	_ship.max_health = 2400.0
 	_ship.health = _ship.max_health
 	_ship_health_mark = 1.0
 	_ship_count += 1
@@ -881,7 +888,7 @@ func _place_parts(min_dist: float = 35.0, max_dist: float = 55.0) -> float:
 ## Es una fase separada, como la antiaérea: la oleada se pausa, los enemigos dejan
 ## de disparar y el tanque vacío es invulnerable hasta que vuelvas.
 func _go_on_foot() -> void:
-	if _on_foot or _module_broken == "" or is_over or air_phase:
+	if _on_foot or _module_broken == "" or is_over or air_phase or convoy_phase or _air_warning >= 0.0 or _convoy_warning >= 0.0:
 		return
 	_on_foot = true
 	_carrying = false
@@ -907,6 +914,7 @@ func _go_on_foot() -> void:
 	player.weapon.authorized = false
 	player.health.invulnerable = true
 	_freeze_enemies(true)
+	_cancel_incoming_fire()
 	if _input != null:
 		_input.set_process(false)
 	if _touch != null:
@@ -946,6 +954,14 @@ func _go_on_foot() -> void:
 		message.emit(Loc.t("INFÍLTRATE EN EL HANGAR ENEMIGO: COGE LA PIEZA SIN QUE TE VEAN LOS FOCOS"), true)
 
 
+## Cancela el fuego ya en camino al bajar a pie: salvas navales, bombardeos y
+## ametrallamientos en curso no deben caer sobre el tanque vacío.
+func _cancel_incoming_fire() -> void:
+	for group: StringName in [&"naval_strikes", &"air_strikes", &"strafes"]:
+		for node in get_tree().get_nodes_in_group(group):
+			(node as Node).queue_free()
+
+
 ## Congela o despierta a los enemigos durante la fase a pie: sin IA, sin fuego, sin avance.
 func _freeze_enemies(frozen: bool) -> void:
 	for node in get_tree().get_nodes_in_group(&"tanks"):
@@ -953,6 +969,7 @@ func _freeze_enemies(frozen: bool) -> void:
 		if tank == null or tank == player or tank.is_destroyed:
 			continue
 		tank.drive_input = Vector2.ZERO
+		tank.trigger_held = false
 		tank.weapon.authorized = not frozen
 		var brain: Node = tank.get_node_or_null("AIBrain")
 		if brain != null:
@@ -960,6 +977,8 @@ func _freeze_enemies(frozen: bool) -> void:
 		var movement: Node = tank.get_node_or_null("TankMovement")
 		if movement != null:
 			movement.set_physics_process(not frozen)
+		if tank.turret_controller != null:
+			tank.turret_controller.set_process(not frozen)
 
 
 func _foot_timeout() -> void:

@@ -100,6 +100,10 @@ static func node(points: PackedVector2Array, half_width: float, y: float, materi
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh(points, half_width, y)
 	instance.material_override = material
+	# Orden de dibujo por capa: las cintas que se solapan (calles y plaza del
+	# pueblo) no parpadean entre sí aunque la cámara esté a ras de suelo.
+	if material is ShaderMaterial:
+		(material as ShaderMaterial).render_priority = clampi(int(y * 100.0), 0, 100)
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.add_to_group(&"ground_strips")
 	# Para saber luego por dónde pasa (la hierba en 3D no crece encima).
