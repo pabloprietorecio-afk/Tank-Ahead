@@ -388,6 +388,11 @@ func _end_wave() -> void:
 
 
 func _start_air_phase() -> void:
+	# Alto el fuego al cambiar de fase: una salva en curso que coincida con el fin
+	# de la oleada no debe caer sobre el tanque vacío ya en la batería (avería +
+	# cine robaban la cámara y la pantalla se quedaba en la vista del tanque).
+	_cancel_incoming_fire()
+	_naval_timer = maxf(_naval_timer, 6.0)
 	air_phase = true
 	_air_left = AIR_PHASE_TIME
 	# Los primeros aviones llegan cuando la vista ya está en la batería.
@@ -520,6 +525,10 @@ func convoy_tank_total() -> int:
 
 
 func _start_convoy_phase() -> void:
+	# Como en la antiaérea: nada de salvas cayendo sobre el tanque vacío ni cines
+	# robando la cámara de la ametralladora del vagón.
+	_cancel_incoming_fire()
+	_naval_timer = maxf(_naval_timer, 6.0)
 	convoy_phase = true
 	_convoy_left = CONVOY_TIME + 4.0 * float(convoy_tank_total())
 	_convoy_kills = 0
@@ -728,7 +737,10 @@ func _update_naval(delta: float) -> void:
 		_ship_health_mark = frac
 		_ship_silenced_until = _clock + 12.0
 		message.emit(Loc.t("¡BUQUE TOCADO! SU ARTILLERÍA CALLA UN RATO"), true)
-	if is_over or air_phase or wave < NAVAL_FROM_WAVE or _clock < _ship_silenced_until:
+	# Sin salvas nuevas durante las fases separadas ni en sus avisos: el jugador
+	# no está en su tanque para salir del rectángulo rojo.
+	if is_over or air_phase or convoy_phase or _on_foot or _air_warning >= 0.0 \
+			or _convoy_warning >= 0.0 or wave < NAVAL_FROM_WAVE or _clock < _ship_silenced_until:
 		return
 	_naval_timer -= delta
 	if _naval_timer > 0.0:
@@ -794,7 +806,10 @@ func _spawn_boss() -> void:
 ## Daño al jugador: primer impacto serio avisa (amarillo), el siguiente sobre el mismo
 ## módulo lo rompe (rojo). Máximo una avería grave por oleada y ninguna antes de la 3.
 func _on_player_damaged(amount: float, _source: Node) -> void:
-	if is_over or _on_foot or amount < BREAKDOWN_MIN_HIT or wave < BREAKDOWN_FROM_WAVE:
+	# En las fases separadas el tanque está vacío: ningún impacto residual debe
+	# averiar un módulo ni lanzar el cine de avería sobre la batería/convoy.
+	if is_over or _on_foot or air_phase or convoy_phase or amount < BREAKDOWN_MIN_HIT \
+			or wave < BREAKDOWN_FROM_WAVE:
 		return
 	if _module_broken != "" or _breakdown_wave == wave:
 		return
@@ -1072,7 +1087,11 @@ func _back_in_tank() -> void:
 
 
 ## Cine corto con la interfaz escondida; al acabar (o saltarlo) vuelve todo.
+## Nunca durante una fase separada: pausaría la partida y al terminar devolvería
+## la cámara del tanque en vez de la de la batería/convoy/a pie.
 func _play_cine(look_at: Node3D, head: String, sub: String, seconds: float) -> void:
+	if air_phase or convoy_phase or _on_foot:
+		return
 	var layer: CanvasLayer = _hud.get_parent() as CanvasLayer if _hud != null else null
 	if layer != null:
 		layer.visible = false

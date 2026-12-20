@@ -16,6 +16,10 @@ var duration: float = 3.2
 
 var _camera: Camera3D
 var _goal: Camera3D
+## Cámara que estaba en pantalla al empezar el cine: a esa se vuelve al terminar,
+## no siempre a la del tanque (si el cine coincidía con la batería antiaérea,
+## devolver la del tanque dejaba la pantalla en la vista equivocada).
+var _return_camera: Camera3D
 var _clock: float = 0.0
 var _done: bool = false
 var _from: Transform3D
@@ -40,7 +44,10 @@ func _ready() -> void:
 		queue_free()
 		return
 	_goal = player.camera
-	_from = _goal.global_transform
+	_return_camera = get_viewport().get_camera_3d()
+	if _return_camera == null:
+		_return_camera = _goal
+	_from = _return_camera.global_transform
 	_camera = Camera3D.new()
 	_camera.near = 0.5
 	_camera.far = 2800.0
@@ -126,11 +133,13 @@ func _place(t: float) -> void:
 	go = go * go * (3.0 - 2.0 * go)
 	var back: float = smoothstep(0.78, 1.0, t)
 	back = back * back * (3.0 - 2.0 * back)
-	var goal: Transform3D = _goal.global_transform
+	var goal: Transform3D = _return_camera.global_transform if is_instance_valid(_return_camera) \
+		else _goal.global_transform
 	var pos: Vector3 = _from.origin.lerp(eye, go).lerp(goal.origin, back)
 	var basis: Basis = _from.basis.slerp(aim.basis, go).slerp(goal.basis.orthonormalized(), back)
 	_camera.global_transform = Transform3D(basis.orthonormalized(), pos)
-	_camera.fov = lerpf(_goal.fov, 52.0, go * (1.0 - back))
+	_camera.fov = lerpf(_return_camera.fov if is_instance_valid(_return_camera) else _goal.fov,
+		52.0, go * (1.0 - back))
 	_texts.modulate.a = smoothstep(0.12, 0.3, t) * (1.0 - smoothstep(0.8, 0.95, t))
 
 
@@ -149,7 +158,9 @@ func finish() -> void:
 	if _done:
 		return
 	_done = true
-	if is_instance_valid(_goal):
+	if is_instance_valid(_return_camera):
+		_return_camera.current = true
+	elif is_instance_valid(_goal):
 		_goal.current = true
 	get_tree().paused = false
 	finished.emit()

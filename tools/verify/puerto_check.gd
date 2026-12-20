@@ -192,6 +192,44 @@ func run() -> void:
 	await tree.physics_frame
 	_expect(not mode._on_foot and mode._night, "noche al salir del hangar")
 	await _shot("09-noche-puerto")
+	# Caso real de Pablo (0.1.198): una salva en curso coincide con el fin de la
+	# oleada 3 y el inicio de la fase antiaérea. Al caer no debe robar la cámara
+	# de la batería ni dejar la fase atascada: la antiaérea avanza, termina y la
+	# siguiente oleada arranca con la cámara y los controles del tanque.
+	mode._freeze_enemies(true)
+	mode.player.health.heal(1000.0)
+	mode.wave = 3
+	mode._breakdown_wave = -1
+	mode._module_broken = ""
+	mode._module_warned = "oruga"
+	mode._module_warned_at = mode._clock - 10.0
+	mode._pending.clear()
+	mode.alive = 0
+	var salvo: NavalStrike = NavalStrike.launch(arena, mode.player.global_position,
+		mode._ship.global_position + Vector3(15.0, 5.2, 1.5), mode._ship)
+	mode._end_wave()
+	mode._air_warning = 0.1
+	await tree.create_timer(0.6).timeout
+	_expect(mode.air_phase and AaBattery.active != null, "antiaérea arranca con salva en curso")
+	if is_instance_valid(salvo):
+		salvo._time = salvo.warning_time - 0.05
+	await tree.create_timer(3.5).timeout
+	_expect(not tree.paused, "sin cine colgado tras caer la salva en la antiaérea")
+	_expect(mode.air_phase and AaBattery.active != null and AaBattery.active.camera.current,
+		"la cámara sigue en la batería tras la salva")
+	_expect(mode._module_broken == "", "la salva no avería el tanque vacío en la antiaérea")
+	var air_left_before: float = mode._air_left
+	await tree.create_timer(1.0).timeout
+	_expect(mode._air_left < air_left_before, "el temporizador antiaéreo avanza tras la salva")
+	mode._air_left = 0.05
+	await tree.create_timer(1.6).timeout
+	_expect(not mode.air_phase and AaBattery.active == null, "la antiaérea termina y suelta la batería")
+	_expect(mode.player.camera.current and mode.player.weapon.authorized,
+		"cámara y controles de vuelta en el tanque")
+	mode._pause = 0.05
+	await tree.create_timer(0.6).timeout
+	_expect(mode.wave == 4 and mode._wave_active, "la oleada siguiente arranca tras la antiaérea")
+	mode._freeze_enemies(false)
 	# Silencio del buque al perder un tramo de vida.
 	var ship: Ship = mode._ship
 	ship.take_hit(ship.max_health * 0.2, mode.player, ship.global_position + Vector3.UP * 3.0)

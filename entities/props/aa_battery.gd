@@ -341,6 +341,10 @@ func _process(delta: float) -> void:
 			camera.current = false
 		return
 	camera.global_transform = eye
+	# Si algo robó la cámara (un cine, un aviso), el puesto la recupera: sin esto
+	# la pantalla se quedaba en la vista del tanque con los mandos de la batería.
+	if not camera.current:
+		camera.current = true
 	_cooldown -= delta
 	if trigger:
 		if not _firing and _cooldown <= 0.0:
