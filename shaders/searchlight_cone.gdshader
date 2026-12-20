@@ -5,13 +5,16 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0, 0.93, 0.74, 1.0);
-uniform float strength = 0.34;
+uniform float strength = 0.20;
 
 void fragment() {
 	// Más denso junto a la lente, desvanecido al llegar a la orilla.
 	float along = UV.y;
 	float edge = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	float alpha = strength * pow(along, 1.6) * smoothstep(0.0, 0.35, edge);
+	// Borde difuminado (fresnel suave), caída con la distancia y sin tapa dura
+	// ni en la lente ni al final del haz: nada de bloque amarillo.
+	float alpha = strength * pow(along, 2.3) * pow(smoothstep(0.0, 0.85, edge), 1.6)
+		* smoothstep(0.0, 0.10, along) * (1.0 - smoothstep(0.96, 1.0, along) * 0.55);
 	ALBEDO = tint.rgb;
 	ALPHA = alpha;
 }

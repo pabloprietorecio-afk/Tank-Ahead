@@ -150,6 +150,18 @@ func run() -> void:
 	mode.player.health.apply_damage(50.0, null)
 	_expect(mode.player.health.current == health_before, "sin daño al tanque durante la fase a pie")
 	await _shot("05-primera-persona-pieza")
+	# Expiración sin piezas (Pablo): aviso, tanque sin reparar tal como estaba,
+	# alto el fuego levantado y la partida sigue; se puede reintentar.
+	var broken_before: String = mode._module_broken
+	mode._foot_left = 0.05
+	await tree.create_timer(0.6).timeout
+	_expect(not mode._on_foot and mode._module_broken == broken_before
+		and not mode._ceasefire and mode.player.weapon.authorized and not mode.is_over,
+		"tiempo expirado sin piezas: sin reparar y la partida continúa")
+	mode._go_on_foot()
+	await tree.physics_frame
+	_expect(mode._on_foot and mode._foot_variant == "reloj",
+		"reintento del mismo reto tras expirar el tiempo")
 	mode._runner.global_position = mode._parts.global_position + Vector3(1.5, 0.3, 0.0)
 	await tree.physics_frame
 	await tree.physics_frame
@@ -253,7 +265,8 @@ func run() -> void:
 	_expect(mode._dusk and not mode._night, "atardece al bajar hacia el hangar")
 	_expect(mode._hangar.get_node_or_null("HangarDetalle") != null,
 		"hangar detallado en una malla fusionada")
-	_expect(mode._hangar_lights.size() == 2, "dos focos barriendo el hangar")
+	_expect(mode._hangar_lights.size() == 6, "puerta, torres y tanques barriendo la salida (%d focos)" % mode._hangar_lights.size())
+	await _shot("22-instruccion-al-bajar")
 	# Interior en primera persona desde la puerta, mirando al fondo (pieza/banco).
 	mode._runner.global_position = mode._hangar.global_transform * Vector3(0.0, 0.3, 10.5)
 	mode._runner.rotation.y = mode._hangar.rotation.y
@@ -282,6 +295,11 @@ func run() -> void:
 		"flechita de escape de la zona del hangar")
 	_expect(mode._escape_mark != null and mode._escape_mark.is_in_group(&"radar_marks"),
 		"salida del hangar marcada en el radar")
+	_expect(mode.status_text().contains(" s") and mode.status_text().contains("DETECCIÓN"),
+		"contador y etapa visibles a pie: %s" % mode.status_text())
+	_expect(mode._hangar.get_node_or_null("TorreSalida") != null
+		and mode._hangar.get_node_or_null("TanqueSalida") != null,
+		"torres y tanques guardando la salida del hangar")
 	# Escape esquivando los focos: fuera de la zona, la flecha pasa al tanque.
 	mode._foot_left = 60.0
 	mode._runner.global_position = mode._hangar.global_transform * Vector3(0.0, 0.3, 16.0)
@@ -289,6 +307,12 @@ func run() -> void:
 	mode._runner_yaw = mode._runner.rotation.y
 	await tree.create_timer(1.2).timeout
 	await _shot("08c-escape-noche-focos")
+	mode._runner.rotation.y = mode._hangar.rotation.y + PI
+	mode._runner_yaw = mode._runner.rotation.y
+	await tree.create_timer(0.8).timeout
+	await _shot("20-salida-hangar-guardias")
+	mode._runner.rotation.y = mode._hangar.rotation.y
+	mode._runner_yaw = mode._runner.rotation.y
 	mode._runner.global_position = mode._escape_mark.global_position + Vector3(0.0, 0.3, 0.0)
 	await tree.physics_frame
 	await tree.physics_frame
@@ -301,6 +325,7 @@ func run() -> void:
 	await tree.create_timer(3.8).timeout
 	_expect(not mode._on_foot and mode._night, "batalla de noche tras reparar")
 	await _shot("09-noche-puerto")
+	await _shot("21-noche-focos")
 	# Caso real de Pablo (0.1.198): una salva en curso coincide con el fin de la
 	# oleada 3 y el inicio de la fase antiaérea. Al caer no debe robar la cámara
 	# de la batería ni dejar la fase atascada: la antiaérea avanza, termina y la
@@ -414,6 +439,15 @@ func run() -> void:
 	_expect(mode._ship_respawn_at - mode._clock > 290.0 and mode._ship_respawn_at - mode._clock < 305.0,
 		"buque de repuesto a ~5 minutos (%.0f s)" % (mode._ship_respawn_at - mode._clock))
 	await _shot("11-buque-hundiendose")
+	# Amanecer progresivo tras la noche: empieza, apaga luces a mitad y acaba
+	# de día sin salto brusco.
+	mode._start_dawn()
+	_expect(mode._dawn_phase >= 0.0 and mode._night, "empieza a amanecer tras la noche")
+	mode._update_dawn(mode.DAWN_TIME * 0.6)
+	_expect(mode._dawn_phase > 0.5 and not mode._headlights,
+		"a mitad del amanecer se apagan faros y focos")
+	mode._update_dawn(mode.DAWN_TIME)
+	_expect(not mode._night, "amanecer completo: batalla de día")
 	# Continuar viendo un anuncio como en main: al perder, oferta con cuenta
 	# atrás de 6 s; al completarlo (aquí se simula el premio ya concedido, sin
 	# anuncio real en el entorno de prueba) se reanuda la misma oleada.

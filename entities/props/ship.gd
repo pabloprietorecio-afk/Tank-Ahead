@@ -168,7 +168,7 @@ func _build_searchlights() -> void:
 		shape.bottom_radius = 11.0
 		shape.height = 150.0
 		shape.radial_segments = 20
-		shape.rings = 1
+		shape.rings = 4
 		shape.cap_top = false
 		shape.cap_bottom = false
 		cone.mesh = shape
@@ -178,6 +178,25 @@ func _build_searchlights() -> void:
 		cone.rotation.x = PI * 0.5
 		cone.position.z = -75.0
 		pivot.add_child(cone)
+		# Núcleo interior más estrecho y denso: caída suave, sin bloque amarillo.
+		var core := MeshInstance3D.new()
+		var core_shape := CylinderMesh.new()
+		core_shape.top_radius = 0.3
+		core_shape.bottom_radius = 5.5
+		core_shape.height = 150.0
+		core_shape.radial_segments = 20
+		core_shape.rings = 4
+		core_shape.cap_top = false
+		core_shape.cap_bottom = false
+		core.mesh = core_shape
+		var core_mat := ShaderMaterial.new()
+		core_mat.shader = preload("res://shaders/searchlight_cone.gdshader")
+		core_mat.set_shader_parameter("strength", 0.30)
+		core.material_override = core_mat
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		core.rotation.x = PI * 0.5
+		core.position.z = -75.0
+		pivot.add_child(core)
 		# Lente brillante: se ve de dónde sale cada haz.
 		var lens := MeshInstance3D.new()
 		var ball := SphereMesh.new()

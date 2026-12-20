@@ -96,6 +96,7 @@ var _runner: CharacterBody3D
 var _runner_cam: Camera3D
 var _runner_yaw: float = 0.0
 var _foot_left: float = 0.0
+var _foot_retry: bool = false
 var _breath: AudioStreamPlayer
 var _stride: float = 0.0
 var _exertion: float = 0.0
@@ -125,6 +126,11 @@ var _detection_grace: float = 0.0
 var _foot_warned_10: bool = false
 var _foot_warned_5: bool = false
 var _night: bool = false
+var _day_sky: Dictionary = {}
+var _night_left: float = -1.0
+var _dawn_phase: float = -1.0
+const NIGHT_TIME: float = 120.0
+const DAWN_TIME: float = 180.0
 ## Secuencia del hangar (Pablo): atardece al bajar, anochece al coger la pieza,
 ## escape sigiloso de la zona esquivando los focos y vuelta al tanque.
 var _dusk: bool = false
@@ -271,6 +277,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_update_sky(delta)
+	_update_dawn(delta)
 	if _revive_grace > 0.0:
 		_revive_grace = maxf(_revive_grace - delta, 0.0)
 		if _revive_grace == 0.0 and not _ceasefire and not _on_foot:
@@ -789,8 +796,8 @@ func status_text() -> String:
 			var stage: String = Loc.t("ESCAPA DE LA ZONA DEL HANGAR") if _escaping and not _escaped else (Loc.t("VUELVE AL TANQUE") if _carrying else Loc.t("ATARDECE — INFÍLTRATE EN EL HANGAR"))
 			return "%s   %s %d%%   %d s" % [stage, Loc.t("DETECCIÓN"), int(_detection * 100.0), ceili(maxf(_foot_left, 0.0))]
 		if _repairing:
-			return Loc.t("REPARANDO   %d%%") % int(_repair_progress * 100.0)
-		return Loc.t("¡CONTRARRELOJ!   %s   %d s") % [Loc.t("VUELVE AL TANQUE CON LA PIEZA") if _carrying else Loc.t("COGE LA PIEZA MARCADA"), ceili(maxf(_foot_left, 0.0))]
+			return Loc.t("REPARANDO   %d%%   %d s") % [int(_repair_progress * 100.0), ceili(maxf(_foot_left, 0.0))]
+		return Loc.t("TIENES %d s: %s") % [ceili(maxf(_foot_left, 0.0)), Loc.t("VUELVE AL TANQUE CON LA PIEZA") if _carrying else Loc.t("ENCUENTRA LAS PIEZAS")]
 	if air_phase:
 		return Loc.t("PUNTOS %d   OLEADA %d   AVIONES %d / %d   %d s") % [score, wave, _air_kills, AIR_GOAL, ceili(air_seconds_left())]
 	return _status_normal()
@@ -1043,6 +1050,7 @@ func _end_ceasefire() -> void:
 
 
 func _repair_module() -> void:
+	_foot_retry = false
 	player.speed_factor = 1.0
 	player.turret_controller.speed_factor = 1.0
 	_module_broken = ""
@@ -1163,8 +1171,12 @@ func _go_on_foot() -> void:
 	if _parts_button != null:
 		_parts_button.hide()
 	# Dos retos alternos (feedback de Pablo): contrarreloj e infiltración en hangar.
-	_foot_runs += 1
-	_foot_variant = "reloj" if _foot_runs % 2 == 1 else "hangar"
+	# Si el tiempo expiró sin reparar, el reintento repite el mismo reto.
+	if not _foot_retry:
+		_foot_runs += 1
+		_foot_variant = "reloj" if _foot_runs % 2 == 1 else "hangar"
+	_foot_retry = false
+	_begin_ceasefire()
 	_detection = 0.0
 	if _foot_variant == "reloj":
 		var dist: float = _place_parts(48.0, 62.0)
@@ -1226,9 +1238,9 @@ func _go_on_foot() -> void:
 	_breath.volume_db = -52.0
 	add_child(_breath)
 	if _foot_variant == "reloj":
-		message.emit(Loc.t("¡CONTRARRELOJ! COGE LA PIEZA Y VUELVE ANTES DE QUE ACABE EL CONTADOR"), true)
+		message.emit(Loc.t("TIENES %d SEGUNDOS PARA ENCONTRAR LAS PIEZAS Y VOLVER AL TANQUE") % ceili(_foot_left), true)
 	else:
-		message.emit(Loc.t("ATARDECE — INFÍLTRATE EN EL HANGAR Y COGE LAS HERRAMIENTAS SIN QUE TE VEAN LOS FOCOS"), true)
+		message.emit(Loc.t("TIENES %d SEGUNDOS: COGE LAS HERRAMIENTAS DEL HANGAR,\nESCAPA SIN QUE TE VEAN Y VUELVE AL TANQUE") % ceili(_foot_left), true)
 
 
 ## Cancela el fuego ya en camino al bajar a pie: salvas navales, bombardeos y
@@ -1265,11 +1277,16 @@ func _freeze_enemies(frozen: bool) -> void:
 			tank.turret_controller.set_process(not frozen)
 
 
+## Expira el tiempo sin reparar (Pablo): aviso claro, vuelves al tanque con
+## la avería tal como estaba, sin castigo extra, alto el fuego levantado y la
+## partida continúa. El botón de bajar queda para reintentarlo cuando quieras.
 func _foot_timeout() -> void:
 	if not _on_foot:
 		return
-	message.emit(Loc.t("SIN TIEMPO A PIE — VUELVES AL TANQUE SIN REPARAR"), true)
+	_foot_retry = true
+	message.emit(Loc.t("SE ACABÓ EL TIEMPO. VUELVES AL TANQUE SIN REPARAR"), true)
 	_back_in_tank()
+	_end_ceasefire()
 
 
 func _update_on_foot(delta: float) -> void:
@@ -2282,12 +2299,7 @@ func _build_hangar() -> void:
 			omni.position = Vector3(0.0, 5.6, z)
 			_hangar.add_child(omni)
 	# Haz de luz que entra por la puerta y por los lucernarios (falso, sin luz real).
-	_hangar_shaft(Vector3(6.6, 0.1, 11.0), Vector3(0.0, 2.0, 6.8), 0.30, 0.05)
-	_hangar_shaft(Vector3(3.2, 0.1, 4.4), Vector3(-3.4, 4.6, -7.0), 0.55, 0.07)
-	_hangar_shaft(Vector3(3.2, 0.1, 4.4), Vector3(3.4, 4.6, 0.0), -0.55, 0.07)
 	# Carteles y rótulo.
-	_hangar_sign("TALLER", Vector3(0.0, 6.35, 12.35), Color(1.0, 0.78, 0.42), 0.02)
-	_hangar_sign("HANGAR ENEMIGO", Vector3(0.0, 8.1, 12.6), Color(1.0, 0.75, 0.4), 0.016)
 	# Dos focos en postes a los lados de la puerta, con cono visible, barriendo.
 	for side in [-1.0, 1.0]:
 		var pole := MeshInstance3D.new()
@@ -2311,25 +2323,7 @@ func _build_hangar() -> void:
 		spot.set_meta("phase", side * 1.7)
 		_hangar.add_child(spot)
 		_hangar_lights.append(spot)
-		# Cono translúcido del haz, hijo del foco: gira con él.
-		var beam := MeshInstance3D.new()
-		var beam_mesh := CylinderMesh.new()
-		beam_mesh.top_radius = 0.22
-		beam_mesh.bottom_radius = 7.6
-		beam_mesh.height = 19.0
-		beam_mesh.radial_segments = 18
-		beam.mesh = beam_mesh
-		var beam_mat := StandardMaterial3D.new()
-		beam_mat.albedo_color = Color(1.0, 0.93, 0.72, 0.055)
-		beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		beam_mat.no_depth_test = false
-		beam.material_override = beam_mat
-		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		beam.rotation.x = -PI * 0.5
-		beam.position = Vector3(0.0, 0.0, -9.5)
-		spot.add_child(beam)
+		_light_beam(spot, 19.0, 7.6, 0.20)
 	# La pieza, al fondo junto al banco de trabajo.
 	_parts.position = _hangar.global_transform * Vector3(4.4, 0.1, -8.6)
 	# Salida de la zona del hangar (escape nocturno): marca en el radar fuera
@@ -2342,6 +2336,7 @@ func _build_hangar() -> void:
 	_escape_mark.set_meta("radar_shape", "diamond")
 	_escape_mark.set_meta("radar_blink", true)
 	world.add_child(_escape_mark)
+	_build_escape_guards()
 
 
 func _hangar_solid(size: Vector3, at: Vector3) -> void:
@@ -2376,32 +2371,201 @@ func _hangar_glow_box(size: Vector3, at: Vector3, color: Color, energy: float) -
 	_hangar.add_child(mesh)
 
 
-func _hangar_shaft(size: Vector3, at: Vector3, tilt: float, alpha: float) -> void:
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.95, 0.80, alpha)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh.material_override = mat
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh.position = at
-	mesh.rotation.x = tilt
-	_hangar.add_child(mesh)
 
 
-func _hangar_sign(text: String, at: Vector3, color: Color, pixel: float) -> void:
-	var sign := Label3D.new()
-	sign.text = Loc.t(text)
-	sign.font_size = 96
-	sign.pixel_size = pixel
-	sign.modulate = color
-	sign.outline_size = 12
-	sign.position = at
-	_hangar.add_child(sign)
+
+## Haz de luz creíble (Pablo: nada de bloques amarillos semitransparentes):
+## dos conos anidados con el shader de caída suave (borde difuminado por
+## fresnel y desvanecido con la distancia), lente brillante en el origen y
+## el SpotLight3D poniendo la mancha con degradado en el suelo.
+func _light_beam(parent: Node3D, length: float, radius: float, strength: float) -> void:
+	for layer in [[1.0, strength], [0.55, strength * 1.7]]:
+		var cone := MeshInstance3D.new()
+		var shape := CylinderMesh.new()
+		shape.top_radius = 0.22
+		shape.bottom_radius = radius * float(layer[0])
+		shape.height = length
+		shape.radial_segments = 24
+		shape.rings = 4
+		shape.cap_top = false
+		shape.cap_bottom = false
+		cone.mesh = shape
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/searchlight_cone.gdshader")
+		mat.set_shader_parameter("strength", float(layer[1]))
+		cone.material_override = mat
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cone.rotation.x = PI * 0.5
+		cone.position.z = -length * 0.5
+		parent.add_child(cone)
+	var lens := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.34
+	ball.height = 0.68
+	ball.radial_segments = 14
+	ball.rings = 7
+	lens.mesh = ball
+	var lens_mat := StandardMaterial3D.new()
+	lens_mat.albedo_color = Color(1.0, 0.95, 0.82)
+	lens_mat.emission_enabled = true
+	lens_mat.emission = Color(1.0, 0.92, 0.72)
+	lens_mat.emission_energy_multiplier = 4.0
+	lens.material_override = lens_mat
+	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(lens)
+
+
+## Salida del hangar con sigilo de verdad (Pablo): dos torres de vigilancia y
+## dos tanques enemigos apostados fuera, con focos/faros barriendo la zona de
+## salida. Son parte de la fase de escape: no disparan (modelos estáticos) y
+## su luz entra en la detección como la de los focos de la puerta.
+func _build_escape_guards() -> void:
+	var wood := Color(0.38, 0.30, 0.20)
+	var dark := Color(0.20, 0.21, 0.20)
+	var olive := Color(0.33, 0.39, 0.26)
+	var steel := Color(0.30, 0.33, 0.34)
+	for side in [-1.0, 1.0]:
+		# Torre de vigilancia a cada lado de la salida.
+		var kit := MeshKit.new()
+		var at := Vector3(side * 17.0, 0.0, 27.0)
+		for leg in [Vector2(-1.9, -1.9), Vector2(1.9, -1.9), Vector2(-1.9, 1.9), Vector2(1.9, 1.9)]:
+			kit.paint(wood, MeshKit.WOOD).at(at + Vector3(leg.x * 0.8, 5.0, leg.y * 0.8),
+				Vector3(leg.y * 0.04, 0.0, -leg.x * 0.04))
+			kit.box(Vector3(0.42, 10.2, 0.42), Vector3.ZERO)
+		kit.at(Vector3.ZERO).paint(wood, MeshKit.WOOD)
+		for lvl in [2.4, 5.4, 8.4]:
+			var half: float = 1.9 - lvl * 0.038
+			kit.box(Vector3(half * 2.0, 0.22, 0.22), Vector3(at.x, lvl, at.z + half))
+			kit.box(Vector3(half * 2.0, 0.22, 0.22), Vector3(at.x, lvl, at.z - half))
+			kit.box(Vector3(0.22, 0.22, half * 2.0), Vector3(at.x + half, lvl, at.z))
+			kit.box(Vector3(0.22, 0.22, half * 2.0), Vector3(at.x - half, lvl, at.z))
+			kit.at(at + Vector3(0.0, lvl + 1.5, half), Vector3(0.0, 0.0, 0.72))
+			kit.box(Vector3(0.16, 4.4, 0.16), Vector3.ZERO)
+			kit.at(at + Vector3(0.0, lvl + 1.5, -half), Vector3(0.0, 0.0, -0.72))
+			kit.box(Vector3(0.16, 4.4, 0.16), Vector3.ZERO)
+			kit.at(Vector3.ZERO)
+		kit.paint(wood, MeshKit.WOOD)
+		kit.box(Vector3(5.4, 0.4, 5.4), at + Vector3(0.0, 10.15, 0.0))
+		kit.paint(olive, MeshKit.WOOD)
+		kit.box(Vector3(4.4, 1.5, 4.4), at + Vector3(0.0, 11.05, 0.0))
+		kit.paint(Color(0.16, 0.22, 0.26), MeshKit.GLASS)
+		kit.box(Vector3(3.8, 0.8, 0.1), at + Vector3(0.0, 11.35, -2.24))
+		kit.box(Vector3(0.1, 0.8, 3.8), at + Vector3(-side * 2.24, 11.35, 0.0))
+		kit.paint(Color(0.32, 0.27, 0.20), MeshKit.WOOD).at(at + Vector3(0.0, 11.85, 0.0))
+		kit.taper(Vector2(6.2, 6.2), Vector2(0.7, 0.7), 1.8, Vector3(0.0, 0.0, 0.0))
+		kit.at(Vector3.ZERO)
+		var tower := MeshInstance3D.new()
+		tower.name = "TorreSalida"
+		tower.mesh = kit.commit()
+		tower.material_override = VectorMaterials.armor(
+			TankModel.plain_paint(Color.WHITE), 1.0, Color(0.45, 0.43, 0.38))
+		_hangar.add_child(tower)
+		var spot := SpotLight3D.new()
+		spot.light_color = Color(1.0, 0.93, 0.74)
+		spot.light_energy = 30.0
+		spot.spot_range = 58.0
+		spot.spot_angle = 17.0
+		spot.spot_attenuation = 0.85
+		spot.shadow_enabled = false
+		spot.position = at + Vector3(-side * 1.6, 11.2, -1.8)
+		spot.set_meta("phase", side * 2.3)
+		spot.set_meta("base_yaw", side * 0.55)
+		spot.set_meta("sweep_amp", 0.55)
+		spot.set_meta("sweep_speed", 0.42)
+		spot.set_meta("pitch", -0.34)
+		_hangar.add_child(spot)
+		_hangar_lights.append(spot)
+		_light_beam(spot, 34.0, 9.5, 0.18)
+		# Tanque enemigo apostado con los faros barriendo la salida.
+		var tkit := MeshKit.new()
+		var tp := Vector3(side * 12.5, 0.0, 39.0)
+		tkit.paint(olive, MeshKit.ARMOR).at(tp)
+		tkit.box(Vector3(3.1, 1.05, 6.4), Vector3(0.0, 1.15, 0.0))
+		tkit.at(tp + Vector3(0.0, 1.05, -3.55), Vector3(-0.62, 0.0, 0.0))
+		tkit.box(Vector3(3.0, 0.28, 1.5), Vector3.ZERO)
+		tkit.at(tp).paint(Color(0.28, 0.34, 0.22), MeshKit.ARMOR)
+		tkit.box(Vector3(2.9, 0.35, 5.6), Vector3(0.0, 1.85, 0.2))
+		tkit.box(Vector3(0.16, 0.8, 6.9), Vector3(-2.02, 1.22, 0.0))
+		tkit.box(Vector3(0.16, 0.8, 6.9), Vector3(2.02, 1.22, 0.0))
+		tkit.paint(olive, MeshKit.CAST).at(tp + Vector3(0.0, 2.45, 0.4))
+		tkit.taper(Vector2(2.35, 3.1), Vector2(1.85, 2.45), 0.95, Vector3(0.0, -0.42, 0.0), Vector2(0.0, 0.25))
+		tkit.paint(dark, MeshKit.STEEL).at(tp + Vector3(0.0, 2.62, -1.55), Vector3(PI * 0.5, 0.0, 0.0))
+		tkit.tube(0.30, 0.26, 0.55, 14)
+		tkit.at(tp + Vector3(0.0, 2.62, -3.6), Vector3(PI * 0.5, 0.0, 0.0))
+		tkit.tube(0.12, 0.10, 3.8, 12)
+		tkit.at(tp + Vector3(0.0, 2.62, -5.35), Vector3(PI * 0.5, 0.0, 0.0))
+		tkit.tube(0.17, 0.17, 0.7, 12)
+		for tside in [-1.0, 1.0]:
+			tkit.paint(dark, MeshKit.TRACK).at(tp)
+			tkit.box(Vector3(0.62, 0.95, 6.7), Vector3(tside * 1.85, 0.55, 0.0))
+			for i in 6:
+				var wz: float = -2.6 + float(i) * 1.05
+				tkit.paint(dark, MeshKit.RUBBER).at(tp + Vector3(tside * 1.98, 0.55, wz), Vector3(0.0, 0.0, PI * 0.5))
+				tkit.tube(0.46, 0.46, 0.18, 16)
+				tkit.paint(olive, MeshKit.STEEL).at(tp + Vector3(tside * 2.08, 0.55, wz), Vector3(0.0, 0.0, PI * 0.5))
+				tkit.tube(0.3, 0.3, 0.12, 16)
+			tkit.paint(dark, MeshKit.TRACK)
+			for i in 22:
+				tkit.box(Vector3(0.14, 0.3, 0.26), tp + Vector3(tside * 2.16, 0.16, -3.15 + float(i) * 0.3))
+				tkit.box(Vector3(0.14, 0.3, 0.26), tp + Vector3(tside * 2.16, 0.95, -3.15 + float(i) * 0.3))
+		tkit.at(Vector3.ZERO).paint(steel, MeshKit.STEEL)
+		for dx in [-0.95, 0.95]:
+			tkit.box(Vector3(0.42, 0.34, 0.3), tp + Vector3(dx, 1.5, -3.25))
+		var guard_tank := MeshInstance3D.new()
+		guard_tank.name = "TanqueSalida"
+		guard_tank.mesh = tkit.commit()
+		guard_tank.material_override = VectorMaterials.armor(
+			TankModel.plain_paint(Color.WHITE), 1.0, Color(0.45, 0.43, 0.38))
+		_hangar.add_child(guard_tank)
+		var lamp := SpotLight3D.new()
+		lamp.light_color = Color(1.0, 0.92, 0.73)
+		lamp.light_energy = 16.0
+		lamp.spot_range = 46.0
+		lamp.spot_angle = 21.0
+		lamp.spot_attenuation = 0.85
+		lamp.shadow_enabled = false
+		lamp.position = tp + Vector3(0.0, 1.5, -3.4)
+		lamp.set_meta("phase", side * 4.1)
+		lamp.set_meta("base_yaw", -side * 0.35)
+		lamp.set_meta("sweep_amp", 0.5)
+		lamp.set_meta("sweep_speed", 0.5)
+		lamp.set_meta("pitch", -0.10)
+		_hangar.add_child(lamp)
+		_hangar_lights.append(lamp)
+		_light_beam(lamp, 26.0, 8.5, 0.16)
+
+
+## Amanecer progresivo tras la noche del hangar (Pablo): la batalla sigue y
+## amanece mientras se juega, sin salto brusco ni noche eterna.
+func _update_dawn(delta: float) -> void:
+	if not _night:
+		return
+	if _dawn_phase < 0.0:
+		_night_left -= delta
+		if _night_left <= 0.0:
+			_start_dawn()
+		return
+	_dawn_phase = minf(_dawn_phase + delta / DAWN_TIME, 1.0)
+	if _dawn_phase >= 0.55 and _headlights:
+		_headlights = false
+		_set_night_lights(false)
+		var lamps: Node = player.chassis.get_node_or_null("FarosNoche")
+		if lamps != null:
+			lamps.queue_free()
+	if _dawn_phase >= 1.0:
+		_night = false
+		_dusk = false
+		_dawn_phase = -1.0
+		message.emit(Loc.t("AMANECE SOBRE EL PUERTO"), false)
+
+
+func _start_dawn() -> void:
+	if _dawn_phase >= 0.0:
+		return
+	_dawn_phase = 0.0
+	if not _day_sky.is_empty():
+		_transition_sky(_day_sky, DAWN_TIME)
+	message.emit(Loc.t("EMPIEZA A AMANECER"), false)
 
 
 ## Focos que barren y detección: si te pilla un haz, el medidor sube; a cubierto baja.
@@ -2412,8 +2576,8 @@ func _update_hangar_watch(delta: float) -> void:
 	for spot in _hangar_lights:
 		if not is_instance_valid(spot):
 			continue
-		var sweep: float = sin(_clock * 0.55 + float(spot.get_meta("phase", 0.0))) * 0.85
-		spot.rotation = Vector3(-0.42, sweep, 0.0)
+		var sweep: float = float(spot.get_meta("base_yaw", 0.0)) + sin(_clock * float(spot.get_meta("sweep_speed", 0.55)) + float(spot.get_meta("phase", 0.0))) * float(spot.get_meta("sweep_amp", 0.85))
+		spot.rotation = Vector3(float(spot.get_meta("pitch", -0.42)), sweep, 0.0)
 		var to_runner: Vector3 = _runner.global_position + Vector3.UP * 1.2 - spot.global_position
 		var dist: float = to_runner.length()
 		if dist < 46.0:
@@ -2664,23 +2828,7 @@ func _watchtower(at: Vector2) -> void:
 	spot.spot_attenuation = 0.6
 	spot.shadow_enabled = false
 	pivot.add_child(spot)
-	var cone := MeshInstance3D.new()
-	var shape := CylinderMesh.new()
-	shape.top_radius = 0.4
-	shape.bottom_radius = 7.5
-	shape.height = 62.0
-	shape.radial_segments = 18
-	shape.rings = 1
-	shape.cap_top = false
-	shape.cap_bottom = false
-	cone.mesh = shape
-	var cone_mat := ShaderMaterial.new()
-	cone_mat.shader = preload("res://shaders/searchlight_cone.gdshader")
-	cone.material_override = cone_mat
-	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	cone.rotation.x = PI * 0.5
-	cone.position.z = -31.0
-	pivot.add_child(cone)
+	_light_beam(pivot, 62.0, 7.5, 0.20)
 	_emissive_box(Vector3(0.55, 0.55, 0.3), Vector3(at.x, y + 10.9, at.y), Color(1.0, 0.9, 0.66))
 	pivot.visible = false
 	_decor.add_child(pivot)
@@ -2769,15 +2917,7 @@ func _port_sign(at: Vector2) -> void:
 	for side in [-1.0, 1.0]:
 		_decor_box(Vector3(0.35, 6.4, 0.35), Vector3(at.x + side * 5.5, y + 3.2, at.y), Color(0.25, 0.26, 0.25), 0.0, true)
 	_decor_box(Vector3(12.5, 2.0, 0.35), Vector3(at.x, y + 6.6, at.y), Color(0.2, 0.32, 0.38))
-	var label := Label3D.new()
-	label.text = Loc.t("PUERTO")
-	label.font_size = 192
-	label.pixel_size = 0.012
-	label.modulate = Color(0.95, 0.9, 0.78)
-	label.outline_size = 10
-	label.position = Vector3(at.x, y + 6.6, at.y + 0.25)
-	_decor.add_child(label)
-	_emissive_box(Vector3(11.8, 0.22, 0.14), Vector3(at.x, y + 7.75, at.y + 0.22), Color(1.0, 0.8, 0.45))
+	# Sin cartel amarillo «PUERTO» (Pablo).
 
 
 ## Enciende todo lo nocturno: focos del buque, torretas y resplandores falsos.
@@ -2796,6 +2936,8 @@ func _make_dusk() -> void:
 	if _night or _dusk:
 		return
 	_dusk = true
+	if _day_sky.is_empty():
+		_day_sky = _sky_snapshot()
 	_transition_sky({
 		"sun_color": Color(1.0, 0.55, 0.30), "sun_energy": 0.85,
 		"sun_rot": Vector3(-0.16, -0.90, 0.0),
@@ -2812,6 +2954,8 @@ func _make_night() -> void:
 		return
 	_night = true
 	_dusk = false
+	_night_left = NIGHT_TIME
+	_dawn_phase = -1.0
 	_transition_sky({
 		"sun_color": Color(0.55, 0.65, 0.90), "sun_energy": 0.22,
 		"sun_rot": Vector3(-0.70, 0.60, 0.0),
