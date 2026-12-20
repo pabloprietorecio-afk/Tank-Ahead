@@ -121,6 +121,9 @@ var _foot_variant: String = "reloj"
 var _hangar: Node3D
 var _hangar_lights: Array[SpotLight3D] = []
 var _detection: float = 0.0
+var _detection_grace: float = 0.0
+var _foot_warned_10: bool = false
+var _foot_warned_5: bool = false
 var _night: bool = false
 ## Secuencia del hangar (Pablo): atardece al bajar, anochece al coger la pieza,
 ## escape sigiloso de la zona esquivando los focos y vuelta al tanque.
@@ -280,6 +283,12 @@ func _process(delta: float) -> void:
 		# reactive por otro sistema puede disparar al tanque vacío.
 		_freeze_enemies(true)
 		_foot_left -= delta
+		if _foot_left <= 10.0 and not _foot_warned_10:
+			_foot_warned_10 = true
+			message.emit(Loc.t("¡QUEDAN 10 SEGUNDOS A PIE!"), true)
+		if _foot_left <= 5.0 and not _foot_warned_5:
+			_foot_warned_5 = true
+			message.emit(Loc.t("¡QUEDAN 5 SEGUNDOS A PIE!"), true)
 		if _foot_left <= 0.0:
 			_foot_timeout()
 		return
@@ -1131,15 +1140,7 @@ func _place_parts(min_dist: float = 35.0, max_dist: float = 55.0, clearance: flo
 	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beacon.position.y = 13.0
 	_parts.add_child(beacon)
-	var label := Label3D.new()
-	label.text = Loc.t("PIEZAS")
-	label.font_size = 96
-	label.pixel_size = 0.012
-	label.modulate = Color(0.55, 1.0, 0.6)
-	label.outline_size = 12
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = 3.2
-	_parts.add_child(label)
+	# Sin rótulo flotante «PIEZAS» (Pablo): flechita, distancia, radar y columna.
 	return here.distance_to(spot)
 
 
@@ -1154,6 +1155,11 @@ func _go_on_foot() -> void:
 		return
 	_on_foot = true
 	_carrying = false
+	_repairing = false
+	_repair_progress = 0.0
+	_detection_grace = 0.0
+	_foot_warned_10 = false
+	_foot_warned_5 = false
 	if _parts_button != null:
 		_parts_button.hide()
 	# Dos retos alternos (feedback de Pablo): contrarreloj e infiltración en hangar.
@@ -1308,9 +1314,12 @@ func _update_on_foot(delta: float) -> void:
 				_foot_left = maxf(_foot_left - 12.0, 5.0)
 				message.emit(Loc.t("¡ALARMA! TE HAN VISTO — PIERDES 12 s, ESCAPA A CUBIERTO"), true)
 			else:
-				message.emit(Loc.t("¡TE HAN VISTO! ALARMA EN EL HANGAR — SALES SIN LA PIEZA"), true)
-				_back_in_tank()
-				return
+				# Sin teletransporte sorpresa (Pablo): alarma, pierdes tiempo y
+				# sigues a pie; a cubierto baja la detección.
+				_detection = 0.45
+				_detection_grace = 2.5
+				_foot_left = maxf(_foot_left - 8.0, 10.0)
+				message.emit(Loc.t("¡TE HAN VISTO! ALARMA — PIERDES 8 s, ESCAPA A CUBIERTO"), true)
 	if not _carrying and _parts != null and is_instance_valid(_parts) \
 			and _runner.global_position.distance_to(_parts.global_position) < 3.0:
 		_carrying = true
@@ -1349,7 +1358,7 @@ func _update_on_foot(delta: float) -> void:
 			_repair_bar.visible = _repair_progress > 0.0
 			_repair_label.visible = _repair_bar.visible
 			_repair_bar.value = _repair_progress
-		if _repair_progress >= 1.0:
+		if _repair_progress >= 1.0 and near_tank:
 			_back_in_tank()
 			_repair_module()
 
@@ -1541,6 +1550,7 @@ func _build_side_objective(objective: Destructible, kind: String) -> void:
 			kit.at(Vector3.ZERO).paint(Color(0.42, 0.36, 0.24), MeshKit.WOOD)
 			for dx in [-5.0, 5.0]:
 				kit.box(Vector3(2.0, 1.4, 2.0), Vector3(dx, 0.7, -3.5))
+	_side_objective_detail(kit, kind)
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = kit.commit()
 	mesh.material_override = VectorMaterials.armor(
@@ -1552,16 +1562,415 @@ func _build_side_objective(objective: Destructible, kind: String) -> void:
 	shape.shape = box
 	shape.position.y = box.size.y * 0.5
 	objective.add_child(shape)
-	var label := Label3D.new()
-	label.text = Loc.t(SIDE_NAMES[kind])
-	label.font_size = 96
-	label.pixel_size = 0.014
-	label.modulate = Color(1.0, 0.85, 0.35)
-	label.outline_size = 12
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = 10.5 if kind == "torre" else 8.5
-	objective.add_child(label)
+	# Sin rótulo amarillo en pantalla (Pablo): radar, flechita y lista de objetivos.
 
+
+
+## Detalle elaborado de los objetivos secundarios (Pablo: nada de bloques cuadrados).
+## Todo en la misma malla fusionada del objetivo: sin llamadas de dibujo extra.
+func _side_objective_detail(kit: MeshKit, kind: String) -> void:
+	var steel := Color(0.30, 0.32, 0.31)
+	var dark := Color(0.18, 0.19, 0.18)
+	var olive := Color(0.34, 0.40, 0.27)
+	var rust := Color(0.52, 0.32, 0.20)
+	var wood := Color(0.48, 0.38, 0.24)
+	var sand := Color(0.58, 0.52, 0.38)
+	match kind:
+		"combustible":
+			# Tanques con aros, escalera, pasarela, tuberías con válvulas y valla.
+			for dx in [-4.2, 0.0, 4.2]:
+				for y in [1.1, 2.6, 4.1]:
+					kit.paint(rust, MeshKit.STEEL).at(Vector3(dx, y, 0.0))
+					kit.tube(2.06, 2.06, 0.16, 18)
+				kit.paint(steel, MeshKit.STEEL).at(Vector3(dx, 5.95, 0.0))
+				kit.tube(0.34, 0.34, 0.5, 10)
+				kit.paint(Color(0.72, 0.66, 0.52), MeshKit.MATTE).at(Vector3(dx, 3.2, 2.02))
+				kit.box(Vector3(1.3, 0.9, 0.06), Vector3.ZERO)
+				kit.paint(Color(0.62, 0.22, 0.14), MeshKit.MATTE).at(Vector3(dx, 3.2, 2.06))
+				kit.box(Vector3(1.3, 0.24, 0.04), Vector3.ZERO)
+			kit.paint(steel, MeshKit.STEEL)
+			kit.box(Vector3(11.5, 0.14, 1.1), Vector3(0.0, 5.62, 0.0))
+			for i in 13:
+				kit.box(Vector3(0.08, 0.85, 0.08), Vector3(-5.4 + float(i) * 0.9, 6.1, 0.52))
+				kit.box(Vector3(0.08, 0.85, 0.08), Vector3(-5.4 + float(i) * 0.9, 6.1, -0.52))
+			kit.box(Vector3(11.5, 0.08, 0.08), Vector3(0.0, 6.52, 0.52))
+			kit.box(Vector3(11.5, 0.08, 0.08), Vector3(0.0, 6.52, -0.52))
+			for i in 9:
+				kit.box(Vector3(0.7, 0.09, 0.09), Vector3(6.55, 0.5 + float(i) * 0.62, 0.0))
+			kit.box(Vector3(0.09, 5.6, 0.09), Vector3(6.25, 2.9, 0.0))
+			kit.box(Vector3(0.09, 5.6, 0.09), Vector3(6.85, 2.9, 0.0))
+			kit.at(Vector3(0.0, 0.85, 3.1), Vector3(0.0, 0.0, PI * 0.5))
+			kit.paint(rust, MeshKit.STEEL).tube(0.24, 0.24, 12.5, 12)
+			for dx in [-4.2, 0.0, 4.2]:
+				kit.at(Vector3(dx, 0.85, 1.55), Vector3(PI * 0.5, 0.0, 0.0))
+				kit.tube(0.17, 0.17, 3.1, 10)
+				kit.at(Vector3(dx, 1.55, 3.1))
+				kit.tube(0.3, 0.3, 0.22, 12)
+				kit.paint(Color(0.62, 0.22, 0.14), MeshKit.STEEL).at(Vector3(dx, 1.82, 3.1), Vector3(PI * 0.5, 0.0, 0.0))
+				kit.tube(0.34, 0.34, 0.08, 12)
+				kit.paint(rust, MeshKit.STEEL)
+			kit.at(Vector3.ZERO)
+			for i in 15:
+				kit.paint(steel, MeshKit.STEEL)
+				kit.box(Vector3(0.1, 1.7, 0.1), Vector3(-7.0 + float(i), 0.85, 4.6))
+				kit.box(Vector3(0.1, 1.7, 0.1), Vector3(-7.0 + float(i), 0.85, -4.6))
+			kit.box(Vector3(14.2, 0.08, 0.08), Vector3(0.0, 1.62, 4.6))
+			kit.box(Vector3(14.2, 0.08, 0.08), Vector3(0.0, 1.62, -4.6))
+			kit.box(Vector3(14.2, 0.06, 0.06), Vector3(0.0, 0.9, 4.6))
+			kit.box(Vector3(14.2, 0.06, 0.06), Vector3(0.0, 0.9, -4.6))
+			for at in [Vector3(-6.2, 0.0, 3.6), Vector3(6.4, 0.0, 3.4), Vector3(5.8, 0.0, -3.6)]:
+				kit.paint(olive, MeshKit.STEEL).at(at + Vector3(0.0, 0.55, 0.0))
+				kit.tube(0.38, 0.38, 1.1, 14)
+				kit.paint(rust, MeshKit.STEEL).at(at + Vector3(0.0, 0.9, 0.0))
+				kit.tube(0.41, 0.41, 0.1, 14)
+			kit.at(Vector3.ZERO)
+		"bateria":
+			# Plataforma circular, cañones con mantelete y freno de boca, sacos,
+			# cajas de munición, telémetro y red de camuflaje sobre postes.
+			kit.paint(Color(0.44, 0.42, 0.38), MeshKit.MATTE).at(Vector3(0.0, 0.18, 0.0))
+			kit.tube(6.4, 6.4, 0.36, 24)
+			kit.paint(steel, MeshKit.STEEL).at(Vector3(0.0, 2.35, 0.0))
+			kit.tube(2.5, 2.5, 0.35, 20)
+			for dx in [-1.1, 1.1]:
+				kit.paint(olive, MeshKit.ARMOR).at(Vector3(dx, 3.35, 1.15), Vector3(-0.28, 0.0, 0.0))
+				kit.box(Vector3(1.15, 1.25, 0.5), Vector3.ZERO)
+				kit.paint(dark, MeshKit.STEEL).at(Vector3(dx, 3.55, 2.15), Vector3(PI * 0.5 - 0.28, 0.0, 0.0))
+				kit.tube(0.30, 0.24, 1.6, 12)
+				kit.at(Vector3(dx, 4.35, 5.15), Vector3(PI * 0.5 - 0.28, 0.0, 0.0))
+				kit.tube(0.27, 0.27, 0.85, 12)
+				kit.at(Vector3(dx, 4.62, 6.05), Vector3(PI * 0.5 - 0.28, 0.0, 0.0))
+				kit.tube(0.13, 0.13, 0.3, 10)
+			kit.at(Vector3.ZERO).paint(olive, MeshKit.ARMOR)
+			kit.box(Vector3(3.6, 0.9, 2.6), Vector3(0.0, 2.75, -0.6))
+			kit.paint(steel, MeshKit.STEEL)
+			for dx in [-1.7, 1.7]:
+				kit.box(Vector3(0.22, 1.7, 0.22), Vector3(dx, 3.6, -2.2))
+			kit.box(Vector3(3.7, 0.24, 0.3), Vector3(0.0, 4.5, -2.2))
+			for dx in [-1.85, 1.85]:
+				kit.at(Vector3(dx, 4.5, -2.2), Vector3(0.0, 0.0, PI * 0.5))
+				kit.tube(0.24, 0.24, 0.55, 12)
+			kit.at(Vector3.ZERO).paint(sand, MeshKit.CANVAS)
+			for row in 3:
+				for i in 11:
+					var a: float = -1.05 + float(i) * 0.21
+					kit.at(Vector3(sin(a) * 5.9, 0.45 + float(row) * 0.44, cos(a) * 5.9),
+						Vector3(0.0, a, 0.0))
+					kit.blob(Vector3(0.68, 0.26, 0.42), 9, 5)
+			kit.at(Vector3.ZERO).paint(wood, MeshKit.WOOD)
+			for at in [Vector3(-4.6, 0.0, -3.4), Vector3(-3.4, 0.0, -3.8), Vector3(4.4, 0.0, -3.2),
+					Vector3(3.2, 0.0, -3.9), Vector3(-4.0, 0.85, -3.6)]:
+				kit.box(Vector3(1.5, 0.8, 0.85), at + Vector3(0.0, 0.45, 0.0))
+				kit.paint(Color(0.36, 0.28, 0.18), MeshKit.WOOD)
+				kit.box(Vector3(1.56, 0.14, 0.9), at + Vector3(0.0, 0.88, 0.0))
+				kit.paint(wood, MeshKit.WOOD)
+			kit.paint(dark, MeshKit.STEEL)
+			for at in [Vector3(-5.8, 0.0, 4.8), Vector3(5.8, 0.0, 4.8), Vector3(-5.8, 0.0, -4.8), Vector3(5.8, 0.0, -4.8)]:
+				kit.at(at + Vector3(0.0, 2.6, 0.0), Vector3(0.06, 0.0, 0.05))
+				kit.tube(0.07, 0.07, 5.2, 8)
+			kit.paint(Color(0.30, 0.36, 0.24), MeshKit.CANVAS)
+			for i in 9:
+				kit.box(Vector3(11.8, 0.05, 0.55), Vector3(0.0, 5.22, -4.4 + float(i) * 1.1))
+			for i in 11:
+				kit.box(Vector3(0.55, 0.05, 9.8), Vector3(-5.5 + float(i) * 1.1, 5.3, 0.0))
+			kit.at(Vector3.ZERO)
+		"camiones":
+			# Cabina con parabrisas y faros, lona con arcos, ruedas con buje,
+			# guardabarros, bidones y cajas de carga.
+			for i in 3:
+				var at := Vector3(-6.0 + float(i) * 6.0, 0.0, float(i % 2) * 3.5 - 1.5)
+				kit.paint(Color(0.16, 0.22, 0.26), MeshKit.GLASS).at(at)
+				kit.box(Vector3(0.12, 0.72, 1.9), Vector3(2.98, 2.25, 0.0))
+				kit.box(Vector3(1.1, 0.62, 0.1), Vector3(2.45, 2.28, 1.16))
+				kit.box(Vector3(1.1, 0.62, 0.1), Vector3(2.45, 2.28, -1.16))
+				kit.paint(Color(1.0, 0.9, 0.62), MeshKit.LIGHT)
+				for dz in [-0.82, 0.82]:
+					kit.at(at + Vector3(3.02, 1.45, dz), Vector3(0.0, 0.0, PI * 0.5))
+					kit.tube(0.21, 0.21, 0.14, 12)
+				kit.paint(steel, MeshKit.STEEL).at(at)
+				kit.box(Vector3(0.35, 0.5, 2.35), Vector3(3.0, 0.95, 0.0))
+				kit.box(Vector3(1.7, 0.14, 0.5), Vector3(1.9, 1.78, 1.28))
+				kit.box(Vector3(1.7, 0.14, 0.5), Vector3(1.9, 1.78, -1.28))
+				kit.box(Vector3(1.7, 0.14, 0.5), Vector3(-1.9, 1.78, 1.28))
+				kit.box(Vector3(1.7, 0.14, 0.5), Vector3(-1.9, 1.78, -1.28))
+				kit.paint(Color(0.46, 0.44, 0.34), MeshKit.CANVAS)
+				for j in 4:
+					kit.at(at + Vector3(-2.25 + float(j) * 1.0, 3.42, 0.0), Vector3(PI * 0.5, 0.0, 0.0))
+					kit.tube(1.22, 1.22, 0.1, 14)
+				kit.at(at).paint(wood, MeshKit.WOOD)
+				for j in 3:
+					kit.box(Vector3(0.9, 0.75, 1.0), Vector3(-2.1 + float(j) * 1.05, 1.95, -0.55))
+					kit.box(Vector3(0.9, 0.65, 0.9), Vector3(-2.0 + float(j) * 1.05, 1.9, 0.6))
+				for wheel in [Vector2(-1.9, -1.28), Vector2(-1.9, 1.28), Vector2(1.9, -1.28), Vector2(1.9, 1.28)]:
+					kit.paint(olive, MeshKit.STEEL).at(at + Vector3(wheel.x, 0.62, wheel.y), Vector3(PI * 0.5, 0.0, 0.0))
+					kit.tube(0.34, 0.34, 0.46, 14)
+					kit.paint(dark, MeshKit.STEEL).at(at + Vector3(wheel.x, 0.62, wheel.y * 1.04), Vector3(PI * 0.5, 0.0, 0.0))
+					kit.tube(0.16, 0.16, 0.5, 10)
+					for lug in 6:
+						var la: float = TAU * float(lug) / 6.0
+						kit.paint(steel, MeshKit.STEEL).at(at + Vector3(wheel.x + cos(la) * 0.24,
+							0.62 + sin(la) * 0.24, wheel.y * 1.06), Vector3(PI * 0.5, 0.0, 0.0))
+						kit.tube(0.05, 0.05, 0.52, 6)
+				kit.paint(rust, MeshKit.STEEL).at(at + Vector3(-3.05, 0.85, 0.75))
+				kit.tube(0.34, 0.34, 1.05, 12)
+			kit.at(Vector3.ZERO)
+		"torre":
+			# Patas inclinadas con riostras en cruz, escalera, cabina con ventanas,
+			# tejado a cuatro aguas, foco y antena.
+			var wood2 := Color(0.38, 0.30, 0.20)
+			for leg in [Vector2(-2.2, -2.2), Vector2(2.2, -2.2), Vector2(-2.2, 2.2), Vector2(2.2, 2.2)]:
+				kit.paint(wood2, MeshKit.WOOD).at(Vector3(leg.x * 0.82, 5.5, leg.y * 0.82),
+					Vector3(leg.y * 0.035, 0.0, -leg.x * 0.035))
+				kit.box(Vector3(0.5, 11.2, 0.5), Vector3.ZERO)
+			kit.at(Vector3.ZERO).paint(wood2, MeshKit.WOOD)
+			for lvl in [2.2, 5.2, 8.2]:
+				var half: float = 2.2 - lvl * 0.036
+				kit.box(Vector3(half * 2.0, 0.24, 0.24), Vector3(0.0, lvl, half))
+				kit.box(Vector3(half * 2.0, 0.24, 0.24), Vector3(0.0, lvl, -half))
+				kit.box(Vector3(0.24, 0.24, half * 2.0), Vector3(half, lvl, 0.0))
+				kit.box(Vector3(0.24, 0.24, half * 2.0), Vector3(-half, lvl, 0.0))
+				for side in [-1.0, 1.0]:
+					kit.at(Vector3(0.0, lvl + 1.5, side * half), Vector3(0.0, 0.0, 0.72))
+					kit.box(Vector3(0.18, 4.6, 0.18), Vector3.ZERO)
+					kit.at(Vector3(0.0, lvl + 1.5, side * half), Vector3(0.0, 0.0, -0.72))
+					kit.box(Vector3(0.18, 4.6, 0.18), Vector3.ZERO)
+					kit.at(Vector3(side * half, lvl + 1.5, 0.0), Vector3(0.72, 0.0, 0.0))
+					kit.box(Vector3(0.18, 4.6, 0.18), Vector3.ZERO)
+					kit.at(Vector3.ZERO)
+			for i in 16:
+				kit.box(Vector3(0.85, 0.09, 0.09), Vector3(0.0, 0.7 + float(i) * 0.66, 2.45 - float(i) * 0.035))
+			kit.box(Vector3(0.1, 10.8, 0.1), Vector3(-0.48, 5.6, 2.2))
+			kit.box(Vector3(0.1, 10.8, 0.1), Vector3(0.48, 5.6, 2.2))
+			kit.paint(olive, MeshKit.WOOD)
+			for i in 7:
+				kit.box(Vector3(4.9, 0.22, 0.62), Vector3(0.0, 11.55 + float(i) * 0.0, -2.1 + float(i) * 0.7))
+			kit.paint(Color(0.16, 0.22, 0.26), MeshKit.GLASS)
+			kit.box(Vector3(3.9, 0.85, 0.1), Vector3(0.0, 12.45, 2.46))
+			kit.box(Vector3(3.9, 0.85, 0.1), Vector3(0.0, 12.45, -2.46))
+			kit.box(Vector3(0.1, 0.85, 3.9), Vector3(2.46, 12.45, 0.0))
+			kit.box(Vector3(0.1, 0.85, 3.9), Vector3(-2.46, 12.45, 0.0))
+			kit.paint(wood2, MeshKit.WOOD)
+			for dx in [-1.3, 0.0, 1.3]:
+				kit.box(Vector3(0.14, 0.95, 0.14), Vector3(dx, 12.45, 2.48))
+				kit.box(Vector3(0.14, 0.95, 0.14), Vector3(dx, 12.45, -2.48))
+			kit.paint(Color(0.34, 0.30, 0.24), MeshKit.WOOD).at(Vector3(0.0, 13.35, 0.0))
+			kit.taper(Vector2(6.8, 6.8), Vector2(0.7, 0.7), 1.9, Vector3(0.0, -0.45, 0.0))
+			kit.paint(dark, MeshKit.STEEL).at(Vector3(0.0, 15.6, 0.0))
+			kit.tube(0.05, 0.03, 2.6, 8)
+			kit.paint(Color(1.0, 0.9, 0.62), MeshKit.LIGHT).at(Vector3(1.8, 11.0, 2.9), Vector3(PI * 0.5, 0.0, 0.0))
+			kit.tube(0.42, 0.34, 0.55, 14)
+			kit.paint(sand, MeshKit.CANVAS).at(Vector3.ZERO)
+			for row in 2:
+				for i in 7:
+					kit.at(Vector3(-3.0 + float(i), 0.3 + float(row) * 0.45, 3.6), Vector3(0.0, 0.1 * float(i % 3 - 1), 0.0))
+					kit.blob(Vector3(0.58, 0.27, 0.4), 9, 5)
+			kit.at(Vector3.ZERO)
+		_:
+			# Posición: trinchera con tablones, sacos en hilera doble, casamata con
+			# tronera, ametralladora con trípode y cinta, cajas y bidones.
+			kit.paint(Color(0.36, 0.29, 0.20), MeshKit.MATTE).at(Vector3.ZERO)
+			kit.box(Vector3(19.0, 0.35, 3.4), Vector3(0.0, 0.08, 4.6))
+			kit.paint(wood, MeshKit.WOOD)
+			for i in 16:
+				kit.box(Vector3(1.05, 0.1, 2.9), Vector3(-8.6 + float(i) * 1.15, 0.3, 4.6))
+			kit.paint(sand, MeshKit.CANVAS)
+			for row in 3:
+				for i in 15:
+					kit.at(Vector3(-8.4 + float(i) * 1.2 + float(row % 2) * 0.55,
+						0.42 + float(row) * 0.46, 3.05 - float(row) * 0.18),
+						Vector3(0.0, 0.14 * float((i + row) % 3 - 1), 0.0))
+					kit.blob(Vector3(0.66, 0.28, 0.44), 9, 5)
+				for i in 5:
+					kit.at(Vector3(-7.6, 0.42 + float(row) * 0.46, 2.2 - float(i) * 1.15), Vector3(0.0, PI * 0.5, 0.0))
+					kit.blob(Vector3(0.66, 0.28, 0.44), 9, 5)
+					kit.at(Vector3(7.6, 0.42 + float(row) * 0.46, 2.2 - float(i) * 1.15), Vector3(0.0, PI * 0.5, 0.0))
+					kit.blob(Vector3(0.66, 0.28, 0.44), 9, 5)
+			kit.at(Vector3.ZERO).paint(Color(0.46, 0.44, 0.40), MeshKit.MATTE)
+			kit.taper(Vector2(7.2, 5.6), Vector2(6.2, 4.6), 2.7, Vector3(0.0, 0.0, -1.6))
+			kit.paint(Color(0.38, 0.37, 0.34), MeshKit.MATTE)
+			kit.box(Vector3(6.6, 0.4, 5.0), Vector3(0.0, 2.9, -1.6))
+			kit.paint(dark, MeshKit.MATTE)
+			kit.box(Vector3(2.9, 0.62, 0.25), Vector3(0.0, 1.95, 1.02))
+			kit.paint(steel, MeshKit.STEEL)
+			for dx in [-1.55, 1.55]:
+				kit.box(Vector3(0.28, 1.5, 0.3), Vector3(dx, 1.55, 1.0))
+			kit.box(Vector3(3.4, 0.3, 0.3), Vector3(0.0, 2.42, 1.0))
+			# Ametralladora sobre trípode junto a la casamata, con caja de cinta.
+			kit.paint(dark, MeshKit.STEEL).at(Vector3(4.9, 1.28, 2.2), Vector3(PI * 0.5 - 0.05, 0.0, 0.0))
+			kit.tube(0.09, 0.07, 1.9, 10)
+			kit.paint(olive, MeshKit.STEEL).at(Vector3(4.9, 1.22, 1.15))
+			kit.box(Vector3(0.34, 0.42, 1.15), Vector3.ZERO)
+			kit.paint(wood, MeshKit.WOOD).at(Vector3(4.9, 1.18, 0.35))
+			kit.box(Vector3(0.24, 0.3, 0.55), Vector3.ZERO)
+			kit.paint(dark, MeshKit.STEEL)
+			for leg in [Vector3(4.45, 0.0, 2.0), Vector3(5.35, 0.0, 2.0), Vector3(4.9, 0.0, 0.75)]:
+				kit.at((leg + Vector3(4.9, 1.15, 1.45)) * 0.5, Vector3(0.5, 0.0, signf(leg.x - 4.9) * 0.42))
+				kit.box(Vector3(0.09, 1.45, 0.09), Vector3.ZERO)
+			kit.paint(olive, MeshKit.STEEL).at(Vector3(5.65, 0.42, 1.35))
+			kit.box(Vector3(0.85, 0.55, 0.6), Vector3.ZERO)
+			kit.paint(Color(0.72, 0.60, 0.30), MeshKit.STEEL).at(Vector3(5.3, 0.95, 1.4), Vector3(0.0, 0.0, 0.5))
+			kit.box(Vector3(0.5, 0.1, 0.16), Vector3.ZERO)
+			kit.at(Vector3.ZERO).paint(wood, MeshKit.WOOD)
+			for at in [Vector3(-5.2, 0.0, -3.6), Vector3(-3.8, 0.0, -3.9), Vector3(5.0, 0.0, -3.7),
+					Vector3(-4.5, 0.8, -3.75), Vector3(6.3, 0.0, -2.6)]:
+				kit.box(Vector3(1.35, 0.75, 0.95), at + Vector3(0.0, 0.42, 0.0))
+				kit.paint(Color(0.36, 0.28, 0.18), MeshKit.WOOD)
+				kit.box(Vector3(1.42, 0.13, 1.02), at + Vector3(0.0, 0.85, 0.0))
+				kit.paint(wood, MeshKit.WOOD)
+			for at in [Vector3(-6.6, 0.0, -2.2), Vector3(6.8, 0.0, -4.2)]:
+				kit.paint(rust, MeshKit.STEEL).at(at + Vector3(0.0, 0.55, 0.0))
+				kit.tube(0.38, 0.38, 1.1, 14)
+				kit.paint(steel, MeshKit.STEEL).at(at + Vector3(0.0, 0.88, 0.0))
+				kit.tube(0.41, 0.41, 0.1, 14)
+			kit.at(Vector3.ZERO)
+	kit.at(Vector3.ZERO)
+
+
+## Detalle extra del interior del hangar y del tanque en reparación (Pablo: lugar
+## cerrado, se puede gastar geometría). Misma malla fusionada, sin luces nuevas.
+func _hangar_extra_detail(kit: MeshKit, tx: float, tz: float) -> void:
+	var steel := Color(0.30, 0.33, 0.34)
+	var dark := Color(0.17, 0.18, 0.17)
+	var olive := Color(0.34, 0.40, 0.27)
+	var olive2 := Color(0.28, 0.34, 0.22)
+	var rust := Color(0.52, 0.32, 0.20)
+	var wood := Color(0.48, 0.38, 0.24)
+	# --- Tanque en reparación: casco inclinado, faldones, torreta con mantelete,
+	# cañón con freno de boca, ruedas con bujes y tornillos, oruga con eslabones.
+	kit.paint(olive, MeshKit.ARMOR).at(Vector3(tx, 1.72, tz + 3.15), Vector3(0.72, 0.0, 0.0))
+	kit.box(Vector3(3.05, 0.24, 1.9), Vector3.ZERO)
+	kit.at(Vector3.ZERO).paint(olive2, MeshKit.ARMOR)
+	kit.box(Vector3(0.16, 0.85, 6.9), Vector3(tx - 2.02, 1.32, tz))
+	kit.box(Vector3(0.16, 0.85, 6.9), Vector3(tx + 2.02, 1.32, tz))
+	for side in [-1.0, 1.0]:
+		for i in 7:
+			kit.paint(rust, MeshKit.STEEL)
+			kit.box(Vector3(0.2, 0.34, 0.5), Vector3(tx + side * 2.03, 1.05, tz - 3.0 + float(i)))
+	kit.paint(olive, MeshKit.CAST).at(Vector3(tx, 2.62, tz - 0.4))
+	kit.taper(Vector2(2.35, 3.1), Vector2(1.85, 2.45), 0.95, Vector3(0.0, -0.42, 0.0), Vector2(0.0, -0.25))
+	kit.paint(olive2, MeshKit.CAST).at(Vector3(tx - 0.55, 3.18, tz - 0.85))
+	kit.tube(0.42, 0.42, 0.24, 16)
+	kit.paint(dark, MeshKit.STEEL).at(Vector3(tx - 0.55, 3.34, tz - 0.85))
+	kit.tube(0.34, 0.34, 0.1, 16)
+	kit.paint(olive, MeshKit.CAST).at(Vector3(tx + 0.62, 3.14, tz - 0.55))
+	kit.tube(0.3, 0.3, 0.2, 14)
+	kit.paint(dark, MeshKit.STEEL).at(Vector3(tx, 2.78, tz + 1.18), Vector3(PI * 0.5, 0.0, 0.0))
+	kit.tube(0.34, 0.30, 0.55, 14)
+	kit.paint(olive2, MeshKit.ARMOR).at(Vector3(tx, 2.78, tz + 1.02))
+	kit.box(Vector3(1.15, 0.85, 0.34), Vector3.ZERO)
+	kit.paint(dark, MeshKit.STEEL).at(Vector3(tx, 2.86, tz + 4.15), Vector3(PI * 0.5 - 0.06, 0.0, 0.0))
+	kit.tube(0.17, 0.17, 0.8, 12)
+	kit.at(Vector3(tx, 2.90, tz + 4.62), Vector3(PI * 0.5 - 0.06, 0.0, 0.0))
+	kit.tube(0.10, 0.10, 0.22, 10)
+	for side in [-1.0, 1.0]:
+		for i in 6:
+			var wz: float = tz - 2.6 + float(i) * 1.05
+			kit.paint(dark, MeshKit.RUBBER).at(Vector3(tx + side * 1.86, 0.55, wz), Vector3(0.0, 0.0, PI * 0.5))
+			kit.tube(0.46, 0.46, 0.2, 18)
+			kit.paint(olive, MeshKit.STEEL).at(Vector3(tx + side * 1.98, 0.55, wz), Vector3(0.0, 0.0, PI * 0.5))
+			kit.tube(0.34, 0.34, 0.14, 18)
+			kit.paint(steel, MeshKit.STEEL).at(Vector3(tx + side * 2.06, 0.55, wz), Vector3(0.0, 0.0, PI * 0.5))
+			kit.tube(0.15, 0.15, 0.16, 12)
+			for lug in 6:
+				var la: float = TAU * float(lug) / 6.0
+				kit.paint(dark, MeshKit.STEEL).at(Vector3(tx + side * 2.07,
+					0.55 + sin(la) * 0.24, wz + cos(la) * 0.24), Vector3(0.0, 0.0, PI * 0.5))
+				kit.tube(0.045, 0.045, 0.18, 6)
+		# Oruga con eslabones visibles en el lateral que mira al jugador.
+		kit.paint(dark, MeshKit.TRACK)
+		for i in 22:
+			kit.box(Vector3(0.14, 0.3, 0.26), Vector3(tx + side * 2.16, 0.16, tz - 3.15 + float(i) * 0.3))
+			kit.box(Vector3(0.14, 0.3, 0.26), Vector3(tx + side * 2.16, 1.02, tz - 3.15 + float(i) * 0.3))
+		for i in 4:
+			kit.box(Vector3(0.14, 0.28, 0.3), Vector3(tx + side * 2.16, 0.32 + float(i) * 0.2, tz + 3.42 - float(i) * 0.1))
+			kit.box(Vector3(0.14, 0.28, 0.3), Vector3(tx + side * 2.16, 0.32 + float(i) * 0.2, tz - 3.42 + float(i) * 0.1))
+	kit.at(Vector3.ZERO).paint(rust, MeshKit.STEEL)
+	for at in [Vector3(tx - 1.2, 2.16, tz + 1.6), Vector3(tx + 1.1, 2.16, tz - 1.9),
+			Vector3(tx - 1.55, 1.5, tz - 0.5), Vector3(tx + 1.56, 1.35, tz + 2.2)]:
+		kit.box(Vector3(0.7, 0.05, 0.9), at)
+	kit.paint(steel, MeshKit.STEEL)
+	for dx in [-1.3, 1.3]:
+		for dz in [-2.4, 2.4]:
+			kit.box(Vector3(0.72, 0.14, 0.72), Vector3(tx + dx, 0.78, tz + dz))
+			kit.box(Vector3(0.6, 0.14, 0.6), Vector3(tx + dx, 0.42, tz + dz))
+	# Oruga desmontada en el suelo, enroscada junto al tanque, con eslabones.
+	kit.paint(dark, MeshKit.TRACK)
+	for i in 26:
+		var a: float = TAU * float(i) / 26.0
+		kit.at(Vector3(tx + 3.4 + cos(a) * 1.05, 0.22, tz + 3.6 + sin(a) * 1.05), Vector3(0.0, -a, 0.0))
+		kit.box(Vector3(0.62, 0.34, 0.3), Vector3.ZERO)
+	kit.at(Vector3.ZERO)
+	# Herramientas y cables sobre el casco y el suelo.
+	kit.paint(Color(0.72, 0.70, 0.64), MeshKit.STEEL)
+	for i in 6:
+		kit.at(Vector3(tx - 0.9 + float(i) * 0.36, 2.18, tz + 0.9), Vector3(0.0, 0.4 * float(i), 0.0))
+		kit.box(Vector3(0.08, 0.05, 0.55), Vector3.ZERO)
+	kit.paint(dark, MeshKit.RUBBER)
+	for i in 14:
+		var t: float = float(i) / 13.0
+		kit.at(Vector3(tx + 1.6 + t * 2.6, 0.1 + sin(t * PI) * 0.25, tz - 4.6 + sin(t * 5.0) * 0.5))
+		kit.blob(Vector3(0.16, 0.09, 0.16), 8, 4)
+	kit.at(Vector3.ZERO)
+	# --- Interior: chapa ondulada con remaches, vigas, estanterías con piezas,
+	# bidones con etiqueta, cajas con listones, suelo marcado.
+	kit.paint(Color(0.38, 0.41, 0.37), MeshKit.STEEL)
+	for i in 26:
+		kit.box(Vector3(0.14, 6.6, 0.1), Vector3(-10.68, 3.4, -11.4 + float(i) * 0.92))
+		kit.box(Vector3(0.14, 6.6, 0.1), Vector3(10.68, 3.4, -11.4 + float(i) * 0.92))
+	for i in 24:
+		kit.box(Vector3(0.1, 6.6, 0.14), Vector3(-10.4 + float(i) * 0.92, 3.4, -11.68))
+	kit.paint(steel, MeshKit.STEEL)
+	for z in [-10.0, -5.0, 0.0, 5.0, 10.0]:
+		for x in [-9.0, -4.5, 0.0, 4.5, 9.0]:
+			kit.at(Vector3(x, 6.78, z), Vector3(PI * 0.5, 0.0, 0.0))
+			kit.tube(0.07, 0.07, 0.36, 8)
+	kit.at(Vector3.ZERO).paint(rust, MeshKit.STEEL)
+	for at in [Vector3(-10.5, 2.2, -6.0), Vector3(10.5, 3.1, 2.0), Vector3(-6.0, 1.4, -11.55),
+			Vector3(8.0, 2.6, -11.55), Vector3(-10.5, 4.4, 6.0)]:
+		kit.box(Vector3(0.08, 1.6, 0.9) if absf(at.x) > 10.0 else Vector3(0.9, 1.6, 0.08), at)
+	kit.paint(wood, MeshKit.WOOD)
+	for cz in [-7.0, -1.0, 5.0]:
+		for lvl in 4:
+			for i in 4:
+				var bx: float = 9.65
+				var by: float = 0.72 + float(lvl) * 0.95
+				var bz: float = cz - 1.85 + float(i) * 1.22
+				kit.paint(Color(0.36, 0.28, 0.18), MeshKit.WOOD)
+				kit.box(Vector3(0.9, 0.1, 1.0), Vector3(bx, by + 0.34, bz))
+				kit.box(Vector3(0.9, 0.1, 1.0), Vector3(bx, by - 0.34, bz))
+				kit.box(Vector3(0.08, 0.62, 1.0), Vector3(bx - 0.44, by, bz))
+				kit.paint(wood, MeshKit.WOOD)
+	for at in [Vector3(8.6, 0.0, 9.6), Vector3(7.7, 0.0, 10.3), Vector3(-9.4, 0.0, -9.8),
+			Vector3(-8.5, 0.0, -10.4), Vector3(8.8, 0.0, -9.9), Vector3(-9.6, 0.0, 10.2)]:
+		kit.paint(Color(0.76, 0.72, 0.60), MeshKit.MATTE)
+		kit.box(Vector3(0.62, 0.5, 0.05), at + Vector3(0.0, 0.58, 0.37))
+		kit.paint(Color(0.62, 0.22, 0.14), MeshKit.MATTE)
+		kit.box(Vector3(0.62, 0.16, 0.05), at + Vector3(0.0, 0.72, 0.38))
+	kit.paint(Color(0.72, 0.60, 0.22), MeshKit.MATTE)
+	for i in 9:
+		kit.box(Vector3(0.9, 0.03, 0.28), Vector3(-4.0 + float(i) * 1.0, 0.13, 11.2), )
+	kit.paint(Color(0.14, 0.14, 0.13), MeshKit.MATTE)
+	for i in 5:
+		kit.at(Vector3(-3.2 + float(i) * 1.7, 0.13, -5.5 + float(i % 2) * 2.2), Vector3(-PI * 0.5, 0.0, 0.0))
+		kit.disc(0.85, 14)
+	kit.at(Vector3.ZERO)
+	# Banco: torno con mordazas, lámpara de brazo, piezas y trapos.
+	kit.paint(steel, MeshKit.STEEL)
+	kit.box(Vector3(0.7, 0.28, 0.5), Vector3(2.7, 1.62, -10.9))
+	kit.box(Vector3(0.18, 0.5, 0.5), Vector3(2.42, 1.85, -10.9))
+	kit.box(Vector3(0.18, 0.5, 0.5), Vector3(2.98, 1.85, -10.9))
+	kit.at(Vector3(2.7, 1.72, -10.55), Vector3(PI * 0.5, 0.0, 0.0))
+	kit.tube(0.05, 0.05, 0.7, 8)
+	kit.paint(dark, MeshKit.STEEL).at(Vector3(6.1, 1.75, -11.15), Vector3(0.0, 0.0, 0.7))
+	kit.box(Vector3(0.09, 1.3, 0.09), Vector3.ZERO)
+	kit.paint(Color(0.24, 0.34, 0.28), MeshKit.STEEL).at(Vector3(5.72, 2.42, -11.1), Vector3(0.5, 0.0, 0.0))
+	kit.tube(0.12, 0.34, 0.42, 14)
+	kit.paint(Color(1.0, 0.88, 0.60), MeshKit.LIGHT).at(Vector3(5.72, 2.28, -11.0))
+	kit.blob(Vector3(0.13, 0.1, 0.13), 10, 5)
+	kit.at(Vector3.ZERO).paint(Color(0.55, 0.52, 0.44), MeshKit.CANVAS)
+	kit.blob(Vector3(0.42, 0.12, 0.3), 9, 5)
+	kit.at(Vector3(4.9, 1.16, -10.7))
+	kit.blob(Vector3(0.42, 0.12, 0.3), 9, 5)
+	kit.at(Vector3.ZERO)
 
 # ---------------------------------------------------------------- hangar y noche
 
@@ -1829,6 +2238,7 @@ func _build_hangar() -> void:
 				0.28 + float(row) * 0.42, 13.6), Vector3(0.0, 0.12 * float(i % 3 - 1), 0.0))
 			kit.blob(Vector3(0.52, 0.26, 0.34), 8, 4)
 	kit.at(Vector3.ZERO)
+	_hangar_extra_detail(kit, tx, tz)
 	var mesh := MeshInstance3D.new()
 	mesh.name = "HangarDetalle"
 	mesh.mesh = kit.commit()
@@ -1877,8 +2287,6 @@ func _build_hangar() -> void:
 	_hangar_shaft(Vector3(3.2, 0.1, 4.4), Vector3(3.4, 4.6, 0.0), -0.55, 0.07)
 	# Carteles y rótulo.
 	_hangar_sign("TALLER", Vector3(0.0, 6.35, 12.35), Color(1.0, 0.78, 0.42), 0.02)
-	_hangar_sign("¡CUIDADO!", Vector3(-6.2, 3.6, -11.6), Color(0.95, 0.55, 0.30), 0.012)
-	_hangar_sign("PIEZAS →", Vector3(7.6, 3.2, -11.6), Color(0.65, 0.95, 0.65), 0.012)
 	_hangar_sign("HANGAR ENEMIGO", Vector3(0.0, 8.1, 12.6), Color(1.0, 0.75, 0.4), 0.016)
 	# Dos focos en postes a los lados de la puerta, con cono visible, barriendo.
 	for side in [-1.0, 1.0]:
@@ -2018,7 +2426,8 @@ func _update_hangar_watch(delta: float) -> void:
 				if hit.is_empty() or spot.global_position.distance_to(hit["position"]) > dist - 1.2:
 					seen = true
 		spot.light_color = Color(1.0, 0.92, 0.72).lerp(Color(1.0, 0.25, 0.15), _detection)
-	_detection = clampf(_detection + delta * (0.55 if seen else -0.30), 0.0, 1.0)
+	_detection_grace = maxf(_detection_grace - delta, 0.0)
+	_detection = clampf(_detection + delta * (0.55 if seen and _detection_grace <= 0.0 else -0.30), 0.0, 1.0)
 
 
 ## ---------------------------------------------------------------- decorado y noche

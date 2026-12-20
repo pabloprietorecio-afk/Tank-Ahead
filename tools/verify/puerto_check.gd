@@ -67,6 +67,17 @@ func run() -> void:
 	_expect(not tree.paused, "cine saltable devuelve el control")
 	await tree.create_timer(1.0).timeout
 	await _shot("02-puerto-tanque")
+	# Prismáticos: la barra de zoom va a la derecha de la silueta sin tapar radar ni botones.
+	mode.player.set_binoculars(true)
+	await tree.create_timer(0.4).timeout
+	var zoom_rect: Rect2 = mode._hud._tank_zoom.get_global_rect()
+	_expect(mode._hud._tank_zoom.visible and not zoom_rect.intersects(mode._radar.get_global_rect())
+		and not zoom_rect.intersects(mode._hud._missile_button.get_global_rect())
+		and not zoom_rect.intersects(mode._hud._strike_button.get_global_rect()),
+		"barra de zoom sin tapar radar ni botones (%s)" % str(zoom_rect))
+	await _shot("18-zoom-prismaticos")
+	mode.player.set_binoculars(false)
+	await tree.process_frame
 	# Salva naval forzada en oleada 2 (adelantada tras el feedback de Pablo).
 	mode.wave = 2
 	mode._naval_timer = 0.01
@@ -254,6 +265,12 @@ func run() -> void:
 	mode._runner_yaw = mode._runner.rotation.y
 	await tree.create_timer(0.5).timeout
 	await _shot("08b-hangar-tanque-reparacion")
+	# Detección llena antes de coger: alarma y tiempo perdido, nunca teletransporte.
+	mode._detection = 2.0
+	await tree.physics_frame
+	await tree.physics_frame
+	_expect(mode._on_foot and not mode._carrying and mode._detection < 0.6,
+		"detectado en el hangar sin aparecer de repente en el tanque")
 	mode._runner.global_position = mode._parts.global_position + Vector3(1.5, 0.3, 0.0)
 	await tree.physics_frame
 	await tree.physics_frame
@@ -350,14 +367,37 @@ func run() -> void:
 		"farolas y ventanas encendidas de noche")
 	await _shot("10-noche-focos-buque")
 	_expect(mode._decor.get_node_or_null("PuertoDenso") != null, "puerto más denso (malla fusionada)")
-	_expect(mode._hud._tank_zoom.offset_right > -80.0,
-		"barra de zoom fuera de los prismáticos (borde %.0f)" % mode._hud._tank_zoom.offset_right)
+	_expect(mode._hud._tank_zoom.offset_right <= -216.0,
+		"barra de zoom a la izquierda del radar, sin taparlo (borde %.0f)" % mode._hud._tank_zoom.offset_right)
 	mode.wave = 4
 	mode._side_spawn_at = 0.0
 	mode._update_side_objectives()
 	mode._update_side_objectives()
 	_expect(mode._side_objectives.size() >= 1,
 		"objetivos secundarios activos (%d)" % mode._side_objectives.size())
+	# Cada tipo de objetivo, elaborado y sin rótulo amarillo flotante.
+	var shot_cam := Camera3D.new()
+	arena.add_child(shot_cam)
+	for kind in SurvivalMode.SIDE_KINDS:
+		var probe := Destructible.new()
+		probe.max_health = 260.0
+		probe.position = mode.player.global_position + Vector3(0.0, 0.0, -34.0)
+		probe.position.y = Terrain.height(probe.position.x, probe.position.z)
+		mode.world.add_child(probe)
+		mode._build_side_objective(probe, kind)
+		var has_label := false
+		for child in probe.get_children():
+			has_label = has_label or child is Label3D
+		_expect(not has_label, "objetivo %s sin rótulo flotante" % kind)
+		shot_cam.global_position = probe.global_position + Vector3(15.0, 7.0, 19.0)
+		shot_cam.look_at(probe.global_position + Vector3.UP * 2.5)
+		shot_cam.current = true
+		await tree.create_timer(0.35).timeout
+		await _shot("19-objetivo-" + kind)
+		probe.queue_free()
+		await tree.process_frame
+	shot_cam.queue_free()
+	mode.player.camera.current = true
 	if not mode._side_objectives.is_empty():
 		var side_objective: Destructible = mode._side_objectives[0]
 		_expect(side_objective.is_in_group(&"radar_marks"), "objetivo secundario marcado en el radar")

@@ -370,7 +370,9 @@ func _build_settings() -> void:
 		if touch != null:
 			touch.show_fire_control = false
 			touch.exclusions.append(_headlight_button)
-	_tank_zoom = _zoom_slider(-8,-190)
+	# A la derecha de la silueta de los prismáticos, en la franja libre a la izquierda
+	# del radar (-206) y de los botones de misil/avión (-110): sin tapar nada.
+	_tank_zoom = _zoom_slider(-166,-190,76)
 	_tank_power = _power_label(_tank_zoom)
 	_tank_zoom.min_value = 1
 	_tank_zoom.max_value = 10
@@ -483,11 +485,11 @@ func _menu_button(text: String, font_size: int, minimum: Vector2) -> Button:
 
 ## Menú de opciones (pausa): a la izquierda las acciones, a la derecha sonido, ayudas y gráficos.
 ## La letra y los interruptores van al mayor tamaño que quepa en la pantalla (_fit_pause_menu).
-func _zoom_slider(horizontal_shift: int, vertical_shift: int) -> VSlider:
+func _zoom_slider(horizontal_shift: int, vertical_shift: int, width: int = 108) -> VSlider:
 	var slider := VSlider.new()
 	add_child(slider)
 	slider.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	slider.offset_left = -158 + horizontal_shift
+	slider.offset_left = -50 + horizontal_shift - width
 	slider.offset_right = -50 + horizontal_shift
 	slider.offset_top = -348 + vertical_shift
 	slider.offset_bottom = -60 + vertical_shift
