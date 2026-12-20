@@ -15,7 +15,8 @@ const MerchantModel := preload("res://entities/props/merchant_model.gd")
 ## cuesta un solo plano. Proa a la derecha (+X), como el resto de barcos.
 ## La imagen va en base64 en warship_image_data.gd (ver ese archivo).
 const WARSHIP_SIZE := Vector2(74.0, 21.6)
-const WarshipImageData := preload("res://entities/props/warship_image_data.gd")
+## Sin preload: el script de la imagen (base64 grande) se carga solo al crear
+## el buque, para que el arranque de la app no lo toque.
 static var _warship_texture: ImageTexture
 
 const HULL_DARK := Color(0.14, 0.15, 0.17)
@@ -144,8 +145,13 @@ func _build() -> void:
 
 static func _get_warship_texture() -> ImageTexture:
 	if _warship_texture == null:
+		var data_script: GDScript = load("res://entities/props/warship_image_data.gd")
 		var img := Image.new()
-		img.load_png_from_buffer(Marshalls.base64_to_raw(WarshipImageData.PNG_B64))
+		var err: Error = img.load_png_from_buffer(
+			Marshalls.base64_to_raw(String(data_script.get_script_constant_map().get("PNG_B64", ""))))
+		if err != OK or img.is_empty():
+			push_error("Buque-imagen: no se pudo decodificar el PNG (%s)" % err)
+			return null
 		img.generate_mipmaps()
 		_warship_texture = ImageTexture.create_from_image(img)
 	return _warship_texture
@@ -164,7 +170,7 @@ func _build_warship_impostor() -> void:
 	mat.alpha_scissor_threshold = 0.32
 	mat.roughness = 0.92
 	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_impostor = MeshInstance3D.new()
 	_impostor.name = "BuqueImagen"
 	_impostor.mesh = quad
