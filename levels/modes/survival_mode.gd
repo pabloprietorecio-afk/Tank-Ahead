@@ -122,6 +122,9 @@ var _hangar: Node3D
 var _hangar_lights: Array[SpotLight3D] = []
 var _detection: float = 0.0
 var _night: bool = false
+var _decor: Node3D
+var _tower_lights: Array[Node3D] = []
+var _night_glows: Array[Node3D] = []
 var _hud: Hud
 var _touch: TouchControls
 var _input: PlayerInputSource
@@ -156,6 +159,7 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 	await super.start(player_tank, world_root)
 	player.damaged.connect(_on_player_damaged)
 	_place_warship()
+	_build_port_decor()
 	message.emit(Loc.t("SUPERVIVENCIA PUERTO — AGUANTA LAS OLEADAS"), false)
 
 
@@ -186,6 +190,8 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _night:
+		_update_tower_lights()
 	if _on_foot and not is_over:
 		# Fase a pie separada (como la antiaérea): oleada y buque en pausa, sin fuego al tanque.
 		# Alto el fuego reimpuesto cada fotograma: ningún enemigo que aparezca o se
@@ -695,6 +701,8 @@ func _place_warship() -> void:
 	_ship.set_meta("radar_shape", "diamond")
 	_ship.destroyed.connect(_on_ship_destroyed)
 	world.add_child(_ship)
+	if _night:
+		_ship.set_night(true)
 
 
 func _on_ship_destroyed(_ship_node: Destructible) -> void:
@@ -731,7 +739,7 @@ func _update_naval(delta: float) -> void:
 		+ Vector3(randf_range(-9.0, 9.0), 0.0, randf_range(-9.0, 9.0))
 	center.x = clampf(center.x, -185.0, 185.0)
 	center.z = clampf(center.z, -185.0, 185.0)
-	NavalStrike.launch(world, center, _ship.global_position + Vector3(17.5, 5.4, -8.6), _ship)
+	NavalStrike.launch(world, center, _ship.global_position + Vector3(15.0, 5.2, 1.5), _ship)
 	AirRaidSiren.sound(world, true)
 	if not _naval_seen:
 		_naval_seen = true
@@ -1187,6 +1195,260 @@ func _update_hangar_watch(delta: float) -> void:
 	_detection = clampf(_detection + delta * (0.55 if seen else -0.30), 0.0, 1.0)
 
 
+## ---------------------------------------------------------------- decorado y noche
+
+## Atrezo del puerto y luces nocturnas baratas: torretas con foco (4 SpotLight3D
+## sin sombras), farolas y ventanas falsas (emisivo + charco de luz en el suelo,
+## sin luces reales), grúa, almacenes, cajas, barriles y un camión viejo.
+## De día se ve el decorado; los resplandores solo aparecen de noche.
+func _build_port_decor() -> void:
+	if _decor != null and is_instance_valid(_decor):
+		return
+	_decor = Node3D.new()
+	_decor.name = "DecoradoPuerto"
+	world.add_child(_decor)
+	# Torretas con foco en las esquinas del terreno, barriendo despacio.
+	for at in [Vector2(-78.0, -78.0), Vector2(78.0, -78.0), Vector2(-84.0, 52.0), Vector2(84.0, 52.0)]:
+		_watchtower(at)
+	# Farolas del paseo de la rada y de la calle sur.
+	for i in 7:
+		_street_lamp(Vector2(-90.0 + float(i) * 30.0, -108.0))
+	for i in 5:
+		_street_lamp(Vector2(-60.0 + float(i) * 30.0, 34.0))
+	# Grúa del muelle, al noroeste.
+	_crane(Vector2(-104.0, -122.0))
+	# Almacenes con ventanas a los lados, mirando al centro.
+	_warehouse(Vector2(-118.0, -30.0), PI * 0.5)
+	_warehouse(Vector2(118.0, -18.0), -PI * 0.5)
+	_warehouse(Vector2(-112.0, 66.0), PI * 0.5)
+	# Cajas y barriles junto al muelle y la estación.
+	for cluster in [Vector2(-52.0, -118.0), Vector2(38.0, -120.0), Vector2(66.0, 18.0), Vector2(-68.0, 22.0)]:
+		_crates(cluster)
+	# Camión viejo aparcado y cartel del puerto.
+	_old_truck(Vector2(52.0, -96.0), 0.4)
+	_port_sign(Vector2(0.0, -126.0))
+
+
+func _decor_box(size: Vector3, at: Vector3, color: Color, yaw: float = 0.0, solid: bool = false) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.material_override = VectorMaterials.paint(color)
+	mesh.position = at
+	mesh.rotation.y = yaw
+	_decor.add_child(mesh)
+	if solid:
+		var body := StaticBody3D.new()
+		body.collision_layer = Tank.LAYER_WORLD
+		body.collision_mask = 0
+		body.position = at
+		body.rotation.y = yaw
+		var shape := CollisionShape3D.new()
+		var solid_box := BoxShape3D.new()
+		solid_box.size = size
+		shape.shape = solid_box
+		body.add_child(shape)
+		_decor.add_child(body)
+	return mesh
+
+
+func _glow_disc(at: Vector3, radius: float, color: Color) -> void:
+	# Charco de luz falso en el suelo + bombilla emisiva: cero luces reales.
+	var disc := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(radius * 2.0, radius * 2.0)
+	quad.orientation = PlaneMesh.FACE_Y
+	disc.mesh = quad
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/glow_disc.gdshader")
+	mat.set_shader_parameter("tint", color)
+	disc.material_override = mat
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	disc.position = at + Vector3(0.0, 0.09, 0.0)
+	disc.visible = false
+	_decor.add_child(disc)
+	_night_glows.append(disc)
+
+
+func _emissive_box(size: Vector3, at: Vector3, color: Color, yaw: float = 0.0) -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.4
+	mesh.material_override = mat
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.position = at
+	mesh.rotation.y = yaw
+	mesh.visible = false
+	_decor.add_child(mesh)
+	_night_glows.append(mesh)
+
+
+func _street_lamp(at: Vector2) -> void:
+	var y: float = Terrain.height(at.x, at.y)
+	_decor_box(Vector3(0.22, 5.6, 0.22), Vector3(at.x, y + 2.8, at.y), Color(0.16, 0.17, 0.16), 0.0, true)
+	_decor_box(Vector3(0.7, 0.35, 0.7), Vector3(at.x, y + 5.75, at.y), Color(0.2, 0.21, 0.2))
+	_emissive_box(Vector3(0.45, 0.22, 0.45), Vector3(at.x, y + 5.6, at.y), Color(1.0, 0.82, 0.5))
+	_glow_disc(Vector3(at.x, y, at.y), 6.5, Color(1.0, 0.8, 0.48))
+
+
+func _watchtower(at: Vector2) -> void:
+	var y: float = Terrain.height(at.x, at.y)
+	var wood := Color(0.34, 0.27, 0.19)
+	var dark := Color(0.22, 0.23, 0.21)
+	for leg in [Vector2(-1.6, -1.6), Vector2(1.6, -1.6), Vector2(-1.6, 1.6), Vector2(1.6, 1.6)]:
+		_decor_box(Vector3(0.35, 9.0, 0.35), Vector3(at.x + leg.x, y + 4.5, at.y + leg.y), wood)
+	_decor_box(Vector3(4.6, 0.4, 4.6), Vector3(at.x, y + 9.1, at.y), wood, 0.0, true)
+	_decor_box(Vector3(3.6, 1.1, 3.6), Vector3(at.x, y + 9.85, at.y), dark)
+	_decor_box(Vector3(4.9, 0.3, 4.9), Vector3(at.x, y + 11.9, at.y), Color(0.3, 0.24, 0.18))
+	for post in [Vector2(-2.1, -2.1), Vector2(2.1, -2.1), Vector2(-2.1, 2.1), Vector2(2.1, 2.1)]:
+		_decor_box(Vector3(0.22, 2.4, 0.22), Vector3(at.x + post.x, y + 10.6, at.y + post.y), wood)
+	# Foco: SpotLight3D sin sombras + cono visible, solo de noche.
+	var pivot := Node3D.new()
+	pivot.name = "FocoTorreta"
+	pivot.position = Vector3(at.x, y + 10.9, at.y)
+	pivot.set_meta("phase", randf() * TAU)
+	pivot.set_meta("base_yaw", atan2(-at.x, -at.y))
+	var spot := SpotLight3D.new()
+	spot.light_color = Color(1.0, 0.93, 0.74)
+	spot.light_energy = 26.0
+	spot.spot_range = 95.0
+	spot.spot_angle = 13.0
+	spot.spot_attenuation = 0.6
+	spot.shadow_enabled = false
+	pivot.add_child(spot)
+	var cone := MeshInstance3D.new()
+	var shape := CylinderMesh.new()
+	shape.top_radius = 0.4
+	shape.bottom_radius = 7.5
+	shape.height = 62.0
+	shape.radial_segments = 18
+	shape.rings = 1
+	shape.cap_top = false
+	shape.cap_bottom = false
+	cone.mesh = shape
+	var cone_mat := ShaderMaterial.new()
+	cone_mat.shader = preload("res://shaders/searchlight_cone.gdshader")
+	cone.material_override = cone_mat
+	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cone.rotation.x = PI * 0.5
+	cone.position.z = -31.0
+	pivot.add_child(cone)
+	_emissive_box(Vector3(0.55, 0.55, 0.3), Vector3(at.x, y + 10.9, at.y), Color(1.0, 0.9, 0.66))
+	pivot.visible = false
+	_decor.add_child(pivot)
+	_tower_lights.append(pivot)
+
+
+func _update_tower_lights() -> void:
+	for pivot in _tower_lights:
+		var phase: float = float(pivot.get_meta("phase", 0.0))
+		var base_yaw: float = float(pivot.get_meta("base_yaw", 0.0))
+		pivot.rotation = Vector3(-0.30, base_yaw + sin(_clock * 0.22 + phase) * 0.7, 0.0)
+
+
+func _crane(at: Vector2) -> void:
+	var y: float = Terrain.height(at.x, at.y)
+	var steel := Color(0.32, 0.36, 0.38)
+	_decor_box(Vector3(3.2, 2.0, 3.2), Vector3(at.x, y + 1.0, at.y), Color(0.4, 0.4, 0.38), 0.0, true)
+	_decor_box(Vector3(0.8, 17.0, 0.8), Vector3(at.x, y + 10.5, at.y), steel)
+	var jib := _decor_box(Vector3(26.0, 0.7, 0.7), Vector3(at.x + 9.0, y + 18.6, at.y), steel)
+	jib.rotation.z = 0.10
+	_decor_box(Vector3(0.12, 9.0, 0.12), Vector3(at.x + 19.5, y + 14.6, at.y), Color(0.12, 0.12, 0.12))
+	_decor_box(Vector3(2.4, 2.0, 2.4), Vector3(at.x + 19.5, y + 9.2, at.y), Color(0.45, 0.36, 0.24))
+	_emissive_box(Vector3(0.4, 0.4, 0.4), Vector3(at.x, y + 19.4, at.y), Color(1.0, 0.35, 0.2))
+
+
+func _warehouse(at: Vector2, yaw: float) -> void:
+	var y: float = Terrain.height(at.x, at.y)
+	var wall := Color(0.48, 0.42, 0.36)
+	_decor_box(Vector3(26.0, 8.0, 12.0), Vector3(at.x, y + 4.0, at.y), wall, yaw, true)
+	var roof := _decor_box(Vector3(27.0, 0.5, 13.0), Vector3(at.x, y + 8.4, at.y), Color(0.3, 0.26, 0.22), yaw)
+	roof.rotation.x = 0.0
+	# Ventanas iluminadas de noche en la fachada que mira al centro.
+	var facing := Vector3(sin(yaw), 0.0, cos(yaw))
+	var side := Vector3(cos(yaw), 0.0, -sin(yaw))
+	for i in 6:
+		for row in 2:
+			if (i + row) % 3 == 0:
+				continue
+			var p: Vector3 = Vector3(at.x, y + 2.6 + float(row) * 3.2, at.y) \
+				+ side * (-10.0 + float(i) * 4.0) + facing * 6.08
+			_emissive_box(Vector3(1.7, 1.9, 0.12), p, Color(1.0, 0.78, 0.44), yaw)
+
+
+func _crates(at: Vector2) -> void:
+	var y: float = Terrain.height(at.x, at.y)
+	var wood := Color(0.5, 0.4, 0.27)
+	_decor_box(Vector3(2.6, 2.0, 2.6), Vector3(at.x, y + 1.0, at.y), wood, 0.3, true)
+	_decor_box(Vector3(2.2, 1.8, 2.2), Vector3(at.x + 2.8, y + 0.9, at.y + 0.6), wood.darkened(0.12), -0.2, true)
+	_decor_box(Vector3(2.0, 1.6, 2.0), Vector3(at.x + 0.4, y + 2.8, at.y - 0.3), wood.lightened(0.08), 0.7)
+	for i in 3:
+		var barrel := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.55
+		cyl.bottom_radius = 0.55
+		cyl.height = 1.5
+		cyl.radial_segments = 12
+		barrel.mesh = cyl
+		barrel.material_override = VectorMaterials.paint(Color(0.36, 0.4, 0.34) if i % 2 == 0 else Color(0.5, 0.3, 0.2))
+		barrel.position = Vector3(at.x - 2.6 + float(i) * 1.3, y + 0.75, at.y + 2.4)
+		_decor.add_child(barrel)
+
+
+func _old_truck(at: Vector2, yaw: float) -> void:
+	var y: float = Terrain.height(at.x, at.y)
+	var body := Color(0.32, 0.38, 0.3)
+	_decor_box(Vector3(7.5, 1.1, 2.6), Vector3(at.x, y + 1.15, at.y), body, yaw, true)
+	_decor_box(Vector3(4.6, 2.0, 2.5), Vector3(at.x - 1.2, y + 2.6, at.y), Color(0.55, 0.5, 0.4), yaw)
+	_decor_box(Vector3(1.9, 1.7, 2.4), Vector3(at.x + 2.9, y + 2.2, at.y), body.darkened(0.08), yaw)
+	for wheel in [Vector2(-2.6, -1.25), Vector2(-2.6, 1.25), Vector2(2.7, -1.25), Vector2(2.7, 1.25)]:
+		var tyre := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.62
+		cyl.bottom_radius = 0.62
+		cyl.height = 0.4
+		cyl.radial_segments = 14
+		tyre.mesh = cyl
+		tyre.material_override = VectorMaterials.paint(Color(0.1, 0.1, 0.1))
+		tyre.rotation.x = PI * 0.5
+		tyre.rotation.y = yaw
+		tyre.position = Vector3(at.x + wheel.x, y + 0.62, at.y + wheel.y)
+		_decor.add_child(tyre)
+
+
+func _port_sign(at: Vector2) -> void:
+	var y: float = Terrain.height(at.x, at.y)
+	for side in [-1.0, 1.0]:
+		_decor_box(Vector3(0.35, 6.4, 0.35), Vector3(at.x + side * 5.5, y + 3.2, at.y), Color(0.25, 0.26, 0.25), 0.0, true)
+	_decor_box(Vector3(12.5, 2.0, 0.35), Vector3(at.x, y + 6.6, at.y), Color(0.2, 0.32, 0.38))
+	var label := Label3D.new()
+	label.text = Loc.t("PUERTO")
+	label.font_size = 192
+	label.pixel_size = 0.012
+	label.modulate = Color(0.95, 0.9, 0.78)
+	label.outline_size = 10
+	label.position = Vector3(at.x, y + 6.6, at.y + 0.25)
+	_decor.add_child(label)
+	_emissive_box(Vector3(11.8, 0.22, 0.14), Vector3(at.x, y + 7.75, at.y + 0.22), Color(1.0, 0.8, 0.45))
+
+
+## Enciende todo lo nocturno: focos del buque, torretas y resplandores falsos.
+func _set_night_lights(on: bool) -> void:
+	if _ship != null and is_instance_valid(_ship):
+		_ship.set_night(on)
+	for pivot in _tower_lights:
+		pivot.visible = on
+	for glow in _night_glows:
+		glow.visible = on
+
+
 ## Al salir del hangar es de noche y la batalla continúa de noche el resto de la
 ## partida: cielo oscuro, luna floja, faros del tanque encendidos.
 func _make_night() -> void:
@@ -1220,4 +1482,5 @@ func _make_night() -> void:
 		lamp.position = Vector3(side * 0.83, 1.31, -2.14)
 		lamp.rotation.x = -0.105
 		lamps.add_child(lamp)
+	_set_night_lights(true)
 	message.emit(Loc.t("HA CAÍDO LA NOCHE — LA BATALLA SIGUE A OSCURAS, FAROS ENCENDIDOS"), true)

@@ -109,6 +109,8 @@ func _process(delta: float) -> void:
 		if _time >= warning_time - FLIGHT_TIME:
 			_fired = true
 			Sfx.play_at(self, Sfx.EXPLOSION, from_point, 4.0, 0.6)
+			if caller != null and is_instance_valid(caller) and caller.has_method("salvo_flash"):
+				caller.salvo_flash()
 			for shell in _shells:
 				shell.visible = true
 		return

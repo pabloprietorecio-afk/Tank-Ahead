@@ -10,6 +10,13 @@ signal escaped(ship: Ship)
 enum Kind { TRANSPORT, GUNBOAT, MERCHANT, WARSHIP }
 
 const MerchantModel := preload("res://entities/props/merchant_model.gd")
+## Buque de guerra como imagen (impostor): acorazado de costado recortado, fondo
+## transparente. A la distancia de la rada se lee mejor que el modelo de cajas y
+## cuesta un solo plano. Proa a la derecha (+X), como el resto de barcos.
+## La imagen va en base64 en warship_image_data.gd (ver ese archivo).
+const WARSHIP_SIZE := Vector2(74.0, 21.6)
+const WarshipImageData := preload("res://entities/props/warship_image_data.gd")
+static var _warship_texture: ImageTexture
 
 const HULL_DARK := Color(0.14, 0.15, 0.17)
 const HULL_RED := Color(0.38, 0.12, 0.1)
@@ -36,6 +43,10 @@ var hold_for_retry := false
 var berth_pose := Transform3D.IDENTITY
 
 var _model: Node3D
+var _impostor: MeshInstance3D
+var _searchlights: Array[Node3D] = []
+var _night: bool = false
+var _damage_smoke_due: float = 0.0
 var _wake: MeshInstance3D
 var _moorings: Node3D
 var _leg: int = 0
@@ -63,16 +74,16 @@ func _build() -> void:
 	add_child(_model)
 	debris_color = Color(0.4, 0.42, 0.45)
 	if kind == Kind.WARSHIP:
-		# Buque de guerra de Supervivencia Puerto: casco largo de verdad (merchant_model),
-		# torretas dobles hacia la costa. Su amenaza es la salva naval del modo, no el
-		# cañón automático: target queda nulo.
-		_length = 69.0
+		# Buque de guerra de Supervivencia Puerto: imagen de acorazado de costado
+		# (un plano mirando a la costa). Su amenaza es la salva naval del modo, no
+		# el cañón automático: target queda nulo. Se construye UNA vez, aquí.
+		_length = 74.0
 		max_health = 2400.0
 		size_hint = 9.0
-		MerchantModel.build_warship(_model)
-		_muzzle = Vector3(17.5, 5.4, -8.6)
-		_hit_box(Vector3(66.0, 6.0, 9.0), Vector3(0.0, -1.0, 0.0))
-		_hit_box(Vector3(18.0, 7.0, 7.0), Vector3(-2.0, 3.0, 0.0))
+		_build_warship_impostor()
+		_muzzle = Vector3(15.0, 5.2, 1.5)
+		_hit_box(Vector3(70.0, 6.0, 9.0), Vector3(0.0, -1.0, 0.0))
+		_hit_box(Vector3(34.0, 10.0, 7.0), Vector3(-4.0, 3.0, 0.0))
 	elif kind == Kind.GUNBOAT:
 		_length = 46.0
 		max_health = 240.0
@@ -129,6 +140,137 @@ func _build() -> void:
 	_wake.visible = false
 	add_child(_wake)
 	_list_side = 1.0 if randf() < 0.5 else -1.0
+
+
+static func _get_warship_texture() -> ImageTexture:
+	if _warship_texture == null:
+		var img := Image.new()
+		img.load_png_from_buffer(Marshalls.base64_to_raw(WarshipImageData.PNG_B64))
+		img.generate_mipmaps()
+		_warship_texture = ImageTexture.create_from_image(img)
+	return _warship_texture
+
+
+## Plano con la imagen del acorazado, mirando a la costa (+Z local). Material
+## sombreado para que la noche lo oscurezca como al resto de la escena; recorte
+## alfa para no pelearse en orden de dibujo con el mar ni la espuma.
+func _build_warship_impostor() -> void:
+	var quad := QuadMesh.new()
+	quad.size = WARSHIP_SIZE
+	quad.orientation = PlaneMesh.FACE_Z
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = _get_warship_texture()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.32
+	mat.roughness = 0.92
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_impostor = MeshInstance3D.new()
+	_impostor.name = "BuqueImagen"
+	_impostor.mesh = quad
+	_impostor.material_override = mat
+	_impostor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Línea de flotación en el agua: la base de la imagen queda a ras del mar.
+	_impostor.position = Vector3(0.0, WARSHIP_SIZE.y * 0.5 - 0.7, 0.0)
+	_model.add_child(_impostor)
+	_build_searchlights()
+
+
+## Tres focos de noche hacia la orilla, barriendo despacio. Conos translúcidos
+## baratos + SpotLight3D sin sombras; de día, apagados y ocultos.
+func _build_searchlights() -> void:
+	var cone_mat := ShaderMaterial.new()
+	cone_mat.shader = preload("res://shaders/searchlight_cone.gdshader")
+	for i in 3:
+		var pivot := Node3D.new()
+		pivot.name = "FocoBuque%d" % i
+		pivot.position = Vector3(-14.0 + float(i) * 14.0, 13.5 + (2.5 if i == 1 else 0.0), 1.2)
+		pivot.set_meta("phase", float(i) * 2.1)
+		var spot := SpotLight3D.new()
+		spot.light_color = Color(1.0, 0.94, 0.78)
+		spot.light_energy = 38.0
+		spot.spot_range = 210.0
+		spot.spot_angle = 6.5
+		spot.spot_attenuation = 0.55
+		spot.shadow_enabled = false
+		pivot.add_child(spot)
+		var cone := MeshInstance3D.new()
+		var shape := CylinderMesh.new()
+		shape.top_radius = 0.55
+		shape.bottom_radius = 11.0
+		shape.height = 150.0
+		shape.radial_segments = 20
+		shape.rings = 1
+		shape.cap_top = false
+		shape.cap_bottom = false
+		cone.mesh = shape
+		cone.material_override = cone_mat
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Eje del cilindro (Y) alineado con el eje del foco (-Z local).
+		cone.rotation.x = PI * 0.5
+		cone.position.z = -75.0
+		pivot.add_child(cone)
+		# Lente brillante: se ve de dónde sale cada haz.
+		var lens := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.85
+		ball.height = 1.7
+		ball.radial_segments = 12
+		ball.rings = 6
+		lens.mesh = ball
+		var lens_mat := StandardMaterial3D.new()
+		lens_mat.albedo_color = Color(1.0, 0.93, 0.74)
+		lens_mat.emission_enabled = true
+		lens_mat.emission = Color(1.0, 0.9, 0.66)
+		lens_mat.emission_energy_multiplier = 3.5
+		lens.material_override = lens_mat
+		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(lens)
+		pivot.visible = false
+		_model.add_child(pivot)
+		_searchlights.append(pivot)
+
+
+func set_night(on: bool) -> void:
+	_night = on
+	for pivot in _searchlights:
+		pivot.visible = on and not is_destroyed
+
+
+## Fogonazos en las torretas cuando sale la salva naval.
+func salvo_flash() -> void:
+	var fx: Fx = Fx.on(self)
+	for at in [Vector3(15.0, 5.2, 1.5), Vector3(20.0, 4.6, 1.5), Vector3(-20.0, 5.0, 1.5)]:
+		fx.pop(global_transform * at, 2.6)
+		fx.light(global_transform * at, Color(1.0, 0.72, 0.38), 6.0, 42.0, 0.35)
+
+
+func take_hit(amount: float, source: Node = null, point: Vector3 = Vector3.ZERO) -> void:
+	super.take_hit(amount, source, point)
+	if kind == Kind.WARSHIP and not is_destroyed:
+		# Humo negro donde le han dado: el daño se ve en la imagen.
+		var at: Vector3 = point if point != Vector3.ZERO else global_position + Vector3.UP * 6.0
+		Fx.on(self).black_smoke(at, Vector3(0.4, 5.0, 0.0), 4.5, 6.0)
+		Fx.on(self).flame(at, Vector3.ZERO, 3.0, 1.4)
+
+
+func _update_warship(delta: float) -> void:
+	# Humo continuo cuando va tocado (menos del 60 % de vida).
+	if health < max_health * 0.6:
+		_damage_smoke_due += delta * 1.6
+		while _damage_smoke_due >= 1.0:
+			_damage_smoke_due -= 1.0
+			var at: Vector3 = global_transform * Vector3(randf_range(-18.0, 16.0), randf_range(6.0, 11.0), 1.5)
+			Fx.on(self).black_smoke(at, Vector3(randf_range(-0.5, 0.5), randf_range(4.0, 6.5), 0.0), randf_range(3.5, 5.5), randf_range(5.0, 7.0))
+	if not _night:
+		return
+	# Barrido lento de los focos sobre la orilla (+Z local, hacia la costa).
+	for pivot in _searchlights:
+		var phase: float = float(pivot.get_meta("phase", 0.0))
+		var sweep: float = sin(_clock * 0.16 + phase) * 46.0
+		# El SpotLight3D apunta a -Z: giro de media vuelta para mirar a la costa
+		# (+Z local), inclinado hacia abajo y barriendo en horizontal.
+		pivot.rotation = Vector3(-atan2(13.0, 150.0), PI + atan2(sweep, 150.0), 0.0)
 
 
 func _piece(size: Vector3, base: Vector3, color: Color) -> void:
@@ -216,16 +358,7 @@ func _process(delta: float) -> void:
 	if sailing:
 		_sail(delta)
 	if kind == Kind.WARSHIP:
-		# Buque de guerra de Supervivencia Puerto: casco largo de verdad (merchant_model),
-		# torretas dobles hacia la costa. Su amenaza es la salva naval del modo, no el
-		# cañón automático: target queda nulo.
-		_length = 69.0
-		max_health = 2400.0
-		size_hint = 9.0
-		MerchantModel.build_warship(_model)
-		_muzzle = Vector3(17.5, 5.4, -8.6)
-		_hit_box(Vector3(66.0, 6.0, 9.0), Vector3(0.0, -1.0, 0.0))
-		_hit_box(Vector3(18.0, 7.0, 7.0), Vector3(-2.0, 3.0, 0.0))
+		_update_warship(delta)
 	elif kind == Kind.GUNBOAT:
 		_shoot(delta)
 
@@ -305,6 +438,7 @@ func _fire() -> void:
 
 func _destroy() -> void:
 	is_destroyed = true
+	set_night(false)
 	refresh_highlight()
 	collision_layer = 0
 	sailing = false
@@ -332,9 +466,16 @@ func _go_down(delta: float) -> void:
 		if t < 0.7:
 			fx.flame(at, Vector3.ZERO, randf_range(2.5, 4.5), 1.2)
 	var lean: float = smoothstep(0.0, 0.55, t)
-	_model.rotation.x = _list_side * lean * 0.5
-	_model.rotation.z = lean * 0.26
-	_model.position.y = -smoothstep(0.25, 1.0, t) * (19.0 if kind == Kind.MERCHANT or kind == Kind.WARSHIP else 9.5)
+	if kind == Kind.WARSHIP:
+		# Imagen plana: se hunde de popa inclinándose en su propio plano (Z) y
+		# bajando bajo el agua; escora lateral mínima para no delatar el plano.
+		_model.rotation.x = _list_side * lean * 0.07
+		_model.rotation.z = lean * 0.30
+		_model.position.y = -smoothstep(0.2, 1.0, t) * 17.0
+	else:
+		_model.rotation.x = _list_side * lean * 0.5
+		_model.rotation.z = lean * 0.26
+		_model.position.y = -smoothstep(0.25, 1.0, t) * (19.0 if kind == Kind.MERCHANT else 9.5)
 	if _sink >= SINK_TIME:
 		# Lo último, un borbollón de espuma donde estaba.
 		fx.shell_water(global_position, 2.2)

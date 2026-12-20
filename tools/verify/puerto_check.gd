@@ -198,7 +198,34 @@ func run() -> void:
 	mode._update_naval(0.01)
 	_expect(mode._ship_silenced_until > mode._clock, "buque silenciado por daños")
 	_expect(ship.max_health == 2400.0, "buque siempre con la misma resistencia (%.0f)" % ship.max_health)
+	# Buque-imagen: un plano con la imagen, sin reconstruirse cada fotograma.
+	_expect(ship._impostor != null and is_instance_valid(ship._impostor), "buque-imagen presente")
+	var nodes_before: int = _count_nodes(ship)
+	await tree.create_timer(2.0).timeout
+	_expect(_count_nodes(ship) == nodes_before,
+		"nodos del buque estables (%d -> %d)" % [nodes_before, _count_nodes(ship)])
+	# Noche: focos del buque, torretas y resplandores encendidos solo de noche.
+	_expect(ship._searchlights.size() == 3 and ship._searchlights[0].visible,
+		"focos del buque encendidos de noche")
+	_expect(mode._tower_lights.size() == 4 and mode._tower_lights[0].visible,
+		"torretas con foco encendidas de noche")
+	_expect(not mode._night_glows.is_empty() and mode._night_glows[0].visible,
+		"farolas y ventanas encendidas de noche")
+	await _shot("10-noche-focos-buque")
+	# El buque sigue recibiendo daño y hundiéndose con la imagen.
+	ship.take_hit(ship.max_health, mode.player, ship.global_position + Vector3.UP * 6.0)
+	await tree.create_timer(1.0).timeout
+	_expect(ship.is_destroyed and ship._sink >= 0.0, "buque-imagen se hunde al destruirlo")
+	_expect(not ship._searchlights[0].visible, "focos del buque apagados al hundirse")
+	await _shot("11-buque-hundiendose")
 	_finish()
+
+
+func _count_nodes(node: Node) -> int:
+	var n: int = 1
+	for child in node.get_children():
+		n += _count_nodes(child)
+	return n
 
 
 func _finish() -> void:

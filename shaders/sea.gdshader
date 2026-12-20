@@ -1,10 +1,12 @@
 shader_type spatial;
-render_mode cull_back;
+// Mar del fondo, versión barata: una sola lectura de ruido (dos canales hacen
+// de oleaje y rizado), sin especular y con rompientes solo junto a la orilla.
+// Mirar hacia el buque llenaba media pantalla con este shader por píxel.
+render_mode cull_back, diffuse_lambert, specular_disabled;
 
 #include "res://shaders/surface_common.gdshaderinc"
 
-// Mar del fondo: un plano fuera del campo. Oleaje a dos escalas, más claro y con rompiente
-// junto a la orilla (UV.y = 0 en la playa, 1 mar adentro).
+// UV.y = 0 en la playa, 1 mar adentro.
 uniform vec3 deep_color : source_color = vec3(0.07, 0.19, 0.3);
 uniform vec3 shore_color : source_color = vec3(0.22, 0.42, 0.44);
 // Metros de mar somero junto a la playa.
@@ -28,25 +30,30 @@ void fragment() {
 	vec2 p = world_pos.xz;
 	float out_m = working_basin ? max(0.0, basin_mouth_z - p.y) : UV.y * reach;
 	float t = TIME * 0.35;
-	float swell = noise4(vec2(p.x * 0.012 + t * 0.2, p.y * 0.03 - t)).r;
-	float chop = noise4(p * 0.09 + vec2(t * 0.7, -t * 0.4)).g;
+	// Una sola muestra: el canal R es el oleaje largo y el G el rizado corto.
+	vec4 n = noise4(vec2(p.x * 0.055 + t * 0.25, p.y * 0.055 - t));
+	float swell = n.r;
+	float chop = n.g;
 	float shallow = 1.0 - smoothstep(0.0, shelf, out_m + (swell - 0.5) * 30.0);
 	vec3 color = mix(deep_color, shore_color, shallow);
 	color *= 0.86 + swell * 0.2 + chop * 0.1;
-	// Rompientes: líneas de espuma que llegan a la playa, y borreguillos mar adentro.
-	// Una rompiente cada `surf_wavelength` m que avanza hacia la playa: llega a 22 m de la orilla
-	// al empezar cada ola y a la orilla en el 55 % del ciclo (ver surf.gdshader).
-	float crest = fract((out_m - 22.0 + (swell - 0.5) * 6.0) / surf_wavelength + surf_clock / surf_period);
-	float surf = smoothstep(0.82, 0.97, 1.0 - min(crest, 1.0 - crest) * 6.0) * (1.0 - smoothstep(0.0, shelf * 0.6, out_m));
-	float caps = smoothstep(0.74, 0.8, chop * 0.6 + swell * 0.4) * 0.35 * (1.0 - smoothstep(300.0, 900.0, out_m));
+	float foam = 0.0;
+	// Rompientes y borreguillos solo donde se ven: cerca de la orilla.
+	if (out_m < shelf * 0.75) {
+		float crest = fract((out_m - 22.0 + (swell - 0.5) * 6.0) / surf_wavelength + surf_clock / surf_period);
+		foam = smoothstep(0.82, 0.97, 1.0 - min(crest, 1.0 - crest) * 6.0)
+			* (1.0 - smoothstep(0.0, shelf * 0.6, out_m)) * 0.8;
+	}
+	if (out_m < 700.0) {
+		foam += smoothstep(0.78, 0.84, chop * 0.6 + swell * 0.4) * 0.22
+			* (1.0 - smoothstep(300.0, 700.0, out_m));
+	}
 	if (working_basin) {
 		float inland = smoothstep(0.0, 35.0, p.y - basin_mouth_z);
 		color = mix(color, mix(deep_color, shore_color, 0.56) * (0.89 + chop * 0.19), inland);
-		surf *= 1.0 - inland;
-		caps *= mix(1.0, 0.32, inland);
+		foam *= 1.0 - inland * 0.85;
 	}
-	color = mix(color, vec3(0.86, 0.9, 0.9), clamp(surf * 0.8 + caps, 0.0, 1.0));
+	color = mix(color, vec3(0.86, 0.9, 0.9), clamp(foam, 0.0, 1.0));
 	ALBEDO = color;
-	ROUGHNESS = 0.25 + surf * 0.5;
-	SPECULAR = 0.4;
+	ROUGHNESS = 1.0;
 }
