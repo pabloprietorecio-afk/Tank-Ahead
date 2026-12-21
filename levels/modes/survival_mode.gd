@@ -106,7 +106,15 @@ const FOOT_PHASE_TIME: float = 90.0
 const CONVOY_EVERY: int = 4
 const CONVOY_TIME: float = 30.0
 var convoy_phase: bool = false
-var _convoy_warning: float = -1.0
+## Cita del convoy (Pablo): se anuncia, el jugador conduce con su tanque al
+## punto marcado en el radar y al llegar empieza la ametralladora. Durante el
+## desplazamiento hay alto el fuego (enemigos congelados, sin salvas ni
+## aviación, tanque invulnerable y desarmado): que no le maten yendo.
+var _convoy_rendezvous: bool = false
+var _convoy_mark: Node3D
+var _convoy_remind: float = 0.0
+const CONVOY_MEET_Z: float = 82.0
+const CONVOY_MEET_RADIUS: float = 17.0
 var _convoy: RailConvoy
 var _convoy_left: float = 0.0
 var _convoy_kills: int = 0
@@ -251,17 +259,17 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 
 func backdrop() -> Dictionary:
 	# El mar siempre al norte: ahí fondea el buque de guerra.
-	return {"backdrop": {"sea": "n", "sea_extras": [], "smoke": 2}}
+	return {"backdrop": {"sea": "n", "sea_extras": [], "smoke": 2, "quay": true}}
 
 
 func raids_active() -> bool:
 	# Sin bombardeos aéreos durante las fases separadas: a pie, antiaérea y convoy.
 	# (GameMode._physics_process los lanzaba aunque la oleada estuviera en pausa.)
-	return wave >= 2 and not air_phase and not _on_foot and not convoy_phase and not _ceasefire
+	return wave >= 2 and not air_phase and not _on_foot and not convoy_phase and not _convoy_rendezvous and not _ceasefire
 
 
 func strafes_active() -> bool:
-	return wave >= 3 and not air_phase and not _on_foot and not convoy_phase and not _ceasefire
+	return wave >= 3 and not air_phase and not _on_foot and not convoy_phase and not _convoy_rendezvous and not _ceasefire
 
 
 func _status_normal() -> String:
@@ -276,6 +284,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_update_port_crane()
 	_update_sky(delta)
 	_update_dawn(delta)
 	if _revive_grace > 0.0:
@@ -302,7 +311,7 @@ func _process(delta: float) -> void:
 	_update_naval(delta)
 	_update_side_objectives()
 	if _parts_button != null:
-		_parts_button.visible = _module_broken != "" and not _on_foot and not air_phase and not convoy_phase and not is_over
+		_parts_button.visible = _module_broken != "" and not _on_foot and not air_phase and not convoy_phase and not _convoy_rendezvous and not is_over
 	if _ceasefire and not _on_foot and not is_over:
 		# Botón de bajar en pantalla: alto el fuego reimpuesto cada fotograma y
 		# oleada en pausa hasta que repare (o vuelva sin reparar y lo intente otra vez).
@@ -315,11 +324,8 @@ func _process(delta: float) -> void:
 	if convoy_phase:
 		_update_convoy_phase(delta)
 		return
-	if _convoy_warning >= 0.0:
-		_convoy_warning -= delta
-		if _convoy_warning < 0.0:
-			_convoy_warning = -1.0
-			_start_convoy_phase()
+	if _convoy_rendezvous:
+		_update_convoy_rendezvous(delta)
 		return
 	if air_phase:
 		_update_air_phase(delta)
@@ -481,7 +487,7 @@ func _end_wave() -> void:
 		message.emit(Loc.t("OLEADA %d SUPERADA  +%d") % [wave, WAVE_BONUS], false)
 	get_tree().call_group(&"voice", &"say", "wave_clear", VoiceManager.Priority.HIGH)
 	if wave % CONVOY_EVERY == 0 and not _on_foot:
-		_convoy_warning = AIR_WARNING
+		_begin_convoy_rendezvous()
 	elif wave % AIR_EVERY == 0 and not _on_foot:
 		_air_warning = AIR_WARNING
 	# Cada 4 oleadas se repone el arsenal especial.
@@ -623,10 +629,10 @@ func _end_air_phase() -> void:
 # ---------------------------------------------------------------- fase del convoy
 
 ## Tanques ligeros extra que atacan el convoy, al margen de los de la oleada
-## (feedback de Pablo: más, para que sea divertido): 6 la primera vez y tres
-## más cada convoy (oleadas 4, 8, 12…: 6, 9, 12, 15, 18 con tope).
+## (feedback de Pablo: más todavía, para que sea divertido): 10 la primera vez
+## y cuatro más cada convoy (oleadas 4, 8, 12…: 10, 14, 18, 22, 26 con tope).
 func convoy_tank_total() -> int:
-	return mini(6 + 3 * maxi(wave / CONVOY_EVERY - 1, 0), 18)
+	return mini(10 + 4 * maxi(wave / CONVOY_EVERY - 1, 0), 26)
 
 
 ## X de la vía norte-sur montada por el trazado puerto: el convoy corre sobre
@@ -640,6 +646,87 @@ func _rail_x() -> float:
 
 
 const CONVOY_DEST_Z: float = -125.0
+
+
+## Anuncia la misión del convoy y marca el punto de encuentro junto a la vía:
+## el jugador va con su tanque hasta allí (radar + flechita) y al llegar
+## empieza automáticamente la parte de la ametralladora.
+func _begin_convoy_rendezvous() -> void:
+	if _convoy_rendezvous or convoy_phase or is_over:
+		return
+	_convoy_rendezvous = true
+	_convoy_remind = 22.0
+	_cancel_incoming_fire()
+	_naval_timer = maxf(_naval_timer, 6.0)
+	_freeze_enemies(true)
+	player.health.invulnerable = true
+	player.trigger_held = false
+	player.weapon.authorized = false
+	_convoy_mark = Node3D.new()
+	_convoy_mark.name = "CitaConvoy"
+	# Punto junto a la vía, a la altura del jugador si puede ser: conducir
+	# hasta la cita no debe ser cruzar el mapa entero.
+	var meet := Vector3(_rail_x() + 13.0, 0.0,
+		clampf(player.global_position.z, -20.0, CONVOY_MEET_Z))
+	meet.y = Terrain.height(meet.x, meet.z)
+	_convoy_mark.position = meet
+	_convoy_mark.add_to_group(&"radar_marks")
+	_convoy_mark.set_meta("radar_color", Color(0.35, 1.0, 0.45))
+	_convoy_mark.set_meta("radar_shape", "diamond")
+	_convoy_mark.set_meta("radar_blink", true)
+	world.add_child(_convoy_mark)
+	# Anillo verde en el suelo y columna discreta: se ve dónde hay que llegar.
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = CONVOY_MEET_RADIUS - 0.7
+	torus.outer_radius = CONVOY_MEET_RADIUS
+	torus.rings = 40
+	torus.ring_segments = 6
+	ring.mesh = torus
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(0.35, 1.0, 0.45, 0.75)
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = ring_mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position.y = 0.25
+	_convoy_mark.add_child(ring)
+	var beacon := MeshInstance3D.new()
+	var column := CylinderMesh.new()
+	column.top_radius = 0.8
+	column.bottom_radius = 1.6
+	column.height = 30.0
+	column.radial_segments = 10
+	beacon.mesh = column
+	var beacon_mat := StandardMaterial3D.new()
+	beacon_mat.albedo_color = Color(0.35, 1.0, 0.45, 0.22)
+	beacon_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beacon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beacon_mat.no_depth_test = true
+	beacon.material_override = beacon_mat
+	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon.position.y = 15.0
+	_convoy_mark.add_child(beacon)
+	message_timed.emit(Loc.t("MISIÓN: VE CON EL TANQUE HASTA EL CONVOY Y USA SU AMETRALLADORA"), true, 7.0)
+
+
+func _update_convoy_rendezvous(delta: float) -> void:
+	# Alto el fuego reimpuesto cada fotograma mientras conduce a la cita.
+	_freeze_enemies(true)
+	if _convoy_mark == null or not is_instance_valid(_convoy_mark):
+		_convoy_rendezvous = false
+		return
+	_convoy_remind -= delta
+	if _convoy_remind <= 0.0:
+		_convoy_remind = 22.0
+		message_timed.emit(Loc.t("VE CON EL TANQUE HASTA EL CONVOY Y USA SU AMETRALLADORA"), true, 6.0)
+	var flat := Vector2(player.global_position.x - _convoy_mark.global_position.x,
+		player.global_position.z - _convoy_mark.global_position.z)
+	if flat.length() <= CONVOY_MEET_RADIUS:
+		_convoy_rendezvous = false
+		_convoy_mark.queue_free()
+		_convoy_mark = null
+		_start_convoy_phase()
 
 
 func _start_convoy_phase() -> void:
@@ -689,7 +776,7 @@ func _update_convoy_phase(delta: float) -> void:
 		return
 	_convoy_spawn_timer -= delta
 	if _convoy_spawn_timer <= 0.0 and _convoy_tanks_spawned < _convoy_tank_total:
-		_convoy_spawn_timer = 2.4
+		_convoy_spawn_timer = 1.8
 		_spawn_convoy_tank()
 	# Algún avión de vez en cuando, pero el foco son los tanques.
 	if _convoy_spawned < 3 and _convoy_left < CONVOY_TIME - 6.0 * float(_convoy_spawned + 1):
@@ -753,18 +840,19 @@ func _end_convoy_phase(reason: String = "destino") -> void:
 	_convoy = null
 	for node in get_tree().get_nodes_in_group(&"air_targets"):
 		(node as AirTarget).leave()
-	if not _on_foot and not _ceasefire:
+	if not _on_foot and not _ceasefire and not _convoy_rendezvous:
 		player.health.invulnerable = false
+		player.weapon.authorized = true
 		_freeze_enemies(false)
 	if not is_over:
 		if reason == "destruido":
-			message.emit(Loc.t("¡CONVOY DESTRUIDO! SIN RECOMPENSA — VUELVES AL TANQUE"), true)
+			message_timed.emit(Loc.t("¡CONVOY DESTRUIDO! SIN RECOMPENSA — VUELVES AL TANQUE"), true, 7.5)
 		else:
 			var heal: float = 25.0 + 15.0 * float(_convoy_kills)
 			player.health.heal(heal)
 			if _convoy_kills >= 3:
 				strikes = maxi(strikes, 1)
-			message.emit(Loc.t("CONVOY A DESTINO: %d DESTRUIDOS, BLINDAJE +%d — VUELVES AL TANQUE") % [_convoy_kills, int(heal)], true)
+			message_timed.emit(Loc.t("CONVOY A DESTINO: %d DESTRUIDOS, BLINDAJE +%d — VUELVES AL TANQUE") % [_convoy_kills, int(heal)], true, 7.5)
 
 
 func objective_lines() -> Array[String]:
@@ -781,7 +869,10 @@ func objective_lines() -> Array[String]:
 	elif _module_warned != "":
 		lines.append(Loc.t(MODULE_WARN[_module_warned]))
 	if _ship != null and is_instance_valid(_ship) and not _ship.is_destroyed and wave >= NAVAL_FROM_WAVE:
-		lines.append(Loc.t("BUQUE ENEMIGO EN LA RADA — DISPÁRALE PARA SILENCIARLO"))
+		lines.append(Loc.t("BUQUE — TORRETAS %d/4 · PARTES %d/12")
+			% [_ship.turrets_alive(), _ship.parts_alive()])
+	if _convoy_rendezvous:
+		lines.append(Loc.t("VE CON EL TANQUE HASTA EL CONVOY Y USA SU AMETRALLADORA"))
 	for objective in _side_objectives:
 		if is_instance_valid(objective) and not objective.is_destroyed:
 			lines.append(Loc.t("OBJETIVO: %s — RECOMPENSA AL DESTRUIRLO") % Loc.t(objective.objective_name))
@@ -789,6 +880,10 @@ func objective_lines() -> Array[String]:
 
 
 func status_text() -> String:
+	if _convoy_rendezvous and _convoy_mark != null and is_instance_valid(_convoy_mark):
+		var dist: int = roundi(Vector2(player.global_position.x - _convoy_mark.global_position.x,
+			player.global_position.z - _convoy_mark.global_position.z).length())
+		return Loc.t("VE HASTA EL CONVOY   %d m") % dist
 	if convoy_phase:
 		return Loc.t("CONVOY %d%%   TANQUES %d / %d") % [ceili(_convoy.integrity) if _convoy != null and is_instance_valid(_convoy) else 0, _convoy_kills, _convoy_tank_total]
 	if _on_foot:
@@ -897,17 +992,28 @@ func _place_warship() -> void:
 	_ship.set_meta("radar_color", Color(1.0, 0.35, 0.2))
 	_ship.set_meta("radar_shape", "diamond")
 	_ship.destroyed.connect(_on_ship_destroyed)
+	_ship.part_destroyed.connect(_on_ship_part_destroyed)
 	world.add_child(_ship)
 	if _night:
 		_ship.set_night(true)
+
+
+## Parte del buque destruida: se anuncia y premia ir desarmándolo por partes.
+func _on_ship_part_destroyed(part_name: String) -> void:
+	score += 150
+	if part_name.begins_with("TORRETA") and _ship != null and is_instance_valid(_ship) \
+			and not _ship.can_salvo():
+		message_timed.emit(Loc.t("¡%s DESTRUIDA! +150 — EL BUQUE YA NO PUEDE BOMBARDEAR") % Loc.t(part_name), true, 7.0)
+	else:
+		message_timed.emit(Loc.t("¡%s DEL BUQUE DESTRUIDA! +150") % Loc.t(part_name), true, 6.0)
 
 
 func _on_ship_destroyed(_ship_node: Destructible) -> void:
 	score += 1500
 	player.health.heal(80.0)
 	strikes += 1
-	_ship_respawn_at = _clock + 300.0
-	message.emit(Loc.t("¡BUQUE HUNDIDO! +1500 — LA RADA QUEDA LIBRE UNOS MINUTOS"), true)
+	_ship_respawn_at = _clock + 600.0
+	message_timed.emit(Loc.t("¡BUQUE HUNDIDO! +1500 — NO HABRÁ OTRO HASTA DENTRO DE 10 MINUTOS"), true, 7.0)
 
 
 func _update_naval(delta: float) -> void:
@@ -927,14 +1033,16 @@ func _update_naval(delta: float) -> void:
 		message.emit(Loc.t("¡BUQUE TOCADO! SU ARTILLERÍA CALLA UN RATO"), true)
 	# Sin salvas nuevas durante las fases separadas ni en sus avisos: el jugador
 	# no está en su tanque para salir del rectángulo rojo.
-	if is_over or air_phase or convoy_phase or _on_foot or _ceasefire or _air_warning >= 0.0 \
-			or _convoy_warning >= 0.0 or wave < NAVAL_FROM_WAVE or _clock < _ship_silenced_until:
+	if is_over or air_phase or convoy_phase or _convoy_rendezvous or _on_foot or _ceasefire \
+			or _air_warning >= 0.0 or wave < NAVAL_FROM_WAVE or _clock < _ship_silenced_until:
 		return
+	if not _ship.can_salvo():
+		return  # torretas destruidas: el buque ya no puede bombardear
 	_naval_timer -= delta
 	if _naval_timer > 0.0:
 		return
-	# Más seguido que antes (feedback de Pablo): de ~12 s en la oleada 2 a 7 s con tope.
-	_naval_timer = clampf(13.5 - float(wave) * 0.75, 7.0, 12.0) * randf_range(0.85, 1.15)
+	# Un poco más espaciadas (feedback de Pablo): de ~15 s en la oleada 2 a 9 s.
+	_naval_timer = clampf(16.5 - float(wave) * 0.85, 9.0, 15.0) * randf_range(0.85, 1.15)
 	var center: Vector3 = player.global_position + player.velocity * 1.2 \
 		+ Vector3(randf_range(-9.0, 9.0), 0.0, randf_range(-9.0, 9.0))
 	center.x = clampf(center.x, -185.0, 185.0)
@@ -1043,7 +1151,7 @@ func _begin_ceasefire() -> void:
 
 func _end_ceasefire() -> void:
 	_ceasefire = false
-	if not _on_foot and not air_phase and not convoy_phase:
+	if not _on_foot and not air_phase and not convoy_phase and not _convoy_rendezvous:
 		player.health.invulnerable = false
 		player.weapon.authorized = true
 		_freeze_enemies(false)
@@ -1082,6 +1190,10 @@ func guidance_info() -> Dictionary:
 		elif _parts != null and is_instance_valid(_parts):
 			destination = _parts.global_position
 			goal = Loc.t("COGE LAS HERRAMIENTAS")
+	elif _convoy_rendezvous and _convoy_mark != null and is_instance_valid(_convoy_mark):
+		observer = player
+		destination = _convoy_mark.global_position
+		goal = Loc.t("VE CON EL TANQUE HASTA EL CONVOY")
 	elif _ceasefire and _module_broken != "" and _parts != null and is_instance_valid(_parts):
 		observer = player
 		destination = _parts.global_position
@@ -1159,7 +1271,7 @@ func _place_parts(min_dist: float = 35.0, max_dist: float = 55.0, clearance: flo
 ## Es una fase separada, como la antiaérea: la oleada se pausa, los enemigos dejan
 ## de disparar y el tanque vacío es invulnerable hasta que vuelvas.
 func _go_on_foot() -> void:
-	if _on_foot or _module_broken == "" or is_over or air_phase or convoy_phase or _air_warning >= 0.0 or _convoy_warning >= 0.0:
+	if _on_foot or _module_broken == "" or is_over or air_phase or convoy_phase or _convoy_rendezvous or _air_warning >= 0.0:
 		return
 	_on_foot = true
 	_carrying = false
@@ -1351,7 +1463,7 @@ func _update_on_foot(delta: float) -> void:
 			message.emit(Loc.t("PIEZA COGIDA — VUELVE AL TANQUE"), true)
 	elif _carrying:
 		if _escaping and not _escaped and _hangar != null and is_instance_valid(_hangar) \
-				and _runner.global_position.distance_to(_hangar.global_position) > 30.0:
+				and _runner.global_position.distance_to(_hangar.global_position) > 62.0:
 			_escaped = true
 			_detection = 0.0
 			if _escape_mark != null and is_instance_valid(_escape_mark):
@@ -2274,7 +2386,9 @@ func _build_hangar() -> void:
 	_hangar_solid(Vector3(4.6, 1.2, 1.4), Vector3(4.4, 0.6, -10.9))
 	for at in crate_spots:
 		_hangar_solid(Vector3(2.3, 2.7, 2.3), at + Vector3(0.0, 1.35, 0.0))
-	# Lámparas colgantes: cable, pantalla y bombilla emisiva; dos luces reales.
+	# Lámparas colgantes APAGADAS (Pablo): dentro del hangar no puede haber
+	# luces, porque te verían siempre; la vigilancia es fuera. Solo el
+	# atrezo: cable, pantalla y bombilla fría, sin luz real ni emisiva.
 	for i in 3:
 		var z: float = -7.5 + float(i) * 7.5
 		_hangar_glow_box(Vector3(0.05, 1.3, 0.05), Vector3(0.0, 6.9, z), dark, 0.0)
@@ -2289,15 +2403,7 @@ func _build_hangar() -> void:
 		shade.position = Vector3(0.0, 6.05, z)
 		_hangar.add_child(shade)
 		_hangar_glow_box(Vector3(0.34, 0.22, 0.34), Vector3(0.0, 5.82, z),
-			Color(1.0, 0.86, 0.58), 3.2)
-		if i != 1:
-			var omni := OmniLight3D.new()
-			omni.light_color = Color(1.0, 0.88, 0.66)
-			omni.light_energy = 1.5
-			omni.omni_range = 17.0
-			omni.omni_attenuation = 0.9
-			omni.position = Vector3(0.0, 5.6, z)
-			_hangar.add_child(omni)
+			Color(0.16, 0.16, 0.15), 0.0)
 	# Haz de luz que entra por la puerta y por los lucernarios (falso, sin luz real).
 	# Carteles y rótulo.
 	# Dos focos en postes a los lados de la puerta, con cono visible, barriendo.
@@ -2321,6 +2427,8 @@ func _build_hangar() -> void:
 		spot.spot_attenuation = 0.6
 		spot.position = Vector3(side * 8.6, 6.5, 15.5)
 		spot.set_meta("phase", side * 1.7)
+		# Hacia fuera, barriendo la salida: dentro del hangar no hay luces.
+		spot.set_meta("base_yaw", PI)
 		_hangar.add_child(spot)
 		_hangar_lights.append(spot)
 		_light_beam(spot, 19.0, 7.6, 0.20)
@@ -2330,7 +2438,7 @@ func _build_hangar() -> void:
 	# del patio de los focos, en la dirección de la puerta.
 	_escape_mark = Node3D.new()
 	_escape_mark.name = "SalidaHangar"
-	_escape_mark.position = _hangar.global_transform * Vector3(0.0, 0.0, 34.0)
+	_escape_mark.position = _hangar.global_transform * Vector3(0.0, 0.0, 66.0)
 	_escape_mark.add_to_group(&"radar_marks")
 	_escape_mark.set_meta("radar_color", Color(1.0, 0.72, 0.25))
 	_escape_mark.set_meta("radar_shape", "diamond")
@@ -2415,19 +2523,23 @@ func _light_beam(parent: Node3D, length: float, radius: float, strength: float) 
 	parent.add_child(lens)
 
 
-## Salida del hangar con sigilo de verdad (Pablo): dos torres de vigilancia y
-## dos tanques enemigos apostados fuera, con focos/faros barriendo la zona de
-## salida. Son parte de la fase de escape: no disparan (modelos estáticos) y
-## su luz entra en la detección como la de los focos de la puerta.
+## Salida del hangar con sigilo de verdad (Pablo): dentro no hay luces ni
+## detección; fuera, mucha vigilancia — cuatro torres y cuatro tanques
+## apostados barriendo la salida y el camino de vuelta con patrones
+## desfasados que dejan huecos para esquivarlos. No disparan (modelos
+## estáticos) y su luz entra en la detección solo fuera del hangar.
 func _build_escape_guards() -> void:
 	var wood := Color(0.38, 0.30, 0.20)
 	var dark := Color(0.20, 0.21, 0.20)
 	var olive := Color(0.33, 0.39, 0.26)
 	var steel := Color(0.30, 0.33, 0.34)
-	for side in [-1.0, 1.0]:
-		# Torre de vigilancia a cada lado de la salida.
+	for spec in [[-1.0, 27.0, 39.0, 0.0], [1.0, 27.0, 39.0, 1.3],
+			[-1.0, 52.0, 63.0, 2.6], [1.0, 52.0, 63.0, 3.9]]:
+		var side: float = spec[0]
+		var phase_off: float = spec[3]
+		# Torre de vigilancia a cada lado de la salida y del camino de vuelta.
 		var kit := MeshKit.new()
-		var at := Vector3(side * 17.0, 0.0, 27.0)
+		var at := Vector3(side * (17.0 if spec[1] < 40.0 else 20.0), 0.0, spec[1])
 		for leg in [Vector2(-1.9, -1.9), Vector2(1.9, -1.9), Vector2(-1.9, 1.9), Vector2(1.9, 1.9)]:
 			kit.paint(wood, MeshKit.WOOD).at(at + Vector3(leg.x * 0.8, 5.0, leg.y * 0.8),
 				Vector3(leg.y * 0.04, 0.0, -leg.x * 0.04))
@@ -2468,7 +2580,7 @@ func _build_escape_guards() -> void:
 		spot.spot_attenuation = 0.85
 		spot.shadow_enabled = false
 		spot.position = at + Vector3(-side * 1.6, 11.2, -1.8)
-		spot.set_meta("phase", side * 2.3)
+		spot.set_meta("phase", side * 2.3 + phase_off)
 		spot.set_meta("base_yaw", side * 0.55)
 		spot.set_meta("sweep_amp", 0.55)
 		spot.set_meta("sweep_speed", 0.42)
@@ -2478,7 +2590,7 @@ func _build_escape_guards() -> void:
 		_light_beam(spot, 34.0, 9.5, 0.18)
 		# Tanque enemigo apostado con los faros barriendo la salida.
 		var tkit := MeshKit.new()
-		var tp := Vector3(side * 12.5, 0.0, 39.0)
+		var tp := Vector3(side * (12.5 if spec[2] < 50.0 else 15.0), 0.0, spec[2])
 		tkit.paint(olive, MeshKit.ARMOR).at(tp)
 		tkit.box(Vector3(3.1, 1.05, 6.4), Vector3(0.0, 1.15, 0.0))
 		tkit.at(tp + Vector3(0.0, 1.05, -3.55), Vector3(-0.62, 0.0, 0.0))
@@ -2525,7 +2637,7 @@ func _build_escape_guards() -> void:
 		lamp.spot_attenuation = 0.85
 		lamp.shadow_enabled = false
 		lamp.position = tp + Vector3(0.0, 1.5, -3.4)
-		lamp.set_meta("phase", side * 4.1)
+		lamp.set_meta("phase", side * 4.1 + phase_off)
 		lamp.set_meta("base_yaw", -side * 0.35)
 		lamp.set_meta("sweep_amp", 0.5)
 		lamp.set_meta("sweep_speed", 0.5)
@@ -2572,6 +2684,12 @@ func _start_dawn() -> void:
 func _update_hangar_watch(delta: float) -> void:
 	if _runner == null or not is_instance_valid(_runner):
 		return
+	# Dentro del hangar no hay luces ni detección (Pablo): se puede estar y
+	# coger las herramientas sin que te vean; la vigilancia es fuera.
+	var inside: bool = false
+	if _hangar != null and is_instance_valid(_hangar):
+		var local: Vector3 = _hangar.global_transform.affine_inverse() * _runner.global_position
+		inside = absf(local.x) < 11.0 and local.z > -12.5 and local.z < 12.5
 	var seen: bool = false
 	for spot in _hangar_lights:
 		if not is_instance_valid(spot):
@@ -2580,7 +2698,7 @@ func _update_hangar_watch(delta: float) -> void:
 		spot.rotation = Vector3(float(spot.get_meta("pitch", -0.42)), sweep, 0.0)
 		var to_runner: Vector3 = _runner.global_position + Vector3.UP * 1.2 - spot.global_position
 		var dist: float = to_runner.length()
-		if dist < 46.0:
+		if not inside and dist < 52.0:
 			var forward: Vector3 = -spot.global_transform.basis.z
 			if forward.angle_to(to_runner.normalized()) < deg_to_rad(23.0):
 				# A cubierto tras cajas/paredes/tanque no te ve: zonas de sombra.
@@ -2591,15 +2709,23 @@ func _update_hangar_watch(delta: float) -> void:
 					seen = true
 		spot.light_color = Color(1.0, 0.92, 0.72).lerp(Color(1.0, 0.25, 0.15), _detection)
 	_detection_grace = maxf(_detection_grace - delta, 0.0)
-	_detection = clampf(_detection + delta * (0.55 if seen and _detection_grace <= 0.0 else -0.30), 0.0, 1.0)
+	_detection = clampf(_detection + delta * (0.55 if seen and _detection_grace <= 0.0 else (-0.60 if inside else -0.30)), 0.0, 1.0)
 
 
 ## ---------------------------------------------------------------- decorado y noche
 
-## Atrezo del puerto y luces nocturnas baratas: torretas con foco (4 SpotLight3D
-## sin sombras), farolas y ventanas falsas (emisivo + charco de luz en el suelo,
-## sin luces reales), grúa, almacenes, cajas, barriles y un camión viejo.
-## De día se ve el decorado; los resplandores solo aparecen de noche.
+## Puerto de verdad (Pablo, 21/12): muelle de hormigón hasta el cantil sin
+## arena, grúas pórtico sobre raíles, patio de contenedores con calles entre
+## pilas, almacenes, silos, farolas y un mercante amarrado. Casi todo va en
+## UNA malla fusionada con colisión en las piezas grandes; sin luces reales
+## nuevas (de noche, farolas y ventanas falsas como hasta ahora).
+## Rutas libres: corredor de la vía del convoy, calles del patio de 11 m,
+## explanada del cantil y centro urbano despejados.
+var _port_stats: Dictionary = {}
+var _crane_trolley: Node3D
+var _crane_load: Node3D
+
+
 func _build_port_decor() -> void:
 	if _decor != null and is_instance_valid(_decor):
 		return
@@ -2609,114 +2735,160 @@ func _build_port_decor() -> void:
 	# Torretas con foco en las esquinas del terreno, barriendo despacio.
 	for at in [Vector2(-78.0, -78.0), Vector2(78.0, -78.0), Vector2(-84.0, 52.0), Vector2(84.0, 52.0)]:
 		_watchtower(at)
-	# Farolas del paseo de la rada y de la calle sur.
-	for i in 7:
-		_street_lamp(Vector2(-90.0 + float(i) * 30.0, -108.0))
-	for i in 5:
-		_street_lamp(Vector2(-75.0 + float(i) * 30.0, 34.0))
-	# Grúa del muelle, al noroeste.
-	_crane(Vector2(-104.0, -122.0))
-	# Almacenes con ventanas a los lados, mirando al centro.
-	_warehouse(Vector2(-118.0, -30.0), PI * 0.5)
-	_warehouse(Vector2(118.0, -18.0), -PI * 0.5)
-	_warehouse(Vector2(-112.0, 66.0), PI * 0.5)
-	# Cajas y barriles junto al muelle y la estación.
-	for cluster in [Vector2(-52.0, -118.0), Vector2(38.0, -120.0), Vector2(-38.0, 42.0), Vector2(-68.0, 22.0)]:
-		_crates(cluster)
-	# Camión viejo aparcado y cartel del puerto.
-	_old_truck(Vector2(44.0, -96.0), 0.4)
-	_port_sign(Vector2(0.0, -126.0))
-	_dense_port()
+	# Farolas altas del muelle y del patio.
+	for i in 9:
+		_street_lamp(Vector2(-160.0 + float(i) * 40.0, -158.0))
+	for at in [Vector2(-118.0, -58.0), Vector2(-118.0, 58.0), Vector2(128.0, -58.0),
+			Vector2(128.0, 58.0), Vector2(-60.0, 118.0), Vector2(96.0, 118.0)]:
+		_street_lamp(at)
+	_real_port()
+	# Mercante amarrado al cantil, al este del buque de guerra.
+	var merchant := Ship.make(Ship.Kind.MERCHANT)
+	merchant.name = "MercanteAmarrado"
+	merchant.position = Vector3(148.0, 0.4, -292.0)
+	merchant.rotation.y = PI * 0.5
+	_decor.add_child(merchant)
+	merchant.tie_to_quay(Vector3(-34.0, 0.6, 30.0), Vector3(34.0, 0.6, 30.0))
 
 
-## Puerto más denso (feedback de Pablo): almacenes, silos, depósitos, contenedores,
-## grúas y torres extra en UNA malla fusionada (una llamada de dibujo) con colisión
-## solo en las piezas grandes, sin bloquear el corredor de la vía del convoy.
-func _dense_port() -> void:
+func _real_port() -> void:
 	var kit := MeshKit.new()
-	var rail_x: float = _rail_x()
 	var solids: Array = []
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261220
-	# Hileras de almacenes y naves a los lados, lejos de la vía.
-	for spec in [
-			[Vector2(-132.0, -72.0), 0.0], [Vector2(-132.0, -38.0), 0.0],
-			[Vector2(-128.0, 8.0), 0.0], [Vector2(-130.0, 96.0), 0.0],
-			[Vector2(132.0, -66.0), 0.0], [Vector2(130.0, 30.0), 0.0],
-			[Vector2(128.0, 92.0), 0.0], [Vector2(-96.0, -128.0), PI * 0.5],
-			[Vector2(96.0, -128.0), PI * 0.5], [Vector2(-92.0, 128.0), PI * 0.5],
-			[Vector2(92.0, 132.0), PI * 0.5]]:
-		var at: Vector2 = spec[0]
-		if absf(at.x - rail_x) < 26.0:
+	rng.seed = 20261221
+	var rail_x: float = _rail_x()
+	var stats := {"gruas": 0, "contenedores": 0, "pilas": 0}
+	# --- Explanada de hormigón: campo entero y franja hasta el cantil (-262).
+	var concrete := Color(0.47, 0.46, 0.43)
+	kit.paint(concrete, MeshKit.MATTE).at(Vector3(0.0, 0.0, -31.0))
+	kit.box(Vector3(404.0, 0.10, 466.0), Vector3(0.0, 0.0, 0.0))
+	# Juntas de dilatación cada 12 m y manchas de rodadura.
+	kit.paint(concrete.darkened(0.28), MeshKit.MATTE)
+	for i in 34:
+		var x := -198.0 + float(i) * 12.0
+		kit.at(Vector3(x, 0.06, -31.0))
+		kit.box(Vector3(0.14, 0.02, 462.0), Vector3.ZERO)
+	for i in 39:
+		var z := -258.0 + float(i) * 12.0
+		kit.at(Vector3(0.0, 0.06, z))
+		kit.box(Vector3(400.0, 0.02, 0.14), Vector3.ZERO)
+	# Marcas viales: línea de seguridad del cantil, carriles del muelle y
+	# pasos de cebra junto a la estación.
+	kit.paint(Color(0.80, 0.68, 0.28), MeshKit.MATTE).at(Vector3(0.0, 0.07, -252.0))
+	kit.box(Vector3(400.0, 0.02, 0.45), Vector3.ZERO)
+	kit.paint(Color(0.82, 0.82, 0.78), MeshKit.MATTE)
+	for z in [-168.0, -146.0, 150.0]:
+		for i in 26:
+			kit.at(Vector3(-188.0 + float(i) * 15.0, 0.07, z))
+			kit.box(Vector3(6.0, 0.02, 0.4), Vector3.ZERO)
+	# --- Cantil jugable (borde norte del campo): bordillo, norays, defensas
+	# y escaleras al agua; la barandilla deja ver la dársena y el buque.
+	kit.paint(concrete.lightened(0.16), MeshKit.MATTE).at(Vector3(0.0, 0.22, -197.5))
+	kit.box(Vector3(404.0, 0.45, 1.6), Vector3.ZERO)
+	kit.paint(Color(0.17, 0.18, 0.18), MeshKit.STEEL)
+	for i in 25:
+		var x := -192.0 + float(i) * 16.0
+		kit.at(Vector3(x, 0.45, -195.6))
+		kit.tube(0.34, 0.26, 0.9, 10)
+		kit.at(Vector3(x, 0.95, -195.6))
+		kit.tube(0.48, 0.48, 0.22, 10)
+		kit.paint(Color(0.12, 0.12, 0.12), MeshKit.RUBBER).at(Vector3(x + 8.0, -0.5, -198.8))
+		kit.tube(0.55, 0.55, 1.8, 10)
+		kit.paint(Color(0.17, 0.18, 0.18), MeshKit.STEEL)
+	for x in [-150.0, -50.0, 60.0, 160.0]:
+		for step in 6:
+			kit.paint(Color(0.35, 0.37, 0.38), MeshKit.STEEL).at(
+				Vector3(x, 0.1 - float(step) * 0.42, -199.2 - float(step) * 0.55))
+			kit.box(Vector3(1.6, 0.12, 0.6), Vector3.ZERO)
+	# Raíles de las grúas pórtico a lo largo del muelle.
+	kit.paint(Color(0.20, 0.20, 0.20), MeshKit.STEEL)
+	for z in [-188.0, -164.0]:
+		kit.at(Vector3(0.0, 0.10, z))
+		kit.box(Vector3(396.0, 0.12, 0.22), Vector3.ZERO)
+		for i in 50:
+			kit.paint(Color(0.30, 0.24, 0.18), MeshKit.WOOD).at(
+				Vector3(-196.0 + float(i) * 8.0, 0.06, z))
+			kit.box(Vector3(0.5, 0.05, 1.5), Vector3.ZERO)
+			kit.paint(Color(0.20, 0.20, 0.20), MeshKit.STEEL)
+	# --- Grúas pórtico del muelle (STS): patas sobre los raíles, viga y
+	# pluma sobre el agua, cabina, tirantes y carro con spreader.
+	for gx in [-128.0, -44.0, 92.0]:
+		if absf(gx - rail_x) < 24.0:
 			continue
-		var yaw: float = spec[1]
-		var w: float = rng.randf_range(20.0, 30.0)
-		var h: float = rng.randf_range(7.0, 12.0)
-		var d: float = rng.randf_range(12.0, 18.0)
-		var y: float = Terrain.height(at.x, at.y)
-		var wall: Color = [Color(0.50, 0.44, 0.37), Color(0.44, 0.42, 0.40),
-			Color(0.52, 0.38, 0.30), Color(0.40, 0.46, 0.44)][rng.randi() % 4]
-		kit.paint(wall, MeshKit.MATTE).at(Vector3(at.x, y, at.y), Vector3(0.0, yaw, 0.0))
-		kit.box(Vector3(w, h, d), Vector3(0.0, h * 0.5, 0.0))
-		kit.paint(Color(0.30, 0.27, 0.24), MeshKit.MATTE)
-		kit.box(Vector3(w + 1.2, 0.6, d + 1.2), Vector3(0.0, h + 0.3, 0.0))
-		kit.paint(Color(0.24, 0.30, 0.34), MeshKit.GLASS)
-		for i in 5:
-			kit.box(Vector3(1.8, 2.0, 0.18),
-				Vector3(-w * 0.36 + float(i) * w * 0.18, h * 0.62, d * 0.5 + 0.05))
-		solids.append([Vector3(at.x, y + h * 0.5, at.y),
-			Vector3(w, h, d) if yaw == 0.0 else Vector3(d, h, w)])
-	# Silos y depósitos cilíndricos del muelle.
-	for at in [Vector2(-112.0, -104.0), Vector2(-102.0, -104.0), Vector2(108.0, -104.0),
-			Vector2(-118.0, 52.0), Vector2(116.0, 62.0)]:
-		if absf(at.x - rail_x) < 20.0:
-			continue
-		var y: float = Terrain.height(at.x, at.y)
-		kit.paint(Color(0.58, 0.58, 0.54), MeshKit.STEEL).at(Vector3(at.x, y + 7.0, at.y))
-		kit.tube(4.2, 4.2, 14.0, 14)
-		kit.paint(Color(0.42, 0.40, 0.36), MeshKit.STEEL).at(Vector3(at.x, y + 14.8, at.y))
-		kit.tube(4.4, 1.2, 1.8, 14)
-		solids.append([Vector3(at.x, y + 7.0, at.y), Vector3(8.4, 14.0, 8.4)])
-	# Pilas de contenedores de colores apagados junto al muelle y la estación.
-	var box_colors: Array[Color] = [Color(0.45, 0.28, 0.20), Color(0.24, 0.36, 0.40),
-		Color(0.36, 0.42, 0.28), Color(0.50, 0.42, 0.26)]
-	for cluster in [Vector2(-76.0, -116.0), Vector2(-30.0, -118.0), Vector2(28.0, -116.0),
-			Vector2(-88.0, 84.0), Vector2(88.0, -34.0), Vector2(-44.0, 112.0)]:
-		if absf(cluster.x - rail_x) < 18.0:
-			continue
-		for i in 7:
-			var at: Vector2 = cluster + Vector2(rng.randf_range(-9.0, 9.0), rng.randf_range(-5.0, 5.0))
-			if absf(at.x - rail_x) < 12.0:
+		_gantry_crane(kit, solids, gx, gx == -44.0)
+		stats["gruas"] = int(stats["gruas"]) + 1
+	# Grúa móvil de celosía junto al patio oeste.
+	_lattice_crane(kit, solids, Vector2(-58.0, -138.0), 0.5)
+	stats["gruas"] = int(stats["gruas"]) + 1
+	# --- Patio de contenedores: filas con calles de 11 m entre pilas.
+	# Oeste y este; el centro urbano, la vía y el cantil quedan libres.
+	var yard_rows: Array = []
+	for row_z in [-128.0, -102.0, -76.0, -50.0, 44.0, 70.0, 96.0, 122.0]:
+		yard_rows.append([Vector2(-168.0, row_z), Vector2(-72.0, row_z)])
+	for row_z in [-128.0, -102.0, -76.0, 70.0, 96.0, 122.0]:
+		yard_rows.append([Vector2(88.0, row_z), Vector2(176.0, row_z)])
+	for row in yard_rows:
+		var from: Vector2 = row[0]
+		var to: Vector2 = row[1]
+		var x := from.x
+		while x + 12.4 <= to.x:
+			if absf(x + 6.1 - rail_x) < 17.0:
+				x += 13.0
 				continue
-			var level: int = rng.randi() % 3
-			var y: float = Terrain.height(at.x, at.y)
-			kit.paint(box_colors[rng.randi() % box_colors.size()], MeshKit.STEEL)
-			kit.at(Vector3(at.x, y, at.y), Vector3(0.0, rng.randf_range(-0.25, 0.25), 0.0))
-			for lvl in level + 1:
-				kit.box(Vector3(6.1, 2.6, 2.45), Vector3(0.0, 1.3 + float(lvl) * 2.62, 0.0))
-	# Dos grúas más y torres de agua/observación sin luces reales nuevas.
-	for at in [Vector2(104.0, -122.0), Vector2(-64.0, -124.0)]:
+			var levels: int = 2 + rng.randi() % 3
+			if rng.randf() < 0.14:
+				levels = 1
+			for lvl in levels:
+				_container(kit, Vector3(x + 6.1, 0.05 + float(lvl) * 2.62, from.y), rng)
+				stats["contenedores"] = int(stats["contenedores"]) + 1
+			stats["pilas"] = int(stats["pilas"]) + 1
+			solids.append([Vector3(x + 6.1, float(levels) * 1.31, from.y),
+				Vector3(12.4, float(levels) * 2.62, 5.2)])
+			x += 13.0
+	# Pilas sueltas junto a la estación y el muelle, sin cerrar calles.
+	for at in [Vector2(-34.0, -138.0), Vector2(24.0, -140.0), Vector2(-40.0, 138.0),
+			Vector2(150.0, -24.0), Vector2(-160.0, 8.0), Vector2(168.0, 34.0)]:
 		if absf(at.x - rail_x) < 18.0:
 			continue
-		var y: float = Terrain.height(at.x, at.y)
-		kit.paint(Color(0.34, 0.38, 0.40), MeshKit.STEEL).at(Vector3(at.x, y, at.y))
-		kit.box(Vector3(3.4, 2.2, 3.4), Vector3(0.0, 1.1, 0.0))
-		kit.box(Vector3(0.9, 18.0, 0.9), Vector3(0.0, 11.0, 0.0))
-		kit.box(Vector3(28.0, 0.8, 0.8), Vector3(9.0, 19.6, 0.0))
-		kit.box(Vector3(0.14, 10.0, 0.14), Vector3(20.0, 14.6, 0.0))
-		kit.paint(Color(0.46, 0.37, 0.25), MeshKit.WOOD)
-		kit.box(Vector3(2.6, 2.2, 2.6), Vector3(20.0, 8.6, 0.0))
-		_emissive_box(Vector3(0.4, 0.4, 0.4), Vector3(at.x, y + 20.4, at.y), Color(1.0, 0.35, 0.2))
-		solids.append([Vector3(at.x, y + 6.0, at.y), Vector3(3.4, 12.0, 3.4)])
-	for at in [Vector2(-142.0, 40.0), Vector2(142.0, -10.0), Vector2(-140.0, -120.0)]:
-		var y: float = Terrain.height(at.x, at.y)
-		kit.paint(Color(0.36, 0.34, 0.30), MeshKit.MATTE).at(Vector3(at.x, y + 9.0, at.y))
-		kit.tube(3.4, 3.8, 18.0, 12)
-		kit.paint(Color(0.28, 0.26, 0.23), MeshKit.MATTE).at(Vector3(at.x, y + 18.8, at.y))
-		kit.tube(4.4, 0.8, 2.0, 12)
-		solids.append([Vector3(at.x, y + 9.0, at.y), Vector3(7.0, 18.0, 7.0)])
+		for lvl in 2 + rng.randi() % 2:
+			_container(kit, Vector3(at.x, 0.05 + float(lvl) * 2.62, at.y), rng)
+			stats["contenedores"] = int(stats["contenedores"]) + 1
+		solids.append([Vector3(at.x, 2.6, at.y), Vector3(12.4, 5.2, 5.2)])
+	# --- Grúas de patio (RTG) sobre dos calles del patio.
+	for at in [Vector2(-120.0, -89.0), Vector2(132.0, 83.0)]:
+		_yard_crane(kit, solids, at)
+		stats["gruas"] = int(stats["gruas"]) + 1
+	# --- Almacenes de muelle con puertas de carga y marquesina.
+	for spec in [[Vector2(-150.0, -18.0), PI * 0.5], [Vector2(162.0, -44.0), -PI * 0.5],
+			[Vector2(-96.0, 156.0), 0.0], [Vector2(120.0, 156.0), 0.0],
+			[Vector2(-172.0, 150.0), PI * 0.5]]:
+		_port_warehouse(kit, solids, spec[0], spec[1], rng)
+	# Silos y depósitos con tuberías y escalera.
+	for at in [Vector2(-178.0, -150.0), Vector2(-166.0, -150.0), Vector2(182.0, -148.0),
+			Vector2(-182.0, 44.0), Vector2(184.0, 52.0)]:
+		_silo(kit, solids, at)
+	# Reach stacker, carretillas, camiones con contenedor, barriles y palés.
+	_reach_stacker(kit, solids, Vector2(-96.0, -63.0), 0.12)
+	_reach_stacker(kit, solids, Vector2(112.0, -89.0), -0.08)
+	for at in [Vector2(-52.0, -120.0), Vector2(70.0, -132.0), Vector2(-64.0, 30.0),
+			Vector2(150.0, 12.0), Vector2(-140.0, 136.0)]:
+		_forklift(kit, at, rng.randf_range(-0.6, 0.6))
+	for spec in [[Vector2(-24.0, -156.0), 0.0], [Vector2(132.0, -156.0), 0.0],
+			[Vector2(-150.0, 30.0), PI * 0.5], [Vector2(86.0, 140.0), 0.2]]:
+		_container_truck(kit, solids, spec[0], spec[1], rng)
+	for cluster in [Vector2(-60.0, -146.0), Vector2(40.0, -148.0), Vector2(-128.0, 22.0),
+			Vector2(96.0, 30.0), Vector2(-30.0, 128.0)]:
+		_barrels_pallets(kit, cluster, rng)
+	# Boyas en la dársena.
+	for at in [Vector2(-190.0, -300.0), Vector2(-90.0, -322.0), Vector2(20.0, -306.0),
+			Vector2(210.0, -318.0), Vector2(-250.0, -282.0)]:
+		kit.paint(Color(0.62, 0.24, 0.16), MeshKit.STEEL).at(Vector3(at.x, 0.55, at.y))
+		kit.tube(0.25, 1.05, 1.7, 10)
+		kit.paint(Color(0.85, 0.80, 0.70), MeshKit.MATTE).at(Vector3(at.x, 1.15, at.y))
+		kit.tube(0.62, 0.42, 0.4, 10)
+		_emissive_box(Vector3(0.32, 0.32, 0.32), Vector3(at.x, 1.95, at.y), Color(1.0, 0.4, 0.25))
 	var mesh := MeshInstance3D.new()
-	mesh.name = "PuertoDenso"
+	mesh.name = "PuertoReal"
 	mesh.mesh = kit.commit()
 	mesh.material_override = VectorMaterials.armor(
 		TankModel.plain_paint(Color.WHITE), 1.0, Color(0.45, 0.43, 0.38))
@@ -2726,12 +2898,454 @@ func _dense_port() -> void:
 		body.collision_layer = Tank.LAYER_WORLD
 		body.collision_mask = 0
 		body.position = solid[0]
+		if solid.size() > 2:
+			body.rotation.y = float(solid[2])
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = solid[1]
 		shape.shape = box
 		body.add_child(shape)
 		_decor.add_child(body)
+	_port_stats = stats
+
+
+## Contenedor de 40 pies: corrugado, puertas con barras, esquineras y
+## rotulación discreta en blanco apagado. `at` es la base centrada.
+func _container(kit: MeshKit, at: Vector3, rng: RandomNumberGenerator, yaw: float = 0.0) -> void:
+	var colors: Array[Color] = [Color(0.62, 0.34, 0.24), Color(0.28, 0.46, 0.56),
+		Color(0.40, 0.56, 0.40), Color(0.68, 0.56, 0.32), Color(0.54, 0.40, 0.50),
+		Color(0.48, 0.50, 0.52), Color(0.72, 0.44, 0.28), Color(0.32, 0.54, 0.50)]
+	var color: Color = colors[rng.randi() % colors.size()]
+	kit.paint(color, MeshKit.STEEL).at(at, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(12.2, 2.59, 2.44), Vector3(0.0, 1.30, 0.0))
+	# Corrugado de los laterales y el techo.
+	kit.paint(color.darkened(0.16), MeshKit.STEEL)
+	for i in 8:
+		var x := -5.25 + float(i) * 1.5
+		kit.box(Vector3(0.34, 2.34, 0.18), Vector3(x, 1.30, 1.26))
+		kit.box(Vector3(0.34, 2.34, 0.18), Vector3(x, 1.30, -1.26))
+	kit.paint(color.lightened(0.07), MeshKit.STEEL)
+	for i in 7:
+		kit.box(Vector3(0.5, 0.08, 2.3), Vector3(-4.8 + float(i) * 1.6, 2.62, 0.0))
+	# Esquineras y largueros.
+	kit.paint(color.darkened(0.30), MeshKit.STEEL)
+	for sx in [-6.02, 6.02]:
+		for sz in [-1.14, 1.14]:
+			kit.box(Vector3(0.24, 2.59, 0.24), Vector3(sx, 1.30, sz))
+	kit.box(Vector3(12.3, 0.18, 0.16), Vector3(0.0, 0.12, 1.18))
+	kit.box(Vector3(12.3, 0.18, 0.16), Vector3(0.0, 0.12, -1.18))
+	# Puertas del testero este con barras de cierre.
+	kit.paint(color.darkened(0.10), MeshKit.STEEL)
+	kit.box(Vector3(0.10, 2.34, 1.12), Vector3(6.12, 1.30, 0.59))
+	kit.box(Vector3(0.10, 2.34, 1.12), Vector3(6.12, 1.30, -0.59))
+	kit.paint(Color(0.55, 0.56, 0.55), MeshKit.STEEL)
+	for z in [-0.95, -0.35, 0.35, 0.95]:
+		kit.box(Vector3(0.09, 2.2, 0.09), Vector3(6.20, 1.30, z))
+	# Rotulación discreta: banda clara y código de bloques en el lateral.
+	kit.paint(Color(0.82, 0.80, 0.74), MeshKit.MATTE)
+	kit.box(Vector3(3.4, 0.55, 0.04), Vector3(-3.4, 1.95, 1.31))
+	for i in 6:
+		kit.box(Vector3(0.34, 0.34, 0.04), Vector3(2.2 + float(i) * 0.55, 1.95, 1.31))
+
+
+## Viga entre dos puntos en la malla fusionada (tirantes y celosías).
+func _kit_beam(kit: MeshKit, color: Color, from: Vector3, to: Vector3, thick: float) -> void:
+	var axis := to - from
+	var yaw := -atan2(axis.z, axis.x)
+	var tilt := atan2(axis.y, Vector2(axis.x, axis.z).length())
+	kit.paint(color, MeshKit.STEEL).at((from + to) * 0.5, Vector3(0.0, yaw, tilt))
+	kit.box(Vector3(axis.length(), thick, thick), Vector3.ZERO)
+
+
+## Grúa pórtico de muelle: cuatro patas sobre raíles, viga, pluma sobre el
+## agua, cabina colgante, casa de máquinas, tirantes y carro con spreader.
+## La central lleva un contenedor colgando que se desplaza despacio.
+func _gantry_crane(kit: MeshKit, solids: Array, gx: float, animated: bool) -> void:
+	var paint := Color(0.62, 0.42, 0.20)
+	var dark := Color(0.24, 0.25, 0.26)
+	var leg_x := 7.5
+	var leg_z := [-188.0, -164.0]
+	for sx in [-leg_x, leg_x]:
+		for z in leg_z:
+			kit.paint(dark, MeshKit.STEEL).at(Vector3(gx + sx, 0.55, z))
+			kit.box(Vector3(3.6, 1.1, 1.5), Vector3.ZERO)
+			for wx in [-1.3, 1.3]:
+				kit.at(Vector3(gx + sx + wx, 0.55, z))
+				kit.tube(0.55, 0.55, 0.4, 10)
+			kit.paint(paint, MeshKit.STEEL).at(Vector3(gx + sx, 15.0, z))
+			kit.box(Vector3(1.15, 29.0, 1.15), Vector3.ZERO)
+			solids.append([Vector3(gx + sx, 7.0, z), Vector3(1.6, 14.0, 1.6)])
+	# Traviesas y arriostramiento entre patas.
+	for z in leg_z:
+		kit.paint(paint, MeshKit.STEEL).at(Vector3(gx, 29.2, z))
+		kit.box(Vector3(leg_x * 2.0 + 1.4, 1.5, 1.3), Vector3.ZERO)
+		_kit_beam(kit, paint.darkened(0.15), Vector3(gx - leg_x, 3.0, z),
+			Vector3(gx + leg_x, 27.0, z), 0.34)
+		_kit_beam(kit, paint.darkened(0.15), Vector3(gx + leg_x, 3.0, z),
+			Vector3(gx - leg_x, 27.0, z), 0.34)
+	for sx in [-leg_x, leg_x]:
+		kit.paint(paint, MeshKit.STEEL).at(Vector3(gx + sx, 29.2, -176.0))
+		kit.box(Vector3(1.3, 1.5, 25.4), Vector3.ZERO)
+		_kit_beam(kit, paint.darkened(0.15), Vector3(gx + sx, 4.0, -188.0),
+			Vector3(gx + sx, 27.0, -164.0), 0.34)
+	# Viga principal y pluma sobre el agua con celosía.
+	kit.paint(paint, MeshKit.STEEL).at(Vector3(gx, 31.2, -176.0))
+	kit.box(Vector3(2.2, 2.4, 30.0), Vector3.ZERO)
+	kit.at(Vector3(gx, 31.6, -218.0))
+	kit.box(Vector3(1.7, 1.5, 56.0), Vector3.ZERO)
+	for i in 9:
+		var z := -196.0 - float(i) * 6.0
+		_kit_beam(kit, paint.darkened(0.12), Vector3(gx - 0.85, 30.4, z),
+			Vector3(gx + 0.85, 32.8, z - 6.0), 0.20)
+		_kit_beam(kit, paint.darkened(0.12), Vector3(gx + 0.85, 30.4, z),
+			Vector3(gx - 0.85, 32.8, z - 6.0), 0.20)
+	# Niveles intermedios entre patas, pasarela y barandilla de la pluma.
+	for level_y in [10.0, 19.0]:
+		for z in leg_z:
+			kit.paint(paint.darkened(0.08), MeshKit.STEEL).at(Vector3(gx, level_y, z))
+			kit.box(Vector3(leg_x * 2.0, 0.65, 0.8), Vector3.ZERO)
+		for sx in [-leg_x, leg_x]:
+			kit.at(Vector3(gx + sx, level_y, -176.0))
+			kit.box(Vector3(0.8, 0.65, 24.0), Vector3.ZERO)
+	kit.paint(dark, MeshKit.STEEL).at(Vector3(gx + 1.35, 32.55, -205.0))
+	kit.box(Vector3(0.9, 0.12, 78.0), Vector3.ZERO)
+	for i in 14:
+		var rz := -168.0 - float(i) * 5.6
+		kit.at(Vector3(gx + 1.78, 33.15, rz))
+		kit.box(Vector3(0.07, 1.1, 0.07), Vector3.ZERO)
+	kit.at(Vector3(gx + 1.78, 33.68, -205.0))
+	kit.box(Vector3(0.07, 0.07, 78.0), Vector3.ZERO)
+	# Escalera de gato con aros en una pata y placa de la grúa.
+	for i in 16:
+		kit.paint(dark, MeshKit.STEEL).at(Vector3(gx - leg_x - 0.85, 1.2 + float(i) * 1.7, -164.0))
+		kit.box(Vector3(0.07, 0.07, 0.65), Vector3.ZERO)
+	kit.paint(Color(0.84, 0.80, 0.70), MeshKit.MATTE).at(Vector3(gx, 24.0, -163.2))
+	kit.box(Vector3(4.6, 1.5, 0.14), Vector3.ZERO)
+	# Torre y tirantes a la punta de la pluma y a la contraviga.
+	kit.paint(paint, MeshKit.STEEL).at(Vector3(gx, 37.5, -176.0))
+	kit.box(Vector3(1.4, 13.0, 1.4), Vector3.ZERO)
+	_kit_beam(kit, dark, Vector3(gx, 43.6, -176.0), Vector3(gx, 32.4, -244.0), 0.22)
+	_kit_beam(kit, dark, Vector3(gx, 43.6, -176.0), Vector3(gx, 32.4, -150.0), 0.22)
+	kit.at(Vector3(gx, 31.4, -152.0))
+	kit.box(Vector3(1.8, 1.6, 18.0), Vector3.ZERO)
+	# Casa de máquinas y cabina del operador.
+	kit.paint(Color(0.52, 0.50, 0.46), MeshKit.STEEL).at(Vector3(gx, 33.6, -158.0))
+	kit.box(Vector3(6.5, 3.4, 8.0), Vector3.ZERO)
+	kit.paint(Color(0.20, 0.28, 0.34), MeshKit.GLASS).at(Vector3(gx, 29.2, -198.0))
+	kit.box(Vector3(2.4, 2.6, 2.6), Vector3.ZERO)
+	kit.paint(paint, MeshKit.STEEL).at(Vector3(gx, 30.8, -198.0))
+	kit.box(Vector3(2.8, 0.5, 3.0), Vector3.ZERO)
+	_emissive_box(Vector3(0.45, 0.45, 0.45), Vector3(gx, 44.4, -176.0), Color(1.0, 0.35, 0.2))
+	if animated:
+		# Carro con spreader y contenedor colgando, en movimiento lento.
+		_crane_trolley = Node3D.new()
+		_crane_trolley.name = "CarroGrua"
+		_crane_trolley.position = Vector3(gx, 30.4, -205.0)
+		_decor.add_child(_crane_trolley)
+		var trolley_kit := MeshKit.new()
+		trolley_kit.paint(dark, MeshKit.STEEL).at(Vector3.ZERO)
+		trolley_kit.box(Vector3(2.6, 1.0, 3.4), Vector3.ZERO)
+		var trolley_mesh := MeshInstance3D.new()
+		trolley_mesh.mesh = trolley_kit.commit()
+		trolley_mesh.material_override = VectorMaterials.armor(
+			TankModel.plain_paint(Color.WHITE), 1.0, Color(0.45, 0.43, 0.38))
+		_crane_trolley.add_child(trolley_mesh)
+		_crane_load = Node3D.new()
+		_crane_load.name = "ContenedorColgando"
+		_crane_trolley.add_child(_crane_load)
+		var load_kit := MeshKit.new()
+		for cx in [-5.6, 5.6]:
+			for cz in [-1.0, 1.0]:
+				_kit_beam(load_kit, dark, Vector3(cx * 0.18, 0.0, cz),
+					Vector3(cx, -13.4, cz), 0.07)
+		load_kit.paint(Color(0.30, 0.42, 0.30), MeshKit.STEEL).at(Vector3(0.0, -13.2, 0.0))
+		load_kit.box(Vector3(12.4, 0.5, 2.6), Vector3.ZERO)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		_container(load_kit, Vector3(0.0, -16.4, 0.0), rng)
+		var load_mesh := MeshInstance3D.new()
+		load_mesh.mesh = load_kit.commit()
+		load_mesh.material_override = trolley_mesh.material_override
+		_crane_load.add_child(load_mesh)
+	else:
+		# Spreader aparcado sobre la viga con sus cables.
+		kit.paint(dark, MeshKit.STEEL).at(Vector3(gx, 29.6, -172.0))
+		kit.box(Vector3(2.6, 1.0, 3.4), Vector3.ZERO)
+		_kit_beam(kit, dark, Vector3(gx - 1.0, 29.2, -172.0), Vector3(gx - 5.6, 18.0, -172.0), 0.07)
+		_kit_beam(kit, dark, Vector3(gx + 1.0, 29.2, -172.0), Vector3(gx + 5.6, 18.0, -172.0), 0.07)
+		kit.paint(Color(0.30, 0.32, 0.30), MeshKit.STEEL).at(Vector3(gx, 17.8, -172.0))
+		kit.box(Vector3(12.4, 0.5, 2.6), Vector3.ZERO)
+
+
+## El carro de la grúa central recorre la pluma despacio y la carga se
+## balancea un poco: el puerto trabaja sin costar frames.
+func _update_port_crane() -> void:
+	if _crane_trolley == null or not is_instance_valid(_crane_trolley):
+		return
+	_crane_trolley.position.z = -206.0 + sin(_clock * 0.045) * 26.0
+	if _crane_load != null and is_instance_valid(_crane_load):
+		_crane_load.rotation.x = sin(_clock * 0.35) * 0.012
+		_crane_load.rotation.z = sin(_clock * 0.27 + 1.3) * 0.010
+
+
+## Grúa de patio sobre neumáticos (RTG) a caballo de una calle de contenedores.
+func _yard_crane(kit: MeshKit, solids: Array, at: Vector2) -> void:
+	var paint := Color(0.30, 0.44, 0.50)
+	var dark := Color(0.20, 0.21, 0.22)
+	for sx in [-13.0, 13.0]:
+		for sz in [-3.4, 3.4]:
+			kit.paint(dark, MeshKit.RUBBER).at(Vector3(at.x + sx, 0.85, at.y + sz))
+			kit.tube(0.85, 0.85, 0.6, 12)
+			kit.paint(paint, MeshKit.STEEL).at(Vector3(at.x + sx, 7.6, at.y + sz))
+			kit.box(Vector3(0.85, 14.4, 0.85), Vector3.ZERO)
+			solids.append([Vector3(at.x + sx, 6.0, at.y + sz), Vector3(1.3, 12.0, 1.3)])
+		kit.paint(paint, MeshKit.STEEL).at(Vector3(at.x + sx, 15.0, at.y))
+		kit.box(Vector3(1.1, 1.3, 8.6), Vector3.ZERO)
+		_kit_beam(kit, paint.darkened(0.15), Vector3(at.x + sx, 2.0, at.y - 3.4),
+			Vector3(at.x + sx, 14.0, at.y + 3.4), 0.26)
+	kit.paint(paint, MeshKit.STEEL).at(Vector3(at.x, 15.6, at.y))
+	kit.box(Vector3(28.6, 1.6, 1.7), Vector3.ZERO)
+	kit.paint(Color(0.20, 0.28, 0.34), MeshKit.GLASS).at(Vector3(at.x + 4.0, 13.9, at.y))
+	kit.box(Vector3(2.2, 2.3, 2.4), Vector3.ZERO)
+	kit.paint(dark, MeshKit.STEEL).at(Vector3(at.x - 3.0, 14.6, at.y))
+	kit.box(Vector3(2.4, 0.9, 3.0), Vector3.ZERO)
+	_kit_beam(kit, dark, Vector3(at.x - 3.8, 14.2, at.y), Vector3(at.x - 8.6, 6.4, at.y), 0.06)
+	_kit_beam(kit, dark, Vector3(at.x - 2.2, 14.2, at.y), Vector3(at.x + 2.6, 6.4, at.y), 0.06)
+	kit.paint(Color(0.30, 0.32, 0.30), MeshKit.STEEL).at(Vector3(at.x - 3.0, 6.2, at.y))
+	kit.box(Vector3(12.4, 0.45, 2.6), Vector3.ZERO)
+	_emissive_box(Vector3(0.4, 0.4, 0.4), Vector3(at.x, 16.7, at.y), Color(1.0, 0.35, 0.2))
+
+
+## Grúa móvil de celosía sobre orugas, pluma inclinada con gancho.
+func _lattice_crane(kit: MeshKit, solids: Array, at: Vector2, yaw: float) -> void:
+	var paint := Color(0.58, 0.40, 0.18)
+	var dark := Color(0.18, 0.18, 0.18)
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var side := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var base := Vector3(at.x, 0.0, at.y)
+	for s in [-1.7, 1.7]:
+		var c: Vector3 = base + side * s + Vector3.UP * 0.65
+		kit.paint(dark, MeshKit.TRACK).at(c, Vector3(0.0, yaw, 0.0))
+		kit.box(Vector3(1.15, 1.3, 6.4), Vector3.ZERO)
+	kit.paint(paint, MeshKit.STEEL).at(base + Vector3.UP * 2.6, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(3.6, 2.6, 5.2), Vector3.ZERO)
+	kit.paint(Color(0.20, 0.28, 0.34), MeshKit.GLASS).at(
+		base + side * 1.5 + fwd * 1.9 + Vector3.UP * 3.4, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(1.1, 1.5, 1.4), Vector3.ZERO)
+	solids.append([base + Vector3.UP * 2.0, Vector3(4.6, 4.0, 6.6), yaw])
+	var foot: Vector3 = base + fwd * 2.2 + Vector3.UP * 3.4
+	var tip: Vector3 = base + fwd * 19.0 + Vector3.UP * 27.0
+	for s in [-0.75, 0.75]:
+		_kit_beam(kit, paint, foot + side * s, tip + side * s * 0.35, 0.30)
+		_kit_beam(kit, paint.darkened(0.15), foot + side * s + Vector3.UP * 1.1,
+			tip + side * s * 0.35, 0.20)
+	for i in 8:
+		var t0 := float(i) / 8.0
+		var p0: Vector3 = foot.lerp(tip, t0)
+		var p1: Vector3 = foot.lerp(tip, t0 + 0.125)
+		_kit_beam(kit, paint.darkened(0.2), p0 - side * 0.75, p1 + side * 0.75, 0.14)
+		_kit_beam(kit, paint.darkened(0.2), p0 + side * 0.75, p1 - side * 0.75, 0.14)
+	_kit_beam(kit, dark, base - fwd * 1.6 + Vector3.UP * 6.4, tip, 0.10)
+	_kit_beam(kit, dark, tip, tip + Vector3.DOWN * 15.0, 0.07)
+	kit.paint(dark, MeshKit.STEEL).at(tip + Vector3.DOWN * 15.6)
+	kit.box(Vector3(0.7, 1.1, 0.7), Vector3.ZERO)
+
+
+## Almacén de muelle: nave con cubierta a dos aguas, puertas correderas,
+## marquesina de carga y ventanas altas.
+func _port_warehouse(kit: MeshKit, solids: Array, at: Vector2, yaw: float,
+		rng: RandomNumberGenerator) -> void:
+	var w := 34.0
+	var d := 16.0
+	var h := 8.5
+	var wall: Color = [Color(0.50, 0.44, 0.37), Color(0.44, 0.46, 0.44),
+		Color(0.52, 0.38, 0.30)][rng.randi() % 3]
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var side := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var base := Vector3(at.x, 0.0, at.y)
+	kit.paint(wall, MeshKit.MATTE).at(base + Vector3.UP * (h * 0.5), Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(w, h, d), Vector3.ZERO)
+	# Cubierta a dos aguas con lucernarios.
+	kit.paint(Color(0.30, 0.31, 0.30), MeshKit.STEEL).at(
+		base + Vector3.UP * (h + 1.5) - fwd * (d * 0.25), Vector3(0.55, yaw, 0.0))
+	kit.box(Vector3(w + 1.2, 0.35, d * 0.62), Vector3.ZERO)
+	kit.at(base + Vector3.UP * (h + 1.5) + fwd * (d * 0.25), Vector3(-0.55, yaw, 0.0))
+	kit.box(Vector3(w + 1.2, 0.35, d * 0.62), Vector3.ZERO)
+	kit.paint(Color(0.24, 0.32, 0.38), MeshKit.GLASS)
+	for i in 6:
+		var p: Vector3 = base + side * (-w * 0.38 + float(i) * w * 0.15) \
+			+ Vector3.UP * (h + 1.85) + fwd * (d * 0.22)
+		kit.at(p, Vector3(-0.55, yaw, 0.0))
+		kit.box(Vector3(2.6, 0.18, 2.2), Vector3.ZERO)
+	# Puertas de carga y marquesina en la fachada que mira al patio.
+	for i in 4:
+		var p: Vector3 = base + side * (-w * 0.36 + float(i) * w * 0.24) \
+			+ fwd * (d * 0.5 + 0.08) + Vector3.UP * 2.4
+		kit.paint(Color(0.26, 0.28, 0.28), MeshKit.STEEL).at(p, Vector3(0.0, yaw, 0.0))
+		kit.box(Vector3(4.6, 4.8, 0.18), Vector3.ZERO)
+		kit.paint(Color(0.40, 0.42, 0.42), MeshKit.STEEL)
+		for rib in 5:
+			kit.at(p + Vector3.UP * (-1.9 + float(rib) * 0.95) + fwd * 0.06,
+				Vector3(0.0, yaw, 0.0))
+			kit.box(Vector3(4.6, 0.10, 0.10), Vector3.ZERO)
+	kit.paint(Color(0.34, 0.35, 0.34), MeshKit.STEEL).at(
+		base + fwd * (d * 0.5 + 2.2) + Vector3.UP * 5.6, Vector3(0.10, yaw, 0.0))
+	kit.box(Vector3(w * 0.92, 0.22, 4.6), Vector3.ZERO)
+	for i in 5:
+		var p: Vector3 = base + side * (-w * 0.42 + float(i) * w * 0.21) \
+			+ fwd * (d * 0.5 + 4.2) + Vector3.UP * 2.7
+		kit.paint(Color(0.24, 0.25, 0.25), MeshKit.STEEL).at(p, Vector3(0.0, yaw, 0.0))
+		kit.box(Vector3(0.28, 5.4, 0.28), Vector3.ZERO)
+	# Ventanas altas iluminadas de noche.
+	for i in 7:
+		var p: Vector3 = base + side * (-w * 0.40 + float(i) * w * 0.135) \
+			- fwd * (d * 0.5 + 0.06) + Vector3.UP * 6.4
+		_emissive_box(Vector3(1.9, 1.5, 0.12), p, Color(1.0, 0.78, 0.44), yaw)
+	# Zócalo, pilastras y banda de rotulación: que no se lea como bloque.
+	kit.paint(wall.darkened(0.28), MeshKit.MATTE).at(base + Vector3.UP * 0.55, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(w + 0.3, 1.1, d + 0.3), Vector3.ZERO)
+	for i in 9:
+		var pp: Vector3 = base + side * (-w * 0.5 + float(i) * w * 0.125) \
+			+ fwd * (d * 0.5 + 0.14) + Vector3.UP * (h * 0.5)
+		kit.paint(wall.darkened(0.16), MeshKit.MATTE).at(pp, Vector3(0.0, yaw, 0.0))
+		kit.box(Vector3(0.85, h, 0.30), Vector3.ZERO)
+	kit.paint(Color(0.80, 0.76, 0.66), MeshKit.MATTE).at(
+		base + fwd * (d * 0.5 + 0.16) + Vector3.UP * 7.3, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(11.0, 1.15, 0.14), Vector3.ZERO)
+	solids.append([base + Vector3.UP * (h * 0.5),
+		Vector3(w, h, d) if absf(sin(yaw)) < 0.5 else Vector3(d, h, w)])
+
+
+## Silo/depósito con cúpula, tubería y escalera de gato.
+func _silo(kit: MeshKit, solids: Array, at: Vector2) -> void:
+	kit.paint(Color(0.58, 0.58, 0.54), MeshKit.STEEL).at(Vector3(at.x, 7.5, at.y))
+	kit.tube(4.4, 4.4, 15.0, 16)
+	kit.paint(Color(0.42, 0.40, 0.36), MeshKit.STEEL).at(Vector3(at.x, 15.9, at.y))
+	kit.tube(4.6, 1.0, 1.9, 16)
+	kit.paint(Color(0.36, 0.37, 0.36), MeshKit.STEEL)
+	for i in 5:
+		kit.at(Vector3(at.x, 2.4 + float(i) * 3.0, at.y))
+		kit.tube(4.48, 4.48, 0.28, 16)
+	_kit_beam(kit, Color(0.30, 0.31, 0.30), Vector3(at.x + 4.4, 13.5, at.y),
+		Vector3(at.x + 9.5, 13.5, at.y), 0.55)
+	_kit_beam(kit, Color(0.30, 0.31, 0.30), Vector3(at.x + 9.5, 13.5, at.y),
+		Vector3(at.x + 9.5, 0.4, at.y), 0.55)
+	for i in 12:
+		kit.paint(Color(0.28, 0.29, 0.28), MeshKit.STEEL).at(
+			Vector3(at.x - 4.55, 0.8 + float(i) * 1.25, at.y))
+		kit.box(Vector3(0.08, 0.08, 0.7), Vector3.ZERO)
+	solids.append([Vector3(at.x, 7.5, at.y), Vector3(8.8, 15.0, 8.8)])
+
+
+## Reach stacker: chasis, cabina, pluma telescópica y spreader sobre una pila.
+func _reach_stacker(kit: MeshKit, solids: Array, at: Vector2, yaw: float) -> void:
+	var paint := Color(0.62, 0.44, 0.18)
+	var dark := Color(0.16, 0.16, 0.16)
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var side := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var base := Vector3(at.x, 0.0, at.y)
+	for sx in [-1.9, 1.9]:
+		for sz in [-2.6, 2.6]:
+			kit.paint(dark, MeshKit.RUBBER).at(base + side * sx + fwd * sz + Vector3.UP * 0.95,
+				Vector3(PI * 0.5, yaw, 0.0))
+			kit.tube(0.95, 0.95, 0.7, 12)
+	kit.paint(paint, MeshKit.STEEL).at(base + Vector3.UP * 2.2, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(4.4, 1.9, 8.6), Vector3.ZERO)
+	kit.paint(Color(0.20, 0.28, 0.34), MeshKit.GLASS).at(
+		base - fwd * 1.4 + Vector3.UP * 4.1, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(2.6, 2.0, 2.6), Vector3.ZERO)
+	kit.paint(paint.darkened(0.12), MeshKit.STEEL).at(
+		base - fwd * 4.6 + Vector3.UP * 2.9, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(4.0, 3.2, 1.6), Vector3.ZERO)
+	var foot: Vector3 = base + fwd * 2.6 + Vector3.UP * 3.6
+	var tip: Vector3 = base + fwd * 13.5 + Vector3.UP * 11.5
+	_kit_beam(kit, paint, foot, tip, 1.05)
+	_kit_beam(kit, paint.darkened(0.18), foot.lerp(tip, 0.55), tip + fwd * 2.2, 0.78)
+	kit.paint(dark, MeshKit.STEEL).at(tip + fwd * 2.4 + Vector3.DOWN * 1.2,
+		Vector3(0.0, yaw + PI * 0.5, 0.0))
+	kit.box(Vector3(12.4, 0.5, 2.6), Vector3.ZERO)
+	solids.append([base + Vector3.UP * 2.0, Vector3(4.8, 4.0, 9.2), yaw])
+
+
+## Carretilla elevadora con palé cargado.
+func _forklift(kit: MeshKit, at: Vector2, yaw: float) -> void:
+	var paint := Color(0.66, 0.48, 0.16)
+	var dark := Color(0.15, 0.15, 0.15)
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var side := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var base := Vector3(at.x, 0.0, at.y)
+	for sx in [-0.85, 0.85]:
+		for sz in [-1.15, 1.15]:
+			kit.paint(dark, MeshKit.RUBBER).at(base + side * sx + fwd * sz + Vector3.UP * 0.5,
+				Vector3(PI * 0.5, yaw, 0.0))
+			kit.tube(0.5, 0.5, 0.36, 10)
+	kit.paint(paint, MeshKit.STEEL).at(base + Vector3.UP * 1.25, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(1.9, 1.5, 3.4), Vector3.ZERO)
+	for sx in [-0.8, 0.8]:
+		for sz in [-1.3, 0.9]:
+			kit.paint(dark, MeshKit.STEEL).at(base + side * sx + fwd * sz + Vector3.UP * 2.9,
+				Vector3(0.0, yaw, 0.0))
+			kit.box(Vector3(0.14, 2.1, 0.14), Vector3.ZERO)
+	kit.paint(dark, MeshKit.STEEL).at(base - fwd * 0.2 + Vector3.UP * 4.0, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(1.8, 0.16, 2.5), Vector3.ZERO)
+	for sx in [-0.72, 0.72]:
+		kit.at(base + side * sx + fwd * 1.85 + Vector3.UP * 2.2, Vector3(0.0, yaw, 0.0))
+		kit.box(Vector3(0.18, 4.4, 0.18), Vector3.ZERO)
+		kit.at(base + side * sx * 0.6 + fwd * 2.6 + Vector3.UP * 0.32, Vector3(0.0, yaw, 0.0))
+		kit.box(Vector3(0.22, 0.09, 1.7), Vector3.ZERO)
+	kit.paint(Color(0.52, 0.40, 0.26), MeshKit.WOOD).at(
+		base + fwd * 2.7 + Vector3.UP * 0.95, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(1.7, 1.15, 1.5), Vector3.ZERO)
+
+
+## Camión con semirremolque y contenedor.
+func _container_truck(kit: MeshKit, solids: Array, at: Vector2, yaw: float,
+		rng: RandomNumberGenerator) -> void:
+	var cab := Color(0.34, 0.40, 0.44)
+	var dark := Color(0.14, 0.14, 0.14)
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var side := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var base := Vector3(at.x, 0.0, at.y)
+	for sx in [-1.15, 1.15]:
+		for sz in [-6.4, -4.9, 4.6, 7.4]:
+			kit.paint(dark, MeshKit.RUBBER).at(base + side * sx + fwd * sz + Vector3.UP * 0.62,
+				Vector3(PI * 0.5, yaw, 0.0))
+			kit.tube(0.62, 0.62, 0.45, 12)
+	kit.paint(cab, MeshKit.STEEL).at(base + fwd * 7.6 + Vector3.UP * 2.1, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(2.6, 2.9, 2.8), Vector3.ZERO)
+	kit.paint(Color(0.18, 0.26, 0.32), MeshKit.GLASS).at(
+		base + fwd * 9.02 + Vector3.UP * 2.85, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(2.3, 1.15, 0.10), Vector3.ZERO)
+	kit.paint(dark, MeshKit.STEEL).at(base + fwd * 0.4 + Vector3.UP * 1.35, Vector3(0.0, yaw, 0.0))
+	kit.box(Vector3(2.5, 0.35, 13.6), Vector3.ZERO)
+	# Contenedor sobre el remolque, girado con el camión.
+	_container(kit, base + fwd * 0.2 + Vector3.UP * 1.55, rng, yaw - PI * 0.5)
+	solids.append([base + Vector3.UP * 2.0, Vector3(3.0, 4.0, 17.0), yaw])
+
+
+## Barriles con aros y palés con cajas.
+func _barrels_pallets(kit: MeshKit, at: Vector2, rng: RandomNumberGenerator) -> void:
+	for i in 6:
+		var p := Vector3(at.x + rng.randf_range(-2.4, 2.4), 0.0,
+			at.y + rng.randf_range(-1.8, 1.8))
+		var color: Color = [Color(0.36, 0.42, 0.36), Color(0.52, 0.32, 0.20),
+			Color(0.30, 0.38, 0.46)][i % 3]
+		kit.paint(color, MeshKit.STEEL).at(p + Vector3.UP * 0.75)
+		kit.tube(0.42, 0.42, 1.5, 12)
+		kit.paint(color.darkened(0.25), MeshKit.STEEL)
+		for y in [0.35, 0.8, 1.25]:
+			kit.at(p + Vector3.UP * y)
+			kit.tube(0.44, 0.44, 0.09, 12)
+	for i in 3:
+		var p := Vector3(at.x + 3.6 + float(i) * 2.1, 0.0, at.y + rng.randf_range(-1.0, 1.0))
+		kit.paint(Color(0.48, 0.38, 0.25), MeshKit.WOOD).at(p + Vector3.UP * 0.09)
+		kit.box(Vector3(1.9, 0.18, 1.5), Vector3.ZERO)
+		kit.paint(Color(0.54, 0.43, 0.29), MeshKit.WOOD).at(p + Vector3.UP * 0.85)
+		kit.box(Vector3(1.7, 1.35, 1.3), Vector3.ZERO)
+		kit.paint(Color(0.40, 0.31, 0.20), MeshKit.WOOD)
+		for sx in [-0.6, 0.6]:
+			kit.at(p + Vector3(sx, 0.85, 0.0))
+			kit.box(Vector3(0.18, 1.37, 1.32), Vector3.ZERO)
 
 
 func _decor_box(size: Vector3, at: Vector3, color: Color, yaw: float = 0.0, solid: bool = false) -> MeshInstance3D:
@@ -2796,11 +3410,44 @@ func _emissive_box(size: Vector3, at: Vector3, color: Color, yaw: float = 0.0) -
 
 
 func _street_lamp(at: Vector2) -> void:
+	# Farola alta de puerto: mástil troncocónico con base, corona de cuatro
+	# proyectores y escalerilla; de noche, resplandor falso sin luz real.
 	var y: float = Terrain.height(at.x, at.y)
-	_decor_box(Vector3(0.22, 5.6, 0.22), Vector3(at.x, y + 2.8, at.y), Color(0.16, 0.17, 0.16), 0.0, true)
-	_decor_box(Vector3(0.7, 0.35, 0.7), Vector3(at.x, y + 5.75, at.y), Color(0.2, 0.21, 0.2))
-	_emissive_box(Vector3(0.45, 0.22, 0.45), Vector3(at.x, y + 5.6, at.y), Color(1.0, 0.82, 0.5))
-	_glow_disc(Vector3(at.x, y, at.y), 6.5, Color(1.0, 0.8, 0.48))
+	var kit := MeshKit.new()
+	var steel := Color(0.30, 0.34, 0.36)
+	kit.paint(steel.darkened(0.25), MeshKit.STEEL).at(Vector3(at.x, y + 0.5, at.y))
+	kit.tube(0.55, 0.42, 1.0, 10)
+	kit.paint(steel, MeshKit.STEEL).at(Vector3(at.x, y + 6.5, at.y))
+	kit.tube(0.30, 0.16, 12.0, 10)
+	kit.at(Vector3(at.x, y + 12.7, at.y))
+	kit.tube(1.5, 1.5, 0.22, 12)
+	for i in 4:
+		var ang := float(i) * PI * 0.5 + 0.4
+		var head := Vector3(at.x + cos(ang) * 1.25, y + 12.35, at.y + sin(ang) * 1.25)
+		kit.paint(Color(0.18, 0.19, 0.19), MeshKit.STEEL).at(head, Vector3(0.5, -ang, 0.0))
+		kit.box(Vector3(0.85, 0.38, 0.6), Vector3.ZERO)
+		_emissive_box(Vector3(0.7, 0.12, 0.48), head + Vector3(0.0, -0.22, 0.0),
+			Color(1.0, 0.82, 0.5), -ang)
+	for i in 9:
+		kit.paint(steel.darkened(0.3), MeshKit.STEEL).at(
+			Vector3(at.x + 0.42, y + 1.4 + float(i) * 1.25, at.y))
+		kit.box(Vector3(0.06, 0.06, 0.5), Vector3.ZERO)
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = kit.commit()
+	mesh.material_override = VectorMaterials.armor(
+		TankModel.plain_paint(Color.WHITE), 1.0, Color(0.45, 0.43, 0.38))
+	_decor.add_child(mesh)
+	var body := StaticBody3D.new()
+	body.collision_layer = Tank.LAYER_WORLD
+	body.collision_mask = 0
+	body.position = Vector3(at.x, y + 6.0, at.y)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.8, 12.0, 0.8)
+	shape.shape = box
+	body.add_child(shape)
+	_decor.add_child(body)
+	_glow_disc(Vector3(at.x, y, at.y), 9.0, Color(1.0, 0.8, 0.48))
 
 
 func _watchtower(at: Vector2) -> void:
@@ -2840,84 +3487,6 @@ func _update_tower_lights() -> void:
 		var phase: float = float(pivot.get_meta("phase", 0.0))
 		var base_yaw: float = float(pivot.get_meta("base_yaw", 0.0))
 		pivot.rotation = Vector3(-0.30, base_yaw + sin(_clock * 0.22 + phase) * 0.7, 0.0)
-
-
-func _crane(at: Vector2) -> void:
-	var y: float = Terrain.height(at.x, at.y)
-	var steel := Color(0.32, 0.36, 0.38)
-	_decor_box(Vector3(3.2, 2.0, 3.2), Vector3(at.x, y + 1.0, at.y), Color(0.4, 0.4, 0.38), 0.0, true)
-	_decor_box(Vector3(0.8, 17.0, 0.8), Vector3(at.x, y + 10.5, at.y), steel)
-	var jib := _decor_box(Vector3(26.0, 0.7, 0.7), Vector3(at.x + 9.0, y + 18.6, at.y), steel)
-	jib.rotation.z = 0.10
-	_decor_box(Vector3(0.12, 9.0, 0.12), Vector3(at.x + 19.5, y + 14.6, at.y), Color(0.12, 0.12, 0.12))
-	_decor_box(Vector3(2.4, 2.0, 2.4), Vector3(at.x + 19.5, y + 9.2, at.y), Color(0.45, 0.36, 0.24))
-	_emissive_box(Vector3(0.4, 0.4, 0.4), Vector3(at.x, y + 19.4, at.y), Color(1.0, 0.35, 0.2))
-
-
-func _warehouse(at: Vector2, yaw: float) -> void:
-	var y: float = Terrain.height(at.x, at.y)
-	var wall := Color(0.48, 0.42, 0.36)
-	_decor_box(Vector3(26.0, 8.0, 12.0), Vector3(at.x, y + 4.0, at.y), wall, yaw, true)
-	var roof := _decor_box(Vector3(27.0, 0.5, 13.0), Vector3(at.x, y + 8.4, at.y), Color(0.3, 0.26, 0.22), yaw)
-	roof.rotation.x = 0.0
-	# Ventanas iluminadas de noche en la fachada que mira al centro.
-	var facing := Vector3(sin(yaw), 0.0, cos(yaw))
-	var side := Vector3(cos(yaw), 0.0, -sin(yaw))
-	for i in 6:
-		for row in 2:
-			if (i + row) % 3 == 0:
-				continue
-			var p: Vector3 = Vector3(at.x, y + 2.6 + float(row) * 3.2, at.y) \
-				+ side * (-10.0 + float(i) * 4.0) + facing * 6.08
-			_emissive_box(Vector3(1.7, 1.9, 0.12), p, Color(1.0, 0.78, 0.44), yaw)
-
-
-func _crates(at: Vector2) -> void:
-	var y: float = Terrain.height(at.x, at.y)
-	var wood := Color(0.5, 0.4, 0.27)
-	_decor_box(Vector3(2.6, 2.0, 2.6), Vector3(at.x, y + 1.0, at.y), wood, 0.3, true)
-	_decor_box(Vector3(2.2, 1.8, 2.2), Vector3(at.x + 2.8, y + 0.9, at.y + 0.6), wood.darkened(0.12), -0.2, true)
-	_decor_box(Vector3(2.0, 1.6, 2.0), Vector3(at.x + 0.4, y + 2.8, at.y - 0.3), wood.lightened(0.08), 0.7)
-	for i in 3:
-		var barrel := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.55
-		cyl.bottom_radius = 0.55
-		cyl.height = 1.5
-		cyl.radial_segments = 12
-		barrel.mesh = cyl
-		barrel.material_override = VectorMaterials.paint(Color(0.36, 0.4, 0.34) if i % 2 == 0 else Color(0.5, 0.3, 0.2))
-		barrel.position = Vector3(at.x - 2.6 + float(i) * 1.3, y + 0.75, at.y + 2.4)
-		_decor.add_child(barrel)
-
-
-func _old_truck(at: Vector2, yaw: float) -> void:
-	var y: float = Terrain.height(at.x, at.y)
-	var body := Color(0.32, 0.38, 0.3)
-	_decor_box(Vector3(7.5, 1.1, 2.6), Vector3(at.x, y + 1.15, at.y), body, yaw, true)
-	_decor_box(Vector3(4.6, 2.0, 2.5), Vector3(at.x - 1.2, y + 2.6, at.y), Color(0.55, 0.5, 0.4), yaw)
-	_decor_box(Vector3(1.9, 1.7, 2.4), Vector3(at.x + 2.9, y + 2.2, at.y), body.darkened(0.08), yaw)
-	for wheel in [Vector2(-2.6, -1.25), Vector2(-2.6, 1.25), Vector2(2.7, -1.25), Vector2(2.7, 1.25)]:
-		var tyre := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.62
-		cyl.bottom_radius = 0.62
-		cyl.height = 0.4
-		cyl.radial_segments = 14
-		tyre.mesh = cyl
-		tyre.material_override = VectorMaterials.paint(Color(0.1, 0.1, 0.1))
-		tyre.rotation.x = PI * 0.5
-		tyre.rotation.y = yaw
-		tyre.position = Vector3(at.x + wheel.x, y + 0.62, at.y + wheel.y)
-		_decor.add_child(tyre)
-
-
-func _port_sign(at: Vector2) -> void:
-	var y: float = Terrain.height(at.x, at.y)
-	for side in [-1.0, 1.0]:
-		_decor_box(Vector3(0.35, 6.4, 0.35), Vector3(at.x + side * 5.5, y + 3.2, at.y), Color(0.25, 0.26, 0.25), 0.0, true)
-	_decor_box(Vector3(12.5, 2.0, 0.35), Vector3(at.x, y + 6.6, at.y), Color(0.2, 0.32, 0.38))
-	# Sin cartel amarillo «PUERTO» (Pablo).
 
 
 ## Enciende todo lo nocturno: focos del buque, torretas y resplandores falsos.

@@ -19,6 +19,9 @@ var _keep_clear: Array[Rect2] = []
 ## la arena de la playa dentro del campo.
 const BEACH_FROM: float = 128.0
 var _working_harbor := false
+## Puerto de verdad (Supervivencia Puerto): muelle de hormigón hasta el cantil,
+## sin playa ni arena aunque el mar quede al norte.
+var _quay := false
 var _beach_dir: Vector2 = Vector2.ZERO
 ## Rasgos del trazado de esta partida (ver Layouts).
 var _layout: Dictionary = {}
@@ -157,6 +160,7 @@ func _mount(warm: bool, clean: bool) -> void:
 	if Backdrop.SIDES.has(far_spec.get("sea", "")) and not GameSession.debug_bare:
 		# Junto al mar, la última franja del campo es la playa: arena despejada.
 		_beach_dir = Backdrop.SIDES[far_spec["sea"]]
+		_quay = bool(far_spec.get("quay", false))
 		far_spec["working_harbor"] = _working_harbor
 		var inland: Vector2 = _beach_dir * (BEACH_FROM + 4.0)
 		var along := Vector2(absf(_beach_dir.y), absf(_beach_dir.x)) * ARENA_HALF
@@ -257,7 +261,7 @@ func _mount(warm: bool, clean: bool) -> void:
 		var marks := TrackMarks.new()
 		marks.name = "TrackMarks"
 		add_child(marks)
-		marks.build(GameSession.front, _beach_dir, BEACH_FROM)
+		marks.build(GameSession.front, Vector2.ZERO if _quay else _beach_dir, BEACH_FROM)
 	await Loading.breathe()
 	if Scenery.high() and not GameSession.debug_bare \
 			and (get_node("Weather") as Weather).kind != Weather.Kind.SNOW:
@@ -270,8 +274,12 @@ func _mount(warm: bool, clean: bool) -> void:
 				HarborScenery.basin(StoryMode.TARGET_CENTER).grow(6.0),
 				HarborScenery.paved_area(StoryMode.TARGET_CENTER),
 			]
+		if _quay:
+			# Muelle pavimentado de lado a lado: ni una brizna entre los contenedores.
+			grass.paved_areas = [Rect2(-ARENA_HALF - 10.0, -ARENA_HALF - 70.0,
+				ARENA_HALF * 2.0 + 20.0, ARENA_HALF * 2.0 + 80.0)]
 		grass.arena_half = ARENA_HALF
-		grass.beach_dir = _beach_dir
+		grass.beach_dir = Vector2.ZERO if _quay else _beach_dir
 		grass.beach_from = BEACH_FROM
 		grass.front = GameSession.front
 		add_child(grass)
@@ -370,7 +378,7 @@ func _build_ground() -> void:
 	material.set_shader_parameter("dirt", colors[2])
 	material.set_shader_parameter("gravel", colors[3])
 	material.set_shader_parameter("arena_half", maxf(ARENA_HALF,-_field.position.y))
-	material.set_shader_parameter("beach_dir", _beach_dir)
+	material.set_shader_parameter("beach_dir", Vector2.ZERO if _quay else _beach_dir)
 	material.set_shader_parameter("beach_from", BEACH_FROM)
 	material.set_shader_parameter("beach_color", Backdrop.beach_sand(GameSession.front))
 	Fronts.apply_fields(material, GameSession.front)
@@ -449,7 +457,7 @@ func _build_walls(sea_side: String = "") -> void:
 			body.add_child(shape)
 			add_child(body)
 		else:
-			if not Backdrop.open_border(GameSession.front):
+			if not Backdrop.open_border(GameSession.front) and not (_quay and key == sea_side):
 				_wire_edge(edge, length)
 			# La alambrada no para los disparos, pero la máquina tiene que verla (también donde
 			# no se pinta) para no empeñarse en cruzar el límite: va en la capa de las barreras

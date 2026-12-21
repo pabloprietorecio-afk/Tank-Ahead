@@ -382,12 +382,27 @@ func _build_sea(extras: Array) -> void:
 	var holder: Node3D = _anchor(dir * SHORE, dir)
 	sea.position.y = 0.4
 	holder.add_child(sea)
-	# Playa: arena de la orilla hacia dentro.
 	var sand: Color = beach_sand(front)
-	var beach: MeshInstance3D = Ribbon.node(PackedVector2Array([dir * (SHORE - 22.0) - side * REACH, dir * (SHORE - 22.0) + side * REACH]), 30.0, 0.2, Ribbon.strip(sand, sand.darkened(0.3), 5, 60.0, 0.5))
-	beach.remove_from_group(&"ground_strips")
-	add_child(beach)
-	if Scenery.detailed():
+	if spec.get("quay", false):
+		# Puerto de verdad: cantil de hormigón contra el agua, sin playa ni arena.
+		# La explanada jugable la monta el modo; aquí solo el frente del muelle
+		# que se ve desde el campo, con defensas y norays hasta el horizonte.
+		var quay_blocks := Blocks.new()
+		var concrete := Color(0.46, 0.45, 0.42)
+		quay_blocks.box(concrete, Vector3(REACH * 2.0, 2.6, 3.0), Vector3(0.0, -1.1, 1.0))
+		quay_blocks.box(concrete.lightened(0.14), Vector3(REACH * 2.0, 0.35, 4.2), Vector3(0.0, 0.18, 1.4))
+		quay_blocks.box(Color(0.78, 0.66, 0.30), Vector3(REACH * 2.0, 0.06, 0.35), Vector3(0.0, 0.38, 3.1))
+		for i in 81:
+			var x := -640.0 + float(i) * 16.0
+			quay_blocks.box(Color(0.16, 0.17, 0.17), Vector3(0.55, 0.75, 0.55), Vector3(x, 0.35, 2.6))
+			quay_blocks.box(Color(0.13, 0.13, 0.13), Vector3(0.7, 1.7, 0.35), Vector3(x + 8.0, -0.7, -0.35))
+		quay_blocks.commit(holder)
+	elif true:
+		# Playa: arena de la orilla hacia dentro.
+		var beach: MeshInstance3D = Ribbon.node(PackedVector2Array([dir * (SHORE - 22.0) - side * REACH, dir * (SHORE - 22.0) + side * REACH]), 30.0, 0.2, Ribbon.strip(sand, sand.darkened(0.3), 5, 60.0, 0.5))
+		beach.remove_from_group(&"ground_strips")
+		add_child(beach)
+	if Scenery.detailed() and not spec.get("quay", false):
 		# Rompiente: espuma que sube por la arena y la deja mojada (surf.gdshader).
 		var surf_mat := ShaderMaterial.new()
 		surf_mat.shader = load("res://shaders/surf.gdshader")

@@ -6,6 +6,8 @@ extends Destructible
 ## cañón automático cuando tiene al jugador a tiro.
 
 signal escaped(ship: Ship)
+## Una parte del buque de guerra ha quedado destruida (torreta, chimenea…).
+signal part_destroyed(part_name: String)
 
 enum Kind { TRANSPORT, GUNBOAT, MERCHANT, WARSHIP }
 
@@ -43,6 +45,14 @@ var _turret_yaw: float = 0.0
 var _searchlights: Array[Node3D] = []
 var _night: bool = false
 var _damage_smoke_due: float = 0.0
+## Daño por partes del buque de guerra (Pablo: barco grande, que se note ir
+## destruyendo sus partes). La vida total (2400) se reparte entre torretas,
+## superestructura, chimeneas, mástiles y casco por zonas; cada impacto cae
+## en la parte más cercana al punto de impacto, se ennegrece, arde y al
+## perder su vida se deforma o cae. Sin torretas no hay salva.
+var _parts: Array[Dictionary] = []
+var _part_smoke_due: float = 0.0
+var _hull_list: float = 0.0
 var _wake: MeshInstance3D
 var _moorings: Node3D
 var _leg: int = 0
@@ -81,6 +91,7 @@ func _build() -> void:
 		for node in _model.find_children("*", "MeshInstance3D", true, false):
 			(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_build_searchlights()
+		_build_parts()
 		_muzzle = Vector3(19.0, 7.2, 8.0)
 		_hit_box(Vector3(72.0, 6.5, 10.5), Vector3(0.0, -1.2, 0.0))
 		_hit_box(Vector3(36.0, 11.0, 9.0), Vector3(-2.0, 3.4, 0.0))
@@ -147,6 +158,7 @@ func _build() -> void:
 func _build_searchlights() -> void:
 	var cone_mat := ShaderMaterial.new()
 	cone_mat.shader = preload("res://shaders/searchlight_cone.gdshader")
+	cone_mat.set_shader_parameter("strength", 0.07)
 	# Lentes sobre los tambores de foco del modelo: puente, caseta y mástil de popa.
 	var lens_at := [Vector3(10.5, 12.6, 3.6), Vector3(-1.0, 9.6, 4.3), Vector3(-13.9, 16.95, 1.5)]
 	for i in 3:
@@ -156,7 +168,7 @@ func _build_searchlights() -> void:
 		pivot.set_meta("phase", float(i) * 2.1)
 		var spot := SpotLight3D.new()
 		spot.light_color = Color(1.0, 0.94, 0.78)
-		spot.light_energy = 38.0
+		spot.light_energy = 9.0  # tenues (Pablo): que no molesten
 		spot.spot_range = 210.0
 		spot.spot_angle = 6.5
 		spot.spot_attenuation = 0.55
@@ -191,7 +203,7 @@ func _build_searchlights() -> void:
 		core.mesh = core_shape
 		var core_mat := ShaderMaterial.new()
 		core_mat.shader = preload("res://shaders/searchlight_cone.gdshader")
-		core_mat.set_shader_parameter("strength", 0.30)
+		core_mat.set_shader_parameter("strength", 0.10)
 		core.material_override = core_mat
 		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		core.rotation.x = PI * 0.5
@@ -200,8 +212,8 @@ func _build_searchlights() -> void:
 		# Lente brillante: se ve de dónde sale cada haz.
 		var lens := MeshInstance3D.new()
 		var ball := SphereMesh.new()
-		ball.radius = 0.85
-		ball.height = 1.7
+		ball.radius = 0.6
+		ball.height = 1.2
 		ball.radial_segments = 12
 		ball.rings = 6
 		lens.mesh = ball
@@ -209,13 +221,183 @@ func _build_searchlights() -> void:
 		lens_mat.albedo_color = Color(1.0, 0.93, 0.74)
 		lens_mat.emission_enabled = true
 		lens_mat.emission = Color(1.0, 0.9, 0.66)
-		lens_mat.emission_energy_multiplier = 3.5
+		lens_mat.emission_energy_multiplier = 1.2
 		lens.material_override = lens_mat
 		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pivot.add_child(lens)
 		pivot.visible = false
 		_model.add_child(pivot)
 		_searchlights.append(pivot)
+
+
+## Partes dañables con su vida (suman los 2400 del buque), centro local para
+## atribuir impactos y nodo visual que se ennegrece/deforma al caer.
+func _build_parts() -> void:
+	_parts.clear()
+	var turret_names := ["TORRETA DE PROA", "TORRETA DE PROA ALTA",
+		"TORRETA DE POPA ALTA", "TORRETA DE POPA"]
+	for i in _turrets.size():
+		_add_part("turret_%d" % i, turret_names[i], 225.0,
+			_turrets[i].position + Vector3(0.0, 1.6, 1.5), 6.5, _turrets[i])
+	_add_part("super", "SUPERESTRUCTURA", 375.0, Vector3(2.0, 8.2, 0.0), 11.0,
+		_model.get_node_or_null("WarshipSuper"))
+	_add_part("funnel_a", "CHIMENEA DE PROA", 185.0, Vector3(0.2, 10.2, 0.0), 6.0,
+		_model.get_node_or_null("WarshipFunnelA"))
+	_add_part("funnel_b", "CHIMENEA DE POPA", 185.0, Vector3(-7.8, 10.2, 0.0), 6.0,
+		_model.get_node_or_null("WarshipFunnelB"))
+	_add_part("mast_a", "MÁSTIL DE PROA", 145.0, Vector3(14.2, 14.5, 0.0), 9.0,
+		_model.get_node_or_null("WarshipMastA"))
+	_add_part("mast_b", "MÁSTIL DE POPA", 145.0, Vector3(-13.8, 14.5, 0.0), 9.0,
+		_model.get_node_or_null("WarshipMastB"))
+	_add_part("hull_bow", "CASCO DE PROA", 155.0, Vector3(24.0, 2.0, 3.5), 13.0, null)
+	_add_part("hull_mid", "CASCO CENTRAL", 155.0, Vector3(0.0, 2.0, 4.5), 13.0, null)
+	_add_part("hull_stern", "CASCO DE POPA", 155.0, Vector3(-24.0, 2.0, 3.5), 13.0, null)
+
+
+func _add_part(id: String, part_name: String, hp: float, center: Vector3,
+		radius: float, node: Node3D) -> void:
+	_parts.append({"id": id, "name": part_name, "max": hp, "hp": hp,
+		"center": center, "radius": radius, "node": node, "gone": false})
+
+
+func part_health(id: String) -> float:
+	for part in _parts:
+		if part["id"] == id:
+			return float(part["hp"])
+	return 0.0
+
+
+func parts_alive() -> int:
+	var n: int = 0
+	for part in _parts:
+		if not bool(part["gone"]):
+			n += 1
+	return n
+
+
+func turrets_alive() -> int:
+	var n: int = 0
+	for part in _parts:
+		if str(part["id"]).begins_with("turret") and not bool(part["gone"]):
+			n += 1
+	return n
+
+
+## Sin torretas vivas el buque ya no puede soltar la salva naval.
+func can_salvo() -> bool:
+	return kind != Kind.WARSHIP or turrets_alive() > 0
+
+
+## Impacto en el buque: el daño cae en la parte más cercana al punto dado
+## (o en una viva al azar si no hay punto), con desbordamiento a la siguiente
+## parte viva. La vida total la sigue llevando Destructible.
+func _damage_part(amount: float, point: Vector3) -> void:
+	if _parts.is_empty() or amount <= 0.0:
+		return
+	var local: Vector3 = global_transform.affine_inverse() * point \
+		if point != Vector3.ZERO else Vector3.INF
+	var order: Array[Dictionary] = _parts.duplicate()
+	if local == Vector3.INF:
+		order.shuffle()
+	else:
+		order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return local.distance_to(a["center"]) / float(a["radius"]) \
+				< local.distance_to(b["center"]) / float(b["radius"]))
+	var left: float = amount
+	for part in order:
+		if left <= 0.0:
+			break
+		if bool(part["gone"]):
+			continue
+		var dealt: float = minf(left, float(part["hp"]))
+		part["hp"] = float(part["hp"]) - dealt
+		left -= dealt
+		_refresh_part_look(part)
+		if float(part["hp"]) <= 0.0 and not bool(part["gone"]):
+			part["gone"] = true
+			_wreck_part(part)
+			part_destroyed.emit(str(part["name"]))
+
+
+## Ennegrecido progresivo de la parte tocada (overlay oscuro sobre su malla).
+func _refresh_part_look(part: Dictionary) -> void:
+	var node: Node3D = part["node"]
+	if node == null or not is_instance_valid(node):
+		return
+	var frac: float = clampf(float(part["hp"]) / float(part["max"]), 0.0, 1.0)
+	if frac >= 0.85:
+		return
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.03, 0.03, 0.03, lerpf(0.72, 0.18, frac))
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for mesh_node in node.find_children("*", "MeshInstance3D", true, false):
+		(mesh_node as MeshInstance3D).material_overlay = dark
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_overlay = dark
+
+
+## Parte destruida: se deforma o cae, con explosión y fuego localizado.
+func _wreck_part(part: Dictionary) -> void:
+	var at: Vector3 = global_transform * (part["center"] as Vector3)
+	Fx.on(self).fuel_blast(at, 1.1)
+	Fx.on(self).flame(at, Vector3.ZERO, 4.5, 2.2)
+	Fx.on(self).black_smoke(at, Vector3(0.3, 5.5, 0.0), 5.0, 7.0)
+	Sfx.play_at(self, Sfx.EXPLOSION, at, 7.0, 0.85)
+	var id: String = str(part["id"])
+	var node: Node3D = part["node"]
+	if id.begins_with("turret") and node != null and is_instance_valid(node):
+		# Torreta reventada: torcida, hundida y con los cañones caídos.
+		node.rotation.z = 0.22
+		node.rotation.x = 0.30
+		node.scale.y = 0.68
+		node.position.y -= 0.5
+	elif id.begins_with("funnel") and node != null and is_instance_valid(node):
+		# Chimenea caída: queda el tocón ennegrecido echando humo.
+		node.visible = false
+		_wreck_stump((part["center"] as Vector3) + Vector3(0.0, -3.4, 0.0), 1.35, 2.6)
+	elif id.begins_with("mast") and node != null and is_instance_valid(node):
+		# Mástil partido: desaparece la celosía y queda el muñón inclinado.
+		node.visible = false
+		_wreck_stump(Vector3((part["center"] as Vector3).x, 3.7, 0.0), 0.32, 5.5, 0.5)
+	elif id == "super" and node != null and is_instance_valid(node):
+		node.scale.y = 0.84
+		node.rotation.z = 0.035
+	elif id.begins_with("hull"):
+		# Boquete en el casco: mancha negra en el costado y escora creciente.
+		_hull_list = minf(_hull_list + 0.035, 0.11)
+		var patch := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(11.0, 4.2)
+		patch.mesh = quad
+		var patch_mat := StandardMaterial3D.new()
+		patch_mat.albedo_color = Color(0.02, 0.02, 0.02, 0.82)
+		patch_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		patch_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		patch.material_override = patch_mat
+		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var center: Vector3 = part["center"]
+		patch.position = Vector3(center.x, 2.1, 5.65)
+		_model.add_child(patch)
+	_refresh_part_look(part)
+
+
+func _wreck_stump(base: Vector3, radius: float, height: float, tilt: float = 0.14) -> void:
+	var stump := MeshInstance3D.new()
+	var shape := CylinderMesh.new()
+	shape.top_radius = radius * 0.82
+	shape.bottom_radius = radius
+	shape.height = height
+	shape.radial_segments = 10
+	stump.mesh = shape
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.08, 0.08, 0.09)
+	mat.roughness = 0.95
+	stump.material_override = mat
+	stump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stump.position = base + Vector3(0.0, height * 0.5, 0.0)
+	stump.rotation.z = tilt
+	_model.add_child(stump)
 
 
 func set_night(on: bool) -> void:
@@ -231,8 +413,9 @@ func salvo_flash(target: Vector3 = Vector3.INF) -> void:
 		var local: Vector3 = global_transform.affine_inverse() * target
 		_turret_yaw = clampf(atan2(local.x, local.z), -1.15, 1.15)
 	var fx: Fx = Fx.on(self)
-	for turret in _turrets:
-		if not is_instance_valid(turret):
+	for i in _turrets.size():
+		var turret: Node3D = _turrets[i]
+		if not is_instance_valid(turret) or part_health("turret_%d" % i) <= 0.0:
 			continue
 		for dx in [-1.05, 1.05]:
 			var at: Vector3 = turret.global_transform * Vector3(dx, 2.45, 10.2)
@@ -242,6 +425,8 @@ func salvo_flash(target: Vector3 = Vector3.INF) -> void:
 
 
 func take_hit(amount: float, source: Node = null, point: Vector3 = Vector3.ZERO) -> void:
+	if kind == Kind.WARSHIP and not is_destroyed:
+		_damage_part(amount, point)
 	super.take_hit(amount, source, point)
 	if kind == Kind.WARSHIP and not is_destroyed:
 		# Humo negro donde le han dado: el daño se ve en el casco.
@@ -251,10 +436,24 @@ func take_hit(amount: float, source: Node = null, point: Vector3 = Vector3.ZERO)
 
 
 func _update_warship(delta: float) -> void:
-	# Las torretas siguen despacio el rumbo de la última salva.
-	for turret in _turrets:
-		if is_instance_valid(turret):
+	# Las torretas vivas siguen despacio el rumbo de la última salva.
+	for i in _turrets.size():
+		var turret: Node3D = _turrets[i]
+		if is_instance_valid(turret) and part_health("turret_%d" % i) > 0.0:
 			turret.rotation.y = rotate_toward(turret.rotation.y, _turret_yaw, delta * 0.55)
+	# Humo y llamas localizados en las partes tocadas: se ve el progreso.
+	_part_smoke_due += delta
+	if _part_smoke_due >= 0.45:
+		_part_smoke_due = 0.0
+		for part in _parts:
+			var frac: float = clampf(float(part["hp"]) / float(part["max"]), 0.0, 1.0)
+			if frac < 0.65 and randf() < 0.75:
+				var at: Vector3 = global_transform * ((part["center"] as Vector3)
+					+ Vector3(randf_range(-1.5, 1.5), randf_range(0.0, 1.5), 1.0))
+				Fx.on(self).black_smoke(at, Vector3(randf_range(-0.4, 0.4), randf_range(4.0, 6.0), 0.0),
+					randf_range(2.8, 4.6), randf_range(4.0, 6.5))
+				if frac < 0.35:
+					Fx.on(self).flame(at, Vector3.ZERO, randf_range(2.4, 3.8), 1.3)
 	# Humo continuo cuando va tocado (menos del 60 % de vida).
 	if health < max_health * 0.6:
 		_damage_smoke_due += delta * 1.6
@@ -354,7 +553,7 @@ func _process(delta: float) -> void:
 		return
 	# Cabeceo y balanceo de la mar.
 	_model.position.y = sin(_clock * 0.9 + position.x * 0.05) * 0.12
-	_model.rotation.x = sin(_clock * 0.7 + position.z * 0.03) * 0.025
+	_model.rotation.x = sin(_clock * 0.7 + position.z * 0.03) * 0.025 + _hull_list
 	_model.rotation.z = sin(_clock * 0.55) * 0.012
 	if sailing:
 		_sail(delta)

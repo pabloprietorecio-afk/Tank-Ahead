@@ -217,9 +217,9 @@ static func _tube(s: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float, 
 ## puente y ventanales, dos chimeneas, mástiles de celosía con cofa y jarcia,
 ## cuatro torretas dobles (dos a proa, dos a popa) con los cañones hacia la costa
 ## (+Z local al fondear de costado), antiaéreas, botes, grúa, ventiladores,
-## barandillas, anclas y ojos de buey. Todo fusionado en dos mallas (casco y
-## pertrechos) más una malla por torreta para que puedan girar hacia la salva:
-## 6 llamadas de dibujo, construido una sola vez. Proa en +X, flotación en y=0.
+## barandillas, anclas y ojos de buey. Fusionado en mallas por parte dañable
+## (casco, pertrechos, superestructura, chimeneas, mástiles y una por torreta
+## para que giren hacia la salva): construido una sola vez. Proa en +X.
 static func build_warship(model: Node3D) -> Array[Node3D]:
 	var stretch := 1.42
 	var beam := 1.28
@@ -256,6 +256,19 @@ static func build_warship(model: Node3D) -> Array[Node3D]:
 
 	var g := SurfaceTool.new()
 	g.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Partes dañables por separado (Pablo: que se note ir destruyendo el barco):
+	# superestructura, cada chimenea y cada mástil van en su propia malla para
+	# poder ennegrecerlas, deformarlas o tumbarlas al perder su vida.
+	var super_s := SurfaceTool.new()
+	super_s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var funnel_a := SurfaceTool.new()
+	funnel_a.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var funnel_b := SurfaceTool.new()
+	funnel_b.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mast_a := SurfaceTool.new()
+	mast_a.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mast_b := SurfaceTool.new()
+	mast_b.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var grey := Color("#4c575f")
 	var dark := Color("#333c43")
 	var light := Color("#67737c")
@@ -282,79 +295,81 @@ static func build_warship(model: Node3D) -> Array[Node3D]:
 		for x in [-30.0, 29.0]:
 			_tube(g, Vector3(x, 4.1, side * 2.6), Vector3(x, 4.95, side * 2.6), 0.30, 0.34, dark, 10)
 	# --- Superestructura por capas: caseta corrida, pisos y puente con alas.
-	_box(g, Vector3(-1.0, 4.85, 0.0), Vector3(24.0, 2.3, 8.6), grey)
-	_box(g, Vector3(-1.0, 6.12, 0.0), Vector3(24.6, 0.28, 9.1), deck_grey)
-	_box(g, Vector3(1.0, 7.15, 0.0), Vector3(17.0, 1.9, 7.6), light)
-	_box(g, Vector3(1.0, 8.22, 0.0), Vector3(17.6, 0.26, 8.1), deck_grey)
-	_box(g, Vector3(6.5, 9.25, 0.0), Vector3(9.0, 1.9, 7.0), grey)
-	_box(g, Vector3(7.5, 10.95, 0.0), Vector3(7.0, 1.6, 11.6), light)
-	_box(g, Vector3(7.5, 11.88, 0.0), Vector3(7.6, 0.28, 12.2), deck_grey)
+	_box(super_s, Vector3(-1.0, 4.85, 0.0), Vector3(24.0, 2.3, 8.6), grey)
+	_box(super_s, Vector3(-1.0, 6.12, 0.0), Vector3(24.6, 0.28, 9.1), deck_grey)
+	_box(super_s, Vector3(1.0, 7.15, 0.0), Vector3(17.0, 1.9, 7.6), light)
+	_box(super_s, Vector3(1.0, 8.22, 0.0), Vector3(17.6, 0.26, 8.1), deck_grey)
+	_box(super_s, Vector3(6.5, 9.25, 0.0), Vector3(9.0, 1.9, 7.0), grey)
+	_box(super_s, Vector3(7.5, 10.95, 0.0), Vector3(7.0, 1.6, 11.6), light)
+	_box(super_s, Vector3(7.5, 11.88, 0.0), Vector3(7.6, 0.28, 12.2), deck_grey)
 	# Ventanales del puente: frente y costados, con montantes.
-	_box(g, Vector3(11.06, 11.15, 0.0), Vector3(0.18, 0.72, 10.6), GLASS)
+	_box(super_s, Vector3(11.06, 11.15, 0.0), Vector3(0.18, 0.72, 10.6), GLASS)
 	for i in 9:
-		_box(g, Vector3(11.16, 11.15, -4.8 + i * 1.2), Vector3(0.10, 0.82, 0.16), light)
+		_box(super_s, Vector3(11.16, 11.15, -4.8 + i * 1.2), Vector3(0.10, 0.82, 0.16), light)
 	for side in [-1.0, 1.0]:
-		_box(g, Vector3(7.5, 11.15, side * 5.84), Vector3(6.4, 0.66, 0.16), GLASS)
+		_box(super_s, Vector3(7.5, 11.15, side * 5.84), Vector3(6.4, 0.66, 0.16), GLASS)
 		# Ventanas y puertas de las casetas, en los dos costados.
 		for i in 10:
-			_box(g, Vector3(-11.0 + i * 2.3, 5.25, side * 4.34), Vector3(0.52, 0.62, 0.12), GLASS)
+			_box(super_s, Vector3(-11.0 + i * 2.3, 5.25, side * 4.34), Vector3(0.52, 0.62, 0.12), GLASS)
 		for i in 7:
-			_box(g, Vector3(-6.0 + i * 2.3, 7.45, side * 3.84), Vector3(0.48, 0.56, 0.12), GLASS)
+			_box(super_s, Vector3(-6.0 + i * 2.3, 7.45, side * 3.84), Vector3(0.48, 0.56, 0.12), GLASS)
 		for x in [-9.5, 3.5, 10.5]:
-			_box(g, Vector3(x, 4.85, side * 4.34), Vector3(0.95, 1.9, 0.14), dark)
+			_box(super_s, Vector3(x, 4.85, side * 4.34), Vector3(0.95, 1.9, 0.14), dark)
 		# Escaleras exteriores entre pisos (peldaños y pasamanos).
 		for step in 6:
-			_box(g, Vector3(10.9 + step * 0.42, 4.15 + step * 0.34, side * 3.95),
+			_box(super_s, Vector3(10.9 + step * 0.42, 4.15 + step * 0.34, side * 3.95),
 				Vector3(0.5, 0.12, 1.1), dark)
-			_tube(g, Vector3(10.9 + step * 0.42, 3.7, side * 4.35),
+			_tube(super_s, Vector3(10.9 + step * 0.42, 3.7, side * 4.35),
 				Vector3(10.9 + step * 0.42, 4.15 + step * 0.34, side * 4.35), 0.05, 0.05, dark, 5)
-		_box(g, Vector3(13.4, 6.18, side * 3.95), Vector3(1.3, 0.16, 1.2), deck_grey)
-		_tube(g, Vector3(10.7, 5.1, side * 4.5), Vector3(13.5, 7.1, side * 4.5), 0.05, 0.05, RAIL, 5)
+		_box(super_s, Vector3(13.4, 6.18, side * 3.95), Vector3(1.3, 0.16, 1.2), deck_grey)
+		_tube(super_s, Vector3(10.7, 5.1, side * 4.5), Vector3(13.5, 7.1, side * 4.5), 0.05, 0.05, RAIL, 5)
 	# Telémetro y director de tiro sobre el puente.
-	_box(g, Vector3(7.5, 12.55, 0.0), Vector3(3.6, 1.05, 3.4), grey)
-	_tube(g, Vector3(7.5, 13.25, -3.4), Vector3(7.5, 13.25, 3.4), 0.30, 0.30, dark, 10)
+	_box(super_s, Vector3(7.5, 12.55, 0.0), Vector3(3.6, 1.05, 3.4), grey)
+	_tube(super_s, Vector3(7.5, 13.25, -3.4), Vector3(7.5, 13.25, 3.4), 0.30, 0.30, dark, 10)
 	for side in [-1.0, 1.0]:
-		_tube(g, Vector3(7.5, 13.25, side * 3.4), Vector3(7.5, 13.7, side * 3.4), 0.22, 0.26, dark, 8)
-		_tube(g, Vector3(7.5, 12.05, side * 2.9), Vector3(7.5, 13.2, side * 3.25), 0.09, 0.09, dark, 6)
+		_tube(super_s, Vector3(7.5, 13.25, side * 3.4), Vector3(7.5, 13.7, side * 3.4), 0.22, 0.26, dark, 8)
+		_tube(super_s, Vector3(7.5, 12.05, side * 2.9), Vector3(7.5, 13.2, side * 3.25), 0.09, 0.09, dark, 6)
 	# --- Dos chimeneas con caperuza, banda y tuberías de vapor.
 	for x in [0.5, -7.5]:
-		_tube(g, Vector3(x, 6.0, 0.0), Vector3(x - 0.7, 13.4, 0.0), 1.45, 1.22, grey.darkened(0.10), 14)
-		_tube(g, Vector3(x - 0.58, 12.35, 0.0), Vector3(x - 0.72, 13.45, 0.0), 1.28, 1.24, dark, 14)
-		_tube(g, Vector3(x - 0.30, 10.4, 0.0), Vector3(x - 0.36, 11.1, 0.0), 1.36, 1.33, light, 14)
+		var fg: SurfaceTool = funnel_a if x > 0.0 else funnel_b
+		_tube(fg, Vector3(x, 6.0, 0.0), Vector3(x - 0.7, 13.4, 0.0), 1.45, 1.22, grey.darkened(0.10), 14)
+		_tube(fg, Vector3(x - 0.58, 12.35, 0.0), Vector3(x - 0.72, 13.45, 0.0), 1.28, 1.24, dark, 14)
+		_tube(fg, Vector3(x - 0.30, 10.4, 0.0), Vector3(x - 0.36, 11.1, 0.0), 1.36, 1.33, light, 14)
 		for side in [-1.0, 1.0]:
-			_tube(g, Vector3(x + 1.7, 6.2, side * 1.1), Vector3(x + 0.9, 10.8, side * 0.8),
+			_tube(fg, Vector3(x + 1.7, 6.2, side * 1.1), Vector3(x + 0.9, 10.8, side * 0.8),
 				0.16, 0.16, dark, 6)
-			_tube(g, Vector3(x + 1.35, 8.3, side * 0.95), Vector3(x - 0.25, 8.3, side * 0.55),
+			_tube(fg, Vector3(x + 1.35, 8.3, side * 0.95), Vector3(x - 0.25, 8.3, side * 0.55),
 				0.06, 0.06, dark, 5)
-			_tube(g, Vector3(x + 0.95, 10.5, side * 0.82), Vector3(x - 0.45, 10.5, side * 0.5),
+			_tube(fg, Vector3(x + 0.95, 10.5, side * 0.82), Vector3(x - 0.45, 10.5, side * 0.5),
 				0.06, 0.06, dark, 5)
 	# --- Mástiles de celosía con cofa, vergas, antenas y jarcia.
 	for mast_x in [14.5, -13.5]:
+		var mg: SurfaceTool = mast_a if mast_x > 0.0 else mast_b
 		var base_y := 3.65
 		var top := Vector3(mast_x - 0.6, 20.5, 0.0)
 		for side in [-1.0, 1.0]:
-			_tube(g, Vector3(mast_x, base_y, side * 1.9), top, 0.17, 0.08, dark)
-			_tube(g, Vector3(mast_x - 2.2, base_y, side * 1.2), top - Vector3(0.0, 2.5, 0.0),
+			_tube(mg, Vector3(mast_x, base_y, side * 1.9), top, 0.17, 0.08, dark)
+			_tube(mg, Vector3(mast_x - 2.2, base_y, side * 1.2), top - Vector3(0.0, 2.5, 0.0),
 				0.10, 0.06, dark)
-			_box(g, Vector3(mast_x, base_y + 0.22, side * 1.9), Vector3(0.85, 0.45, 0.85),
+			_box(mg, Vector3(mast_x, base_y + 0.22, side * 1.9), Vector3(0.85, 0.45, 0.85),
 				grey.darkened(0.15))
 		for rung in 6:
 			var t := float(rung) / 5.0
 			var y := lerpf(base_y + 1.6, 18.6, t)
 			var half := lerpf(1.65, 0.25, t)
-			_tube(g, Vector3(mast_x - 0.6 * t, y, -half), Vector3(mast_x - 0.6 * t, y, half),
+			_tube(mg, Vector3(mast_x - 0.6 * t, y, -half), Vector3(mast_x - 0.6 * t, y, half),
 				0.055, 0.055, dark, 5)
-		_box(g, Vector3(mast_x - 0.42, 15.6, 0.0), Vector3(2.3, 0.24, 3.6), grey.darkened(0.12))
-		_box(g, Vector3(mast_x - 0.42, 16.15, 0.0), Vector3(1.5, 0.85, 1.7), grey)
-		_tube(g, top - Vector3(0.0, 1.6, 2.6), top - Vector3(0.0, 1.6, -2.6), 0.07, 0.07, dark)
-		_tube(g, top, top + Vector3(0.0, 2.0, 0.0), 0.045, 0.02, dark, 5)
+		_box(mg, Vector3(mast_x - 0.42, 15.6, 0.0), Vector3(2.3, 0.24, 3.6), grey.darkened(0.12))
+		_box(mg, Vector3(mast_x - 0.42, 16.15, 0.0), Vector3(1.5, 0.85, 1.7), grey)
+		_tube(mg, top - Vector3(0.0, 1.6, 2.6), top - Vector3(0.0, 1.6, -2.6), 0.07, 0.07, dark)
+		_tube(mg, top, top + Vector3(0.0, 2.0, 0.0), 0.045, 0.02, dark, 5)
 		for side in [-1.0, 1.0]:
-			_tube(g, top, Vector3(mast_x - 7.5, 4.4, side * 4.6), 0.028, 0.028, dark, 4)
-			_tube(g, top, Vector3(mast_x + 8.0, 4.4, side * 4.4), 0.028, 0.028, dark, 4)
-			_tube(g, top - Vector3(0.0, 1.6, side * 2.6),
+			_tube(mg, top, Vector3(mast_x - 7.5, 4.4, side * 4.6), 0.028, 0.028, dark, 4)
+			_tube(mg, top, Vector3(mast_x + 8.0, 4.4, side * 4.4), 0.028, 0.028, dark, 4)
+			_tube(mg, top - Vector3(0.0, 1.6, side * 2.6),
 				Vector3(mast_x - 4.5, 8.3, side * 3.9), 0.024, 0.024, dark, 4)
-	_tube(g, Vector3(13.9, 22.3, 0.0), Vector3(-14.1, 22.3, 0.0), 0.026, 0.026, dark, 4)
-	_tube(g, Vector3(13.9, 20.4, 0.0), Vector3(-14.1, 20.4, 0.0), 0.022, 0.022, dark, 4)
+	_tube(mast_a, Vector3(13.9, 22.3, 0.0), Vector3(-14.1, 22.3, 0.0), 0.026, 0.026, dark, 4)
+	_tube(mast_a, Vector3(13.9, 20.4, 0.0), Vector3(-14.1, 20.4, 0.0), 0.022, 0.022, dark, 4)
 	# --- Antiaéreas: montajes dobles con escudo en casetas y cubierta.
 	for mount in [Vector3(8.3, 8.35, 2.9), Vector3(8.3, 8.35, -2.9),
 			Vector3(-6.3, 8.35, 2.9), Vector3(-6.3, 8.35, -2.9),
@@ -407,6 +422,11 @@ static func build_warship(model: Node3D) -> Array[Node3D]:
 				var at := p.lerp(q, float(j) / n)
 				_tube(g, at - Vector3.UP * 0.72, at, 0.055, 0.04, RAIL, 5)
 	_finish(model, g, "WarshipGear")
+	_finish(model, super_s, "WarshipSuper")
+	_finish(model, funnel_a, "WarshipFunnelA")
+	_finish(model, funnel_b, "WarshipFunnelB")
+	_finish(model, mast_a, "WarshipMastA")
+	_finish(model, mast_b, "WarshipMastB")
 
 	# --- Cuatro torretas dobles en nodos propios para girar hacia la salva.
 	var turrets: Array[Node3D] = []

@@ -44,7 +44,7 @@ const TABLE: Dictionary = {
 		"plain_village": {"wheat": 6, "hedges": 3, "woods": 2, "rail": "ew", "mounds": 2, "asparagus": 2, "town": "side", "villages": 2},
 		"ridge": {"ridge": 6, "hedges": 7, "woods": 4, "villages": 2},
 		# Supervivencia Puerto (prototipo): ciudad, estación y tren junto a la rada del norte.
-		"puerto": {"town": "center", "rail": "ns", "station": true, "convoy_track": true, "villages": 0, "hedges": 5, "woods": 3},
+		"puerto": {"town": "center", "rail": "ns", "station": true, "convoy_track": true, "villages": 0, "hedges": 0, "woods": 0, "scatter": 0},
 	},
 	Fronts.Id.AFRICA: {
 		"rail_corridor": {"escort_track": true, "dunes": 3, "villages": 1, "outcrops": 2},
@@ -63,7 +63,7 @@ const TABLE: Dictionary = {
 		# El puerto: la ciudad a un lado y el llano despejado que baja hasta la rada.
 		"harbour": {"town": "side", "villages": 0, "outcrops": 4, "dunes": 2},
 		"djebel": {"water": "wadi", "town": "side", "ridge": 3, "villages": 0, "outcrops": 9},
-		"puerto": {"town": "side", "rail": "ns", "station": true, "convoy_track": true, "villages": 0, "outcrops": 3, "dunes": 1},
+		"puerto": {"town": "side", "rail": "ns", "station": true, "convoy_track": true, "villages": 0, "outcrops": 0, "dunes": 0, "scatter": 0},
 	},
 	Fronts.Id.KURSK: {
 		"rail_corridor": {"escort_track": true, "sunflowers": 2, "wheat": 2, "woods": 2, "villages": 1},
@@ -80,7 +80,7 @@ const TABLE: Dictionary = {
 		"woods": {"woods": 14, "water": "stream", "villages": 1, "scatter": 8},
 		"ridge": {"ridge": 6, "trenches": 1, "wheat": 2, "villages": 2},
 		"rails": {"rail": "ew", "wheat": 5, "sunflowers": 3, "villages": 2, "trenches": 1},
-		"puerto": {"town": "center", "rail": "ns", "station": true, "convoy_track": true, "villages": 0, "hedges": 5, "woods": 3, "hulks": 5},
+		"puerto": {"town": "center", "rail": "ns", "station": true, "convoy_track": true, "villages": 0, "hedges": 0, "woods": 0, "hulks": 0, "scatter": 0},
 	},
 }
 

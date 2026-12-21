@@ -53,6 +53,31 @@ func run() -> void:
 	_expect(arena._layout_name == "puerto", "trazado puerto (es %s)" % arena._layout_name)
 	_expect(Backdrop.sea_side == Vector2(0, -1), "mar al norte")
 	_expect(mode._ship != null and is_instance_valid(mode._ship), "buque fondeado")
+	# Puerto de verdad: muelle sin arena, grúas y patio de contenedores.
+	_expect(arena._quay, "muelle de hormigón sin playa (quay)")
+	var port_stats: Dictionary = mode._port_stats
+	_expect(int(port_stats.get("gruas", 0)) >= 5,
+		"grúas portuarias (%d)" % int(port_stats.get("gruas", 0)))
+	_expect(int(port_stats.get("contenedores", 0)) >= 120,
+		"contenedores en el patio (%d)" % int(port_stats.get("contenedores", 0)))
+	_expect(mode._decor.get_node_or_null("PuertoReal") != null, "malla del puerto montada")
+	_expect(mode._decor.get_node_or_null("MercanteAmarrado") != null, "mercante amarrado al cantil")
+	_expect(mode._crane_trolley != null, "carro de grúa con contenedor colgando")
+	# Rutas libres: corredor de la vía, calle del patio y explanada del cantil
+	# sin sólidos del decorado encima.
+	var rail_x: float = mode._rail_x()
+	var blocked := 0
+	var blocked_at: Array = []
+	for body in mode._decor.get_children():
+		if body is StaticBody3D:
+			var p: Vector3 = (body as StaticBody3D).position
+			if absf(p.x - rail_x) < 8.0 and p.z > -170.0 and p.z < 180.0:
+				blocked += 1
+				blocked_at.append(p)
+			if p.z < -192.0 and p.z > -262.0:
+				blocked += 1
+				blocked_at.append(p)
+	_expect(blocked == 0, "vía del convoy y cantil despejados (%d sólidos en %s)" % [blocked, str(blocked_at)])
 	# Cine de entrada (al empezar la oleada 1): salta y comprueba que devuelve el control.
 	var cine_guard: int = 0
 	while mode.wave < 1 and cine_guard < 1800:
@@ -67,6 +92,30 @@ func run() -> void:
 	_expect(not tree.paused, "cine saltable devuelve el control")
 	await tree.create_timer(1.0).timeout
 	await _shot("02-puerto-tanque")
+	# Capturas del puerto de verdad, de día: muelle, calle entre pilas y cantil.
+	if _shots:
+		var home: Vector3 = mode.player.global_position
+		mode.player.global_position = Vector3(-16.0, 0.4, -92.0)
+		mode.player.rotation.y = 0.30
+		await tree.create_timer(1.0).timeout
+		await _shot("25-muelle-gruas-contenedores")
+		mode.player.global_position = Vector3(-84.0, 0.4, -63.0)
+		mode.player.rotation.y = PI * 0.5
+		await tree.create_timer(1.0).timeout
+		await _shot("26-calle-entre-pilas")
+		mode.player.global_position = Vector3(-2.0, 0.4, -168.0)
+		mode.player.rotation.y = -0.12
+		await tree.create_timer(1.0).timeout
+		await _shot("27-cantil-buque")
+		mode.player.global_position = Vector3(-38.0, 0.4, -63.0)
+		mode.player.rotation.y = PI * 0.5
+		mode.player.set_binoculars(true)
+		await tree.create_timer(1.0).timeout
+		await _shot("28-prismaticos-contenedores")
+		mode.player.set_binoculars(false)
+		mode.player.global_position = home
+		mode.player.rotation.y = 0.0
+		await tree.create_timer(0.6).timeout
 	# Prismáticos: la barra de zoom va a la derecha de la silueta sin tapar radar ni botones.
 	mode.player.set_binoculars(true)
 	await tree.create_timer(0.4).timeout
@@ -85,6 +134,7 @@ func run() -> void:
 	await tree.create_timer(0.6).timeout
 	var strikes: Array = tree.get_nodes_in_group(&"naval_strikes")
 	_expect(not strikes.is_empty(), "salva naval lanzada")
+	_expect(mode._naval_timer > 11.0, "salvas más espaciadas (siguiente en %.0f s)" % mode._naval_timer)
 	if not strikes.is_empty():
 		var strike: NavalStrike = strikes[0]
 		_expect(strike.size.x > strike.size.y * 1.6, "salva rectangular %s" % str(strike.size))
@@ -219,13 +269,25 @@ func run() -> void:
 		if node is PuertoCine:
 			(node as PuertoCine).finish()
 	await tree.process_frame
-	mode._start_convoy_phase()
-	await tree.create_timer(1.0).timeout
-	_expect(mode.convoy_phase and mode._convoy != null and is_instance_valid(mode._convoy), "convoy en marcha")
+	mode.wave = 4
+	mode._begin_convoy_rendezvous()
+	await tree.create_timer(0.5).timeout
+	_expect(mode._convoy_rendezvous and not mode.convoy_phase, "misión del convoy anunciada, aún sin empezar")
+	_expect(mode._convoy_mark != null and mode._convoy_mark.is_in_group(&"radar_marks"),
+		"punto del convoy marcado en el radar")
+	guide = mode.guidance_info()
+	_expect(str(guide.get("goal", "")).contains("CONVOY"), "flechita hacia el convoy")
+	_expect(mode.player.health.invulnerable and not mode.player.weapon.authorized,
+		"alto el fuego yendo al convoy: no te matan por el camino")
+	await _shot("24-cita-convoy")
+	mode.player.global_position = mode._convoy_mark.global_position + Vector3(0.0, 0.3, 0.0)
+	await tree.create_timer(0.8).timeout
+	_expect(mode.convoy_phase and mode._convoy != null and is_instance_valid(mode._convoy),
+		"al llegar al punto empieza la ametralladora del convoy")
 	_expect(AaBattery.active != null, "ametralladora del vagón ocupada")
 	_expect(absf(mode._convoy.position.x - arena.rail_line) < 0.5 and not arena.rail_ew,
 		"convoy sobre la vía norte-sur (x=%.0f)" % mode._convoy.position.x)
-	_expect(mode._convoy_tank_total >= 6, "más tanques ligeros contra el convoy (%d)" % mode._convoy_tank_total)
+	_expect(mode._convoy_tank_total >= 10, "más tanques ligeros contra el convoy (%d)" % mode._convoy_tank_total)
 	await tree.create_timer(3.0).timeout
 	_expect(mode._convoy_tanks.size() >= 1, "tanques extra del convoy en el campo (%d)" % mode._convoy_tanks.size())
 	await _shot("07-convoy-ametralladora")
@@ -236,6 +298,8 @@ func run() -> void:
 	mode._update_convoy_phase(0.01)
 	await tree.process_frame
 	_expect(not mode.convoy_phase, "convoy llega a destino y cierra la fase")
+	_expect(mode._hud._message_time > 6.0,
+		"texto de fin del convoy dura más en pantalla (%.1f s)" % mode._hud._message_time)
 	_expect(extra == null or not is_instance_valid(extra), "enemigos extra desaparecen al llegar el convoy")
 	# Y el convoy puede ser destruido, sin recompensa.
 	mode._start_convoy_phase()
@@ -265,7 +329,7 @@ func run() -> void:
 	_expect(mode._dusk and not mode._night, "atardece al bajar hacia el hangar")
 	_expect(mode._hangar.get_node_or_null("HangarDetalle") != null,
 		"hangar detallado en una malla fusionada")
-	_expect(mode._hangar_lights.size() == 6, "puerta, torres y tanques barriendo la salida (%d focos)" % mode._hangar_lights.size())
+	_expect(mode._hangar_lights.size() >= 10, "mucha vigilancia fuera del hangar (%d focos)" % mode._hangar_lights.size())
 	await _shot("22-instruccion-al-bajar")
 	# Interior en primera persona desde la puerta, mirando al fondo (pieza/banco).
 	mode._runner.global_position = mode._hangar.global_transform * Vector3(0.0, 0.3, 10.5)
@@ -278,12 +342,31 @@ func run() -> void:
 	mode._runner_yaw = mode._runner.rotation.y
 	await tree.create_timer(0.5).timeout
 	await _shot("08b-hangar-tanque-reparacion")
-	# Detección llena antes de coger: alarma y tiempo perdido, nunca teletransporte.
-	mode._detection = 2.0
-	await tree.physics_frame
-	await tree.physics_frame
-	_expect(mode._on_foot and not mode._carrying and mode._detection < 0.6,
-		"detectado en el hangar sin aparecer de repente en el tanque")
+	# Dentro del hangar no hay luces ni detección (Pablo): no sube, baja.
+	mode._runner.global_position = mode._hangar.global_transform * Vector3(0.0, 0.3, 0.0)
+	mode._detection = 0.5
+	mode._detection_grace = 0.0
+	for i in 20:
+		mode._clock += 0.1
+		mode._update_hangar_watch(0.1)
+	_expect(mode._detection < 0.5, "dentro del hangar la detección no sube (%.2f)" % mode._detection)
+	# Fuera, con las luces de torres y tanques, sí te pueden ver.
+	# Fuera, plantado en el haz de un foco guardián, la detección sube.
+	mode._update_hangar_watch(0.01)
+	var guard_spot: SpotLight3D = mode._hangar_lights[0]
+	var beam_at: Vector3 = guard_spot.global_position \
+		- guard_spot.global_transform.basis.z * 13.0
+	beam_at.y = Terrain.height(beam_at.x, beam_at.z) + 0.3
+	mode._runner.global_position = beam_at
+	mode._detection = 0.0
+	mode._detection_grace = 0.0
+	var seen_max: float = 0.0
+	for i in 30:
+		mode._clock += 0.05
+		mode._update_hangar_watch(0.1)
+		seen_max = maxf(seen_max, mode._detection)
+	_expect(seen_max > 0.05, "fuera del hangar las luces sí detectan (%.2f)" % seen_max)
+	mode._detection = 0.0
 	mode._runner.global_position = mode._parts.global_position + Vector3(1.5, 0.3, 0.0)
 	await tree.physics_frame
 	await tree.physics_frame
@@ -386,12 +469,40 @@ func run() -> void:
 	# Noche: focos del buque, torretas y resplandores encendidos solo de noche.
 	_expect(ship._searchlights.size() == 3 and ship._searchlights[0].visible,
 		"focos del buque encendidos de noche")
+	var ship_spot := ship._searchlights[0].get_child(0) as SpotLight3D
+	_expect(ship_spot != null and ship_spot.light_energy <= 10.0,
+		"focos del buque tenues (%.0f)" % (ship_spot.light_energy if ship_spot != null else -1.0))
+	# Daño por partes: torreta, chimenea, mástil y superestructura caen por
+	# separado y se nota el progreso; el buque sigue a flote.
+	var turret_at: Vector3 = ship.global_transform * Vector3(26.0, 6.0, 2.0)
+	ship.take_hit(300.0, mode.player, turret_at)
+	_expect(ship.part_health("turret_0") <= 0.0 and ship.turrets_alive() == 3,
+		"torreta de proa destruida por separado (%d/4)" % ship.turrets_alive())
+	ship.take_hit(250.0, mode.player, ship.global_transform * Vector3(0.2, 10.2, 2.0))
+	ship.take_hit(200.0, mode.player, ship.global_transform * Vector3(14.2, 15.0, 2.0))
+	ship.take_hit(450.0, mode.player, ship.global_transform * Vector3(2.0, 8.2, 3.0))
+	_expect(ship.part_health("funnel_a") <= 0.0 and ship.part_health("mast_a") <= 0.0
+		and ship.part_health("super") <= 0.0,
+		"chimenea, mástil y superestructura destruidos por partes")
+	_expect(not ship.is_destroyed and ship.parts_alive() < 12,
+		"buque a flote con partes destruidas (%d/12)" % ship.parts_alive())
+	_expect(ship.can_salvo(), "con torretas vivas aún puede bombardear")
+	await tree.create_timer(1.2).timeout
+	var ship_cam := Camera3D.new()
+	arena.add_child(ship_cam)
+	ship_cam.global_position = ship.global_position + Vector3(-38.0, 20.0, 105.0)
+	ship_cam.look_at(ship.global_position + Vector3(0.0, 7.0, 0.0))
+	ship_cam.current = true
+	await tree.create_timer(0.6).timeout
+	await _shot("23-buque-partes-danadas")
+	ship_cam.queue_free()
+	mode.player.camera.current = true
 	_expect(mode._tower_lights.size() == 4 and mode._tower_lights[0].visible,
 		"torretas con foco encendidas de noche")
 	_expect(not mode._night_glows.is_empty() and mode._night_glows[0].visible,
 		"farolas y ventanas encendidas de noche")
 	await _shot("10-noche-focos-buque")
-	_expect(mode._decor.get_node_or_null("PuertoDenso") != null, "puerto más denso (malla fusionada)")
+	_expect(mode._decor.get_node_or_null("PuertoReal") != null, "puerto de verdad (malla fusionada)")
 	_expect(mode._hud._tank_zoom.offset_right <= -216.0,
 		"barra de zoom a la izquierda del radar, sin taparlo (borde %.0f)" % mode._hud._tank_zoom.offset_right)
 	mode.wave = 4
@@ -436,8 +547,8 @@ func run() -> void:
 	await tree.create_timer(1.0).timeout
 	_expect(ship.is_destroyed and ship._sink >= 0.0, "buque 3D se hunde al destruirlo")
 	_expect(not ship._searchlights[0].visible, "focos del buque apagados al hundirse")
-	_expect(mode._ship_respawn_at - mode._clock > 290.0 and mode._ship_respawn_at - mode._clock < 305.0,
-		"buque de repuesto a ~5 minutos (%.0f s)" % (mode._ship_respawn_at - mode._clock))
+	_expect(mode._ship_respawn_at - mode._clock > 590.0 and mode._ship_respawn_at - mode._clock < 605.0,
+		"buque de repuesto a ~10 minutos (%.0f s)" % (mode._ship_respawn_at - mode._clock))
 	await _shot("11-buque-hundiendose")
 	# Amanecer progresivo tras la noche: empieza, apaga luces a mitad y acaba
 	# de día sin salto brusco.

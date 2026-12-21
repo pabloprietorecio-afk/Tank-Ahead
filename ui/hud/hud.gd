@@ -125,6 +125,8 @@ func _ready() -> void:
 	add_child(_overlay)
 	tank.damaged.connect(func(amount: float, _s: Node) -> void: _flash = minf(_flash + amount / 40.0, 0.6))
 	director.message.connect(_show_message)
+	if director.has_signal("message_timed"):
+		director.message_timed.connect(_show_message_timed)
 	director.ended.connect(_on_ended)
 	if director is StoryMode and director.kind == "rail_escort":
 		director.gun_post_offered.connect(_offer_train_gun)
@@ -1396,9 +1398,13 @@ func _make_label(font_size: int, pos: Vector2) -> Label:
 
 
 func _show_message(text: String, urgent: bool) -> void:
+	_show_message_timed(text, urgent, 3.5)
+
+
+func _show_message_timed(text: String, urgent: bool, seconds: float) -> void:
 	_message.text = text
 	_message.add_theme_color_override("font_color", VectorMaterials.ORANGE if urgent else VectorMaterials.GREEN)
-	_message_time = 3.5
+	_message_time = seconds
 
 
 ## Donde el campo no tiene valla (el desierto), avisa al llegar al límite: allí hay una barrera

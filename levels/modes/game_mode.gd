@@ -4,6 +4,8 @@ extends Node
 ## cuándo termina la partida. El HUD solo conoce esta interfaz.
 
 signal message(text: String, urgent: bool)
+## Como message pero con duración propia en pantalla (textos que deben leerse).
+signal message_timed(text: String, urgent: bool, seconds: float)
 signal ended(victory: bool, title: String, detail: String)
 
 ## Parte de los ataques aéreos enemigos que son una pasada de ametrallamiento (donde las hay).
