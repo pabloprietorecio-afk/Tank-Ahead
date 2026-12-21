@@ -78,6 +78,40 @@ func run() -> void:
 				blocked += 1
 				blocked_at.append(p)
 	_expect(blocked == 0, "vía del convoy y cantil despejados (%d sólidos en %s)" % [blocked, str(blocked_at)])
+	# Pasillos transversales del patio: el tanque (huella ~4,2x4,6 m) atraviesa
+	# ambos patios de norte a sur y las calles entre filas de este a oeste.
+	var aisles: Array = port_stats.get("pasillos", [])
+	_expect(aisles.size() >= 4, "pasillos entre contenedores (%d)" % aisles.size())
+	for aisle_x in aisles:
+		var aisle_blocked: Array = []
+		var z := -138.0
+		while z <= 134.0:
+			# Rodeo dentro del pasillo; donde un edificio de la ciudad se mete
+			# en la línea del pasillo fuera de las filas, se rodea por la calle.
+			if not (mode.fits(Vector2(float(aisle_x), z), 3.0)
+					or mode.fits(Vector2(float(aisle_x) - 3.5, z), 3.0)
+					or mode.fits(Vector2(float(aisle_x) + 3.5, z), 3.0)
+					or mode.fits(Vector2(float(aisle_x) - 8.0, z), 3.0)
+					or mode.fits(Vector2(float(aisle_x) + 8.0, z), 3.0)):
+				aisle_blocked.append(z)
+			z += 4.0
+		_expect(aisle_blocked.is_empty(),
+			"pasillo x=%.0f practicable norte-sur (bloqueos en z=%s)" % [float(aisle_x), str(aisle_blocked)])
+	for street in [[-63.0, -165.0, -75.0], [83.0, 90.0, 172.0]]:
+		var street_blocked: Array = []
+		var x: float = street[1]
+		while x <= float(street[2]):
+			# Vehículos aparcados y patas de grúa en la calle se rodean dentro
+			# de la propia calle: no cuentan como cierre.
+			if not (mode.fits(Vector2(x, float(street[0])), 3.0)
+					or mode.fits(Vector2(x, float(street[0]) - 7.0), 3.0)
+					or mode.fits(Vector2(x, float(street[0]) + 7.0), 3.0)
+					or mode.fits(Vector2(x - 4.0, float(street[0])), 3.0)
+					or mode.fits(Vector2(x + 4.0, float(street[0])), 3.0)):
+				street_blocked.append(x)
+			x += 4.0
+		_expect(street_blocked.is_empty(),
+			"calle z=%.0f practicable este-oeste (bloqueos en x=%s)" % [float(street[0]), str(street_blocked)])
 	# Cine de entrada (al empezar la oleada 1): salta y comprueba que devuelve el control.
 	var cine_guard: int = 0
 	while mode.wave < 1 and cine_guard < 1800:
@@ -103,6 +137,10 @@ func run() -> void:
 		mode.player.rotation.y = PI * 0.5
 		await tree.create_timer(1.0).timeout
 		await _shot("26-calle-entre-pilas")
+		mode.player.global_position = Vector3(-134.7, 0.4, -88.0)
+		mode.player.rotation.y = PI
+		await tree.create_timer(1.0).timeout
+		await _shot("29-pasillo-entre-contenedores")
 		mode.player.global_position = Vector3(-2.0, 0.4, -168.0)
 		mode.player.rotation.y = -0.12
 		await tree.create_timer(1.0).timeout
@@ -250,8 +288,26 @@ func run() -> void:
 	await tree.create_timer(1.2).timeout
 	_expect(mode._boss != null and is_instance_valid(mode._boss), "jefe en el campo")
 	if mode._boss != null:
-		_expect(mode._boss.health.max_health > 250.0, "jefe con vida extra (%.0f)" % mode._boss.health.max_health)
+		# Primer jefe asequible (Pablo: «demasiado potente»): antes 1344 de
+		# blindaje, 27,6 de daño y recarga 2,2 s.
+		_expect(mode._boss.health.max_health >= 300.0 and mode._boss.health.max_health <= 520.0,
+			"primer jefe con blindaje asequible (%.0f)" % mode._boss.health.max_health)
+		_expect(mode._boss.stats.damage <= 20.0,
+			"primer jefe con daño asequible (%.1f)" % mode._boss.stats.damage)
+		_expect(mode._boss.stats.reload_time >= 2.7,
+			"primer jefe con cadencia asequible (%.2f s)" % mode._boss.stats.reload_time)
 		_expect(mode._boss.stats.max_speed >= 12.0, "jefe rápido (%.1f m/s)" % mode._boss.stats.max_speed)
+		var boss_base: TankStats = mode.roster(1)[0]
+		for candidate in mode.roster(1):
+			if candidate.cost > boss_base.cost \
+					or (candidate.cost == boss_base.cost and candidate.max_armor > boss_base.max_armor):
+				boss_base = candidate
+		var tier2: TankStats = mode._boss_stats(boss_base, 2)
+		var tier4: TankStats = mode._boss_stats(boss_base, 4)
+		_expect(tier2.max_armor > mode._boss.stats.max_armor and tier2.damage > mode._boss.stats.damage
+			and tier4.max_armor > tier2.max_armor and tier4.reload_time < tier2.reload_time,
+			"jefes siguientes escalan (blindaje %.0f→%.0f→%.0f)" % [
+				mode._boss.stats.max_armor, tier2.max_armor, tier4.max_armor])
 		_expect(mode.objective_lines().size() > 0, "barra de vida del jefe en objetivos")
 	for node in arena.get_children():
 		if node is PuertoCine:

@@ -1058,8 +1058,30 @@ func _update_naval(delta: float) -> void:
 
 # ---------------------------------------------------------------- jefe de oleada
 
-## Jefe cada BOSS_EVERY oleadas: el tanque más pesado del roster enemigo, más grande,
-## con mucha más vida, sin retirada y recargando antes. Presentación con cine y nombre.
+## Jefe cada BOSS_EVERY oleadas: el tanque más pesado del roster enemigo, más grande
+## y sin retirada, con la potencia escalada por nivel (ver _boss_stats).
+## Presentación con cine y nombre.
+## Ficha del jefe según su nivel (1 = oleada 5). El primer jefe es asequible
+## (Pablo, 21/12: «demasiado potente»): con el casco más pesado de base
+## (420 de blindaje, 24 de daño, recarga 2,8 s) queda en ~400 de blindaje
+## (16 impactos del jugador), 18 de daño y recarga de 2,9 s, frente a los
+## 1344 / 27,6 / 2,2 s de antes. Cada jefe siguiente escala desde ahí y el
+## cuarto ya supera la potencia antigua.
+func _boss_stats(base: TankStats, tier: int) -> TankStats:
+	var stats: TankStats = base.duplicate()
+	var t: float = float(maxi(tier, 1) - 1)
+	stats.max_armor = base.max_armor * (0.95 + 0.55 * t)
+	stats.body_scale = base.body_scale * (1.12 + 0.03 * t)
+	stats.score_value = 1500
+	stats.retreat_fraction = 0.0
+	stats.reload_time = base.reload_time * maxf(1.05 - 0.09 * t, 0.70)
+	stats.damage = base.damage * (0.75 + 0.15 * t)
+	stats.aim_error_deg = base.aim_error_deg * maxf(1.15 - 0.15 * t, 0.70)
+	# Jefe rápido: velocidad de tanque medio aunque el casco sea pesado (feedback de Pablo).
+	stats.max_speed = minf(maxf(base.max_speed * 1.6, 12.0 + 0.5 * t), 13.5)
+	stats.hull_turn_speed = base.hull_turn_speed * (1.20 + 0.05 * t)
+	return stats
+
 func _spawn_boss() -> void:
 	var pool: Array[TankStats] = roster(ENEMY_TEAM)
 	if pool.is_empty():
@@ -1068,19 +1090,9 @@ func _spawn_boss() -> void:
 	for stats in pool:
 		if stats.cost > base.cost or (stats.cost == base.cost and stats.max_armor > base.max_armor):
 			base = stats
-	var stats: TankStats = base.duplicate()
 	var tier: int = wave / BOSS_EVERY
+	var stats: TankStats = _boss_stats(base, tier)
 	stats.display_name = Loc.t(BOSS_NAMES[(tier - 1) % BOSS_NAMES.size()])
-	stats.max_armor = base.max_armor * (3.2 + 0.5 * float(tier - 1))
-	stats.body_scale = base.body_scale * 1.18
-	stats.score_value = 1500
-	stats.retreat_fraction = 0.0
-	stats.reload_time = base.reload_time * 0.78
-	stats.damage = base.damage * 1.15
-	stats.aim_error_deg = base.aim_error_deg * 0.7
-	# Jefe rápido: velocidad de tanque medio aunque el casco sea pesado (feedback de Pablo).
-	stats.max_speed = maxf(base.max_speed * 1.6, 13.5)
-	stats.hull_turn_speed = base.hull_turn_speed * 1.35
 	var origin := Vector2(player.global_position.x, player.global_position.z)
 	_boss = spawn_tank(stats, ENEMY_TEAM, edge_point(80.0), 0.0)
 	_boss.rotation.y = yaw_towards(Vector2(_boss.global_position.x, _boss.global_position.z), origin)
@@ -2719,8 +2731,10 @@ func _update_hangar_watch(delta: float) -> void:
 ## pilas, almacenes, silos, farolas y un mercante amarrado. Casi todo va en
 ## UNA malla fusionada con colisión en las piezas grandes; sin luces reales
 ## nuevas (de noche, farolas y ventanas falsas como hasta ahora).
-## Rutas libres: corredor de la vía del convoy, calles del patio de 11 m,
-## explanada del cantil y centro urbano despejados.
+## Rutas libres: corredor de la vía del convoy, calles entre filas de pilas,
+## pasillos transversales alineados en ambos patios (Pablo, 21/12: «hay que
+## dejar espacio entre los contenedores para poder pasar»), explanada del
+## cantil y centro urbano despejados.
 var _port_stats: Dictionary = {}
 var _crane_trolley: Node3D
 var _crane_load: Node3D
@@ -2820,8 +2834,12 @@ func _real_port() -> void:
 	# Grúa móvil de celosía junto al patio oeste.
 	_lattice_crane(kit, solids, Vector2(-58.0, -138.0), 0.5)
 	stats["gruas"] = int(stats["gruas"]) + 1
-	# --- Patio de contenedores: filas con calles de 11 m entre pilas.
+	# --- Patio de contenedores: filas con calles anchas entre pilas y
+	# pasillos transversales alineados para atravesar el patio de norte a
+	# sur (hueco de ~13,6 m entre pilas vecinas, de sobra para el tanque).
 	# Oeste y este; el centro urbano, la vía y el cantil quedan libres.
+	var aisles: Array[float] = [-134.7, -93.9, 121.3, 148.5]
+	stats["pasillos"] = aisles
 	var yard_rows: Array = []
 	for row_z in [-128.0, -102.0, -76.0, -50.0, 44.0, 70.0, 96.0, 122.0]:
 		yard_rows.append([Vector2(-168.0, row_z), Vector2(-72.0, row_z)])
@@ -2832,30 +2850,37 @@ func _real_port() -> void:
 		var to: Vector2 = row[1]
 		var x := from.x
 		while x + 12.4 <= to.x:
-			if absf(x + 6.1 - rail_x) < 17.0:
-				x += 13.0
+			var center_x: float = x + 6.1
+			var in_aisle := false
+			for aisle_x in aisles:
+				if absf(center_x - aisle_x) < 7.0:
+					in_aisle = true
+			if in_aisle or absf(center_x - rail_x) < 17.0:
+				x += 13.6
 				continue
-			var levels: int = 2 + rng.randi() % 3
-			if rng.randf() < 0.14:
-				levels = 1
+			var levels: int = 3 + rng.randi() % 3
+			if rng.randf() < 0.10:
+				levels = 2
 			for lvl in levels:
-				_container(kit, Vector3(x + 6.1, 0.05 + float(lvl) * 2.62, from.y), rng)
+				_container(kit, Vector3(center_x, 0.05 + float(lvl) * 2.62, from.y), rng)
 				stats["contenedores"] = int(stats["contenedores"]) + 1
 			stats["pilas"] = int(stats["pilas"]) + 1
-			solids.append([Vector3(x + 6.1, float(levels) * 1.31, from.y),
-				Vector3(12.4, float(levels) * 2.62, 5.2)])
-			x += 13.0
+			# Colisión ajustada al contenedor real (2,44 m de fondo), no al
+			# doble: el tanque roza la pila, no una pared invisible.
+			solids.append([Vector3(center_x, float(levels) * 1.31, from.y),
+				Vector3(12.4, float(levels) * 2.62, 2.7)])
+			x += 13.6
 	# Pilas sueltas junto a la estación y el muelle, sin cerrar calles.
 	for at in [Vector2(-34.0, -138.0), Vector2(24.0, -140.0), Vector2(-40.0, 138.0),
-			Vector2(150.0, -24.0), Vector2(-160.0, 8.0), Vector2(168.0, 34.0)]:
+			Vector2(164.0, -18.0), Vector2(-160.0, 8.0), Vector2(168.0, 34.0)]:
 		if absf(at.x - rail_x) < 18.0:
 			continue
 		for lvl in 2 + rng.randi() % 2:
 			_container(kit, Vector3(at.x, 0.05 + float(lvl) * 2.62, at.y), rng)
 			stats["contenedores"] = int(stats["contenedores"]) + 1
-		solids.append([Vector3(at.x, 2.6, at.y), Vector3(12.4, 5.2, 5.2)])
+		solids.append([Vector3(at.x, 2.6, at.y), Vector3(12.4, 5.2, 2.7)])
 	# --- Grúas de patio (RTG) sobre dos calles del patio.
-	for at in [Vector2(-120.0, -89.0), Vector2(132.0, 83.0)]:
+	for at in [Vector2(-116.0, -89.0), Vector2(98.0, 83.0)]:
 		_yard_crane(kit, solids, at)
 		stats["gruas"] = int(stats["gruas"]) + 1
 	# --- Almacenes de muelle con puertas de carga y marquesina.
@@ -2868,8 +2893,8 @@ func _real_port() -> void:
 			Vector2(-182.0, 44.0), Vector2(184.0, 52.0)]:
 		_silo(kit, solids, at)
 	# Reach stacker, carretillas, camiones con contenedor, barriles y palés.
-	_reach_stacker(kit, solids, Vector2(-96.0, -63.0), 0.12)
-	_reach_stacker(kit, solids, Vector2(112.0, -89.0), -0.08)
+	_reach_stacker(kit, solids, Vector2(-110.0, -69.0), 0.12)
+	_reach_stacker(kit, solids, Vector2(104.0, -95.0), -0.08)
 	for at in [Vector2(-52.0, -120.0), Vector2(70.0, -132.0), Vector2(-64.0, 30.0),
 			Vector2(150.0, 12.0), Vector2(-140.0, 136.0)]:
 		_forklift(kit, at, rng.randf_range(-0.6, 0.6))
