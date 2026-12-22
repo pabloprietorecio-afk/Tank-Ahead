@@ -101,7 +101,9 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          godot --headless --export-debug "Android" "build/ATankStory-${VERSION_NAME}.apk"
+          PRESET="Android"
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then PRESET="Jefes prueba"; fi
+          godot --headless --export-debug "$PRESET" "build/ATankStory-${VERSION_NAME}.apk"
           ls -la build
 
       - name: Comprobar que el APK lleva los plugins (anuncios y compras)
@@ -115,9 +117,17 @@ jobs:
             exit 1
           fi
       - name: Publicar en Releases
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v${VERSION_NAME}" "build/ATankStory-${VERSION_NAME}.apk" \
             --title "A Tank Story ${VERSION_NAME}" \
             --notes "Compilación automática ${VERSION_NAME} (versionCode ${VERSION_CODE}), commit ${GITHUB_SHA::7}"
+      - name: Subir APK de prueba como artefacto
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATankStory-jefes-${{ github.sha }}
+          path: build/ATankStory-${{ env.VERSION_NAME }}.apk
+          if-no-files-found: error
