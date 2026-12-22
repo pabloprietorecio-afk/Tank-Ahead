@@ -7,6 +7,10 @@ const TARGETS = [[1,8,16,32,48],[3,5,10,20,30],[1,10,50,100,500],[1,10,50,100,50
 	[1,5,10,25,50],[2,3,5,7,10],[1,5,10,25,50],[1,2,4,8,12]]
 const TITLES = ["CAMPAÑA","SUPERVIVENCIA","VETERANO","VICTORIAS","BANDERAS","INVICTO","VICTORIAS CTF","SEMANAS"]
 const RESCUE_MEDAL := 40
+## Condecoraciones especiales de frente (una por frente, gane el bando que gane).
+const FRONT_MEDALS: Array[int] = [41, 42, 43]
+const FRONT_MEDAL_TITLES: Array[String] = ["CONDECORACIÓN DE NORMANDÍA", "CONDECORACIÓN DEL DESIERTO", "CONDECORACIÓN DE KURSK"]
+const TOTAL_MEDALS: int = 44
 static var challenge := 0
 static var awards: Array[int] = []
 
@@ -37,6 +41,10 @@ static func data() -> Dictionary:
 	var d: Dictionary = cfg.get_value("service", "stats", {})
 	d.missions = Ranks.missions_won()
 	d.wave = GameSession.best_wave()
+	var bosses: Array = []
+	for front in 3:
+		bosses.append(GameSession.front_completed(front, cfg))
+	d.front_bosses = bosses
 	for key in KEYS:
 		if not d.has(key):
 			d[key] = 0
@@ -50,11 +58,17 @@ static func medals(d: Dictionary) -> Array[int]:
 				result.append(i * 5 + j)
 	if d.get("rescue",0) > 0:
 		result.append(RESCUE_MEDAL)
+	var bosses: Array = d.get("front_bosses", [])
+	for front in mini(3, bosses.size()):
+		if bosses[front]:
+			result.append(FRONT_MEDALS[front])
 	return result
 
 static func title(id: int) -> String:
 	if id == RESCUE_MEDAL:
 		return Loc.t("MEDALLA DE SALVAMENTO")
+	if id in FRONT_MEDALS:
+		return Loc.t(FRONT_MEDAL_TITLES[FRONT_MEDALS.find(id)])
 	var family := floori(id / 5.0)
 	return Loc.t(TITLES[family]) + "  " + ["I","II","III","IV","V"][id % 5]
 
@@ -105,3 +119,10 @@ static func record(mode: int, win: bool, flags: int, seconds: int, tank: String,
 	CloudSave.queue_save()
 	if PlayLink.competing and PlayLink.available():
 		PlayLink.publish(Engine.get_singleton("TankGames"), challenge == week())
+
+
+## Color de pasador de cada medalla (las de frente, uno propio por frente).
+static func ribbon_of(id: int) -> int:
+	if id in FRONT_MEDALS:
+		return 9 + FRONT_MEDALS.find(id)
+	return floori(id / 5.0)

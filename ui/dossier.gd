@@ -71,13 +71,13 @@ class MedalRibbon extends Control:
 	var family: int
 
 	func _init(id: int) -> void:
-		family = int(id/5.0)
+		family = ServiceRecord.ribbon_of(id)
 		custom_minimum_size = Vector2(92,46)
 		size_flags_vertical = SIZE_SHRINK_CENTER
 		tooltip_text = ServiceRecord.title(id)
 
 	func _draw() -> void:
-		var silk := Color(["994543","385f88","716149","35615a","674878","864121","255164","59662c","863b39"][family])
+		var silk := Color(["994543","385f88","716149","35615a","674878","864121","255164","59662c","863b39","2e5d3a","b07a2a","7a2e2e"][family])
 		draw_rect(Rect2(4,11,86,30),Color("35281566"))
 		draw_rect(Rect2(2,8,86,30),silk)
 		for x in [9,15,72,78]:

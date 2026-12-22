@@ -7,7 +7,7 @@ extends RefCounted
 ## - completar el tutorial (la primera vez): TUTORIAL;
 ## - supervivencia: WAVE por cada oleada que mejore el récord;
 ## - ganar una partida de captura la bandera: CTF_WIN.
-## Coronel, además de sus méritos, pide las 48 misiones de la historia ganadas.
+## Coronel, además de sus méritos, pide todas las misiones de la historia ganadas.
 ##
 ## Se guarda en progress.cfg ([ranks] merits). A quien ya jugaba antes de que existiera se le
 ## cuentan, la primera vez, las misiones ganadas, el tutorial y su récord de supervivencia.
@@ -16,6 +16,7 @@ const MISSION: int = 100
 const TUTORIAL: int = 50
 const WAVE: int = 10
 const CTF_WIN: int = 40
+const FRONT_BOSS: int = 300
 
 ## Nombres (en español; se traducen con Loc) y méritos para alcanzar cada graduación.
 const NAMES: Array[String] = [
@@ -26,8 +27,9 @@ const NAMES: Array[String] = [
 const MERITS: Array[int] = [0, 50, 200, 450, 800, 1200, 1700, 2400, 3200, 4000, 4800, 6000, 8000, 11000, 15000, 20000]
 const TOP: int = 15
 const REQUIRED = [0, 10, 15, 20, 25, 30]
-## Misiones de la historia (2 bandos x 3 frentes x 8).
-const ALL_MISSIONS: int = 48
+## Misiones de la historia: Normandía 15+9, África 13+8, Kursk 13+8 (con las especiales
+## insertadas y el jefe final de Normandía en ambos bandos).
+const ALL_MISSIONS: int = 66
 
 ## Graduación recién alcanzada que aún no se ha enseñado (-1 si no hay).
 static var pending: int = -1

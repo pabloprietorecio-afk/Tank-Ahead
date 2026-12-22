@@ -119,9 +119,11 @@ static func campaign_progress_limit(key: String) -> int:
 		FUGA_EARLY_KEY:
 			return 1
 		"f0_c0":
-			return 9 + INSERTED_MISSIONS.size()
+			return 10 + INSERTED_MISSIONS.size()
 		"f0_c1", "f0_c2":
 			return 8 + INSERTED_MISSIONS.size()
+		"f1_c0":
+			return 9
 		_:
 			return 8
 
@@ -153,15 +155,35 @@ static func _inserted_wins(cfg: ConfigFile, for_front: int) -> int:
 	return count
 
 
-static func _mission_won(cfg: ConfigFile, index: int) -> bool:
-	var total := int(cfg.get_value("campaign", _campaign_key(), 0))
-	if not _has_inserted_missions():
+static func _mission_won(cfg: ConfigFile, index: int, for_faction: int = -1, for_front: int = -1) -> bool:
+	if for_faction < 0:
+		for_faction = faction
+	if for_front < 0:
+		for_front = front_choice
+	var total := int(cfg.get_value("campaign", "f%d_c%d" % [for_faction, for_front], 0))
+	if for_faction != Fronts.Faction.ALLIES:
 		return index < total
 	if INSERTED_MISSIONS.has(index):
-		return cfg.get_value("campaign", inserted_key(index, front_choice), false)
-	if is_fuga(index) and cfg.get_value("campaign", FUGA_EARLY_KEY, 0) == 1:
+		return cfg.get_value("campaign", inserted_key(index, for_front), false)
+	if index == FUGA_LEGACY_INDEX and for_front == Fronts.Id.NORMANDY and cfg.get_value("campaign", FUGA_EARLY_KEY, 0) == 1:
 		return true
-	return _original_index(index) < total - _inserted_wins(cfg, front_choice)
+	return _original_index(index) < total - _inserted_wins(cfg, for_front)
+
+
+## ¿Está superada la misión `index` de una campaña concreta (sin tocar la elección actual)?
+static func mission_won_at(cfg: ConfigFile, for_faction: int, for_front: int, index: int) -> bool:
+	return index >= 0 and _mission_won(cfg, index, for_faction, for_front)
+
+
+## Frente completado: jefe final abatido con cualquiera de los dos bandos.
+static func front_completed(for_front: int, cfg: ConfigFile = null) -> bool:
+	if cfg == null:
+		cfg = ConfigFile.new()
+		cfg.load(PROGRESS_PATH)
+	for for_faction in 2:
+		if mission_won_at(cfg, for_faction, for_front, Campaign.front_boss_index(for_faction, for_front)):
+			return true
+	return false
 
 
 static func mission_available(index: int, cfg: ConfigFile = null) -> bool:
@@ -171,12 +193,41 @@ static func mission_available(index: int, cfg: ConfigFile = null) -> bool:
 	# Fuga se puede jugar tras la segunda misión. Las demás conservan los accesos previos.
 	if is_fuga(index) and _mission_won(cfg, 1):
 		return true
-	return index == 0 or _mission_won(cfg, index - 1) or _mission_won(cfg, index)
+	if _mission_won(cfg, index):
+		return true
+	# La misión final se abre al superar la anterior en el orden de presentación (Fuga va
+	# pronto en la lista aliada de Normandía y no debe bloquear al jefe).
+	if index >= 0 and index < missions().size() and missions()[index].get("type") == "front_boss":
+		var order := story_order()
+		var slot := order.find(index)
+		return slot > 0 and _mission_won(cfg, order[slot - 1])
+	return index == 0 or _mission_won(cfg, index - 1)
 
 
-## Repetir una misión con otro tanque: solo las ya superadas y solo con premium.
-static func can_choose_tank(index: int) -> bool:
-	return mode == Mode.STORY and mission_completed(index) and Premium.is_premium()
+## Tanques desbloqueados para siempre: viendo un anuncio recompensado (uno por tanque) o
+## como recompensa del jefe de frente. Premium los da todos sin anuncios.
+static func tank_unlocked(id: String) -> bool:
+	if id == "" or Premium.is_premium():
+		return true
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	return cfg.get_value("tank_unlocks", id, false)
+
+
+static func grant_tank_unlock(id: String) -> void:
+	if id == "":
+		return
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	cfg.set_value("tank_unlocks", id, true)
+	cfg.save(PROGRESS_PATH)
+	CloudSave.queue_save()
+
+
+## Repetir una misión con otro tanque: solo las ya superadas, con premium o con ese tanque
+## desbloqueado (anuncio o recompensa del jefe).
+static func can_choose_tank(index: int, id: String = "") -> bool:
+	return mode == Mode.STORY and mission_completed(index) and (Premium.is_premium() or (id != "" and tank_unlocked(id)))
 
 
 ## Tanque con el que se juega la partida en curso: el de serie, salvo que se repita una misión
@@ -189,7 +240,7 @@ static func player_tank_id(for_front: int = -1) -> String:
 		return "m4_sherman"
 	if has_tank_trial(mission_index) and _trial_tank in Fronts.ROSTERS[for_front][faction]:
 		return _trial_tank
-	if tank_choice == "" or not can_choose_tank(mission_index):
+	if tank_choice == "" or not can_choose_tank(mission_index, tank_choice):
 		return standard
 	return tank_choice if tank_choice in Fronts.ROSTERS[for_front][faction] else standard
 
@@ -355,8 +406,12 @@ static func mark_mission_completed(index: int) -> int:
 			total = maxi(current, _original_index(index) + 1 + _inserted_wins(cfg, front_choice))
 	cfg.set_value("campaign", _campaign_key(), total)
 	cfg.save(PROGRESS_PATH)
-	# Méritos solo la primera vez que se gana.
+	# Méritos solo la primera vez que se gana. El jefe de frente paga 300 y desbloquea su tanque.
 	var earned := (total - current) * Ranks.MISSION
+	var mission: Dictionary = missions()[index] if index >= 0 and index < missions().size() else {}
+	if mission.get("type") == "front_boss":
+		earned = Ranks.FRONT_BOSS
+		grant_tank_unlock(str(mission.get("reward_tank", "")))
 	Ranks.add(earned)
 	return earned
 

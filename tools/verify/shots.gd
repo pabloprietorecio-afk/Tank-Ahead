@@ -188,6 +188,7 @@ class Runner extends Node:
 			await _gallery_detail()
 		if only.contains("story"):
 			_campaign()
+			await _story(Fronts.Faction.ALLIES, Fronts.Id.NORMANDY, 14)
 			await _story(Fronts.Faction.ALLIES, Fronts.Id.NORMANDY, 0)
 			await _story(Fronts.Faction.ALLIES, Fronts.Id.NORMANDY, 6)
 			await _story(Fronts.Faction.AXIS, Fronts.Id.KURSK, 6)
@@ -1004,7 +1005,7 @@ class Runner extends Node:
 		for faction in 2:
 			for choice in 3:
 				var list: Array[Dictionary] = Campaign.missions(faction, choice)
-				var expected := 13 if faction == Fronts.Faction.ALLIES and choice == Fronts.Id.NORMANDY else 8
+				var expected: int = [15, 13, 13][choice] if faction == Fronts.Faction.ALLIES else [9, 8, 8][choice]
 				if list.size() != expected:
 					push_error("Campaña %d/%d: %d misiones, se esperaban %d" % [faction, choice, list.size(), expected])
 				for mission in list:
@@ -1012,12 +1013,32 @@ class Runner extends Node:
 					for key in ["title", "type", "briefing", "front"]:
 						if not mission.has(key):
 							push_error("Misión sin «%s»: %s" % [key, mission])
-					if not mission["type"] in ["assault", "destroy", "sabotage", "defend", "boss", "liberate", "breakthrough", "sink", "rail_escort", "infiltration", "recon", "rescue", "night_route"]:
+					if not mission["type"] in ["assault", "destroy", "sabotage", "defend", "boss", "liberate", "breakthrough", "sink", "rail_escort", "infiltration", "recon", "rescue", "night_route", "front_boss"]:
 						push_error("Tipo de misión desconocido: %s" % mission["type"])
 		print("CAMPAIGN OK ", total)
+		if total != Ranks.ALL_MISSIONS:
+			push_error("Total de misiones %d, ALL_MISSIONS %d" % [total, Ranks.ALL_MISSIONS])
+		# Jefes de frente: Normandía implementado en ambos bandos con su equilibrio; las tres
+		# condecoraciones definidas y el frente sin jefe aún no completado por defecto.
+		var bad_boss: int = 0
+		for faction in 2:
+			var boss_index: int = Campaign.front_boss_index(faction, Fronts.Id.NORMANDY)
+			if boss_index < 0:
+				bad_boss += 1
+			else:
+				var boss_mission: Dictionary = Campaign.missions(faction, Fronts.Id.NORMANDY)[boss_index]
+				var boss_stats: TankStats = StoryMode.boss_stats_for(boss_mission)
+				if boss_stats.max_armor != 400.0 or boss_stats.damage != 18.0 or absf(boss_stats.reload_time - 2.9) > 0.001:
+					bad_boss += 1
+		if ServiceRecord.FRONT_MEDALS.size() != 3 or ServiceRecord.TOTAL_MEDALS != 44:
+			bad_boss += 1
+		for front in 3:
+			if not Campaign.FRONT_BOSSES.has(front):
+				bad_boss += 1
+		print("FRONTBOSS RESULT fallos de jefes de frente: ", bad_boss)
 		# Premium: en cada campaña, exactamente tres misiones gratuitas (por frente).
 		var bad_premium: int = 0
-		for size in [8, 13]:
+		for size in [8, 9, 13]:
 			var free: int = 0
 			for i in size:
 				if Premium.mission_is_free(i):
@@ -1072,6 +1093,10 @@ class Runner extends Node:
 		GameSession.front = previous_front
 		var cfg := AdmobAndroidExportConfig.new()
 		if cfg.load_export_config_from_file() != OK or not MediationNetwork.generate_tag_list(cfg.enabled_mediation_networks).contains("unity") or not MediationNetwork.generate_tag_list(cfg.enabled_mediation_networks).contains("meta"):
+			bad_ads += 1
+		# Desbloqueo permanente de tanque (anuncio o jefe): persiste y habilita elegirlo.
+		GameSession.grant_tank_unlock("churchill")
+		if not GameSession.tank_unlocked("churchill"):
 			bad_ads += 1
 		print("ADS RESULT fallos de anuncios y desbloqueo: ", bad_ads)
 

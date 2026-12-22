@@ -598,40 +598,83 @@ func _weather_picker(front: int) -> OptionButton:
 	return picker
 
 
-## Tanque con el que repetir una misión ya superada: los del bando en ese frente (premium). Sin
-## premium es un botón que lleva a la pantalla premium; si la misión aún no se ha superado no
-## hay nada que elegir (devuelve null). `note` muestra los datos del tanque elegido.
+## Tanque con el que repetir una misión ya superada: los del bando en ese frente. Premium los
+## da todos; sin premium, cada tanque se desbloquea para siempre viendo un anuncio recompensado
+## (o venciendo al jefe de frente, que regala el suyo). `note` muestra los datos del elegido.
+var _unlock_tank: String = ""
+
 func _tank_picker(index: int, note: Label) -> Control:
 	if GameSession.current_mission().has("vehicle_faction") or not GameSession.mission_completed(index):
 		return null
-	if not Premium.is_premium():
-		var locked := Button.new()
-		locked.text = Loc.t("★ OTRO TANQUE (PREMIUM)")
-		locked.add_theme_font_size_override("font_size", 24)
-		locked.custom_minimum_size = Vector2(370.0, ROW_HEIGHT)
-		locked.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		locked.modulate = Color(1.0, 1.0, 1.0, 0.92)
-		locked.pressed.connect(_page_premium.bind(index))
-		return locked
 	var front: int = GameSession.front_choice
 	var faction: int = GameSession.faction
 	var ids: Array = Fronts.ROSTERS[front][faction]
 	var standard: String = Fronts.PLAYER_TANK[front][faction]
+	var premium: bool = Premium.is_premium()
 	var names: Array = []
 	for id: String in ids:
-		names.append(Fronts.tank(id).display_name)
+		var label: String = Fronts.tank(id).display_name
+		if not premium and id != standard and not GameSession.tank_unlocked(id):
+			label += "  ★"
+		names.append(label)
 	var describe: Callable = func(id: String) -> void:
 		var stats: TankStats = Fronts.player_stats(front, faction, id)
 		note.text = Loc.t("BLINDAJE %d   ATAQUE %d   VELOCIDAD %d km/h") % [roundi(stats.max_armor), roundi(stats.damage), roundi(stats.max_speed * 3.6)]
 	var current: String = GameSession.tank_choice if GameSession.tank_choice in ids else standard
+	if not premium and current != standard and not GameSession.tank_unlocked(current):
+		current = standard
 	describe.call(current)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	var unlock := Button.new()
+	unlock.add_theme_font_size_override("font_size", 22)
+	unlock.custom_minimum_size = Vector2(370.0, 52.0)
+	unlock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var refresh_unlock: Callable = func(id: String) -> void:
+		_unlock_tank = id
+		var locked: bool = not premium and id != standard and not GameSession.tank_unlocked(id)
+		unlock.visible = locked
+		if locked:
+			unlock.text = Loc.t("VER UN ANUNCIO Y DESBLOQUEAR %s") % Fronts.tank(id).display_name
+			unlock.disabled = _reward_busy or not Ads.rewarded_ready()
+			if Ads.rewarded_offered():
+				_note_offer("tank_unlock")
+	refresh_unlock.call(current)
 	var picker: OptionButton = UiKit.dropdown(names, ids.find(current), func(choice: int) -> void:
-		GameSession.tank_choice = "" if ids[choice] == standard else ids[choice]
-		describe.call(ids[choice])
-		_refresh_mission_vehicle(), 26, Loc.t("TANQUE: %s"))
+		var id: String = ids[choice]
+		describe.call(id)
+		refresh_unlock.call(id)
+		if premium or id == standard or GameSession.tank_unlocked(id):
+			GameSession.tank_choice = "" if id == standard else id
+			_refresh_mission_vehicle(), 26, Loc.t("TANQUE: %s"))
 	picker.custom_minimum_size = Vector2(370.0, ROW_HEIGHT)
 	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return picker
+	box.add_child(picker)
+	unlock.pressed.connect(func() -> void:
+		if _reward_busy or not Ads.rewarded_ready() or _unlock_tank == "":
+			return
+		_reward_busy = true
+		unlock.disabled = true
+		var chosen: String = _unlock_tank
+		Ads.show_rewarded("tank_unlock", func(ok: bool) -> void:
+			if not is_inside_tree():
+				return
+			_reward_busy = false
+			if ok:
+				GameSession.grant_tank_unlock(chosen)
+				GameSession.tank_choice = chosen
+			_page_briefing(index)))
+	box.add_child(unlock)
+	if not premium:
+		var premium_link := Button.new()
+		premium_link.text = Loc.t("★ OTRO TANQUE (PREMIUM)")
+		premium_link.add_theme_font_size_override("font_size", 20)
+		premium_link.custom_minimum_size = Vector2(370.0, 44.0)
+		premium_link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		premium_link.modulate = Color(1.0, 1.0, 1.0, 0.92)
+		premium_link.pressed.connect(_page_premium.bind(index))
+		box.add_child(premium_link)
+	return box
 
 
 ## Portada principal con toda la superficie de cada tarjeta clicable.
@@ -1159,13 +1202,18 @@ func _page_briefing(index: int) -> void:
 	var tank_note := _label("",19,report.Dossier.INK)
 	tank_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tank_note.add_theme_constant_override("outline_size",0)
-	var tank_picker := _tank_picker(index,tank_note) as Button
+	var tank_picker := _tank_picker(index,tank_note)
 	if tank_picker:
 		choices.add_child(report.ink(tank_picker))
 	if tank_note.text != "":
 		report.body.add_child(tank_note)
 	else:
 		tank_note.free()
+	if mission.get("type") == "front_boss":
+		var reward := _label(Loc.t("RECOMPENSA: CONDECORACIÓN ESPECIAL · 300 MÉRITOS · %s DESBLOQUEADO") % Fronts.tank(str(mission.get("reward_tank", ""))).display_name, 19, report.Dossier.INK)
+		reward.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		reward.add_theme_constant_override("outline_size", 0)
+		choices.add_child(reward)
 	if Ads.rewarded_offered():
 		report.action(Loc.t("APOYO OPCIONAL"),_open_reward_support,report.footer)
 	var actions := HBoxContainer.new()

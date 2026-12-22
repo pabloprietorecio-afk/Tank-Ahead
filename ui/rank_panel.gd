@@ -57,7 +57,7 @@ static func chip() -> Button:
 	elif index >= 10 and points >= high:
 		detail = Loc.t("MEDALLAS") + "  %d / %d" % [ServiceRecord.medals(ServiceRecord.data()).size(), Ranks.REQUIRED[index - 9]]
 	elif index == 9 and points >= Ranks.MERITS[10]:
-		detail = Loc.t("CORONEL: GANA LAS 48 MISIONES")
+		detail = Loc.t("CORONEL: GANA LAS %d MISIONES") % Ranks.ALL_MISSIONS
 	else:
 		detail = Loc.t("%d / %d MÉRITOS") % [points, high]
 	column.add_child(_label(detail, 15, MUTED))
@@ -117,7 +117,7 @@ static func _present_award(host: Control, index: int, medals: Array[int]) -> Con
 	column.add_child(preload("res://ui/dossier.gd").heading_rule())
 	var badge := RankBadge.create(index if index >= 0 else 11 + medals[0] % 5, 120)
 	if index < 0:
-		badge.ribbon = floori(medals[0] / 5.0)
+		badge.ribbon = ServiceRecord.ribbon_of(medals[0])
 	picture.add_child(badge)
 	var place := func() -> void:
 		var ratio := minf(picture.size.x / 864.0, picture.size.y / 1170.0)

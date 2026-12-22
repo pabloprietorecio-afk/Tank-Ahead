@@ -6,6 +6,8 @@ class_name Campaign
 ## breakthrough (cruzar las líneas enemigas hasta el otro extremo del mapa). Y sink (hundir a
 ## cañonazos `needed` de los `count` barcos que intentan salir del puerto).
 ##
+## front_boss: jefe que cierra el frente (fases, condecoración especial y tanque del jefe como
+## recompensa). Va al final de la lista, visible como meta con nombre.
 ## Las tres últimas de cada lista recrean combates reales; fechas y lugares están contrastados.
 ## Van al final, y no en orden cronológico, para no descolocar el progreso ya guardado.
 ## `map` es el trazado del campo (ver Layouts): el río, el pueblo, la vía o las trincheras del
@@ -48,6 +50,8 @@ const DATA: Dictionary = {
 				"briefing": "19 de agosto de 1944. La 1.ª División Blindada polaca ha ocupado el monte Ormel, la cota 262, y cierra la salida de la bolsa de Falaise. Los alemanes atacan desde dentro y desde fuera para reabrirla. Resiste tres minutos."},
 			{"title": "FUGA CON LOS PLANOS", "type": "base_alert", "vehicle_faction": Fronts.Faction.AXIS, "solo": true, "backdrop": {"smoke": 1},
 				"briefing": "Roba los planos de la mesa del despacho de oficiales. Cruza el patio de noche esquivando los focos de las torres y las patrullas. Sigue el rombo azul del radar hasta el hangar. Roba el tanque y derrota a los perseguidores."},
+			{"title": "EL REY DEL BOCAGE", "type": "front_boss", "boss_tank": "tiger2", "reward_tank": "tiger2", "count": 3, "allies": 2, "map": "bocage_dense", "backdrop": {"skyline": {"w": "village_fr"}, "smoke": 4},
+				"briefing": "Misión final de Normandía. Un Tiger II, el Rey del Bocage, cierra el paso entre los setos. Cázalo por los portillos: al perder blindaje se repliega a la siguiente línea y llama refuerzos. Si lo destruyes, el frente será tuyo: condecoración especial, 300 méritos y su tanque desbloqueado."},
 		],
 		Fronts.Faction.AXIS: [
 			{"title": "CONTRAATAQUE", "type": "assault", "count": 5, "allies": 2, "map": "coast", "backdrop": {"sea": "n", "sea_extras": ["fleet", "balloons", "landing"], "smoke": 4},
@@ -66,6 +70,8 @@ const DATA: Dictionary = {
 				"briefing": "10 de julio de 1944. Los británicos lanzan la operación Júpiter para tomar la cota 112, al suroeste de Caen: desde ella se domina toda la llanura. Mantén la colina durante tres minutos."},
 			{"title": "OPERACIÓN LÜTTICH", "type": "breakthrough", "allies": 2, "map": "river", "backdrop": {"relief": "hills", "skyline": {"n": "village_fr"}, "smoke": 4},
 				"briefing": "7 de agosto de 1944. Contraataque desde Mortain hacia Avranches para cortar en dos el avance estadounidense. Atraviesa sus líneas y alcanza la salida, al norte."},
+			{"title": "EL REY DEL BOCAGE", "type": "front_boss", "boss_tank": "m26_pershing", "reward_tank": "m26_pershing", "count": 3, "allies": 2, "map": "bocage", "backdrop": {"skyline": {"e": "village_fr"}, "smoke": 4},
+				"briefing": "Misión final de Normandía. Un Pershing, el Rey del Bocage, cierra el paso entre los setos. Cázalo por los portillos: al perder blindaje se repliega a la siguiente línea y llama refuerzos. Si lo destruyes, el frente será tuyo: condecoración especial, 300 méritos y su tanque desbloqueado."},
 		],
 	},
 	Fronts.Id.AFRICA: {
@@ -146,6 +152,27 @@ const DATA: Dictionary = {
 	},
 }
 
+
+
+## Jefes de frente: estructura común para los tres. Normandía está implementado; Kursk (tren
+## blindado de Ponyri) y África (acorazado de Tobruk) quedan definidos con su condecoración,
+## a la espera de su misión final. La condecoración es por frente, gane el bando que gane.
+const FRONT_BOSSES: Dictionary = {
+	Fronts.Id.NORMANDY: {"name": "EL REY DEL BOCAGE", "decoration": "CONDECORACIÓN DE NORMANDÍA", "implemented": true,
+		"boss_tank": {Fronts.Faction.ALLIES: "tiger2", Fronts.Faction.AXIS: "m26_pershing"}},
+	Fronts.Id.AFRICA: {"name": "EL ACORAZADO DE TOBRUK", "decoration": "CONDECORACIÓN DEL DESIERTO", "implemented": false,
+		"boss_tank": {Fronts.Faction.ALLIES: "tiger1", Fronts.Faction.AXIS: "churchill"}},
+	Fronts.Id.KURSK: {"name": "EL TREN BLINDADO DE PONYRI", "decoration": "CONDECORACIÓN DE KURSK", "implemented": false,
+		"boss_tank": {Fronts.Faction.ALLIES: "elefant", Fronts.Faction.AXIS: "is2"}},
+}
+
+## Índice de la misión final de una campaña, o -1 si ese frente aún no la tiene.
+static func front_boss_index(faction: int, front_choice: int) -> int:
+	var list: Array[Dictionary] = missions(faction, front_choice)
+	for i in list.size():
+		if list[i].get("type") == "front_boss":
+			return i
+	return -1
 
 
 static func missions(faction: int, front_choice: int) -> Array[Dictionary]:

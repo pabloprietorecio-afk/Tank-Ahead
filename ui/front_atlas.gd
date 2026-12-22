@@ -186,7 +186,7 @@ func _build_relief() -> void:
 
 func _display() -> void:
 	var front := index if missions.is_empty() else GameSession.front_choice
-	title.text = Loc.t(Fronts.NAMES[front])
+	title.text = Loc.t(Fronts.NAMES[front]) + ("  ·  " + Loc.t("¡FRENTE COMPLETADO!") if GameSession.front_completed(front) else "")
 	page.visible = missions.is_empty()
 	vehicle.visible = missions.is_empty()
 	mission_rows.visible = not missions.is_empty()
@@ -228,7 +228,8 @@ func _list_missions() -> void:
 			mark = "★ "
 		elif not GameSession.test_missions_only() and not GameSession.mission_available(id,progress):
 			mark = "🔒 "
-		var caption := "%s%d. %s" % [mark,slot+1,Loc.t(campaign[id].title)]
+		var crown := "♛ " if campaign[id].get("type") == "front_boss" else ""
+		var caption := "%s%s%d. %s" % [mark,crown,slot+1,Loc.t(campaign[id].title)]
 		var stars := GameSession.mission_stars(id,progress) if completed else 0
 		row.accessibility_name = caption
 		if completed:

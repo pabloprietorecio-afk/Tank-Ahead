@@ -69,7 +69,7 @@ func _ready() -> void:
 	page.size = Vector2(865,412)
 	page.add_theme_constant_override("separation", 12)
 	tabs = HBoxContainer.new()
-	var names := [Loc.t("EXPEDIENTE"), Loc.t("MEDALLAS") + "  %d/41" % earned.size(), Loc.t("ESCALAFÓN"), Loc.t("HISTORIAL"), Loc.t("RETO SEMANAL")]
+	var names := [Loc.t("EXPEDIENTE"), Loc.t("MEDALLAS") + "  %d/%d" % [earned.size(), ServiceRecord.TOTAL_MEDALS], Loc.t("ESCALAFÓN"), Loc.t("HISTORIAL"), Loc.t("RETO SEMANAL")]
 	for i in names.size():
 		var tab := _button(names[i], _show_tab.bind(i))
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -242,7 +242,7 @@ func _show_tab(index: int) -> void:
 			for tank in vehicles:
 				if vehicles[tank] > vehicles.get(favorite, 0):
 					favorite = tank
-			_row(grid, Loc.t("Misiones"), "%d / 48" % stats.missions)
+			_row(grid, Loc.t("Misiones"), "%d / %d" % [stats.missions, Ranks.ALL_MISSIONS])
 			_row(grid, Loc.t("Mejor oleada"), str(stats.wave))
 			_row(grid, Loc.t("Batallas"), str(stats.games))
 			_row(grid, Loc.t("Tiempo de servicio"), Loc.t("%d h %02d min") % [floori(duration / 3600.0), floori(duration / 60.0) % 60])
@@ -251,7 +251,7 @@ func _show_tab(index: int) -> void:
 			_row(grid, Loc.t("Mejor racha"), str(stats.streak))
 			_row(grid, Loc.t("Capturas del equipo"), str(stats.flags))
 			_row(grid, Loc.t("Vehículo favorito"), favorite)
-			_row(grid, Loc.t("Medallas"), "%d / 41" % earned.size())
+			_row(grid, Loc.t("Medallas"), "%d / %d" % [earned.size(), ServiceRecord.TOTAL_MEDALS])
 			var footer := HBoxContainer.new()
 			record.add_child(footer)
 			for id in earned.slice(0,4):
@@ -294,6 +294,12 @@ func _show_tab(index: int) -> void:
 			rescue_icon.ribbon = 8
 			rescue_icon.dim = not earned.has(ServiceRecord.RESCUE_MEDAL)
 			_row(grid,ServiceRecord.title(ServiceRecord.RESCUE_MEDAL),"1 / 1" if not rescue_icon.dim else "0 / 1",rescue_icon,not rescue_icon.dim)
+			for front in 3:
+				var medal_id: int = ServiceRecord.FRONT_MEDALS[front]
+				var front_icon := RankBadge.create(11 + front,52)
+				front_icon.ribbon = ServiceRecord.ribbon_of(medal_id)
+				front_icon.dim = not earned.has(medal_id)
+				_row(grid,ServiceRecord.title(medal_id),"1 / 1" if not front_icon.dim else "0 / 1",front_icon,not front_icon.dim)
 		2:
 			var how := RankPanel._label(Loc.t("MÉRITOS: MISIÓN DE LA HISTORIA GANADA 100 · TUTORIAL 50 · CADA OLEADA QUE BATE TU RÉCORD DE SUPERVIVENCIA 10 · VICTORIA EN CAPTURA LA BANDERA 40"), 17, MUTED)
 			how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -303,7 +309,7 @@ func _show_tab(index: int) -> void:
 			for i in Ranks.NAMES.size():
 				var cost := str(Ranks.MERITS[i])
 				if i >= 10:
-					cost = Loc.t("%d + 48 MISIONES") % Ranks.MERITS[i]
+					cost = Loc.t("%d + %d MISIONES") % [Ranks.MERITS[i], Ranks.ALL_MISSIONS]
 				if i > 10:
 					cost += " + %d " % Ranks.REQUIRED[i-10] + Loc.t("MEDALLAS")
 				_row(grid, Ranks.name_of(i), cost, RankBadge.create(i, 42), i <= rank)

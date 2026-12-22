@@ -5,6 +5,7 @@ extends GameMode
 ## complejo (aeródromo, puerto, central, fábrica, cuartel general) · defend: resistir en la
 ## posición · boss: abatir al comandante · liberate: derribar las alambradas de un campo ·
 ## breakthrough: cruzar las líneas enemigas hasta la salida, en el extremo norte del mapa.
+## front_boss: jefe que cierra el frente, atrincherado y con repliegue por fases.
 
 const ZONE_RADIUS: float = 22.0
 const TARGET_CENTER := Vector3(0.0, 0.0, -110.0)
@@ -62,6 +63,15 @@ var recon_marked := false
 var _recon_exit := Vector3.ZERO
 var _recon_guards: Array[Tank] = []
 var _commander: Tank
+## Jefe de frente: fase actual (0..2), si se está replegando y a dónde.
+var _boss_phase: int = 0
+var _boss_retreating: bool = false
+var _boss_post := Vector2.ZERO
+const BOSS_ARMOR: float = 400.0
+const BOSS_DAMAGE: float = 18.0
+const BOSS_RELOAD: float = 2.9
+const BOSS_PHASE_AT: Array[float] = [0.66, 0.33]
+const BOSS_POSTS: Array[Vector2] = [Vector2(0.0, -70.0), Vector2(-48.0, -115.0), Vector2(36.0, -155.0)]
 var _objectives: Array[Destructible] = []
 var _objective_names: Array[String] = []
 var _depot_points: Array[Vector2] = []
@@ -303,6 +313,8 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 				await Loading.breathe()
 				await _guards(point, 2)
 			await _guards(Vector2(EXIT_POINT.x, EXIT_POINT.z), 2)
+		"front_boss":
+			_start_front_boss()
 		"boss":
 			var heaviest: TankStats = roster(ENEMY_TEAM)[0]
 			for stats in roster(ENEMY_TEAM):
@@ -327,6 +339,87 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 	goals_ready = true
 	# El objetivo se anuncia con las cifras ya echadas (dependen de la dificultad).
 	message.emit("%s — %s" % [Loc.t(mission["title"]), _objective_line()], true)
+
+
+## Ficha del jefe de frente: blindaje y pegada fijos (~16 impactos del jugador), sea el
+## vehículo que sea. La última fase recarga más rápido.
+static func boss_stats_for(mission_data: Dictionary) -> TankStats:
+	var stats: TankStats = Fronts.tank(str(mission_data.get("boss_tank", "tiger2"))).duplicate()
+	stats.max_armor = BOSS_ARMOR
+	stats.damage = BOSS_DAMAGE
+	stats.reload_time = BOSS_RELOAD
+	stats.display_name = Loc.t(str(mission_data.get("title", "EL REY DEL BOCAGE")))
+	stats.score_value *= 5
+	stats.attack_range = maxf(stats.attack_range, 105.0)
+	stats.detect_range = maxf(stats.detect_range, 160.0)
+	return stats
+
+
+func _start_front_boss() -> void:
+	_boss_phase = 0
+	_boss_retreating = false
+	_boss_post = free_point_near(BOSS_POSTS[0], 0.0, 14.0)
+	_commander = spawn_tank(boss_stats_for(mission), ENEMY_TEAM, _boss_post, PI)
+	alive += 1
+	_commander.is_objective = true
+	_commander.refresh_highlight()
+	_commander.add_to_group(&"radar_marks")
+	_commander.set_meta("radar_color", Color(0.95, 0.75, 0.2))
+	_commander.set_meta("radar_shape", "diamond")
+	_boss_hold()
+	# Escolta ligera junto al primer portillo.
+	for side: float in [-1.0, 1.0]:
+		var guard := _spawn_enemy(free_point_near(_boss_post + Vector2(side * 26.0, 10.0), 0.0, 12.0))
+		var brain: AIBrain = guard.get_node("AIBrain")
+		brain.hunt = false
+		brain.hold_position = true
+		brain.objective = Vector3(_boss_post.x, 0.0, _boss_post.y)
+		brain.objective_radius = 6.0
+		guard.set_meta(&"waiting", true)
+		_waiting += 1
+
+
+func _boss_hold() -> void:
+	var brain: AIBrain = _commander.get_node("AIBrain")
+	brain.hunt = false
+	brain.hold_position = true
+	brain.objective = Vector3(_boss_post.x, 0.0, _boss_post.y)
+	brain.objective_radius = 2.0
+
+
+## Barra del jefe para el HUD: nombre, fracción de blindaje y fase (1..3).
+func boss_bar() -> Dictionary:
+	if kind != "front_boss" or not is_instance_valid(_commander):
+		return {}
+	return {"name": _commander.stats.display_name, "fraction": _commander.health.fraction(),
+		"phase": _boss_phase + 1, "destroyed": _commander.is_destroyed}
+
+
+func _tick_front_boss() -> void:
+	if not is_instance_valid(_commander) or _commander.is_destroyed:
+		return
+	if _boss_retreating:
+		var here := Vector2(_commander.global_position.x, _commander.global_position.z)
+		if here.distance_to(_boss_post) <= 7.0:
+			_boss_retreating = false
+			_commander.stats.max_speed = 4.5
+			_boss_hold()
+			message.emit(Loc.t("¡%s SE HA REPLEGADO A LA SIGUIENTE LÍNEA!") % _commander.stats.display_name, true)
+		return
+	if _boss_phase < BOSS_PHASE_AT.size() and _commander.health.fraction() <= BOSS_PHASE_AT[_boss_phase]:
+		_boss_phase += 1
+		_boss_retreating = true
+		_boss_post = free_point_near(BOSS_POSTS[_boss_phase], 0.0, 14.0)
+		if _boss_phase == 2:
+			_commander.stats.reload_time = BOSS_RELOAD * 0.75
+		_commander.stats.max_speed = 9.0
+		var brain: AIBrain = _commander.get_node("AIBrain")
+		brain.hold_position = false
+		brain.order(Vector3(_boss_post.x, 0.0, _boss_post.y), 2.0, true)
+		_spawn_wave(3)
+		if is_instance_valid(player) and not player.is_destroyed:
+			player.health.heal(30.0)
+		message.emit(Loc.t("¡%s SE REPLIEGA! REFUERZOS EN CAMINO · REPARACIÓN +30") % _commander.stats.display_name, true)
 
 
 ## Carros enemigos que no salen a buscar al jugador: esperan repartidos a lo ancho del campo,
@@ -475,6 +568,8 @@ func _objective_line() -> String:
 			return Loc.t("RESISTE EN LA POSICIÓN %d s") % int(mission["time"])
 		"breakthrough":
 			return Loc.t("CRUZA LAS LÍNEAS ENEMIGAS HASTA LA SALIDA (ROMBO AZUL EN EL RADAR)")
+		"front_boss":
+			return Loc.t("DESTRUYE A %s (ROMBO DORADO EN EL RADAR)") % Loc.t(str(mission.get("title", "")))
 		_:
 			return Loc.t("DESTRUYE AL COMANDANTE (ROMBO VIOLETA EN EL RADAR)")
 
@@ -502,8 +597,8 @@ func goal_bearing(index: int) -> Vector2i:
 		"infiltration":
 			if _phase == InfiltrationPhase.ESCAPE:
 				destination = EXIT_POINT
-		"boss", "recon":
-			if (kind == "boss" or recon_marked) and is_instance_valid(_commander) and not _commander.is_destroyed:
+		"boss", "front_boss", "recon":
+			if (kind in ["boss", "front_boss"] or recon_marked) and is_instance_valid(_commander) and not _commander.is_destroyed:
 				destination = _commander.global_position
 		"destroy", "liberate", "sabotage":
 			if index < _objectives.size() and is_instance_valid(_objectives[index]) and _objectives[index].is_in_group(&"radar_marks"):
@@ -547,6 +642,8 @@ func status_text() -> String:
 			return Loc.t("%s   RESISTE %d s") % [Loc.t(mission["title"]), ceili(time_left)]
 		"breakthrough":
 			return Loc.t("%s   SALIDA A %d m") % [Loc.t(mission["title"]), roundi(_exit_distance())]
+		"front_boss":
+			return Loc.t("%s   FASE %d/3   %d%%") % [Loc.t(mission["title"]), _boss_phase + 1, roundi(_commander.health.fraction() * 100.0) if is_instance_valid(_commander) else 0]
 		_:
 			return Loc.t("%s   COMANDANTE %d%%") % [Loc.t(mission["title"]), roundi(_commander.health.fraction() * 100.0) if is_instance_valid(_commander) else 0]
 
@@ -567,6 +664,8 @@ func objective_lines() -> Array[String]:
 		lines.append(Loc.t("%s ALCANZAR LA SALIDA (NORTE)") % ("✔" if is_over and _exit_distance() <= EXIT_RADIUS else "▢"))
 	if kind == "boss":
 		lines.append("%s %s" % ["▢" if is_instance_valid(_commander) and not _commander.is_destroyed else "✔", Loc.t("COMANDANTE")])
+	if kind == "front_boss":
+		lines.append("%s %s · %s %d/3" % ["▢" if is_instance_valid(_commander) and not _commander.is_destroyed else "✔", Loc.t(str(mission.get("title", ""))), Loc.t("FASE"), _boss_phase + 1])
 	return lines
 
 
@@ -625,6 +724,8 @@ func _process(delta: float) -> void:
 			_tick_escort(delta)
 		"infiltration":
 			_tick_infiltration(delta)
+		"front_boss":
+			_tick_front_boss()
 		"assault", "boss":
 			var group: int = mini(_to_spawn, WAVE_SIZE[GameSettings.difficulty])
 			if group > 0 and _spawn_timer <= 0.0 and _roaming() + group <= WAVE_ALIVE[GameSettings.difficulty]:
@@ -1075,7 +1176,7 @@ func _on_tank_destroyed(tank: Tank, killer: Node) -> void:
 			return
 		_commander.remove_from_group(&"radar_marks")
 		get_tree().call_group(&"voice", &"say", "commander", VoiceManager.Priority.HIGH)
-		_win(Loc.t("COMANDANTE ABATIDO"))
+		_win(Loc.t("¡FRENTE COMPLETADO!") if kind == "front_boss" else Loc.t("COMANDANTE ABATIDO"))
 	elif kind == "assault":
 		remaining -= 1
 		if remaining <= 0:

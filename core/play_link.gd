@@ -86,7 +86,7 @@ static func pack() -> String:
 	if cfg.load(GameSession.PROGRESS_PATH) != OK:
 		return ""
 	var save := {"version":1}
-	for section in ["campaign","ranks","survival","tutorial","rewarded_failure","service"]:
+	for section in ["campaign","ranks","survival","tutorial","rewarded_failure","tank_unlocks","service"]:
 		var entries := {}
 		if cfg.has_section(section):
 			for key in cfg.get_section_keys(section):
@@ -100,7 +100,7 @@ static func unpack(raw: String) -> Dictionary:
 	var obj: Variant = JSON.parse_string(raw)
 	if not obj is Dictionary or obj.get("version") != 1:
 		return {}
-	for section in ["campaign","ranks","survival","tutorial","rewarded_failure","service"]:
+	for section in ["campaign","ranks","survival","tutorial","rewarded_failure","tank_unlocks","service"]:
 		if not obj.get(section) is Dictionary:
 			return {}
 		for key in obj[section]:
@@ -108,7 +108,7 @@ static func unpack(raw: String) -> Dictionary:
 			if section == "service":
 				if key != "stats" or not v is Dictionary or not _valid_stats(v):
 					return {}
-			elif section in ["tutorial","rewarded_failure"] or (section == "campaign" and GameSession.is_inserted_key(key)):
+			elif section in ["tutorial","rewarded_failure","tank_unlocks"] or (section == "campaign" and GameSession.is_inserted_key(key)):
 				if not v is bool:
 					return {}
 			elif not _counter(v) or (section == "campaign" and v > GameSession.campaign_progress_limit(key)):

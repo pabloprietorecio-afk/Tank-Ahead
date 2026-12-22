@@ -1600,6 +1600,7 @@ func _draw() -> void:
 	if tank == null or (_scope_zoom != null and director.observing()):
 		return
 	_draw_armor(center)
+	_draw_boss_bar()
 	_draw_objectives()
 	_draw_flag_board()
 	_draw_raid_warning(center)
@@ -1607,6 +1608,31 @@ func _draw() -> void:
 	_draw_tank_icon(icon_center, green)
 	if is_instance_valid(tank.aim_lock):
 		_draw_locked_target(tank.aim_lock, icon_center + Vector2(44.0, -24.0))
+
+
+## Barra del jefe de frente: nombre, fase y blindaje en tres tramos, arriba en el centro
+## sin tapar la mira ni el radar.
+func _draw_boss_bar() -> void:
+	var story := director as StoryMode
+	if story == null:
+		return
+	var bar: Dictionary = story.boss_bar()
+	if bar.is_empty() or bar.get("destroyed", false):
+		return
+	var font := ThemeDB.fallback_font
+	var width: float = minf(500.0, size.x * 0.44)
+	var x: float = (size.x - width) * 0.5
+	var y: float = 132.0
+	var title: String = "%s · %s %d/3" % [bar["name"], Loc.t("FASE"), int(bar["phase"])]
+	draw_rect(Rect2(x - 10.0, y - 26.0, width + 20.0, 52.0), Color(0.03, 0.03, 0.02, 0.62))
+	draw_string(font, Vector2(x, y - 6.0), title, HORIZONTAL_ALIGNMENT_CENTER, width, 19, Color(0.98, 0.82, 0.35))
+	var fraction: float = clampf(float(bar["fraction"]), 0.0, 1.0)
+	draw_rect(Rect2(x, y + 2.0, width, 13.0), Color(0.12, 0.1, 0.08, 0.9))
+	draw_rect(Rect2(x, y + 2.0, width * fraction, 13.0), Color(0.85, 0.28, 0.16))
+	for i in [1, 2]:
+		var tick: float = x + width * (1.0 - i / 3.0)
+		draw_line(Vector2(tick, y + 2.0), Vector2(tick, y + 15.0), Color(0.95, 0.9, 0.75), 2.0)
+	draw_rect(Rect2(x, y + 2.0, width, 13.0), Color(0.9, 0.78, 0.45, 0.8), false, 1.5)
 
 
 func _draw_locked_target(target: Tank, origin: Vector2) -> void:
