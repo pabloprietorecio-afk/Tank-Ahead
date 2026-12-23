@@ -10,6 +10,7 @@ boot_splash/fullsize=true
 boot_splash/bg_color=Color(0, 0, 0, 1)
 run/main_scene="res://ui/intro/intro.tscn"
 run/main_scene.mission_preview="res://levels/main_menu.tscn"
+run/main_scene.boss_preview="res://levels/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/version="0.0.0"
 

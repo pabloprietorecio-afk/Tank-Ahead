@@ -233,9 +233,17 @@ func _ready() -> void:
 	Ads.rewarded_result.connect(_on_rewarded_result)
 	var page: String = GameSession.menu_page
 	GameSession.menu_page = ""
-	if GameSession.test_missions_only():
+	if GameSession.boss_preview_only() and page == "":
+		# SOLO PRUEBA (preset «Jefes prueba»): directo al parte del jefe de Normandía,
+		# desbloqueado, para probarlo sin superar la campaña ni ver premium/anuncio.
 		GameSession.mode = GameSession.Mode.STORY
 		GameSession.faction = Fronts.Faction.ALLIES
+		GameSession.front_choice = Fronts.Id.NORMANDY
+		_page_briefing(Campaign.front_boss_index(Fronts.Faction.ALLIES, Fronts.Id.NORMANDY))
+	elif GameSession.test_missions_only():
+		GameSession.mode = GameSession.Mode.STORY
+		if not GameSession.boss_preview_only():
+			GameSession.faction = Fronts.Faction.ALLIES
 		if page == "briefing" and GameSession.mission_index >= 0 and GameSession.mission_index < GameSession.missions().size():
 			_page_briefing(GameSession.mission_index)
 		else:

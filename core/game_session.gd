@@ -330,8 +330,15 @@ static func _reward_key(index: int) -> String:
 
 
 ## ¿La misión exige premium y aún no se tiene? (El anuncio recompensado la abre una vez.)
+## SOLO PRUEBA: «boss_preview» lo pone únicamente el preset «Jefes prueba» de la rama
+## feature/jefes-frentes; abre el parte del jefe de Normandía al arrancar, sin campaña
+## ni premium. No debe llegar a main ni a producción así.
+static func boss_preview_only() -> bool:
+	return OS.has_feature("boss_preview")
+
+
 static func test_missions_only() -> bool:
-	return OS.has_feature("mission_preview")
+	return OS.has_feature("mission_preview") or boss_preview_only()
 
 
 ## Orden de presentación; los índices de Campaign.missions() no se renumeran.
