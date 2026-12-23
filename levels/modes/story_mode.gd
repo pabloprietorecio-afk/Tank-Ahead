@@ -67,7 +67,12 @@ var _commander: Tank
 var _boss_phase: int = 0
 var _boss_retreating: bool = false
 var _boss_post := Vector2.ZERO
-const BOSS_ARMOR: float = 400.0
+# 700 = 28 cañonazos del jugador de serie (25 de daño, Fronts.PLAYER_DAMAGE).
+# Con 400 eran 16, y el misil (120) se comía el 30 % —casi una fase entera de 136—,
+# así que entre el misil, unos pocos cañonazos y los 4 aliados caía enseguida
+# (prueba de Pablo, 23/12/2026). Ahora el misil es el 17 % y media fase (233):
+# hace daño sin resolverla de un golpe.
+const BOSS_ARMOR: float = 700.0
 const BOSS_DAMAGE: float = 18.0
 const BOSS_RELOAD: float = 2.9
 const BOSS_PHASE_AT: Array[float] = [0.66, 0.33]
@@ -341,7 +346,7 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 	message.emit("%s — %s" % [Loc.t(mission["title"]), _objective_line()], true)
 
 
-## Ficha del jefe de frente: blindaje y pegada fijos (~16 impactos del jugador), sea el
+## Ficha del jefe de frente: blindaje y pegada fijos (~28 impactos del jugador), sea el
 ## vehículo que sea. La última fase recarga más rápido.
 static func boss_stats_for(mission_data: Dictionary) -> TankStats:
 	var stats: TankStats = Fronts.tank(str(mission_data.get("boss_tank", "tiger2"))).duplicate()

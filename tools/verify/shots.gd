@@ -1028,7 +1028,7 @@ class Runner extends Node:
 			else:
 				var boss_mission: Dictionary = Campaign.missions(faction, Fronts.Id.NORMANDY)[boss_index]
 				var boss_stats: TankStats = StoryMode.boss_stats_for(boss_mission)
-				if boss_stats.max_armor != 400.0 or boss_stats.damage != 18.0 or absf(boss_stats.reload_time - 2.9) > 0.001:
+				if boss_stats.max_armor != 700.0 or boss_stats.damage != 18.0 or absf(boss_stats.reload_time - 2.9) > 0.001:
 					bad_boss += 1
 		if ServiceRecord.FRONT_MEDALS.size() != 3 or ServiceRecord.TOTAL_MEDALS != 44:
 			bad_boss += 1

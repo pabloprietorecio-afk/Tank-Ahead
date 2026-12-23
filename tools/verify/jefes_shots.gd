@@ -63,5 +63,11 @@ func _run() -> void:
 	await get_tree().create_timer(2.5).timeout
 	print("JEFE ", mode.status_text(), " | ", mode.boss_bar())
 	await _snap("jefes_rey_del_bocage")
+	# Con prismáticos: la barra de zoom debe caer a la derecha de su silueta,
+	# sin tapar radar ni botones (arreglo de Puerto).
+	mode.player.set_binoculars(true)
+	await get_tree().create_timer(1.5).timeout
+	await _snap("jefes_zoom_prismaticos")
+	mode.player.set_binoculars(false)
 	print("JEFES SHOTS DONE")
 	get_tree().quit()
