@@ -190,19 +190,36 @@ func run() -> void:
 		await check_arcade()
 	if args.has("restart"):
 		await check_restart()
-	# Dejar concluir el fundido y las tareas diferidas del menú antes de cerrar
-	# el motor. En 4.7.2 la destrucción durante esas tareas puede bloquear el cierre.
-	await tree.create_timer(0.6, true).timeout
+	# Terminar esta corrutina y soltar sus referencias a nodos de la partida
+	# antes de desmontar el árbol y cerrar el motor.
+	_finish_test.call_deferred(kind)
+
+
+func _settle_real_time(milliseconds: int) -> void:
+	var until := Time.get_ticks_msec() + milliseconds
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+
+
+func _finish_test(kind: String) -> void:
+	var tree := get_tree()
+	# --fixed-fps acelera los temporizadores virtuales: debemos dejar que el
+	# ResourceLoader y el audio completen su limpieza en tiempo de reloj real.
+	await _settle_real_time(500)
+	assert(Loading.current == null and Loading._pending.is_empty())
+	for child: Node in tree.root.get_children():
+		assert(not child is Loading)
 	if is_instance_valid(tree.current_scene):
 		var old_scene := tree.current_scene
 		tree.current_scene = null
 		old_scene.queue_free()
-	for i in 3:
-		await tree.process_frame
-	print("MISSION_RETRY_OK ",kind," shows=",sdk.shown)
+	arena = null
 	Ads._admob = null
+	var shown := sdk.shown
 	sdk.free()
-	tree.quit()
+	await _settle_real_time(500)
+	print("MISSION_RETRY_OK ",kind," shows=",shown)
+	tree.quit.call_deferred()
 
 func check_arcade() -> void:
 	Premium.set_premium(true)

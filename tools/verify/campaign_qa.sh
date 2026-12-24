@@ -8,7 +8,7 @@ run_check() {
   shift 3
   local output="$logs/$scenario.log"
   XDG_DATA_HOME="$logs/$scenario" timeout 180 godot --headless --fixed-fps 60 \
-    "res://tools/verify/$scene.tscn" --quit-after 20000 -- "$@" > "$output" 2>&1 || { cat "$output"; return 1; }
+    "res://tools/verify/$scene.tscn" --quit-after 20000 -- "$@" > "$output" 2>&1 || { rc=$?; cat "$output"; echo "QA_EXIT $scenario status=$rc" >&2; return 1; }
   if grep -q '^SCRIPT ERROR' "$output" || ! grep -q "^$marker" "$output"; then
     cat "$output"
     return 1

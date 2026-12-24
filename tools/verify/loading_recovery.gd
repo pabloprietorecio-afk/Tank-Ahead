@@ -59,5 +59,23 @@ func run() -> void:
 		return
 	if not check(FileAccess.file_exists(Loading.REPORT_PATH), "local loading report saved"):
 		return
+	_finish_test.call_deferred()
+
+
+func _finish_test() -> void:
+	var tree := get_tree()
+	# Dejar desaparecer las capas de carga y completar los trabajos del menú.
+	var deadline := Time.get_ticks_msec() + 500
+	while Time.get_ticks_msec() < deadline:
+		await tree.process_frame
+	if not check(Loading._pending.is_empty(), "no outstanding threaded load"):
+		return
+	if is_instance_valid(tree.current_scene):
+		var old := tree.current_scene
+		tree.current_scene = null
+		old.queue_free()
+	deadline = Time.get_ticks_msec() + 500
+	while Time.get_ticks_msec() < deadline:
+		await tree.process_frame
 	print("LOADING_RECOVERY checks=%d failures=0" % checks)
-	tree.quit()
+	tree.quit.call_deferred()
