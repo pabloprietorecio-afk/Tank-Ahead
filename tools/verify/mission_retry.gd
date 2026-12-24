@@ -339,6 +339,8 @@ func check_restart() -> void:
 	GameSession.mission_index = (GameSession.mission_index + 1) % GameSession.missions().size()
 	assert(not arena.can_retry_in_place())
 	arena._hud._to_menu()
-	for i in 3:
-		await get_tree().process_frame
+	# La vuelta al menú carga en un hilo; tres cuadros ya no garantizan el cambio.
+	await wait_load()
 	assert(weak_arena.get_ref() == null)
+	assert(get_tree().current_scene != null and get_tree().current_scene.scene_file_path == Loading.MENU)
+	assert(Loading.last_report.begins_with("OK | main_menu.tscn"))
