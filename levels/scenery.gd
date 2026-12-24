@@ -71,6 +71,7 @@ static func leaf_crown_mesh(variant: int, cards: int = 120, spread: float = 1.0)
 		add_card(st, rng, center, facing, size, light, radius, Vector3.ZERO)
 	var mesh: ArrayMesh = st.commit()
 	_cards[key] = mesh
+	PerformanceProfile.trim_cache(_cards, 96)
 	return mesh
 
 
@@ -155,6 +156,7 @@ static func hedge_cards(rings: Array) -> MeshInstance3D:
 						_hedge_sprig(twigs, at, at + Vector3(0.012, 0.028, 0.012), rng.randf_range(0.024, 0.040), Color(0.89, 0.85, 0.68))
 	var leaves := MeshInstance3D.new()
 	leaves.name = "Hojas"
+	leaves.add_to_group(&"adaptive_hedge_detail")
 	leaves.mesh = st.commit()
 	leaves.material_override = leaf_material(Color(0.66, 0.63, 0.52), 0.012)
 	leaves.set_meta(&"foliage", true)
@@ -237,6 +239,7 @@ static func palm_crown_mesh(variant: int, fronds: int = 16) -> ArrayMesh:
 					st.add_vertex(point)
 	var mesh: ArrayMesh = st.commit()
 	_cards[key] = mesh
+	PerformanceProfile.trim_cache(_cards, 96)
 	return mesh
 
 
@@ -315,6 +318,7 @@ static func pine_crown_mesh(variant: int) -> ArrayMesh:
 	Scenery.add_card(st, rng, Vector3(0.0, 0.99, 0.0), Vector3(0.0, 0.2, 1.0).normalized(), 0.06, 1.0, Vector3(0.25, 0.4, 0.25), Vector3(0.0, 0.68, 0.0))
 	var mesh: ArrayMesh = st.commit()
 	_cards[key] = mesh
+	PerformanceProfile.trim_cache(_cards, 96)
 	return mesh
 
 
@@ -328,6 +332,7 @@ static func leaf_material(tint: Color, sway: float = 0.04, atlas: String = "leav
 		mat.set_shader_parameter("tint", tint)
 		mat.set_shader_parameter("sway", sway)
 		_leaf_materials[key] = mat
+		PerformanceProfile.trim_cache(_leaf_materials, 96)
 	return _leaf_materials[key]
 
 
@@ -347,6 +352,7 @@ static func bark_material(tint: Color = Color.WHITE) -> ShaderMaterial:
 		mat.set_shader_parameter("bark_normal", texture("bark_n.jpg"))
 		mat.set_shader_parameter("tint", tint)
 		_bark_materials[key] = mat
+		PerformanceProfile.trim_cache(_bark_materials, 48)
 	return _bark_materials[key]
 
 
@@ -382,6 +388,28 @@ static func add_crown(prop: Node3D, core_mesh: Mesh, core_material: Material, le
 	leaves.set_meta(&"leaf_cards", true)
 	leaves.add_to_group(&"adaptive_foliage")
 	prop.add_child(leaves)
+	# Keep a cheap canopy silhouette for distant trees and constrained devices. A distance
+	# transition only changes drawing; the Destructible and its collision stay the same.
+	if OS.get_name() == "Android" and GameSettings.graphics_auto:
+		var fallback := MeshInstance3D.new()
+		fallback.mesh = core_mesh
+		fallback.material_override = core_material
+		fallback.position = position
+		fallback.rotation.y = yaw
+		fallback.scale = scale
+		fallback.set_meta(&"foliage", true)
+		add_canopy_lod(prop, leaves, fallback)
+
+
+static func add_canopy_lod(prop: Node3D, near_mesh: MeshInstance3D, far_mesh: MeshInstance3D) -> void:
+	var distance := 115.0 if GameSettings.performance_tier == PerformanceProfile.HIGH else 80.0
+	near_mesh.visibility_range_end = distance
+	near_mesh.add_to_group(&"adaptive_leaf_lod_near")
+	near_mesh.visible = GameSettings.performance_stage < 2
+	far_mesh.visibility_range_begin = 0.0 if GameSettings.performance_stage >= 2 else distance
+	far_mesh.set_meta(&"lod_distance", distance)
+	far_mesh.add_to_group(&"adaptive_leaf_lod_far")
+	prop.add_child(far_mesh)
 
 
 ## Paisaje en MEDIO o ALTO: el tronco sube hasta dentro de la copa (si no, asoma su corte
@@ -413,3 +441,8 @@ static func add_branches(prop: Node3D, trunk: MeshInstance3D, top: float, reach:
 ## Material del tronco: corteza fotográfica en MEDIO o ALTO; si no, el procedural de siempre.
 static func trunk_material(fallback: Material, tint: Color = Color.WHITE) -> Material:
 	return bark_material(tint) if detailed() else fallback
+
+static func trim_caches() -> void:
+	PerformanceProfile.trim_cache(_cards, 24)
+	PerformanceProfile.trim_cache(_leaf_materials, 24)
+	PerformanceProfile.trim_cache(_bark_materials, 12)

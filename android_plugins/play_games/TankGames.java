@@ -1,6 +1,10 @@
 package com.pabloprieto.games;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.os.Build;
+import android.os.PowerManager;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -40,6 +44,41 @@ public final class TankGames extends GodotPlugin {
         return signals;
     }
     private static final int PORTRAIT = 9032;
+
+    // Hardware/thermal hints for the game's AUTO graphics policy. No Play Games sign-in,
+    // permission, personal identifier, network call or UI interaction is needed.
+    private ActivityManager memoryManager() {
+        Activity activity = getActivity();
+        return activity == null ? null : (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+    }
+
+    @UsedByGodot public int deviceRamMb() {
+        ActivityManager manager = memoryManager();
+        if (manager == null) return 0;
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        return (int) (info.totalMem / (1024L * 1024L));
+    }
+
+    @UsedByGodot public boolean isLowRamDevice() {
+        ActivityManager manager = memoryManager();
+        return manager != null && manager.isLowRamDevice();
+    }
+
+    @UsedByGodot public boolean isMemoryPressure() {
+        ActivityManager manager = memoryManager();
+        if (manager == null) return false;
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        return info.lowMemory;
+    }
+
+    @UsedByGodot public int thermalStatus() {
+        Activity activity = getActivity();
+        if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return -1;
+        PowerManager manager = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+        return manager == null ? -1 : manager.getCurrentThermalStatus();
+    }
 
     private void portraitResult(String jpeg) {
         runOnRenderThread(() -> emitSignal("portrait_result", jpeg));

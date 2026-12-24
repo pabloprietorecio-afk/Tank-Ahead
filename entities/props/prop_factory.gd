@@ -53,6 +53,15 @@ static func tree(height: float) -> Destructible:
 		needles.set_meta(&"leaf_cards", true)
 		needles.add_to_group(&"adaptive_foliage")
 		prop.add_child(needles)
+		if OS.get_name() == "Android" and GameSettings.graphics_auto:
+			var fallback := MeshInstance3D.new()
+			fallback.mesh = _conifer_mesh()
+			fallback.material_override = VectorMaterials.organic(TREE_GREEN.darkened(0.15), Color(0.24, 0.4, 0.16), 2, 0.4, 0.22, 0.008)
+			fallback.scale = Vector3(height * 0.62, height * 0.8, height * 0.62)
+			fallback.position.y = height * 0.22
+			fallback.rotation.y = needles.rotation.y
+			fallback.set_meta(&"foliage", true)
+			Scenery.add_canopy_lod(prop, needles, fallback)
 		_add_box_shape(prop, Vector3(0.8, height, 0.8), Vector3(0.0, height * 0.5, 0.0))
 		return prop
 	# Abeto: tres pisos de ramas fundidos en una malla.
@@ -918,6 +927,7 @@ static func _sandbags_detailed(length: float) -> Destructible:
 			var x: float = rng.randf_range(-length * 0.45, length * 0.45)
 			parts.append([bag, Transform3D(Basis(Vector3.UP, rng.randf_range(-1.0, 1.0)).scaled(Vector3(0.66, 0.24, 0.5)), Vector3(x, 0.11, (0.85 if i == 0 else -0.85)))])
 		_meshes[key] = _merge(parts)
+		PerformanceProfile.trim_cache(_meshes, 96)
 	var wall := MeshInstance3D.new()
 	wall.mesh = _meshes[key]
 	var burlap: Color = [Color(0.6, 0.52, 0.36), Color(0.55, 0.5, 0.38), Color(0.5, 0.44, 0.32)].pick_random()
@@ -1128,6 +1138,7 @@ static func _crown_mesh(variant: int) -> ArrayMesh:
 			var offset := Vector3(cos(angle) * 0.3, rng.randf_range(-0.18, 0.22), sin(angle) * 0.3)
 			parts.append([blob, Transform3D(Basis().scaled(Vector3(size, size * 0.85, size)), offset)])
 		_meshes[key] = _merge(parts)
+		PerformanceProfile.trim_cache(_meshes, 96)
 	return _meshes[key]
 
 
@@ -1281,6 +1292,7 @@ static func earth_bank(length: float, height: float = 1.6, width: float = 3.4, s
 	var key: String = "bank|%.1f|%.1f|%.1f" % [length, height, width]
 	if not _meshes.has(key):
 		_meshes[key] = _bank_mesh(length, height, width)
+		PerformanceProfile.trim_cache(_meshes, 96)
 	var visual := MeshInstance3D.new()
 	visual.mesh = _meshes[key]
 	# Hierba arriba y tierra en los taludes (patrón de ladera).
@@ -1331,6 +1343,7 @@ static func wheat_field(size: Vector2, ripe: Color = Color(0.74, 0.6, 0.26)) -> 
 			var shift: float = (0.15 if row_width > 1.0 else 0.6) * sin(i * 3.1)
 			parts.append([row, Transform3D(Basis().scaled(Vector3(wide / size.x, tall, 1.0)), Vector3(shift, tall * 0.5, -size.y * 0.5 + (i + 0.5) * size.y / rows))])
 		_meshes[key] = _merge(parts)
+		PerformanceProfile.trim_cache(_meshes, 96)
 	var field := MeshInstance3D.new()
 	field.name = "Trigal"
 	field.mesh = _meshes[key]
@@ -1707,3 +1720,6 @@ static func _station_front(prop: Destructible) -> void:
 	signboard.modulate = Color("fff0d2")
 	signboard.outline_size = 8
 	prop.add_child(signboard)
+
+static func trim_caches() -> void:
+	PerformanceProfile.trim_cache(_meshes, 24)

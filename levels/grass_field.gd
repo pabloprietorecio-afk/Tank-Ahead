@@ -61,7 +61,7 @@ func build() -> void:
 		_material.set_shader_parameter("tall_min", 0.12)
 		_material.set_shader_parameter("tall_max", 0.43)
 	material_override = _material
-	_build_map()
+	await _build_map()
 
 
 ## Cada mata reúne dos abanicos curvados. Los extremos de las hojas se separan
@@ -90,6 +90,7 @@ func _build_map() -> void:
 	var image := Image.create(cells, cells, false, Image.FORMAT_RGF)
 	var flat: bool = Terrain.is_flat()
 	for j in cells:
+		await Loading.breathe()
 		for i in cells:
 			var x: float = -half + (i + 0.5) * MAP_STEP
 			var z: float = -half + (j + 0.5) * MAP_STEP

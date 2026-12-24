@@ -393,10 +393,17 @@ static func _add_probes(root: Node3D, course: Course) -> void:
 	await root.get_tree().create_timer(0.6, true).timeout
 	if not is_instance_valid(root) or not root.is_inside_tree():
 		return
+	# Avoid a burst of expensive cubemap renders during loading or on a degraded device.
+	while Loading.current != null:
+		await root.get_tree().process_frame
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
 	var total: float = Ribbon.lengths(course.points)[course.points.size() - 1]
 	var count: int = maxi(1, int(ceil(total / 70.0)))
 	var step: float = total / count
 	for i in count:
+		if OS.get_name() == "Android" and GameSettings.graphics_auto and GameSettings.performance_stage >= 2:
+			return
 		var at: Vector2 = Ribbon.point_at(course.points, step * (i + 0.5))
 		var probe := ReflectionProbe.new()
 		probe.name = "Reflejo"
@@ -411,7 +418,12 @@ static func _add_probes(root: Node3D, course: Course) -> void:
 		# Sin la bruma del horizonte el reflejo sale lechoso: algo más apagado que el cielo.
 		probe.intensity = 0.62
 		probe.mesh_lod_threshold = 4.0
+		probe.add_to_group(&"adaptive_reflection")
 		root.add_child(probe)
+		if OS.get_name() == "Android" and i + 1 < count:
+			await root.get_tree().create_timer(0.25, true).timeout
+			if not is_instance_valid(root) or not root.is_inside_tree():
+				return
 
 
 ## Barrera invisible de un tramo de río: solo la tocan los tanques.

@@ -4,6 +4,8 @@ extends Node3D
 ## con humo, fuego, explosiones lejanas y la cámara girando despacio.
 
 var _camera: Camera3D
+var _sun: DirectionalLight3D
+var _environment: Environment
 var _time: float = 0.0
 var _fire_light: OmniLight3D
 var _boom_timer: float = 2.0
@@ -33,7 +35,8 @@ func _ready() -> void:
 	env.fog_density = 0.006
 	env.fog_light_color = Color(0.6, 0.38, 0.25)
 	env.fog_sky_affect = 0.5
-	env.glow_enabled = true
+	_environment = env
+	env.glow_enabled = not GameSettings.graphics_auto or GameSettings.active_scenery >= 2
 	env.glow_intensity = 0.8
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
@@ -43,7 +46,8 @@ func _ready() -> void:
 	sun.rotation = Vector3(deg_to_rad(-12.0), deg_to_rad(-70.0), 0.0)
 	sun.light_color = Color(1.0, 0.7, 0.45)
 	sun.light_energy = 1.4
-	sun.shadow_enabled = true
+	_sun = sun
+	sun.shadow_enabled = GameSettings.active_shadows
 	sun.directional_shadow_max_distance = 80.0
 	add_child(sun)
 	# El humo y el polvo de los efectos se iluminan con esta misma luz.
@@ -135,6 +139,13 @@ func _smoke(at: Vector3) -> void:
 	vent.rise = 3.0
 	vent.life = 6.0
 	add_child(vent)
+
+
+func refresh_graphics() -> void:
+	if is_instance_valid(_sun):
+		_sun.shadow_enabled = GameSettings.active_shadows
+	if _environment != null:
+		_environment.glow_enabled = not GameSettings.graphics_auto or GameSettings.active_scenery >= 2
 
 
 func _process(delta: float) -> void:

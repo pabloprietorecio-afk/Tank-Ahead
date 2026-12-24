@@ -116,7 +116,7 @@ func _mount(warm: bool, clean: bool) -> void:
 	Water.clear()
 	GameSettings.ensure_loaded()
 	GameSettings.apply_graphics_profile()
-	get_viewport().scaling_3d_scale = 1.0
+	GameSettings.apply_frame_budget(get_viewport())
 	Scenery.apply_globals()
 	AudioSetup.ensure()
 	GameSession.resolve_front()
@@ -272,7 +272,8 @@ func _mount(warm: bool, clean: bool) -> void:
 		grass.beach_from = BEACH_FROM
 		grass.front = GameSession.front
 		add_child(grass)
-		grass.build()
+		grass.add_to_group(&"adaptive_grass")
+		await grass.build()
 	await Loading.breathe()
 	_build_ui()
 	await Loading.step(0.84, "interfaz")
@@ -280,6 +281,7 @@ func _mount(warm: bool, clean: bool) -> void:
 		start_battle_audio()
 	await Loading.step(0.88, "voz y música")
 	await _mode.start(_player, self)
+	Fx.on(self).sync_graphics_budget()
 	_mission_key = _key()
 	_mounted = true
 	var with_intro: bool = not warm and GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false) and (_mode as StoryMode).kind != "base_alert"
@@ -334,7 +336,7 @@ func _build_environment() -> void:
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.fog_enabled = true
 	_env.fog_sky_affect = 0.6
-	_env.glow_enabled = true
+	_env.glow_enabled = not GameSettings.graphics_auto or OS.get_name() != "Android" or (GameSettings.performance_tier >= PerformanceProfile.UPPER and GameSettings.performance_stage < 2)
 	_env.glow_intensity = 0.6
 	_env.glow_bloom = 0.05
 	_env.fog_aerial_perspective = 0.35
@@ -342,6 +344,7 @@ func _build_environment() -> void:
 	_env.adjustment_contrast = 1.06
 	_env.adjustment_saturation = 1.08
 	var world_env := WorldEnvironment.new()
+	world_env.name = "WorldEnvironment"
 	world_env.environment = _env
 	add_child(world_env)
 
