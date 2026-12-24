@@ -1943,7 +1943,7 @@ class Runner extends Node:
 		for code: String in ["fr", "de", "ja", "en"]:
 			(intro.flags[code] as FlagButton).pressed.emit()
 			await get_tree().create_timer(0.6).timeout
-			var ok: bool = GameSettings.language == code and intro.title.flag == code and (intro.flags[code] as FlagButton).current and intro.start_button.text == Loc.t("EMPEZAR LA BATALLA") and intro.start_button.text != "EMPEZAR LA BATALLA"
+			var ok: bool = GameSettings.language == code and intro.title.flag == code and (intro.flags[code] as FlagButton).current and intro.start_button.text == Loc.t("CONTINUAR") and intro.start_button.text != "CONTINUAR"
 			changes += int(ok)
 			await _snap("arranque_idioma_%s" % code)
 		if changes != 4 or intro.shots != 4:

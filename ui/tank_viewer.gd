@@ -4,13 +4,13 @@ extends SubViewportContainer
 ## Funciona aunque el juego esté en pausa.
 
 var auto_rotate := false
+var static_preview := false
 var _finger: int = -1
 var _mouse_dragging: bool = false
 var _holder: Node3D
 var _viewport: SubViewport
 var _camera: Camera3D
 var _floor := MeshInstance3D.new()
-var _hangar: MeshInstance3D
 var _projection_size := Vector3.ZERO
 var _mission_bounds := AABB()
 static var _studio: Environment
@@ -95,6 +95,8 @@ func _notification(what: int) -> void:
 			_frame_projection()
 		elif _mission_bounds.has_volume():
 			_frame_mission_tank()
+			if static_preview:
+				_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _frame_projection() -> void:
@@ -120,11 +122,7 @@ func _frame_mission_tank() -> void:
 
 func show_tank(stats: TankStats, paint: Dictionary, mission_vehicle: bool = false) -> void:
 	_mission_bounds = AABB()
-	if mission_vehicle and _hangar == null:
-		_hangar = preload("res://ui/mission_hangar.gd").build()
-		_viewport.add_child(_hangar)
-	if _hangar:
-		_hangar.visible = mission_vehicle
+	# El carro es informativo; la nave decorativa no necesita geometría ni materiales.
 	for child in _holder.get_children():
 		_holder.remove_child(child)
 		child.queue_free()
@@ -143,6 +141,8 @@ func show_tank(stats: TankStats, paint: Dictionary, mission_vehicle: bool = fals
 				return
 	TankModel.build(model_root, stats, paint, mission_vehicle, not mission_vehicle)
 	_fit_exhibit(model_root, mission_vehicle)
+	if static_preview:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## Encuadra los modelos importados aunque usen otra escala u origen.
@@ -198,6 +198,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _rotate_model(distance: float) -> void:
 	_holder.rotation.y += TAU * distance / maxf(size.x, 1.0)
+	if static_preview:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _process(delta: float) -> void:

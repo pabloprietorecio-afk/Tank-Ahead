@@ -1,121 +1,171 @@
 class_name Loading
 extends CanvasLayer
-## Pantalla de carga: tapa el cambio de escena mientras se monta el campo de batalla. Un tanque
-## avanza por un terreno ondulado y una barra fina dice cuánto falta.
-##
-## Montar el campo ocupa al juego entero, así que se hace a trocitos para que la animación vaya
-## fluida: la escena se lee del disco en otro hilo y la arena y el modo de juego, en sus bucles,
-## ceden un cuadro cada pocos milisegundos de trabajo (`await Loading.breathe()`), además de en
-## cada paso grande (`await Loading.step(...)`, que mueve la barra). Mientras dura, el árbol está
-## en pausa (nada de la partida echa a andar a medio montar) y el mundo 3D no se pinta (lo tapa
-## esta pantalla y pintarlo en cada cuadro alargaría la carga); se pinta en los últimos cuadros,
-## ya con todo montado, para que la tarjeta gráfica lo prepare antes de retirar la pantalla.
-## Sin pantalla de carga abierta (las pruebas) nada cede y la arena se monta de una vez.
+## Pantalla de carga siempre activa; la escena se lee en segundo plano y el montaje
+## que necesita el hilo principal cede cuadros. Nunca recurrir a una lectura síncrona.
 
 const MENU := "res://levels/main_menu.tscn"
-static var _menu_requested := false
-
-const FADE: float = 0.4
-## Trabajo de montaje que cabe en un cuadro (ms) antes de ceder para repintar: deja sitio al
-## pintado dentro de los 33 ms de un cuadro a 30 por segundo.
-const BUDGET_MS: int = 10
-
+const ARENA := "res://levels/arena.tscn"
+const REPORT_PATH := "user://last_loading.txt"
+const FAILURE_PATH := "user://last_loading_failure.txt"
+const FADE := 0.4
+const BUDGET_MS := 6
+const STALL_MS := 45000
+const MAX_SAMPLES := 9000
+static var _pending: Dictionary = {}
 static var current: Loading
-## Cómo fue la última carga (cuadros, duración, el cuadro más largo): para el diagnóstico oculto
-## del menú, que es donde se puede leer en un móvil.
-static var last_report: String = ""
+static var last_report := ""
+static var last_failure := ""
 
 var warm_retry := false
-var title: String = ""
+var title := ""
+var _path := ""
 var _art: LoadingArt
-var _fading: float = -1.0
-## Con LOAD_TIMES en el entorno imprime lo que tarda cada paso.
-var _mark: int = 0
-var _trace: bool = false
-## Cuándo empezó el cuadro en curso (ms) y, para la traza, lo que tardó cada cuadro.
-var _frame_at: int = 0
-var _gaps: PackedInt32Array = []
-var _stage: String = ""
+var _fading := -1.0
+var _mark := 0
+var _trace := false
+var _frame_at := 0
+var _work_at := 0
+var _heartbeat_at := 0
+var _started_at := 0
+var _last_checkpoint := -2000
+var _gaps := PackedInt32Array()
+var _stage := ""
+var _phases := PackedStringArray()
+var _longest := 0
+var _slow := 0
+var _frames := 0
+var _failed := false
+var _recovering := false
+var _background := false
+var _error_panel: Control
 
 
-## Read the menu and its shared artwork while the intro is on screen.
+static func _request(path: String) -> bool:
+	if _pending.has(path):
+		return true
+	if not ResourceLoader.exists(path, "PackedScene"):
+		return false
+	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
+		return false
+	_pending[path] = true
+	return true
+
+
 static func prepare_menu() -> void:
-	if not _menu_requested:
-		_menu_requested = ResourceLoader.load_threaded_request(MENU,"PackedScene") == OK
+	if last_report.is_empty() and FileAccess.file_exists(REPORT_PATH):
+		last_report = FileAccess.get_file_as_string(REPORT_PATH)
+	if last_failure.is_empty() and FileAccess.file_exists(FAILURE_PATH):
+		last_failure = FileAccess.get_file_as_string(FAILURE_PATH)
+	if last_report.begins_with("EN CURSO"):
+		# La sesión anterior terminó sin finalizar el cargador; no presupone un crash.
+		last_failure = "INTERRUMPIDA | " + last_report
+		var interrupted := FileAccess.open(FAILURE_PATH, FileAccess.WRITE)
+		if interrupted:
+			interrupted.store_string(last_failure)
+	_request(MENU)
 
 
-## Abre la pantalla de carga y, cuando ya se ve, cambia a la escena `path`. La escena se lee del
-## disco en otro hilo: mientras, la pantalla sigue pintándose a su ritmo.
+## Preleer solamente al llegar a la ficha de misión y solo en terminales con margen.
+## En móviles de poca RAM no retenemos una segunda escena y sus dependencias.
+static func prepare_arena() -> void:
+	if OS.get_name() != "Android" or GameSettings.performance_tier < PerformanceProfile.UPPER:
+		return
+	GameSettings.poll_hardware()
+	if not GameSettings.memory_pressure and GameSettings.thermal_status < 3:
+		_request(ARENA)
+
+
 static func open(tree: SceneTree, path: String, heading: String = "", restart: Callable = Callable()) -> void:
 	if current != null:
 		return
 	var screen := Loading.new()
 	screen.title = heading
+	screen._path = path
 	screen.warm_retry = restart.is_valid()
 	tree.root.add_child(screen)
 	tree.paused = true
 	tree.root.disable_3d = true
+	screen._note(0.0, "leer la escena")
+	# Dibujar antes de cualquier montaje o petición de recursos.
+	await tree.process_frame
+	await tree.process_frame
+	if not is_instance_valid(screen) or current != screen or screen._failed:
+		return
+	# Ocultar cualquier visor 3D independiente del menú anterior, también durante I/O.
+	if tree.current_scene is CanvasItem:
+		(tree.current_scene as CanvasItem).hide()
 	if restart.is_valid():
-		await tree.process_frame
 		restart.call_deferred()
 		return
-	var threaded: bool
-	if path == MENU and _menu_requested:
-		threaded = true
-		_menu_requested = false
-	else:
-		threaded = ResourceLoader.load_threaded_request(path) == OK
-	# Dos cuadros para que la pantalla esté pintada antes de que el juego se ponga a montar.
-	await tree.process_frame
-	await tree.process_frame
-	var packed: PackedScene = null
-	if threaded:
-		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await tree.process_frame
-		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
-			packed = ResourceLoader.load_threaded_get(path) as PackedScene
-	if current != null:
-		current._note(0.02, "leer la escena")
-	if packed != null:
-		tree.change_scene_to_packed(packed)
-	else:
-		tree.change_scene_to_file(path)
-
-
-## Avisa de cuánto va montado (0..1) y cede un cuadro para que la pantalla se repinte.
-static func step(progress: float, what: String = "") -> void:
-	if current == null:
+	if not _request(path):
+		screen._fail("request_failed")
 		return
-	current._note(progress, what)
-	if current.warm_retry:
+	var progress: Array = []
+	while is_instance_valid(screen) and current == screen and not screen._failed:
+		var status := ResourceLoader.load_threaded_get_status(path, progress)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+			_pending.erase(path)
+			if packed == null:
+				screen._fail("not_a_scene")
+				return
+			screen._note(0.22, "montar la escena")
+			await tree.process_frame
+			if not is_instance_valid(screen) or screen._failed or current != screen:
+				return
+			var result := tree.change_scene_to_packed(packed)
+			if result != OK:
+				screen._fail("change_scene_%d" % result)
+			return
+		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_pending.erase(path)
+			screen._fail("threaded_load_%d" % status)
+			return
+		if not progress.is_empty():
+			var value := clampf(float(progress[0]), 0.0, 1.0) * 0.20
+			if value > screen._art.goal:
+				screen._note(value, "leer la escena")
+		await tree.process_frame
+
+
+static func step(progress: float, what: String = "") -> void:
+	var screen := current
+	if screen == null or screen._failed:
+		return
+	screen._note(progress, what)
+	if screen.warm_retry:
 		await breathe()
 	else:
-		await current.get_tree().process_frame
+		await screen.get_tree().process_frame
+		if is_instance_valid(screen):
+			screen._work_at = Time.get_ticks_msec()
 
 
-## Para los bucles largos del montaje: cede un cuadro si el actual ya lleva BUDGET_MS de trabajo,
-## y si no, sigue sin parar. Así la pantalla se repinta a su ritmo por largo que sea el bucle.
-## Se llama con `await`; sin pantalla de carga abierta (las pruebas) nunca cede.
 static func breathe() -> void:
-	if current == null or Time.get_ticks_msec() - current._frame_at < BUDGET_MS:
+	var screen := current
+	if screen == null or screen._failed:
 		return
-	await current.get_tree().process_frame
+	var now := Time.get_ticks_msec()
+	screen._heartbeat_at = now
+	if now - screen._work_at < BUDGET_MS:
+		return
+	await screen.get_tree().process_frame
+	if is_instance_valid(screen):
+		screen._work_at = Time.get_ticks_msec()
 
 
-## Fin de la carga: deja pintar un par de cuadros del campo ya montado (ahí se preparan los
-## materiales, y el tirón queda tapado) y se funde. Vuelve cuando empieza el fundido.
 static func close() -> void:
-	if current == null:
+	var screen := current
+	if screen == null or screen._failed:
 		return
-	var screen: Loading = current
-	screen._note(1.0, "fin")
-	screen._report()
+	screen._note(0.98, "preparar gráficos")
 	screen.get_tree().root.disable_3d = false
 	for i in (1 if screen.warm_retry else 3):
 		await screen.get_tree().process_frame
-	last_report += " | %d ms en pintar el campo por primera vez" % (Time.get_ticks_msec() - screen._frame_at + (screen._gaps[-1] if not screen._gaps.is_empty() else 0) + (screen._gaps[-2] if screen._gaps.size() > 1 else 0))
-	if screen._trace:
-		print("CARGA ", last_report)
+		if not is_instance_valid(screen) or screen._failed or current != screen:
+			return
+	screen._note(1.0, "fin")
+	screen._report("OK")
 	current = null
 	screen._fading = 0.0
 
@@ -135,50 +185,144 @@ func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_trace = OS.get_environment("LOAD_TIMES") != ""
-	_mark = Time.get_ticks_msec()
+	_started_at = Time.get_ticks_msec()
+	_mark = _started_at
+	_work_at = _started_at
+	_heartbeat_at = _started_at
 	_art = LoadingArt.new()
 	_art.title = title
 	_art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# Se traga los toques: nada de lo de debajo los recibe mientras carga.
 	_art.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_art)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_background = true
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_background = false
+		_heartbeat_at = Time.get_ticks_msec()
+		_frame_at = 0
+
+
 func _note(progress: float, what: String) -> void:
-	_art.goal = clampf(progress, 0.0, 1.0)
+	var now := Time.get_ticks_msec()
+	_art.goal = maxf(_art.goal, clampf(progress, 0.0, 1.0))
+	_heartbeat_at = now
+	if what == _stage:
+		return
+	if not _stage.is_empty():
+		_phases.append("%s=%dms" % [_stage, now - _mark])
 	_stage = what
+	_mark = now
+	_art.phase = what
+	if now - _last_checkpoint >= 2000:
+		_last_checkpoint = now
+		var checkpoint := FileAccess.open(REPORT_PATH, FileAccess.WRITE)
+		if checkpoint:
+			checkpoint.store_string("EN CURSO | %s | %s | %dms" % [_path.get_file(), _stage, now - _started_at])
 	if _trace:
-		var now: int = Time.get_ticks_msec()
-		print("CARGA paso «%s» hasta %.2f: %d ms" % [what, progress, now - _mark])
-		_mark = now
+		print("CARGA fase «%s» %.2f" % [what, progress])
 
 
-## Cómo de fluida fue la carga: cuadros pintados y cuánto duraron (lo miran las pruebas).
+func _fail(reason: String) -> void:
+	if _failed:
+		return
+	_failed = true
+	_report(reason)
+	# Dejar la escena incompleta en pausa hasta que el jugador elija cómo recuperar.
+	get_tree().root.disable_3d = true
+	var panel := ColorRect.new()
+	panel.color = Color(0.025, 0.035, 0.025, 1.0)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(panel)
+	_error_panel = panel
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(center)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(430, 0)
+	column.add_theme_constant_override("separation", 20)
+	center.add_child(column)
+	var label := Label.new()
+	label.text = Loc.t("No se ha podido completar la carga.")
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 26)
+	column.add_child(label)
+	var retry := Button.new()
+	retry.text = Loc.t("REINTENTAR")
+	retry.custom_minimum_size.y = 68
+	retry.pressed.connect(_recover.bind(_path))
+	column.add_child(retry)
+	var back := Button.new()
+	back.text = Loc.t("MENÚ PRINCIPAL") if _path != MENU else Loc.t("CERRAR")
+	back.custom_minimum_size.y = 68
+	if _path != MENU:
+		back.pressed.connect(_recover.bind(MENU))
+	else:
+		back.pressed.connect(func() -> void: get_tree().quit())
+	column.add_child(back)
+
+
+func _recover(path: String) -> void:
+	if _recovering:
+		return
+	_recovering = true
+	var tree := get_tree()
+	var old := tree.current_scene
+	# Cancelar cualquier montaje suspendido antes de abrir otra pantalla.
+	if is_instance_valid(old):
+		tree.current_scene = null
+		old.queue_free()
+	await tree.process_frame
+	if current != self:
+		return
+	current = null
+	queue_free()
+	open(tree, path, title if path == _path else "A TANK STORY")
+
+
 func frame_times() -> PackedInt32Array:
 	return _gaps
 
 
-func _report() -> void:
-	if _gaps.is_empty():
-		return
-	var sorted: Array = Array(_gaps)
+func _report(result: String) -> void:
+	var phases := _phases.duplicate()
+	phases.append("%s=%dms" % [_stage, Time.get_ticks_msec() - _mark])
+	var sorted := Array(_gaps)
 	sorted.sort()
-	var total: int = 0
-	var slow: int = 0
-	for gap: int in sorted:
-		total += gap
-		slow += int(gap > 50)
-	last_report = "%d cuadros en %.1f s | el más largo %d ms | mediana %d ms | de más de 50 ms: %d" % [sorted.size(), total / 1000.0, sorted[-1], sorted[sorted.size() / 2], slow]
+	var median: int = int(sorted[sorted.size() / 2]) if not sorted.is_empty() else 0
+	last_report = "%s | %s | %.1fs | %d cuadros | máximo %dms | mediana %dms | >50ms: %d | %s" % [
+		result, _path.get_file(), (Time.get_ticks_msec() - _started_at) / 1000.0,
+		_frames, _longest, median, _slow, " / ".join(phases)]
+	var file := FileAccess.open(REPORT_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(last_report)
+	if result != "OK":
+		last_failure = last_report
+		var failure := FileAccess.open(FAILURE_PATH, FileAccess.WRITE)
+		if failure:
+			failure.store_string(last_failure)
+	print("CARGA ", last_report)
 
 
 func _process(delta: float) -> void:
-	var now: int = Time.get_ticks_msec()
-	if _fading < 0.0 and _frame_at > 0:
-		_gaps.append(now - _frame_at)
-		if _trace and now - _frame_at > 20:
-			print("CARGA cuadro largo: %d ms, pasado «%s» (%.2f)" % [now - _frame_at, _stage, _art.goal])
+	var now := Time.get_ticks_msec()
+	if _fading < 0.0 and not _failed and _frame_at > 0:
+		var gap := now - _frame_at
+		_frames += 1
+		_longest = maxi(_longest, gap)
+		_slow += int(gap > 50)
+		if _gaps.size() < MAX_SAMPLES:
+			_gaps.append(gap)
+		if _trace and gap > 50:
+			print("CARGA cuadro largo: %dms (%s)" % [gap, _stage])
 	_frame_at = now
 	if _fading < 0.0:
+		if not _failed and not _background and now - _heartbeat_at > STALL_MS:
+			_fail("timeout:" + _stage)
 		return
 	_fading += delta
 	_art.modulate.a = 1.0 - clampf(_fading / (0.12 if warm_retry else FADE), 0.0, 1.0)
