@@ -198,6 +198,9 @@ func run() -> void:
 func _settle_real_time(milliseconds: int) -> void:
 	var until := Time.get_ticks_msec() + milliseconds
 	while Time.get_ticks_msec() < until:
+		# La espera de cierre no debe saturar el runner headless ni agotar
+		# el número de cuadros virtuales antes de que transcurra tiempo real.
+		OS.delay_msec(1)
 		await get_tree().process_frame
 
 
