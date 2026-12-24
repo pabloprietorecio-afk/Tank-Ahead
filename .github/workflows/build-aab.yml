@@ -66,8 +66,10 @@ jobs:
 
       - name: Versión (sube sola en cada compilación)
         run: |
-          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
-          echo "VERSION_NAME=${BASE_VERSION}.${{ github.run_number }}" >> "$GITHUB_ENV"
+          # Reintento aislado del AAB 101 fallido, que nunca se publicó en Play.
+          test "$GITHUB_REF" = "refs/heads/test/rebuild-internal-101-20261224"
+          echo "VERSION_CODE=101" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${BASE_VERSION}.101" >> "$GITHUB_ENV"
 
       - name: Instalar Godot y plantillas de exportación
         run: |
