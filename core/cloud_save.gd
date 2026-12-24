@@ -79,6 +79,10 @@ func _timeout() -> void:
 	if not _operation.is_empty():
 		_finish("error")
 	elif enabled() and pending() and not _blocked:
+		var scene := get_tree().current_scene
+		if Loading.current != null or scene == null or scene.scene_file_path == "res://ui/intro/intro.tscn":
+			_schedule(3.0)
+			return
 		_begin("auto_read")
 
 func preview() -> void:

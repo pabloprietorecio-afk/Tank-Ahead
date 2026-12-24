@@ -914,7 +914,7 @@ func _restart() -> void:
 func _to_menu() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	get_tree().change_scene_to_file("res://levels/main_menu.tscn")
+	Loading.open(get_tree(), Loading.MENU, "A TANK STORY")
 
 
 func _offer_train_gun() -> void:

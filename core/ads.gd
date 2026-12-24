@@ -149,6 +149,9 @@ func menu_reached() -> void:
 func _try_start() -> void:
 	if not (_delay_done and _menu_ok):
 		return
+	if Loading.current != null:
+		get_tree().create_timer(MENU_DELAY_S).timeout.connect(_try_start)
+		return
 	# Si en ese momento ya se ha salido del menú (a una partida o al tutorial), se espera a la
 	# próxima vez que se vuelva: la ventana nunca sale en mitad del juego.
 	var scene: Node = get_tree().current_scene

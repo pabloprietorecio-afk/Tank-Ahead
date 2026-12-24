@@ -22,7 +22,8 @@ func setup(whole_table: bool) -> void:
 	viewer.custom_minimum_size = Vector2.ZERO
 	viewer.size = Vector2(348,216)
 	viewer.position = (Vector2(537,67)-region.position)*2
-	viewer.auto_rotate = true
+	viewer.static_preview = OS.get_name() == "Android" and GameSettings.graphics_auto and GameSettings.performance_tier < PerformanceProfile.UPPER
+	viewer.auto_rotate = not viewer.static_preview
 	var material_crt := ShaderMaterial.new()
 	material_crt.shader = preload("res://shaders/desk_crt.gdshader")
 	viewer.material = material_crt

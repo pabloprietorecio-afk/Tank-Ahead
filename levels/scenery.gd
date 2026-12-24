@@ -18,14 +18,25 @@ static var _textures: Dictionary = {}
 
 ## Pasa a los shaders comunes (casas, muros, rocas, tejados...) si llevan grano de foto. Se llama
 ## al montar el campo y la portada del menú.
+const GLOBAL_TEXTURES := [["photo_brick", "photo_brick.jpg"], ["photo_stone", "photo_stone.jpg"], ["photo_concrete", "photo_concrete.jpg"],
+			["photo_plaster", "photo_plaster.jpg"], ["photo_wood", "photo_wood.jpg"], ["photo_rock", "photo_rock.jpg"],
+			["photo_roof", "photo_roof.jpg"], ["photo_slate", "photo_slate.jpg"], ["photo_soil", "ground_dirt.jpg"], ["photo_foam", "photo_foam.jpg"],
+			["photo_metal", "photo_metal.jpg"], ["photo_rust", "photo_rust.jpg"], ["photo_rust_mask", "photo_rust_mask.jpg"]]
+
 static func apply_globals() -> void:
 	RenderingServer.global_shader_parameter_set(&"scenery_photo", 1.0 if detailed() else 0.0)
 	if not detailed():
 		return
-	for pair in [["photo_brick", "photo_brick.jpg"], ["photo_stone", "photo_stone.jpg"], ["photo_concrete", "photo_concrete.jpg"],
-			["photo_plaster", "photo_plaster.jpg"], ["photo_wood", "photo_wood.jpg"], ["photo_rock", "photo_rock.jpg"],
-			["photo_roof", "photo_roof.jpg"], ["photo_slate", "photo_slate.jpg"], ["photo_soil", "ground_dirt.jpg"], ["photo_foam", "photo_foam.jpg"],
-			["photo_metal", "photo_metal.jpg"], ["photo_rust", "photo_rust.jpg"], ["photo_rust_mask", "photo_rust_mask.jpg"]]:
+	for pair in GLOBAL_TEXTURES:
+		RenderingServer.global_shader_parameter_set(StringName(pair[0]), texture(pair[1]))
+
+
+static func apply_globals_chunked() -> void:
+	RenderingServer.global_shader_parameter_set(&"scenery_photo", 1.0 if detailed() else 0.0)
+	if not detailed():
+		return
+	for pair in GLOBAL_TEXTURES:
+		await Loading.breathe()
 		RenderingServer.global_shader_parameter_set(StringName(pair[0]), texture(pair[1]))
 
 

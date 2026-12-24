@@ -35,6 +35,7 @@ func build() -> void:
 	multimesh.instance_count = side * side
 	var i: int = 0
 	for x in range(-half_cells, half_cells + 1):
+		await Loading.breathe()
 		for z in range(-half_cells, half_cells + 1):
 			multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x * _spacing, 0.0, z * _spacing)))
 			i += 1
@@ -113,6 +114,7 @@ func _build_map() -> void:
 		var reach: float = data[1] + 0.8
 		var shift: Vector3 = (node as Node3D).global_position
 		for k in range(1, points.size()):
+			await Loading.breathe()
 			var a: Vector2 = points[k - 1] + Vector2(shift.x, shift.z)
 			var b: Vector2 = points[k] + Vector2(shift.x, shift.z)
 			var steps: int = maxi(int(a.distance_to(b) / MAP_STEP), 1)
@@ -124,6 +126,7 @@ func _build_map() -> void:
 		var from := Vector2i(int((at.x - size.x * 0.5 + half) / MAP_STEP), int((at.z - size.y * 0.5 + half) / MAP_STEP))
 		var to := Vector2i(int((at.x + size.x * 0.5 + half) / MAP_STEP), int((at.z + size.y * 0.5 + half) / MAP_STEP))
 		for j in range(maxi(from.y, 0), mini(to.y + 1, cells)):
+			await Loading.breathe()
 			for i in range(maxi(from.x, 0), mini(to.x + 1, cells)):
 				var c: Color = image.get_pixel(i, j)
 				image.set_pixel(i, j, Color(0.0, c.g, 0.0))

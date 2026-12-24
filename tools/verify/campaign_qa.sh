@@ -7,8 +7,13 @@ run_check() {
   local scenario=$1 scene=$2 marker=$3
   shift 3
   local output="$logs/$scenario.log"
+  local frame_guard=(--quit-after 20000)
+  # Los reinicios incluyen una espera real de cierre: el límite de cuadros
+  # virtuales puede terminar el proceso antes de verificarla. timeout 180
+  # sigue siendo obligatorio y también se exige el marcador de éxito.
+  if [[ "$scene" == mission_retry ]]; then frame_guard=(); fi
   XDG_DATA_HOME="$logs/$scenario" timeout 180 godot --headless --fixed-fps 60 \
-    "res://tools/verify/$scene.tscn" --quit-after 20000 -- "$@" > "$output" 2>&1 || { cat "$output"; return 1; }
+    "res://tools/verify/$scene.tscn" "${frame_guard[@]}" -- "$@" > "$output" 2>&1 || { rc=$?; cat "$output"; echo "QA_EXIT $scenario status=$rc" >&2; return 1; }
   if grep -q '^SCRIPT ERROR' "$output" || ! grep -q "^$marker" "$output"; then
     cat "$output"
     return 1

@@ -24,7 +24,9 @@ var _details_ready: bool = false
 var _restoring: bool = false
 
 
-func _ready() -> void:
+func menu_reached() -> void:
+	if _client != null:
+		return
 	if not OS.has_feature("android") or not Engine.has_singleton("GodotGooglePlayBilling"):
 		return
 	_client = BillingClient.new()
