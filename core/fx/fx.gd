@@ -84,9 +84,10 @@ var _camera_pos: Vector3 = Vector3.ZERO
 var _clock: float = 0.0
 ## Nivel efectivo: el elegido, o menos si el regulador lo ha bajado.
 var _level: int = 2
-var _slow_time: float = 0.0
-var _stable_time: float = 0.0
 var _adaptive_stage: int = 0
+var _budget := PerformanceProfile.new()
+var _budget_sample_at: int = 0
+var _budget_poll_left: float = 0.0
 
 
 ## Efectos de la escena en la que está `host` (se crean la primera vez que se piden).
@@ -163,6 +164,10 @@ func _ready() -> void:
 # ------------------------------------------------------------------ construcción
 
 func _family(family_name: String, amount: int, lifetime: float, physics: Dictionary, mesh: Mesh, shape: int = FxCpuFamily.Shape.BILLBOARD) -> Node3D:
+	# Size particle buffers at construction, not just the number of emissions.
+	if OS.get_name() == "Android" and GameSettings.graphics_auto:
+		var pool_scale: float = [0.50, 0.75, 1.0][clampi(GameSettings.active_effects, 0, 2)]
+		amount = maxi(32, roundi(float(amount) * pool_scale))
 	if not _gpu:
 		var cpu := FxCpuFamily.new()
 		cpu.name = family_name
@@ -197,7 +202,7 @@ func _family(family_name: String, amount: int, lifetime: float, physics: Diction
 	particles.lifetime = lifetime
 	particles.emitting = false
 	particles.one_shot = false
-	particles.fixed_fps = 0
+	particles.fixed_fps = 30 if OS.get_name() == "Android" and GameSettings.graphics_auto and GameSettings.active_effects < 2 else 0
 	particles.interpolate = false
 	particles.local_coords = false
 	particles.visibility_aabb = _FIELD
@@ -362,7 +367,6 @@ func _build_lights() -> void:
 func set_level(value: int) -> void:
 	# Moviendo la CPU las partículas, nunca más que el nivel medio.
 	_level = clampi(value, 0, 2 if _gpu else 1)
-	_slow_time = 0.0
 	if _gpu:
 		# Con detalle alto las bocanadas se pintan de lejos a cerca, como debe ser; en los
 		# demás niveles se ahorra esa ordenación.
@@ -528,55 +532,75 @@ func _process(delta: float) -> void:
 	_govern(delta)
 
 
-## Regulador adaptativo: intenta mantener 60 FPS. Primero reduce efectos; después sombras y,
-## solo si hace falta, resolución 3D. La interfaz 2D conserva su nitidez. Nunca altera la física.
-func _govern(delta: float) -> void:
-	if not governor or Engine.time_scale < 0.99 or _clock < 8.0:
+## AUTO is calibrated in real time, only in playable arenas, never in the menu/loading
+## or in slow motion. Use a short sampling window, not a 60 FPS threshold for 30 FPS phones.
+func _govern(_delta: float) -> void:
+	if not governor or not get_parent().has_method("can_retry_in_place") or Engine.time_scale < 0.99 or Loading.current != null:
+		_budget_sample_at = 0
 		return
-	var fps: float = float(Engine.get_frames_per_second())
-	if fps < 55.0:
-		_slow_time += delta
-		_stable_time = 0.0
-	elif fps >= 59.0:
-		_stable_time += delta
-		_slow_time = maxf(_slow_time - delta * 0.5, 0.0)
+	var now := Time.get_ticks_msec()
+	if _budget_sample_at == 0:
+		_budget_sample_at = now
+		return
+	var elapsed := float(now - _budget_sample_at) / 1000.0
+	if elapsed < 0.5:
+		return
+	_budget_sample_at = now
+	_budget_poll_left -= elapsed
+	if _budget_poll_left <= 0.0:
+		_budget_poll_left = 1.0
+		GameSettings.poll_hardware()
+	var next := _budget.update(elapsed, float(Engine.get_frames_per_second()), GameSettings.target_fps(), GameSettings.thermal_status, GameSettings.memory_pressure, _adaptive_stage)
+	if next != _adaptive_stage:
+		_apply_adaptive_stage(next)
+
+
+## Called after the whole arena has been constructed, including retained scenery on retry.
+func sync_graphics_budget() -> void:
+	_adaptive_stage = GameSettings.performance_stage if GameSettings.graphics_auto else 0
+	if governor:
+		_apply_adaptive_stage(_adaptive_stage)
 	else:
-		_stable_time = 0.0
-		_slow_time = maxf(_slow_time - delta * 0.25, 0.0)
-	if _slow_time >= 4.0 and _adaptive_stage < 4:
-		_apply_adaptive_stage(_adaptive_stage + 1)
-		_slow_time = 0.0
-	elif _stable_time >= 20.0 and _adaptive_stage > 0:
-		_apply_adaptive_stage(_adaptive_stage - 1)
-		_stable_time = 0.0
+		GameSettings.apply_frame_budget(get_viewport())
 
 
 func _apply_adaptive_stage(stage: int) -> void:
-	_adaptive_stage = clampi(stage, 0, 4)
-	# A partir de la segunda etapa se oculta el follaje decorativo (no los troncos,
-	# edificios ni colisiones). Es una reducción visible y barata de geometría.
-	for item: Node in get_tree().get_nodes_in_group(&"adaptive_foliage"):
-		if item is Node3D:
+	_adaptive_stage = clampi(stage, 0, PerformanceProfile.MAX_STAGE)
+	GameSettings.set_performance_stage(_adaptive_stage)
+	if GameSettings.memory_pressure:
+		TankModel.trim_caches()
+		Scenery.trim_caches()
+		PropFactory.trim_caches()
+		VectorMaterials.trim_caches()
+	var arena := get_parent()
+	# Keep physical objects and cheap silhouettes intact. Decorative leaf/grass meshes can
+	# be hidden, but never alter collisions, objectives or enemy visibility.
+	for item: Node in get_tree().get_nodes_in_group(&"adaptive_grass"):
+		if item is Node3D and arena.is_ancestor_of(item):
 			(item as Node3D).visible = _adaptive_stage < 2
-	var target_effects: int = GameSettings.active_effects
-	if _adaptive_stage >= 1:
-		target_effects = mini(target_effects, 1)
-	if _adaptive_stage >= 2:
-		target_effects = 0
+			item.set_process(_adaptive_stage < 2)
+	for item: Node in get_tree().get_nodes_in_group(&"adaptive_hedge_detail"):
+		if item is Node3D and arena.is_ancestor_of(item):
+			(item as Node3D).visible = _adaptive_stage < 2
+	for item: Node in get_tree().get_nodes_in_group(&"adaptive_leaf_lod_near"):
+		if item is GeometryInstance3D and arena.is_ancestor_of(item):
+			(item as GeometryInstance3D).visible = _adaptive_stage < 2
+	for item: Node in get_tree().get_nodes_in_group(&"adaptive_leaf_lod_far"):
+		if item is GeometryInstance3D and arena.is_ancestor_of(item):
+			(item as GeometryInstance3D).visibility_range_begin = 0.0 if _adaptive_stage >= 2 else float(item.get_meta(&"lod_distance", 100.0))
+	for item: Node in get_tree().get_nodes_in_group(&"adaptive_reflection"):
+		if item is ReflectionProbe and arena.is_ancestor_of(item):
+			(item as ReflectionProbe).visible = _adaptive_stage < 2
+	var target_effects := PerformanceProfile.effects(GameSettings.performance_tier, _adaptive_stage)
 	if _level != target_effects:
 		set_level(target_effects)
-	var sun := get_parent().get_node_or_null("Sun") as DirectionalLight3D
+	var sun := arena.get_node_or_null("Sun") as DirectionalLight3D
 	if sun != null:
-		sun.shadow_enabled = GameSettings.active_shadows and _adaptive_stage < 3
-	var viewport := get_viewport()
-	if viewport != null:
-		viewport.scaling_3d_scale = 0.85 if _adaptive_stage == 3 else (0.7 if _adaptive_stage >= 4 else 1.0)
-
-
-func _exit_tree() -> void:
-	var viewport := get_viewport()
-	if viewport != null:
-		viewport.scaling_3d_scale = 1.0
+		sun.shadow_enabled = PerformanceProfile.shadows(GameSettings.performance_tier, _adaptive_stage)
+	var world := arena.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world != null and world.environment != null:
+		world.environment.glow_enabled = GameSettings.performance_tier >= PerformanceProfile.UPPER and _adaptive_stage < 2
+	GameSettings.apply_frame_budget(get_viewport())
 
 
 ## Nivel de efectos en uso (puede ser menor que el elegido si el regulador lo ha bajado).

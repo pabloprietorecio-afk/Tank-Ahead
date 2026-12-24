@@ -17,12 +17,15 @@ static var _studio: Environment
 
 
 func _init() -> void:
+	GameSettings.ensure_loaded()
+	var economical := OS.get_name() == "Android" and GameSettings.graphics_auto and GameSettings.active_scenery < 2
 	stretch = true
+	stretch_shrink = 2 if economical else 1
 	custom_minimum_size = Vector2(500.0, 320.0)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
-	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.msaa_3d = Viewport.MSAA_DISABLED if economical else Viewport.MSAA_4X
 	add_child(_viewport)
 	var world_env := WorldEnvironment.new()
 	world_env.environment = _studio_environment()
@@ -31,7 +34,7 @@ func _init() -> void:
 	key.transform.basis = Basis.looking_at(Vector3(-0.48, -0.82, 0.31))
 	key.light_color = Color(1.0, 0.94, 0.85)
 	key.light_energy = 1.5
-	key.shadow_enabled = true
+	key.shadow_enabled = not economical and GameSettings.active_shadows
 	key.shadow_opacity = 0.72
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	key.directional_shadow_max_distance = 23.0

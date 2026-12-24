@@ -89,6 +89,7 @@ var menu_sheet := Control.new()
 var sheet_surface := Control.new()
 var menu_scroll: ScrollContainer
 var cover_viewport := SubViewport.new()
+var _cover_diorama: CoverDiorama
 
 func _build_menu_sheet() -> void:
 	add_child(menu_sheet)
@@ -116,7 +117,9 @@ func _build_menu_sheet() -> void:
 	cover_viewport.size = Vector2i(570,408)
 	cover_viewport.own_world_3d = true
 	sheet_surface.add_child(cover_viewport)
-	cover_viewport.add_child(CoverDiorama.new())
+	_cover_diorama = CoverDiorama.new()
+	cover_viewport.add_child(_cover_diorama)
+	_apply_menu_graphics()
 	screen.texture = cover_viewport.get_texture()
 	sheet_surface.add_child(screen)
 	_build_film()
@@ -145,6 +148,15 @@ func _use_menu_sheet() -> void:
 
 
 
+func _apply_menu_graphics() -> void:
+	GameSettings.apply_frame_budget(get_viewport(), true)
+	if OS.get_name() == "Android":
+		cover_viewport.size = Vector2i(285, 204) if GameSettings.graphics_auto and GameSettings.active_scenery < 2 else Vector2i(570, 408)
+		cover_viewport.msaa_3d = Viewport.MSAA_DISABLED if GameSettings.graphics_auto and GameSettings.active_scenery < 2 else Viewport.MSAA_2X
+	if is_instance_valid(_cover_diorama):
+		_cover_diorama.refresh_graphics()
+
+
 func _cover_active(active: bool) -> void:
 	cover_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	cover_viewport.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
@@ -153,6 +165,8 @@ func _ready() -> void:
 	ServiceRecord.challenge = 0
 	preload("res://ui/mission_hangar.gd").prepare()
 	GameSettings.ensure_loaded()
+	GameSettings.apply_graphics_profile()
+	GameSettings.apply_frame_budget(get_viewport(), true)
 	# Hasta aquí no sale la ventana de consentimiento de los anuncios (ver Ads.menu_reached).
 	Ads.menu_reached()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -815,6 +829,7 @@ func _page_graphics() -> void:
 		GameSettings.effects = (GameSettings.effects + 2) % 3
 		GameSettings.save()
 		GameSettings.apply_graphics_profile()
+		_apply_menu_graphics()
 		if not GameSettings.graphics_auto:
 			Fx.on(self).set_level(GameSettings.active_effects)
 		refresh_effects.call())
@@ -825,12 +840,16 @@ func _page_graphics() -> void:
 		scenery.text = Loc.t("PAISAJE: %s") % Loc.t(Scenery.NAMES[GameSettings.scenery])
 	scenery.pressed.connect(func() -> void:
 		GameSettings.scenery = (GameSettings.scenery + 2) % 3
+		GameSettings.apply_graphics_profile()
+		_apply_menu_graphics()
 		GameSettings.save()
 		refresh_scenery.call())
 	refresh_scenery.call()
 	auto_graphics.pressed.connect(func() -> void:
 		GameSettings.graphics_auto = not GameSettings.graphics_auto
 		GameSettings.apply_graphics_profile()
+		_apply_menu_graphics()
+		Fx.on(self).set_level(GameSettings.active_effects)
 		GameSettings.save()
 		effects.disabled = GameSettings.graphics_auto
 		scenery.disabled = GameSettings.graphics_auto
@@ -1047,6 +1066,7 @@ func _on_title_input(event: InputEvent) -> void:
 ## otro modo.
 func _diagnostics() -> String:
 	var text: String = Ads.debug_status()
+	text += "\n" + GameSettings.performance_diagnostics()
 	if Loading.last_report != "":
 		text += "\nÚltima carga: " + Loading.last_report
 	var heard: PackedStringArray = VoiceOrders.recent()
