@@ -143,6 +143,7 @@ func _apply_menu_graphics() -> void:
 
 
 func _ready() -> void:
+	var menu_loader_id := Loading.current.get_instance_id() if is_instance_valid(Loading.current) else 0
 	ServiceRecord.challenge = 0
 	GameSettings.ensure_loaded()
 	GameSettings.apply_graphics_profile()
@@ -247,11 +248,18 @@ func _ready() -> void:
 		_page_mode()
 	# La pantalla de carga se mantiene por encima del cambio de escena. Se retira solo cuando
 	# el menú ya ha construido su portada, sus controles y la primera página.
-	_finish_menu_loading.call_deferred()
+	_finish_menu_loading.call_deferred(menu_loader_id)
 
 
-func _finish_menu_loading() -> void:
-	if Loading.current != null:
+func _finish_menu_loading(menu_loader_id: int) -> void:
+	# No cerrar una carga de misión iniciada entre la construcción del menú
+	# y esta llamada diferida (por ejemplo, una pulsación inmediata).
+	var active_id := Loading.current.get_instance_id() if is_instance_valid(Loading.current) else 0
+	if active_id != menu_loader_id:
+		return
+	if active_id != 0:
+		if Loading.current._path != Loading.MENU:
+			return
 		await Loading.close()
 		if Loading.current != null:
 			return # error de carga: mantener la pausa hasta recuperar
