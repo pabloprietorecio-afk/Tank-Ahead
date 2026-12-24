@@ -190,6 +190,15 @@ func run() -> void:
 		await check_arcade()
 	if args.has("restart"):
 		await check_restart()
+	# Dejar concluir el fundido y las tareas diferidas del menú antes de cerrar
+	# el motor. En 4.7.2 la destrucción durante esas tareas puede bloquear el cierre.
+	await tree.create_timer(0.6, true).timeout
+	if is_instance_valid(tree.current_scene):
+		var old_scene := tree.current_scene
+		tree.current_scene = null
+		old_scene.queue_free()
+	for i in 3:
+		await tree.process_frame
 	print("MISSION_RETRY_OK ",kind," shows=",sdk.shown)
 	Ads._admob = null
 	sdk.free()
