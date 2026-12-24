@@ -184,6 +184,22 @@ jobs:
       - name: Probar menús, anuncios de continuación y reinicios
         run: bash tools/verify/campaign_qa.sh
 
+      - name: Probar recuperación de carga y cierre limpio
+        run: |
+          set -o pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/loading-recovery" timeout 90 godot --headless --audio-driver Dummy res://tools/verify/loading_recovery.tscn 2>&1 | tee "$RUNNER_TEMP/loading-recovery.log"
+          grep -q '^LOADING_RECOVERY checks=12 failures=0$' "$RUNNER_TEMP/loading-recovery.log"
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Compile Error' "$RUNNER_TEMP/loading-recovery.log"; then exit 1; fi
+
+      # Diagnóstico reproducible: permite verificar localmente el mismo motor si falla CI.
+      - name: Guardar motor oficial para diagnóstico de un fallo
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Godot-4.7.2-diagnostic-${{ github.run_number }}
+          path: /usr/local/bin/godot
+          retention-days: 1
+
       - name: Capturar los menús en inglés, alemán, hindi y japonés
         run: |
           set -o pipefail

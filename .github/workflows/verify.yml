@@ -47,7 +47,7 @@ jobs:
         run: |
           set -o pipefail
           timeout 90 godot --headless --path . --audio-driver Dummy res://tools/verify/loading_recovery.tscn 2>&1 | tee loading_recovery.log
-          grep -q '^LOADING_RECOVERY checks=11 failures=0$' loading_recovery.log
+          grep -q '^LOADING_RECOVERY checks=12 failures=0$' loading_recovery.log
           if grep -Eq 'SCRIPT ERROR|Parse Error|Compile Error' loading_recovery.log; then exit 1; fi
 
       - name: Misiones, navegación, tutorial, lomas, menús y tanques del jugador (sin gráficos)
