@@ -26,7 +26,8 @@ var _info: Label
 var show_objectives: bool = true
 var _message: Label
 var _end_panel: PanelContainer
-const CONTINUE_SECONDS := 6.0
+const CONTINUE_SECONDS := 15.0
+const CONTINUE_LOAD_WAIT := 20.0
 var _continue_overlay: ColorRect
 var _continue_timer: Timer
 const ArcadeCounter := preload("res://ui/hud/arcade_counter.gd")
@@ -1007,7 +1008,8 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 						_weekly_result("finish_rank_error","",weekly))
 	# Intersticial solo al salir de resultados elegibles; nunca durante el combate ni al perder historia.
 	var story_win: bool = victory and director is StoryMode
-	var ad_after: bool = story_win or director is SurvivalMode or director is CtfMode
+	var ad_after: bool = director is StoryMode or director is SurvivalMode or director is CtfMode
+	Ads.event("tutorial_end" if director is TutorialMode else ("mission_victory" if victory else "mission_defeat"))
 	if story_win:
 		# El desbloqueo por anuncio recompensado vale hasta superar la misión.
 		GameSession.clear_reward_unlock()
@@ -1022,7 +1024,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 			GameSession.mission_index = GameSession.next_story_index()
 			if next_locked:
 				GameSession.menu_page = "premium"
-				_with_ad(_to_menu, false)
+				_with_ad(_to_menu, ad_after)
 			else:
 				# Pasa por el parte de la misión (clima, tanque, COMENZAR), no directo a jugar.
 				GameSession.menu_page = "briefing"
@@ -1038,7 +1040,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 			return
 		if replay_locked:
 			GameSession.menu_page = "premium"
-			_with_ad(_to_menu, false)
+			_with_ad(_to_menu, ad_after)
 		else:
 			_with_ad(_restart, ad_after))
 	box.add_child(retry)
@@ -1051,7 +1053,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 			if _ad_busy or _reward_busy:
 				return
 			GameSession.menu_page = "briefing" if premium else "premium"
-			_with_ad(_to_menu, false))
+			_with_ad(_to_menu, ad_after))
 		box.add_child(other)
 	if victory:
 		# Quedarse en el campo ya ganado (premium): el menú se cierra y la partida sigue donde
@@ -1065,7 +1067,7 @@ func _on_ended(victory: bool, title_text: String, detail: String) -> void:
 				_keep_playing()
 			else:
 				GameSession.menu_page = "premium"
-				_with_ad(_to_menu, false))
+				_with_ad(_to_menu, ad_after))
 		box.add_child(stay)
 	var menu := _button(Loc.t("MENÚ PRINCIPAL"))
 	# El anuncio sale también al volver al menú (tras ganar en la historia o al acabar una de
@@ -1153,13 +1155,15 @@ func _show_continue_offer(story: StoryMode) -> void:
 		var yes := _continue_yes
 		var timer := _continue_timer
 		var refresh := func() -> void:
-			if is_instance_valid(yes) and is_instance_valid(timer) and not timer.is_stopped():
+			if is_instance_valid(yes) and is_instance_valid(timer) and not timer.is_stopped() and not _reward_busy:
+				if yes.disabled and Ads.rewarded_ready():
+					timer.start(CONTINUE_SECONDS)
 				yes.disabled = not Ads.rewarded_ready()
 		Ads.changed.connect(refresh)
 		yes.tree_exiting.connect(func() -> void: Ads.changed.disconnect(refresh), CONNECT_ONE_SHOT)
 		_continue_yes.disabled = not Ads.rewarded_ready()
 	panel.show()
-	_continue_timer.start(CONTINUE_SECONDS)
+	_continue_timer.start(CONTINUE_SECONDS if premium or Ads.rewarded_ready() else CONTINUE_LOAD_WAIT)
 
 
 ## Insignias de campaña y dos siluetas distintas: galones de avance y placa de alto.

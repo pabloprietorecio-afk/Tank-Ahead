@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [aab-setup, feature/auto-adaptive-graphics]
+    branches: [aab-setup, feature/auto-adaptive-graphics, feature/monetization-20261225]
     tags: ['aab-*']
 
 permissions:
@@ -182,6 +182,12 @@ jobs:
       - name: Probar menús, anuncios de continuación y reinicios
         run: bash tools/verify/campaign_qa.sh
 
+      - name: Verificar política publicitaria y suministro diario
+        run: |
+          set -o pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/monetization-policy" timeout 60 godot --headless res://tools/verify/monetization_policy.tscn | tee "$RUNNER_TEMP/monetization-policy.log"
+          grep -q MONETIZATION_POLICY_OK "$RUNNER_TEMP/monetization-policy.log"
+
       - name: Probar recuperación de carga y cierre limpio
         run: |
           set -o pipefail
@@ -234,6 +240,7 @@ jobs:
         run: |
           set -o pipefail
           BUNDLETOOL_JAR=bundletool.jar tools/aab/inspect_aab.sh "$AAB_PATH" "$EXPECTED_FP" 2>&1 | tee build/informe.md
+          python3 tools/verify/check_mediation_dex.py "$AAB_PATH" | tee -a build/informe.md
 
       - name: Resumen de errores
         if: failure()
@@ -278,7 +285,7 @@ jobs:
 
       # La rama de pruebas internas conserva su AAB como artefacto y no toca la release de producción.
       - name: Guardar AAB firmado para prueba interna
-        if: ${{ success() && env.MODE == 'firmado' && github.event_name == 'workflow_dispatch' }}
+        if: ${{ success() && env.MODE == 'firmado' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/feature/monetization-20261225') }}
         uses: actions/upload-artifact@v4
         with:
           name: ATankStory-INTERNAL-${{ github.run_number }}

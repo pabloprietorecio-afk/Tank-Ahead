@@ -30,7 +30,8 @@ if [ -n "$TARGET" ] && [ "$TARGET" -ge 36 ]; then ok "targetSdk=$TARGET (Google 
 if grep -q 'android:debuggable="true"' <<<"$MANIFEST"; then bad "El AAB es depurable (android:debuggable=true)"; else ok "No es depurable"; fi
 PERMS=$(echo "$MANIFEST" | grep -o 'uses-permission[^>]*android:name="[^"]*"' | grep -o 'android.permission.[A-Z_]*\|com.android.vending.[A-Z_]*\|com.google[A-Za-z_.]*' | sort -u)
 say "- Permisos declarados: $(echo $PERMS | tr '\n' ' ')"
-UNEXPECTED=$(echo "$PERMS" | grep -v -E '^(android.permission.(INTERNET|VIBRATE|ACCESS_NETWORK_STATE|WAKE_LOCK|ACCESS_ADSERVICES_ATTRIBUTION|ACCESS_ADSERVICES_AD_ID|ACCESS_ADSERVICES_TOPICS|AD_ID|FOREGROUND_SERVICE|RECORD_AUDIO)|com.android.vending.BILLING|com.google.android.gms.permission.AD_ID)$' || true)
+# ACCESS_WIFI_STATE es un permiso normal de Android declarado por dependencias de mediación.
+UNEXPECTED=$(echo "$PERMS" | grep -v -E '^(android\.permission\.(INTERNET|VIBRATE|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|WAKE_LOCK|ACCESS_ADSERVICES_ATTRIBUTION|ACCESS_ADSERVICES_AD_ID|ACCESS_ADSERVICES_TOPICS|AD_ID|FOREGROUND_SERVICE|RECORD_AUDIO)|com\.android\.vending\.BILLING|com\.google\.android\.gms\.permission\.AD_ID)$' || true)
 if [ -n "$UNEXPECTED" ]; then bad "Permisos no previstos: $(echo $UNEXPECTED | tr '\n' ' ')"; else ok "Solo permisos previstos"; fi
 # Hardware que Google Play daría por obligatorio (y dejaría fuera dispositivos) si no se declara opcional.
 for FEATURE in android.hardware.microphone android.hardware.screen.landscape; do
@@ -41,9 +42,9 @@ done
 say
 say "## Mediación publicitaria"
 if python3 tools/verify/check_mediation_dex.py "$AAB"; then
-  ok "El DEX contiene Unity Ads SDK y su adaptador de AdMob"
+  ok "El DEX contiene los SDK y adaptadores de mediación requeridos"
 else
-  bad "Falta Unity Ads SDK o su adaptador en el DEX"
+  bad "Falta al menos un SDK o adaptador de mediación requerido en el DEX"
 fi
 say
 say "## Librerías nativas (alineación 16 KB)"

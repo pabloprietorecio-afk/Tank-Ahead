@@ -767,7 +767,18 @@ func _page_options() -> void:
 	_button(Loc.t("IDIOMA: %s") % Loc.LANGUAGE_NAMES[GameSettings.language], _choose_language)
 	if Ads.privacy_options_available():
 		_button(Loc.t("PRIVACIDAD DE LOS ANUNCIOS"), Ads.show_privacy_options)
+	_button(Loc.t("OTROS JUEGOS DE OSO STUDIO"), _page_other_games)
 	_back(_page_mode)
+
+
+func _page_other_games() -> void:
+	_clear(Loc.t("OTROS JUEGOS DE OSO STUDIO"))
+	_use_menu_sheet()
+	_button("Toy Soldier Z", func() -> void:
+		OS.shell_open("https://play.google.com/store/apps/details?id=com.pabloprieto.crazyattack"))
+	_button("A Chess Way", func() -> void:
+		OS.shell_open("https://play.google.com/store/apps/details?id=com.pabloprieto.chessome"))
+	_back(_page_options)
 
 
 func _page_assists() -> void:
@@ -987,6 +998,7 @@ func _page_premium(index: int = -1) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(760.0, 0.0)
 	_content.add_child(text)
+	_content.add_child(_label(Loc.t("PAGO ÚNICO · SIN SUSCRIPCIÓN"), 22, GOLD))
 	var buy_text: String = Loc.t("HAZTE PREMIUM")
 	if PremiumStore.price != "":
 		buy_text += "  ·  " + PremiumStore.price
@@ -1174,7 +1186,7 @@ func _page_briefing(index: int) -> void:
 		report.body.add_child(tank_note)
 	else:
 		tank_note.free()
-	if Ads.rewarded_offered():
+	if Ads.rewarded_offered() or GameSession.daily_supply_available() or GameSession.daily_supply_pending():
 		report.action(Loc.t("APOYO OPCIONAL"),_open_reward_support,report.footer)
 	var actions := HBoxContainer.new()
 	report.footer.add_child(actions)
@@ -1201,6 +1213,8 @@ func _note_offer(placement: String) -> void:
 	if not _recorded_offers.has(key):
 		_recorded_offers[key] = true
 		Ads.reward_offer(placement)
+	else:
+		Ads.prepare_rewarded()
 
 
 func _open_reward_support() -> void:
@@ -1215,18 +1229,26 @@ func _page_reward_support() -> void:
 	var index: int = GameSession.mission_index
 	var ready: bool = Ads.rewarded_ready() and not _reward_busy
 	var repair_ready: bool = GameSession.has_repair(index)
-	if not repair_ready:
+	if repair_ready:
+		_button(Loc.t("KIT PREPARADO"), func() -> void: pass, false)
+	elif GameSession.daily_supply_available():
+		var daily := _button(Loc.t("SUMINISTRO DIARIO GRATIS: KIT +25% BLINDAJE"), func() -> void:
+			if GameSession.claim_daily_supply():
+				Ads.event("daily_supply_claimed")
+			_page_reward_support())
+		daily.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		daily.add_theme_font_size_override("font_size", 22)
+	elif Ads.rewarded_offered():
 		_note_offer("repair")
-	_button(Loc.t("KIT PREPARADO") if repair_ready else Loc.t("VER ANUNCIO: KIT +25% BLINDAJE"),
-		func() -> void:
-			_watch_support("repair", func() -> void: GameSession.grant_repair(index)), ready and not repair_ready)
+		_button(Loc.t("VER ANUNCIO: KIT +25% BLINDAJE"), func() -> void:
+			_watch_support("repair", func() -> void: GameSession.grant_repair(index)), ready)
 	var description := _label(Loc.t("Se usa una vez al quedar con la mitad de blindaje o menos."), 20, AMBER)
 	_content.add_child(description)
 	var front: int = GameSession.front_choice
 	var faction: int = GameSession.faction
 	var ids: Array = Fronts.ROSTERS[front][faction].duplicate()
 	ids.erase(Fronts.PLAYER_TANK[front][faction])
-	if not GameSession.current_mission().has("vehicle_faction") and not ids.is_empty():
+	if Ads.rewarded_offered() and not GameSession.current_mission().has("vehicle_faction") and not ids.is_empty():
 		if not (_support_tank in ids):
 			_support_tank = str(ids[0])
 		var names: Array = []
@@ -1248,7 +1270,7 @@ func _page_reward_support() -> void:
 	var note: String = Loc.t("Solo para esta partida; no desbloquea el tanque.")
 	if not _support_notice.is_empty():
 		note = _support_notice
-	elif not ready and not _reward_busy:
+	elif Ads.rewarded_offered() and not ready and not _reward_busy:
 		note = Loc.t("Cargando el anuncio…")
 	_content.add_child(_label(note, 20, AMBER))
 	_back(_page_briefing.bind(index))
