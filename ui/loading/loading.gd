@@ -12,6 +12,7 @@ const BUDGET_MS := 6
 const STALL_MS := 45000
 const MAX_SAMPLES := 9000
 static var _pending: Dictionary = {}
+static var _tutorial_recovery := false
 static var current: Loading
 static var last_report := ""
 static var last_failure := ""
@@ -59,6 +60,9 @@ static func prepare_menu() -> void:
 	if last_report.begins_with("EN CURSO"):
 		# La sesión anterior terminó sin finalizar el cargador; no presupone un crash.
 		last_failure = "INTERRUMPIDA | " + last_report
+		# Si se cerró la app en el primer dibujo 3D del tutorial, un nuevo intento AUTO
+		# puede entrar con el presupuesto mínimo sin tocar las preferencias manuales.
+		_tutorial_recovery = last_report.contains("arena.tscn | preparar gráficos") and last_report.contains("modo=%d |" % GameSession.Mode.TUTORIAL)
 		var interrupted := FileAccess.open(FAILURE_PATH, FileAccess.WRITE)
 		if interrupted:
 			interrupted.store_string(last_failure)
@@ -78,6 +82,11 @@ static func prepare_arena() -> void:
 static func open(tree: SceneTree, path: String, heading: String = "", restart: Callable = Callable()) -> void:
 	if current != null:
 		return
+	if _tutorial_recovery and path == ARENA and GameSession.mode == GameSession.Mode.TUTORIAL:
+		_tutorial_recovery = false
+		GameSettings.ensure_loaded()
+		if OS.get_name() == "Android" and GameSettings.graphics_auto:
+			GameSettings.set_performance_stage(PerformanceProfile.MAX_STAGE)
 	var screen := Loading.new()
 	screen.title = heading
 	screen._path = path
@@ -154,11 +163,19 @@ static func breathe() -> void:
 		screen._work_at = Time.get_ticks_msec()
 
 
-static func close() -> void:
+static func close(wait_for_fade: bool = false) -> void:
 	var screen := current
 	if screen == null or screen._failed:
 		return
 	screen._note(0.98, "preparar gráficos")
+	# Guardar y pintar la fase real antes del primer cuadro 3D, incluso si el driver se bloquea.
+	screen._checkpoint()
+	screen._art.snap_progress()
+	if not screen.warm_retry:
+		await screen.get_tree().process_frame
+		await screen.get_tree().process_frame
+		if not is_instance_valid(screen) or current != screen or screen._failed:
+			return
 	screen.get_tree().root.disable_3d = false
 	for i in (1 if screen.warm_retry else 3):
 		await screen.get_tree().process_frame
@@ -168,6 +185,8 @@ static func close() -> void:
 	screen._report("OK")
 	current = null
 	screen._fading = 0.0
+	if wait_for_fade:
+		await screen.tree_exited
 
 
 func _enter_tree() -> void:
@@ -217,12 +236,17 @@ func _note(progress: float, what: String) -> void:
 	_mark = now
 	_art.phase = what
 	if now - _last_checkpoint >= 2000:
-		_last_checkpoint = now
-		var checkpoint := FileAccess.open(REPORT_PATH, FileAccess.WRITE)
-		if checkpoint:
-			checkpoint.store_string("EN CURSO | %s | %s | %dms" % [_path.get_file(), _stage, now - _started_at])
+		_checkpoint()
 	if _trace:
 		print("CARGA fase «%s» %.2f" % [what, progress])
+
+
+func _checkpoint() -> void:
+	var now := Time.get_ticks_msec()
+	_last_checkpoint = now
+	var checkpoint := FileAccess.open(REPORT_PATH, FileAccess.WRITE)
+	if checkpoint:
+		checkpoint.store_string("EN CURSO | %s | %s | %dms | modo=%d | %s" % [_path.get_file(), _stage, now - _started_at, GameSession.mode, GameSettings.performance_diagnostics()])
 
 
 func _fail(reason: String) -> void:
@@ -270,6 +294,9 @@ func _recover(path: String) -> void:
 	if _recovering:
 		return
 	_recovering = true
+	# Segundo intento del tutorial: si AUTO está activo, priorizar poder entrar al campo.
+	if path == ARENA and _path == ARENA and GameSession.mode == GameSession.Mode.TUTORIAL and OS.get_name() == "Android" and GameSettings.graphics_auto:
+		GameSettings.set_performance_stage(PerformanceProfile.MAX_STAGE)
 	var tree := get_tree()
 	var old := tree.current_scene
 	# Cancelar cualquier montaje suspendido antes de abrir otra pantalla.

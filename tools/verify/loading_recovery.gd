@@ -57,7 +57,37 @@ func run() -> void:
 	Loading.current._recover(Loading.MENU)
 	if not check(await until(func() -> bool: return Loading.current == null and not tree.paused and is_instance_valid(tree.current_scene)), "retry restores usable menu"):
 		return
-	if not check(FileAccess.file_exists(Loading.REPORT_PATH), "local loading report saved"):
+	# Reproducir la primera entrada al tutorial con calidad manual baja y pantalla de carga real.
+	var previous := [GameSettings.graphics_auto, GameSettings.scenery, GameSettings.effects, GameSettings.shadows]
+	GameSettings.graphics_auto = false
+	GameSettings.scenery = 0
+	GameSettings.effects = 0
+	GameSettings.shadows = false
+	GameSession.mode = GameSession.Mode.TUTORIAL
+	GameSession.faction = Fronts.Faction.ALLIES
+	GameSession.front_choice = Fronts.Id.NORMANDY
+	Loading.open(tree, Loading.ARENA, "TUTORIAL")
+	var heard_early := false
+	var pending_seen := false
+	var deadline := Time.get_ticks_msec() + 30000
+	while tree.paused and Time.get_ticks_msec() < deadline:
+		var arena := tree.current_scene
+		if is_instance_valid(arena):
+			var tutorial := arena.get_node_or_null("GameMode") as TutorialMode
+			var voice := arena.get_node_or_null("VoiceManager") as VoiceManager
+			if tutorial != null and not tutorial._pending_instruction.is_empty():
+				pending_seen = true
+			if voice != null and voice.is_talking():
+				heard_early = true
+		await tree.process_frame
+	var mode := tree.current_scene.get_node_or_null("GameMode") as TutorialMode if is_instance_valid(tree.current_scene) else null
+	var completed := mode != null and mode.lesson_index == 0 and mode._pending_instruction.is_empty() and not tree.paused and not tree.root.disable_3d and Loading.current == null
+	GameSettings.graphics_auto = previous[0]
+	GameSettings.scenery = previous[1]
+	GameSettings.effects = previous[2]
+	GameSettings.shadows = previous[3]
+	GameSettings.apply_graphics_profile()
+	if not check(FileAccess.file_exists(Loading.REPORT_PATH) and Loading.last_report.begins_with("OK") and Loading.last_report.contains("preparar gráficos") and pending_seen and not heard_early and completed, "tutorial low graphics: checkpoint, voice deferred until fade, first lesson ready"):
 		return
 	_finish_test.call_deferred()
 

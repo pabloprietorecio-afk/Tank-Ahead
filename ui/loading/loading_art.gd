@@ -62,6 +62,12 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+## En el primer cuadro 3D no dejar la barra por detrás del trabajo ya completado.
+func snap_progress() -> void:
+	_shown = goal
+	queue_redraw()
+
+
 func _now_msec() -> int:
 	return int(clock * 1000.0) if clock >= 0.0 else Time.get_ticks_msec()
 

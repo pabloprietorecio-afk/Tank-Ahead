@@ -170,7 +170,9 @@ func _mount(warm: bool, clean: bool) -> void:
 		await Loading.breathe()
 		_build_walls(far_spec.get("sea", ""))
 		await Loading.step(0.35, "suelo y borde")
-		if not GameSession.debug_bare:
+		# En el tutorial de calidad baja no hace falta el decorado 3D del horizonte.
+		# No afecta al campo, a sus colisiones ni a las lecciones.
+		if not GameSession.debug_bare and not (_mode is TutorialMode and GameSettings.active_scenery == 0):
 			# El paisaje de fuera del campo, hasta el horizonte.
 			var backdrop := Backdrop.new()
 			add_child(backdrop)
@@ -292,11 +294,13 @@ func _mount(warm: bool, clean: bool) -> void:
 	if Loading.current != null:
 		# Con pantalla de carga: se retira cuando el campo ya está pintado debajo; la partida
 		# (en pausa mientras se montaba) arranca entonces, o lo hace la entrada aérea.
-		await Loading.close()
+		await Loading.close(_mode is TutorialMode)
 		if Loading.current != null:
 			return
 		if not with_intro:
 			get_tree().paused = false
+	if _mode is TutorialMode:
+		(_mode as TutorialMode).begin_after_loading()
 	if with_intro:
 		# Entrada de la misión: barrido aéreo y picado hasta el tanque.
 		var intro := IntroFlight.new()
@@ -342,7 +346,7 @@ func _build_environment() -> void:
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.fog_enabled = true
 	_env.fog_sky_affect = 0.6
-	_env.glow_enabled = not GameSettings.graphics_auto or OS.get_name() != "Android" or (GameSettings.performance_tier >= PerformanceProfile.UPPER and GameSettings.performance_stage < 2)
+	_env.glow_enabled = OS.get_name() != "Android" or (GameSettings.active_effects > 0 and (not GameSettings.graphics_auto or (GameSettings.performance_tier >= PerformanceProfile.UPPER and GameSettings.performance_stage < 2)))
 	_env.glow_intensity = 0.6
 	_env.glow_bloom = 0.05
 	_env.fog_aerial_perspective = 0.35
