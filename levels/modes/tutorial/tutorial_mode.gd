@@ -552,6 +552,7 @@ func _finish() -> void:
 	is_over = true
 	player.health.invulnerable = true
 	GameSession.mark_tutorial("completed")
+	Ads.event("tutorial_completed")
 	if touch != null:
 		touch.fire_enabled = true
 	overlay.show_summary()

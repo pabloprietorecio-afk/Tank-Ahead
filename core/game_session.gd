@@ -194,8 +194,44 @@ static func player_tank_id(for_front: int = -1) -> String:
 	return tank_choice if tank_choice in Fronts.ROSTERS[for_front][faction] else standard
 
 
+## Daily free supply: one repair kit for the next campaign mission, never for weekly competition.
+static func daily_supply_available(day: int = -1) -> bool:
+	if day < 0:
+		day = int(Time.get_unix_time_from_system() / 86400.0)
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	return day > int(cfg.get_value("daily_supply", "claimed_day", -1)) and not bool(cfg.get_value("daily_supply", "pending", false))
+
+
+static func daily_supply_pending() -> bool:
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	return bool(cfg.get_value("daily_supply", "pending", false))
+
+
+static func claim_daily_supply(day: int = -1) -> bool:
+	if day < 0:
+		day = int(Time.get_unix_time_from_system() / 86400.0)
+	if not daily_supply_available(day):
+		return false
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	cfg.set_value("daily_supply", "claimed_day", day)
+	cfg.set_value("daily_supply", "pending", true)
+	return cfg.save(PROGRESS_PATH) == OK
+
+
+static func consume_daily_supply() -> bool:
+	if mode != Mode.STORY or ServiceRecord.challenge > 0 or not daily_supply_pending():
+		return false
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	cfg.set_value("daily_supply", "pending", false)
+	return cfg.save(PROGRESS_PATH) == OK
+
+
 static func has_repair(index: int) -> bool:
-	return mode == Mode.STORY and _repair_key == _reward_key(index)
+	return mode == Mode.STORY and (_repair_key == _reward_key(index) or daily_supply_pending())
 
 
 static func grant_repair(index: int) -> void:
@@ -219,7 +255,9 @@ static func grant_tank_trial(index: int, id: String) -> void:
 
 ## Se llama después de resolver el tanque, incluso si se inicia otro modo.
 static func consume_reward_support() -> bool:
-	var repair: bool = has_repair(mission_index)
+	var repair: bool = mode == Mode.STORY and _repair_key == _reward_key(mission_index)
+	if not repair:
+		repair = consume_daily_supply()
 	_repair_key = ""
 	_trial_key = ""
 	_trial_tank = ""

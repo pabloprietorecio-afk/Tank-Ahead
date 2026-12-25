@@ -1050,10 +1050,10 @@ class Runner extends Node:
 		if calls[0] != 5 or starts[0] != 5 or Ads.active() or Ads.rewarded_offered():
 			bad_ads += 1
 		# Umbrales exactos: solo tras tres finales, diez minutos de juego y cinco entre anuncios.
-		if Ads.interstitial_due(2, 600000, 300000) or Ads.interstitial_due(3, 599999, 300000) or Ads.interstitial_due(3, 600000, 299999) or not Ads.interstitial_due(3, 600000, 300000):
+		if Ads.interstitial_due(0, 150000, 270000) or Ads.interstitial_due(1, 149999, 270000) or Ads.interstitial_due(1, 150000, 269999) or not Ads.interstitial_due(1, 150000, 270000) or Ads.interstitial_due(1, 150000, 270000, false) or not Ads.interstitial_due(2, 150000, 270000, false) or Ads.interstitial_due(2, 150000, 270000, false, 4):
 			bad_ads += 1
 		# La carga se alinea con el cap: ni al arrancar ni lejos del próximo anuncio posible.
-		if Ads.interstitial_load_due(0, 0, 0) or Ads.interstitial_load_due(1, 600000, 300000) or Ads.interstitial_load_due(2, 479999, 300000) or Ads.interstitial_load_due(2, 600000, 179999) or not Ads.interstitial_load_due(2, 480000, 180000):
+		if Ads.interstitial_load_due(0, 29999, 270000) or Ads.interstitial_load_due(0, 30000, 149999) or not Ads.interstitial_load_due(0, 30000, 270000) or Ads.interstitial_load_due(0, 150000, 270000, false) or not Ads.interstitial_load_due(1, 150000, 150000, false) or Ads.interstitial_load_due(2, 150000, 270000, false, 4):
 			bad_ads += 1
 		var previous_mode: int = GameSession.mode
 		var previous_index: int = GameSession.mission_index

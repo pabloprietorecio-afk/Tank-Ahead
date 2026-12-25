@@ -17,6 +17,9 @@ const DEVANAGARI_FONT: String = "res://assets/fonts/NotoSansDevanagari-Medium.tt
 
 ## Etiquetas de recompensas; orden de idiomas LANGUAGES sin el español.
 const REWARD_TEXT: Dictionary = {
+	"OTROS JUEGOS DE OSO STUDIO": ["OTHER OSO STUDIO GAMES","AUTRES JEUX OSO STUDIO","ALTRI GIOCHI OSO STUDIO","OSO STUDIO の他のゲーム","OUTROS JOGOS DA OSO STUDIO","GAME OSO STUDIO LAINNYA","OSO STUDIO के अन्य गेम","WEITERE SPIELE VON OSO STUDIO","ДРУГИЕ ИГРЫ OSO STUDIO"],
+	"SUMINISTRO DIARIO GRATIS: KIT +25% BLINDAJE": ["FREE DAILY SUPPLY: +25% ARMOR KIT","RAVITAILLEMENT QUOTIDIEN GRATUIT : KIT +25 % BLINDAGE","RIFORNIMENTO GIORNALIERO GRATIS: KIT +25% CORAZZA","毎日の無料補給：装甲＋25％キット","SUPRIMENTO DIÁRIO GRÁTIS: KIT +25% BLINDAGEM","PASOKAN HARIAN GRATIS: KIT +25% ZIRAH","मुफ्त दैनिक आपूर्ति: कवच +25% किट","KOSTENLOSER TAGESNACHSCHUB: +25 % PANZERUNGS-KIT","БЕСПЛАТНОЕ ЕЖЕДНЕВНОЕ СНАБЖЕНИЕ: КОМПЛЕКТ +25% БРОНИ"],
+	"PAGO ÚNICO · SIN SUSCRIPCIÓN": ["ONE-TIME PAYMENT · NO SUBSCRIPTION","PAIEMENT UNIQUE · SANS ABONNEMENT","PAGAMENTO UNICO · NESSUN ABBONAMENTO","買い切り・定期購入なし","PAGAMENTO ÚNICO · SEM ASSINATURA","BAYAR SEKALI · TANPA LANGGANAN","एक बार भुगतान · कोई सदस्यता नहीं","EINMALZAHLUNG · KEIN ABO","РАЗОВАЯ ОПЛАТА · БЕЗ ПОДПИСКИ"],
 	"¿CONTINUAR?": ["CONTINUE?", "CONTINUER ?", "CONTINUARE?", "続けますか？", "CONTINUAR?", "LANJUTKAN?", "जारी रखें?", "WEITERMACHEN?", "ПРОДОЛЖИТЬ?"],
 	"SÍ": ["YES", "OUI", "SÌ", "はい", "SIM", "YA", "हाँ", "JA", "ДА"],
 	"NO": ["NO", "NON", "NO", "いいえ", "NÃO", "TIDAK", "नहीं", "NEIN", "НЕТ"],

@@ -8,6 +8,10 @@ REQUIRED = {
     b"Lcom/unity3d/ads/UnityAds;": "Unity Ads SDK",
     b"Lcom/google/ads/mediation/unity/UnityMediationAdapter;": "Unity Ads mediation adapter",
     b"Lcom/google/ads/mediation/facebook/FacebookMediationAdapter;": "Meta Audience Network mediation adapter",
+    b"Lcom/google/ads/mediation/applovin/AppLovinMediationAdapter;": "AppLovin mediation adapter",
+    b"Lcom/google/ads/mediation/mintegral/MintegralMediationAdapter;": "Mintegral mediation adapter",
+    b"Lcom/google/ads/mediation/vungle/VungleMediationAdapter;": "Liftoff mediation adapter",
+    b"Lcom/google/ads/mediation/pangle/PangleMediationAdapter;": "Pangle mediation adapter",
 }
 
 def definitions(dex):

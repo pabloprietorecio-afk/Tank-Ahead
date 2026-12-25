@@ -42,6 +42,7 @@ func offer() -> Button:
 	assert(button.text == Loc.t("SÍ") and hud._continue_no.text == Loc.t("NO"))
 	assert(button.icon != null and hud._continue_no.icon != null and button.icon != hud._continue_no.icon)
 	assert(button.size.x >= 236 and button.size.y >= 94 and hud._continue_no.size == button.size)
+	assert(button.disabled or sdk.loaded)
 	sdk.loaded = true
 	Ads._loaded_r_id = info.get_ad_id()
 	Ads.changed.emit()
@@ -232,7 +233,7 @@ func check_arcade() -> void:
 	var mode: StoryMode = arena._mode
 	mode.finish(false, "test", "test")
 	await wait_offer()
-	assert(not hud._continue_yes.disabled and hud._continue_timer.wait_time == 6.0)
+	assert(not hud._continue_yes.disabled and hud._continue_timer.wait_time == Hud.CONTINUE_SECONDS)
 	var ads_before := sdk.shown
 	hud._continue_yes.pressed.emit()
 	assert(sdk.shown == ads_before and not mode.is_over and not get_tree().paused)
