@@ -204,6 +204,8 @@ var _props: Array[Node] = []
 var _hint_timer: float = 0.0
 var _hint_on: bool = false
 var _hint_spoken: bool = false
+# La primera locución se prepara ahora, pero solo se reproduce al quedar visible el campo.
+var _pending_instruction := ""
 var _transition: float = 0.0
 var _aim_time: Dictionary = {}
 var _reverse_distance: float = 0.0
@@ -284,7 +286,9 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 	# El tutorial empieza con la cámara fuera del tanque (vista trasera); la lección de CÁM la cambia.
 	GameSettings.camera_view = 1
 	player.set_view.call_deferred(1)
-	PracticeProps.build_fence(world, FIELD)
+	await Loading.step(0.91, "TUTORIAL")
+	await PracticeProps.build_fence(world, FIELD)
+	await Loading.breathe()
 	player.health.invulnerable = true
 	player.health.min_health = 1.0
 	player.weapon.fired.connect(func() -> void: _shots += 1)
@@ -310,7 +314,17 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 		_leave("res://levels/main_menu.tscn"))
 	overlay.repeat_pressed.connect(func() -> void: _leave(""))
 	overlay.menu_pressed.connect(func() -> void: _leave("res://levels/main_menu.tscn"))
+	await Loading.step(0.94, "interfaz")
 	goto_lesson(0)
+
+
+## La arena llama aquí después de retirar totalmente la pantalla y quitar la pausa.
+func begin_after_loading() -> void:
+	if _pending_instruction.is_empty() or get_tree().paused or Loading.current != null:
+		return
+	var id := _pending_instruction
+	_pending_instruction = ""
+	_speak(id)
 
 
 func _exit_tree() -> void:
@@ -447,6 +461,9 @@ func _enter_step(new_step: int) -> void:
 
 ## Locución pregenerada de la instrucción; si no existe el audio, queda solo el texto.
 func _speak(id: String) -> void:
+	if Loading.current != null:
+		_pending_instruction = id
+		return
 	var path: String = "%s/tutorial/tut_%s.ogg" % [Loc.voice_dir(), id]
 	if not ResourceLoader.exists(path):
 		return

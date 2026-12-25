@@ -226,7 +226,10 @@ static func target_fps(menu: bool = false) -> int:
 static func render_scale() -> float:
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		return 1.0
-	return PerformanceProfile.render_scale(performance_tier, performance_stage) if graphics_auto else 1.0
+	if graphics_auto:
+		return PerformanceProfile.render_scale(performance_tier, performance_stage)
+	# Un ajuste manual bajo también debe reducir el coste de llenar la pantalla.
+	return 0.75 if OS.get_name() == "Android" and scenery == 0 else 1.0
 
 
 static func apply_frame_budget(viewport: Viewport, menu: bool = false) -> void:
@@ -238,7 +241,8 @@ static func apply_frame_budget(viewport: Viewport, menu: bool = false) -> void:
 	# Compatibility does not support all 3D scaling features; keep it on its safe path.
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		viewport.scaling_3d_scale = render_scale()
-	viewport.msaa_3d = Viewport.MSAA_DISABLED if graphics_auto and (performance_tier < PerformanceProfile.HIGH or performance_stage > 0) else Viewport.MSAA_2X
+	var low_cost := active_scenery == 0 or active_effects == 0
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if low_cost or (graphics_auto and (performance_tier < PerformanceProfile.HIGH or performance_stage > 0)) else Viewport.MSAA_2X
 
 
 static func performance_diagnostics() -> String:
@@ -298,3 +302,4 @@ static func batch(base: int) -> int:
 static func total_factor() -> float:
 	ensure_loaded()
 	return [0.6, 1.0, 1.25, 1.5][difficulty]
+

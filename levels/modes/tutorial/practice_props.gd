@@ -149,6 +149,7 @@ static func build_fence(world: Node3D, half: float) -> void:
 			body.add_child(shape)
 			body.position = Vector3(0.0, 30.0, side * (half + 2.0)) if horizontal else Vector3(side * (half + 2.0), 30.0, 0.0)
 			world.add_child(body)
+			await Loading.breathe()
 			for height in [0.7, 1.4]:
 				var rail_size := Vector3(half * 2.0, 0.14, 0.14) if horizontal else Vector3(0.14, 0.14, half * 2.0)
 				var rail := VectorMaterials.make_box(rail_size, rail_color)
@@ -162,3 +163,4 @@ static func build_fence(world: Node3D, half: float) -> void:
 				var post := VectorMaterials.make_box(Vector3(0.25, 1.8, 0.25), Color(0.85, 0.85, 0.8) if i % 2 == 0 else Color(0.75, 0.15, 0.1))
 				post.position = Vector3(along, 0.9, side * half) if horizontal else Vector3(side * half, 0.9, along)
 				world.add_child(post)
+		await Loading.breathe()
