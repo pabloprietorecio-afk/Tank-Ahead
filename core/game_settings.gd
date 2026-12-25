@@ -34,6 +34,15 @@ static var graphics_auto: bool = true
 static var active_effects: int = 2
 static var active_scenery: int = 2
 static var active_shadows: bool = true
+static var performance_tier: int = PerformanceProfile.HIGH
+static var performance_stage: int = 0
+static var thermal_status: int = -1
+static var memory_pressure: bool = false
+static var device_ram_mb: int = 0
+static var device_gpu: String = ""
+static var _hardware_checked: bool = false
+static var _refresh_rate: float = 60.0
+const PERFORMANCE_PATH := "user://performance_v2.cfg"
 
 ## Volúmenes (0..1). La música va bajita por defecto.
 static var music_volume: float = 0.3
@@ -129,31 +138,115 @@ static func ensure_loaded() -> void:
 	apply_graphics_profile()
 
 
-## Estima una categoría inicial sin hacer pruebas intrusivas. El regulador de Fx afina el
-## resultado durante la partida según los FPS reales. AUTO no modifica los valores manuales.
+## AUTO learns the device budget separately from the player's manual preferences.
+static func _detect_hardware() -> void:
+	if _hardware_checked:
+		return
+	_hardware_checked = true
+	device_gpu = RenderingServer.get_video_adapter_name()
+	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var android := OS.get_name() == "Android"
+	var low_ram := false
+	var memory := OS.get_memory_info()
+	device_ram_mb = int(int(memory.get("physical", 0)) / 1048576.0)
+	if android:
+		var plugin := _hardware_plugin()
+		if plugin != null:
+			if plugin.has_method("deviceRamMb"):
+				var native_ram := int(plugin.call("deviceRamMb"))
+				if native_ram > 0:
+					device_ram_mb = native_ram
+			if plugin.has_method("isLowRamDevice"):
+				low_ram = bool(plugin.call("isLowRamDevice"))
+		_refresh_rate = DisplayServer.screen_get_refresh_rate()
+	performance_tier = PerformanceProfile.classify(device_gpu, device_ram_mb, OS.get_processor_count(), compatibility, android, low_ram)
+	if android:
+		var cfg := ConfigFile.new()
+		if cfg.load(PERFORMANCE_PATH) == OK and str(cfg.get_value("device", "gpu", "")) == device_gpu and int(cfg.get_value("device", "tier", -1)) == performance_tier:
+			performance_stage = clampi(int(cfg.get_value("device", "stage", 0)), 0, PerformanceProfile.MAX_STAGE)
+		poll_hardware()
+
+
+static func _hardware_plugin() -> Object:
+	if OS.get_name() == "Android" and Engine.has_singleton("TankGames"):
+		return Engine.get_singleton("TankGames")
+	return null
+
+
+static func poll_hardware() -> void:
+	var plugin := _hardware_plugin()
+	if plugin == null:
+		return
+	if plugin.has_method("thermalStatus"):
+		thermal_status = int(plugin.call("thermalStatus"))
+	if plugin.has_method("isMemoryPressure"):
+		memory_pressure = bool(plugin.call("isMemoryPressure"))
+
+
+static func set_performance_stage(value: int) -> void:
+	value = clampi(value, 0, PerformanceProfile.MAX_STAGE)
+	if value == performance_stage:
+		return
+	performance_stage = value
+	if OS.get_name() == "Android" and graphics_auto:
+		var cfg := ConfigFile.new()
+		cfg.set_value("device", "gpu", device_gpu)
+		cfg.set_value("device", "tier", performance_tier)
+		cfg.set_value("device", "stage", performance_stage)
+		cfg.save(PERFORMANCE_PATH)
+
+
 static func apply_graphics_profile() -> void:
+	_detect_hardware()
 	active_effects = effects
 	active_scenery = scenery
 	active_shadows = shadows
 	if graphics_auto:
-		var cores: int = OS.get_processor_count()
-		var compatibility: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
-		if compatibility or cores <= 4:
-			# Perfil de rescate: los móviles modestos deben arrancar ya con una carga
-			# gráfica realmente contenida, no esperar a que caigan los FPS.
-			active_effects = 0
-			active_scenery = 0
-			active_shadows = false
-		elif cores <= 6:
-			active_effects = 1
-			active_scenery = 1
-			active_shadows = false
-		else:
-			active_effects = 2
-			active_scenery = 2
-			active_shadows = true
+		var stage := performance_stage
+		if OS.get_name() == "Android":
+			poll_hardware()
+			if memory_pressure or thermal_status >= 3:
+				stage = maxi(stage, PerformanceProfile.MAX_STAGE if memory_pressure else (3 if thermal_status >= 4 else 2))
+				set_performance_stage(stage)
+		active_effects = PerformanceProfile.effects(performance_tier, stage)
+		active_scenery = PerformanceProfile.scenery(performance_tier, stage)
+		active_shadows = PerformanceProfile.shadows(performance_tier, stage)
 	Fx.quality = active_effects
-	Fx.governor = graphics_auto
+	Fx.governor = graphics_auto and OS.get_name() == "Android"
+
+
+static func target_fps(menu: bool = false) -> int:
+	if menu:
+		return 30
+	if not graphics_auto:
+		return 60
+	return PerformanceProfile.target_fps(performance_tier, performance_stage, _refresh_rate)
+
+
+static func render_scale() -> float:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		return 1.0
+	if graphics_auto:
+		return PerformanceProfile.render_scale(performance_tier, performance_stage)
+	# Un ajuste manual bajo también debe reducir el coste de llenar la pantalla.
+	return 0.75 if OS.get_name() == "Android" and scenery == 0 else 1.0
+
+
+static func apply_frame_budget(viewport: Viewport, menu: bool = false) -> void:
+	if OS.get_name() != "Android":
+		return
+	Engine.max_fps = target_fps(menu)
+	if viewport == null:
+		return
+	# Compatibility does not support all 3D scaling features; keep it on its safe path.
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		viewport.scaling_3d_scale = render_scale()
+	var low_cost := active_scenery == 0 or active_effects == 0
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if low_cost or (graphics_auto and (performance_tier < PerformanceProfile.HIGH or performance_stage > 0)) else Viewport.MSAA_2X
+
+
+static func performance_diagnostics() -> String:
+	return "GPU: %s | RAM: %d MiB | tier: %d | stage: %d | target: %d FPS | scale: %.2f | thermal: %d | low memory: %s" % [device_gpu, device_ram_mb, performance_tier, performance_stage, target_fps(), render_scale(), thermal_status, memory_pressure]
 
 
 static func save() -> void:
@@ -209,3 +302,4 @@ static func batch(base: int) -> int:
 static func total_factor() -> float:
 	ensure_loaded()
 	return [0.6, 1.0, 1.25, 1.5][difficulty]
+

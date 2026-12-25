@@ -1,6 +1,7 @@
 extends Control
 signal selected(choice: int)
 signal back
+signal monitor_changed(texture: Texture2D)
 
 const ART := preload("res://ui/dossier.gd")
 const CHECKED := preload("res://assets/campaign_art/checked.svg")
@@ -61,24 +62,16 @@ const SATELLITES := [
 	preload("res://assets/campaign_art/satellite_africa.webp"),
 	preload("res://assets/campaign_art/satellite_kursk.webp")
 ]
-const HEIGHTS := [
-	preload("res://assets/campaign_art/height_normandy.png"),
-	preload("res://assets/campaign_art/height_africa.png"),
-	preload("res://assets/campaign_art/height_kursk.png")
-]
 var index := 0
 var missions: Array[int] = []
 var counter := Label.new()
 const ROWS_PER_SHEET := 6
 var mission_rows := VBoxContainer.new()
 var sheet_index := 0
-var satellite: TextureRect
 var confirm: Button
 var title := Label.new()
 var vehicle := Label.new()
 var page := TextureRect.new()
-var relief := SubViewport.new()
-var terrain := ShaderMaterial.new()
 var active_pointer := -2
 var origin := Vector2.ZERO
 var tap_candidate := false
@@ -124,17 +117,6 @@ func _ready() -> void:
 	sheet_index = floori(float(index)/ROWS_PER_SHEET)
 	_button(Loc.t("◀ VOLVER"),Vector2(55,401),Vector2(240,52),func(): back.emit())
 	confirm = _button(Loc.t("SELECCIONAR" if missions.is_empty() else "CONTINUAR") + "  ›",Vector2(556,401),Vector2(272,52),func(): selected.emit(index if missions.is_empty() else missions[index]))
-	relief.size = Vector2i(516,372)
-	add_child(relief)
-	if missions.is_empty():
-		relief.disable_3d = true
-		satellite = TextureRect.new()
-		satellite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		satellite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		satellite.size = Vector2(relief.size)
-		relief.add_child(satellite)
-	else:
-		_build_relief()
 	_display()
 
 func _button(caption: String, at: Vector2, dimensions: Vector2, callback: Callable) -> Button:
@@ -154,35 +136,10 @@ func _button(caption: String, at: Vector2, dimensions: Vector2, callback: Callab
 	add_child(button)
 	return button
 
-func _build_relief() -> void:
-	relief.own_world_3d = true
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("26372e")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = 0.62
-	var world := WorldEnvironment.new()
-	world.environment = env
-	relief.add_child(world)
-	var sun := DirectionalLight3D.new()
-	relief.add_child(sun)
-	sun.rotation_degrees = Vector3(-34,-50,0)
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(10,5.6)
-	mesh.subdivide_width = 100
-	mesh.subdivide_depth = 48
-	var land := MeshInstance3D.new()
-	land.mesh = mesh
-	terrain.shader = preload("res://shaders/front_relief.gdshader")
-	land.material_override = terrain
-	relief.add_child(land)
-	var camera := Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 5.35
-	relief.add_child(camera)
-	camera.position = Vector3(1.7,8.5,8)
-	camera.look_at(Vector3(0,0.4,0))
+func monitor_texture() -> Texture2D:
+	var front := index if missions.is_empty() else GameSession.front_choice
+	return SATELLITES[front]
+
 
 func _display() -> void:
 	var front := index if missions.is_empty() else GameSession.front_choice
@@ -193,15 +150,12 @@ func _display() -> void:
 	var maps: Texture2D = MAPS[front]
 	if missions.is_empty():
 		page.texture = maps
-		satellite.texture = SATELLITES[front]
 		vehicle.text = Fronts.tank(Fronts.PLAYER_TANK[front][GameSession.faction]).display_name
 		counter.text = "%d / %d" % [index+1,MAPS.size()]
 	else:
-		terrain.set_shader_parameter("cartography",maps)
-		terrain.set_shader_parameter("elevation",HEIGHTS[front])
 		counter.text = "%d / %d" % [sheet_index+1,_sheet_count()]
 		_list_missions()
-	relief.render_target_update_mode = SubViewport.UPDATE_ONCE
+	monitor_changed.emit(monitor_texture())
 
 func _sheet_count() -> int:
 	return ceili(float(missions.size())/ROWS_PER_SHEET)

@@ -66,9 +66,12 @@ static func build(owner_tank: Node3D, tank_stats: TankStats, tank_paint: Diction
 	model.paint = tank_paint
 	model.k = tank_stats.body_scale * tank_stats.model_unit_factor
 	model._player = is_player
-	model._display_detail = display_detail or inspection_detail
-	model._gallery_material = display_detail
 	GameSettings.ensure_loaded()
+	# Inspection tanks are mission objectives: keep their historical detail. The optional
+	# gallery may use the device's configured geometry budget instead.
+	var economical_gallery := display_detail and OS.get_name() == "Android" and GameSettings.graphics_auto and GameSettings.active_scenery < 2
+	model._display_detail = (display_detail and not economical_gallery) or inspection_detail
+	model._gallery_material = display_detail
 	model._detail_quality = 2 if model._display_detail else clampi(GameSettings.active_scenery, 0, 2)
 	model._build()
 	return model
@@ -97,7 +100,7 @@ func _build() -> void:
 		turret.set_meta("traverse_limit", deg_to_rad(stats.traverse_limit_deg))
 
 	var key: String = "%s|%.3f|%s|%s|%.2f|%.2f|%.2f|%d" % [stats.id, k, _player, stats.hull_proportions, stats.turret_scale, stats.barrel_length, stats.barrel_thickness, _detail_quality]
-	var meshes: Array = [] if _display_detail else _cache.get(key, [])
+	var meshes: Array = [] if _display_detail or _gallery_material else _cache.get(key, [])
 	if meshes.is_empty():
 		_g = MeshKit.new()
 		_g.bevel_plates = _detail_quality >= 2
@@ -116,8 +119,9 @@ func _build() -> void:
 		var gun_mesh: ArrayMesh = _g.commit()
 		_g = null
 		meshes = [hull_mesh, turret_mesh, gun_mesh]
-		if stats.id != "" and not _display_detail:
+		if stats.id != "" and not _display_detail and not _gallery_material:
 			_cache[key] = meshes
+			PerformanceProfile.trim_cache(_cache, 64 if GameSettings.performance_tier <= PerformanceProfile.MEDIUM else 128)
 
 	var dust: Color = Color(0.27, 0.24, 0.20) if _gallery_material else Fronts.ground_colors(GameSession.front)[2]
 	# La ficha muestra el ejemplar de referencia. Los colores que elija el jugador
@@ -141,7 +145,7 @@ func _build() -> void:
 		material.set_shader_parameter("camo_scale", float(german_scheme.get("scale", 1.0)) * k)
 		material.set_shader_parameter("recon_patina", 0.62 if stats.id in ["marder3", "panzer3"] else 0.48)
 	material.set_shader_parameter("paint_base", paint.get("base", Color(0.35, 0.38, 0.25)))
-	if stats.id in ["m8_greyhound", "crusader", "puma", "churchill", "elefant", "cromwell"] and (_display_detail or _detail_quality >= 1):
+	if _gallery_material and stats.id in ["m8_greyhound", "crusader", "puma", "churchill", "elefant", "cromwell"] and (_display_detail or _detail_quality >= 1):
 		# La piel parte del mismo acabado que el Sherman, con un pase propio
 		# de pintura envejecida y polvo, sin otro material ni otra malla.
 		var patina: float = 1.0 if stats.id == "m8_greyhound" else (0.44 if stats.id == "cromwell" else 0.69)
@@ -2936,3 +2940,6 @@ func _soviet_gallery_stroke(a: Vector2, b: Vector2, width: float) -> void:
 	_g.xf = saved * Transform3D(rot, Vector3(middle.x, middle.y, 0.002 * k))
 	_g.rect(Vector2(direction.length(), width))
 	_g.xf = saved
+
+static func trim_caches() -> void:
+	PerformanceProfile.trim_cache(_cache, 16)

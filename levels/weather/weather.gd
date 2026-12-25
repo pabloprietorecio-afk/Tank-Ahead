@@ -321,6 +321,7 @@ func _apply(top: Color, horizon: Color, light: Color, energy: float, fog: float,
 func _make_drops(amount: int, size: Vector2, tint: Color, opacity: float, velocity: Vector3, lifetime: float, extents: Vector3, flake: bool) -> void:
 	_particles = GPUParticles3D.new()
 	_particles.amount = amount
+	_particles.amount_ratio = AMOUNT_SCALE[GameSettings.active_effects]
 	_particles.lifetime = lifetime
 	_particles.preprocess = lifetime
 	_particles.local_coords = false
@@ -358,6 +359,7 @@ func _make_drops(amount: int, size: Vector2, tint: Color, opacity: float, veloci
 func _make_splashes(amount: int) -> void:
 	_splashes = GPUParticles3D.new()
 	_splashes.amount = amount
+	_splashes.amount_ratio = AMOUNT_SCALE[GameSettings.active_effects]
 	_splashes.lifetime = 0.3
 	_splashes.preprocess = 0.3
 	_splashes.local_coords = false

@@ -62,6 +62,24 @@ const MISSION_MAP_TEXT: Dictionary = {
 	"Localiza {sign} en el mapa. Desde la torreta, encuentra esa misma marca, centra el carro con al menos 10× y pulsa MARCAR antes de 90 segundos.": ["Find {sign} on the map. Find the same marking from the turret, center the tank at 10× or more, and press MARK within 90 seconds.", "Repérez {sign} sur la carte. Retrouvez ce signe depuis la tourelle, cadrez le char à 10× ou plus et appuyez sur MARQUER en moins de 90 secondes.", "Trova {sign} sulla mappa. Dalla torretta cerca lo stesso simbolo, centra il carro con almeno 10× e premi MARCA entro 90 secondi.", "地図で{sign}を探せ。砲塔から同じ印を見つけ、10倍以上で照準を合わせ、90秒以内にマークしよう。", "Localiza {sign} no mapa. Da torreta encontra a mesma marca, centra o tanque a 10× ou mais e toca em MARCAR antes de 90 segundos.", "Temukan {sign} di peta. Dari kubah, cari simbol yang sama, pusatkan tank dengan zoom minimal 10× dan tekan TANDAI dalam 90 detik.", "नक्शे पर {sign} ढूँढें। बुर्ज से वही निशान खोजें, कम से कम 10× पर टैंक को केंद्र में रखें और 90 सेकंड के अंदर चिह्नित करें।", "Finde {sign} auf der Karte. Suche vom Turm aus dasselbe Zeichen, zentriere den Panzer bei mindestens 10× und drücke binnen 90 Sekunden MARKIEREN.", "Найдите {sign} на карте. Из башни отыщите тот же знак, наведитесь с увеличением не менее 10× и нажмите ОТМЕТИТЬ за 90 секунд."],
 }
 
+const LOADING_TEXT := {
+	"leer la escena": ["Reading resources", "Lecture des ressources", "Lettura risorse", "読み込み中", "Lendo recursos", "Membaca sumber daya", "संसाधन पढ़ना", "Ressourcen werden gelesen", "Чтение ресурсов"],
+	"montar la escena": ["Preparing scene", "Préparation de la scène", "Preparazione scena", "シーン準備", "Preparando cena", "Menyiapkan adegan", "दृश्य तैयार करना", "Szene wird vorbereitet", "Подготовка сцены"],
+	"entorno": ["Environment", "Environnement", "Ambiente", "環境", "Ambiente", "Lingkungan", "परिवेश", "Umgebung", "Окружение"],
+	"suelo y borde": ["Ground and boundaries", "Sol et limites", "Terreno e confini", "地面と境界", "Terreno e limites", "Tanah dan batas", "भूमि और सीमाएँ", "Boden und Grenzen", "Земля и границы"],
+	"horizonte": ["Horizon", "Horizon", "Orizzonte", "地平線", "Horizonte", "Cakrawala", "क्षितिज", "Horizont", "Горизонт"],
+	"trazado": ["Map layout", "Plan du terrain", "Tracciato", "地図配置", "Traçado", "Tata letak", "मानचित्र विन्यास", "Kartenlayout", "План карты"],
+	"paisaje del frente": ["Landscape", "Paysage", "Paesaggio", "風景", "Paisagem", "Lanskap", "भूदृश्य", "Landschaft", "Ландшафт"],
+	"decorado": ["Scenery", "Décor", "Scenario", "背景", "Cenário", "Pemandangan", "दृश्य", "Kulisse", "Декорации"],
+	"jugador y clima": ["Player and weather", "Joueur et météo", "Giocatore e meteo", "プレイヤーと天候", "Jogador e clima", "Pemain dan cuaca", "खिलाड़ी और मौसम", "Spieler und Wetter", "Игрок и погода"],
+	"interfaz": ["Interface", "Interface", "Interfaccia", "画面", "Interface", "Antarmuka", "इंटरफ़ेस", "Oberfläche", "Интерфейс"],
+	"voz y música": ["Audio", "Audio", "Audio", "音声", "Áudio", "Audio", "ऑडियो", "Audio", "Звук"],
+	"unidades": ["Units", "Unités", "Unità", "部隊", "Unidades", "Unit", "इकाइयाँ", "Einheiten", "Подразделения"],
+	"preparar gráficos": ["Preparing graphics", "Préparation graphique", "Preparazione grafica", "描画準備", "Preparando gráficos", "Menyiapkan grafis", "ग्राफ़िक्स तैयार करना", "Grafik wird vorbereitet", "Подготовка графики"],
+	"fin": ["Ready", "Prêt", "Pronto", "準備完了", "Pronto", "Siap", "तैयार", "Bereit", "Готово"],
+	"No se ha podido completar la carga.": ["Loading could not be completed.", "Le chargement a échoué.", "Impossibile completare il caricamento.", "読み込みを完了できませんでした。", "Não foi possível concluir o carregamento.", "Pemuatan tidak dapat diselesaikan.", "लोडिंग पूरी नहीं हो सकी।", "Der Ladevorgang konnte nicht abgeschlossen werden.", "Не удалось завершить загрузку."],
+}
+
 static var language: String = "es"
 static var _registered: bool = false
 static var _tight_fonts: Dictionary = {}
@@ -144,6 +162,8 @@ static func _tight_font(path: String) -> Font:
 static func t(message: String) -> String:
 	if language == "es" or message.is_empty():
 		return message
+	if LOADING_TEXT.has(message):
+		return str(LOADING_TEXT[message][LANGUAGES.find(language) - 1])
 	if MISSION_MAP_TEXT.has(message):
 		return str(MISSION_MAP_TEXT[message][LANGUAGES.find(language) - 1])
 	if REWARD_TEXT.has(message):

@@ -190,10 +190,39 @@ func run() -> void:
 		await check_arcade()
 	if args.has("restart"):
 		await check_restart()
-	print("MISSION_RETRY_OK ",kind," shows=",sdk.shown)
+	# Terminar esta corrutina y soltar sus referencias a nodos de la partida
+	# antes de desmontar el árbol y cerrar el motor.
+	_finish_test.call_deferred(kind)
+
+
+func _settle_real_time(milliseconds: int) -> void:
+	var until := Time.get_ticks_msec() + milliseconds
+	while Time.get_ticks_msec() < until:
+		# La espera de cierre no debe saturar el runner headless ni agotar
+		# el número de cuadros virtuales antes de que transcurra tiempo real.
+		OS.delay_msec(1)
+		await get_tree().process_frame
+
+
+func _finish_test(kind: String) -> void:
+	var tree := get_tree()
+	# --fixed-fps acelera los temporizadores virtuales: debemos dejar que el
+	# ResourceLoader y el audio completen su limpieza en tiempo de reloj real.
+	await _settle_real_time(500)
+	assert(Loading.current == null and Loading._pending.is_empty())
+	for child: Node in tree.root.get_children():
+		assert(not child is Loading)
+	if is_instance_valid(tree.current_scene):
+		var old_scene := tree.current_scene
+		tree.current_scene = null
+		old_scene.queue_free()
+	arena = null
 	Ads._admob = null
+	var shown := sdk.shown
 	sdk.free()
-	tree.quit()
+	await _settle_real_time(500)
+	print("MISSION_RETRY_OK ",kind," shows=",shown)
+	tree.quit.call_deferred()
 
 func check_arcade() -> void:
 	Premium.set_premium(true)
@@ -339,6 +368,8 @@ func check_restart() -> void:
 	GameSession.mission_index = (GameSession.mission_index + 1) % GameSession.missions().size()
 	assert(not arena.can_retry_in_place())
 	arena._hud._to_menu()
-	for i in 3:
-		await get_tree().process_frame
+	# La vuelta al menú carga en un hilo; tres cuadros ya no garantizan el cambio.
+	await wait_load()
 	assert(weak_arena.get_ref() == null)
+	assert(get_tree().current_scene != null and get_tree().current_scene.scene_file_path == Loading.MENU)
+	assert(Loading.last_report.begins_with("OK | main_menu.tscn"))

@@ -88,6 +88,9 @@ jobs:
           TPL=~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}
           mkdir -p android/build
           unzip -q "$TPL/android_source.zip" -d android/build
+          python3 tools/android/install_render_compatibility.py android/build
+          javac -d "$RUNNER_TEMP/renderer-test" tools/android/RenderCompatibility{,Test}.java
+          java -cp "$RUNNER_TEMP/renderer-test" com.godot.game.RenderCompatibilityTest
           echo "${GODOT_VERSION}.${GODOT_CHANNEL}" > android/.build_version
           touch android/build/.gdignore
           grep -n -E "compileSdk|targetSdk|minSdk|buildTools|ndkVersion|androidGradlePlugin" android/build/config.gradle | grep -v "//"
@@ -179,12 +182,28 @@ jobs:
       - name: Probar menús, anuncios de continuación y reinicios
         run: bash tools/verify/campaign_qa.sh
 
+      - name: Probar recuperación de carga y cierre limpio
+        run: |
+          set -o pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/loading-recovery" timeout 90 godot --headless --audio-driver Dummy res://tools/verify/loading_recovery.tscn 2>&1 | tee "$RUNNER_TEMP/loading-recovery.log"
+          grep -q '^LOADING_RECOVERY checks=12 failures=0$' "$RUNNER_TEMP/loading-recovery.log"
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Compile Error' "$RUNNER_TEMP/loading-recovery.log"; then exit 1; fi
+
+      # Diagnóstico reproducible: permite verificar localmente el mismo motor si falla CI.
+      - name: Guardar motor oficial para diagnóstico de un fallo
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Godot-4.7.2-diagnostic-${{ github.run_number }}
+          path: /usr/local/bin/godot
+          retention-days: 1
+
       - name: Capturar los menús en inglés, alemán, hindi y japonés
         run: |
           set -o pipefail
           XDG_DATA_HOME="$RUNNER_TEMP/menu-shots" xvfb-run -a timeout 180 godot --rendering-method gl_compatibility --resolution 1600x720 --fixed-fps 60 res://tools/verify/menu_audit.tscn --quit-after 2000 -- --shots | tee "$RUNNER_TEMP/menu-shots.log"
           grep -q '^MENU_AUDIT_OK' "$RUNNER_TEMP/menu-shots.log"
-          XDG_DATA_HOME="$RUNNER_TEMP/mission-shots" xvfb-run -a timeout 180 godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --fixed-fps 60 res://tools/verify/mission_retry.tscn --quit-after 6000 -- base_alert --shots | tee "$RUNNER_TEMP/mission-shots.log"
+          XDG_DATA_HOME="$RUNNER_TEMP/mission-shots" xvfb-run -a timeout 180 godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --fixed-fps 60 res://tools/verify/mission_retry.tscn -- base_alert --shots | tee "$RUNNER_TEMP/mission-shots.log"
           grep -q '^MISSION_RETRY_OK' "$RUNNER_TEMP/mission-shots.log"
           test "$(find /tmp/ats-menu-shots -name '*.png' | wc -l)" -eq 11
 

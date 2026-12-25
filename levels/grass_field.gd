@@ -35,6 +35,7 @@ func build() -> void:
 	multimesh.instance_count = side * side
 	var i: int = 0
 	for x in range(-half_cells, half_cells + 1):
+		await Loading.breathe()
 		for z in range(-half_cells, half_cells + 1):
 			multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x * _spacing, 0.0, z * _spacing)))
 			i += 1
@@ -61,7 +62,7 @@ func build() -> void:
 		_material.set_shader_parameter("tall_min", 0.12)
 		_material.set_shader_parameter("tall_max", 0.43)
 	material_override = _material
-	_build_map()
+	await _build_map()
 
 
 ## Cada mata reúne dos abanicos curvados. Los extremos de las hojas se separan
@@ -90,6 +91,7 @@ func _build_map() -> void:
 	var image := Image.create(cells, cells, false, Image.FORMAT_RGF)
 	var flat: bool = Terrain.is_flat()
 	for j in cells:
+		await Loading.breathe()
 		for i in cells:
 			var x: float = -half + (i + 0.5) * MAP_STEP
 			var z: float = -half + (j + 0.5) * MAP_STEP
@@ -112,6 +114,7 @@ func _build_map() -> void:
 		var reach: float = data[1] + 0.8
 		var shift: Vector3 = (node as Node3D).global_position
 		for k in range(1, points.size()):
+			await Loading.breathe()
 			var a: Vector2 = points[k - 1] + Vector2(shift.x, shift.z)
 			var b: Vector2 = points[k] + Vector2(shift.x, shift.z)
 			var steps: int = maxi(int(a.distance_to(b) / MAP_STEP), 1)
@@ -123,6 +126,7 @@ func _build_map() -> void:
 		var from := Vector2i(int((at.x - size.x * 0.5 + half) / MAP_STEP), int((at.z - size.y * 0.5 + half) / MAP_STEP))
 		var to := Vector2i(int((at.x + size.x * 0.5 + half) / MAP_STEP), int((at.z + size.y * 0.5 + half) / MAP_STEP))
 		for j in range(maxi(from.y, 0), mini(to.y + 1, cells)):
+			await Loading.breathe()
 			for i in range(maxi(from.x, 0), mini(to.x + 1, cells)):
 				var c: Color = image.get_pixel(i, j)
 				image.set_pixel(i, j, Color(0.0, c.g, 0.0))

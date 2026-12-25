@@ -43,6 +43,13 @@ jobs:
       - name: Importar recursos
         run: godot --headless --import 2>&1 | tee import.log || true
 
+      - name: Recuperación de carga y monitor estático
+        run: |
+          set -o pipefail
+          timeout 90 godot --headless --path . --audio-driver Dummy res://tools/verify/loading_recovery.tscn 2>&1 | tee loading_recovery.log
+          grep -q '^LOADING_RECOVERY checks=12 failures=0$' loading_recovery.log
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Compile Error' loading_recovery.log; then exit 1; fi
+
       - name: Misiones, navegación, tutorial, lomas, menús y tanques del jugador (sin gráficos)
         env:
           SHOTS_ONLY: "story mapas rios asaltos nav tutorial sky ai ctf fit lomas pausa tanques aliados halo formacion intro barcos carga seguir aereo costa mira sonido limite ametralla arranque trigo camara vozbanco rangos galeria"
@@ -56,6 +63,14 @@ jobs:
           B=$(grep -oP '^is_real=\K(true|false)' addons/AdmobPlugin/android_export.cfg)
           echo "AdsConfig.IS_REAL=$A, android_export.cfg is_real=$B"
           [ -n "$A" ] && [ "$A" = "$B" ] || { echo "IS_REAL no coincide entre core/ads_config.gd y android_export.cfg"; exit 1; }
+
+      - name: Alcance de los materiales y visibilidad en Vulkan Mobile
+        run: |
+          set -o pipefail
+          python3 tools/verify/material_scope.py
+          timeout 240 xvfb-run -a -s "-screen 0 960x540x24" godot --path . --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan res://tools/verify/material_visibility.tscn 2>&1 | tee material_visibility.log
+          grep -q '^MATERIAL_VISIBILITY cases=30 failures=0$' material_visibility.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR|^ERROR:' material_visibility.log; then exit 1; fi
 
       - name: Capturas
         run: |

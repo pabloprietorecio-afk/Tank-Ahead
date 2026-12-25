@@ -7,6 +7,7 @@ extends GameMode
 ## breakthrough: cruzar las líneas enemigas hasta la salida, en el extremo norte del mapa.
 
 const ZONE_RADIUS: float = 22.0
+const ZONE_CAPTURE_SECONDS := 8.0
 const TARGET_CENTER := Vector3(0.0, 0.0, -110.0)
 const PENALTY_ARMOR: float = 10.0
 const PENALTY_POINTS: int = 200
@@ -44,6 +45,8 @@ var initial_targets := 0
 var goals_ready := false
 var remaining: int = 0
 var time_left: float = 0.0
+var _zone_capture := 0.0
+var _zone_lost := false
 var alive: int = 0
 
 var _to_spawn: int = 0
@@ -497,6 +500,9 @@ func goal_bearing(index: int) -> Vector2i:
 			if index == 1 and is_instance_valid(base_alert) and base_alert.has_plans and base_alert.on_foot:
 				observer = base_alert.eyes
 				destination = base_alert.hangar_mark.global_position
+		"defend":
+			if not _in_defence_zone(player):
+				destination = Vector3.ZERO
 		"breakthrough":
 			destination = EXIT_POINT
 		"infiltration":
@@ -544,6 +550,12 @@ func status_text() -> String:
 		"sink":
 			return Loc.t("%s   BARCOS HUNDIDOS %d / %d") % [Loc.t(mission["title"]), _sunk, _ships_needed]
 		"defend":
+			if _zone_lost:
+				return Loc.t("EL ENEMIGO HA TOMADO LA POSICIÓN")
+			if _zone_capture > 0.0:
+				return Loc.t("EL ENEMIGO ESTÁ TOMANDO LA POSICIÓN · %d s") % ceili(ZONE_CAPTURE_SECONDS - _zone_capture)
+			if is_instance_valid(player) and not _in_defence_zone(player):
+				return Loc.t("REGRESA A LA ZONA DE DEFENSA")
 			return Loc.t("%s   RESISTE %d s") % [Loc.t(mission["title"]), ceili(time_left)]
 		"breakthrough":
 			return Loc.t("%s   SALIDA A %d m") % [Loc.t(mission["title"]), roundi(_exit_distance())]
@@ -651,18 +663,49 @@ func _process(delta: float) -> void:
 				for i in GameSettings.batch(1):
 					_spawn_enemy(edge_point())
 		"defend":
-			time_left -= delta
-			if time_left <= 0.0:
-				_win(Loc.t("POSICIÓN DEFENDIDA"))
-				return
-			var elapsed: float = mission["time"] - time_left
-			if alive < 4 + GameSettings.batch_extra() + int(elapsed / 40.0) and _spawn_timer <= 0.0:
-				_spawn_timer = 4.0
-				var tank: Tank = _spawn_enemy(edge_point(110.0, true))
-				var brain: AIBrain = tank.get_node("AIBrain")
-				brain.hunt = false
-				brain.objective = Vector3.ZERO
-				brain.objective_radius = ZONE_RADIUS
+			_tick_defence(delta)
+
+
+func _in_defence_zone(tank: Tank) -> bool:
+	var point := tank.global_position
+	return Vector2(point.x, point.z).length_squared() <= ZONE_RADIUS * ZONE_RADIUS
+
+
+func _tick_defence(delta: float) -> void:
+	if not goals_ready or not is_instance_valid(player) or player.is_destroyed:
+		return
+	var defending := _in_defence_zone(player)
+	var occupied := false
+	for node in get_tree().get_nodes_in_group(&"tanks"):
+		var tank := node as Tank
+		if tank == null or tank.team != ENEMY_TEAM or tank.is_destroyed or not world.is_ancestor_of(tank):
+			continue
+		occupied = occupied or _in_defence_zone(tank)
+		# Attack the position, not a fleeing player.
+		var brain := tank.get_node_or_null("AIBrain") as AIBrain
+		if brain != null and brain.focus_objective == defending:
+			brain.order(Vector3.ZERO, ZONE_RADIUS * 0.6, not defending)
+	if defending:
+		_zone_capture = 0.0
+		time_left = maxf(time_left - delta, 0.0)
+		if time_left == 0.0:
+			_win(Loc.t("POSICIÓN DEFENDIDA"))
+			return
+	elif occupied:
+		_zone_capture += delta
+		if _zone_capture >= ZONE_CAPTURE_SECONDS:
+			_zone_lost = true
+			finish(false, Loc.t("MISIÓN FRACASADA"), Loc.t("EL ENEMIGO HA TOMADO LA POSICIÓN"))
+			return
+	else:
+		_zone_capture = 0.0
+	var elapsed: float = mission["time"] - time_left
+	if alive < 4 + GameSettings.batch_extra() + int(elapsed / 40.0) and _spawn_timer <= 0.0:
+		_spawn_timer = 4.0
+		var tank := _spawn_enemy(edge_point(110.0, true))
+		var brain: AIBrain = tank.get_node("AIBrain")
+		brain.hunt = false
+		brain.order(Vector3.ZERO, ZONE_RADIUS * 0.6, not defending)
 
 
 func _start_observation() -> void:
@@ -1155,7 +1198,7 @@ var _continue_used := false
 
 
 func can_continue() -> bool:
-	return is_over and _pending_loss and not _continue_used and is_instance_valid(player)
+	return is_over and _pending_loss and not _zone_lost and not _continue_used and is_instance_valid(player)
 
 
 ## Once per attempt, regardless of Premium or a rewarded advertisement.

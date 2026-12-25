@@ -80,15 +80,13 @@ const ALLIED_CLIPS: int = 9
 const GERMAN_CLIPS: int = 8
 ## Volumen de la radio de fondo por bando: unos 7 dB por debajo de la música.
 const RADIO_DB: Array[float] = [-4.0, -4.0]
-## Cuánto aire de película antigua lleva el menú (1 entero, 0 nada).
-const FILM_STRENGTH: float = 0.28
 
 
 const FolderInk := preload("res://ui/dossier.gd")
 var menu_sheet := Control.new()
 var sheet_surface := Control.new()
 var menu_scroll: ScrollContainer
-var cover_viewport := SubViewport.new()
+const MONITOR_MAP := preload("res://assets/campaign_art/satellite_normandy.webp")
 
 func _build_menu_sheet() -> void:
 	add_child(menu_sheet)
@@ -113,13 +111,9 @@ func _build_menu_sheet() -> void:
 	var crt := ShaderMaterial.new()
 	crt.shader = preload("res://shaders/desk_crt.gdshader")
 	screen.material = crt
-	cover_viewport.size = Vector2i(570,408)
-	cover_viewport.own_world_3d = true
-	sheet_surface.add_child(cover_viewport)
-	cover_viewport.add_child(CoverDiorama.new())
-	screen.texture = cover_viewport.get_texture()
+	# Monitor estático: sin otra escena 3D, tanques, iluminación ni FX durante el arranque.
+	screen.texture = MONITOR_MAP
 	sheet_surface.add_child(screen)
-	_build_film()
 	resized.connect(_size_menu_sheet)
 	_size_menu_sheet()
 
@@ -136,7 +130,6 @@ func _use_menu_sheet() -> void:
 	menu_scroll.size = Vector2(852,450)
 	_center.add_theme_constant_override("margin_left",0)
 	_center.add_theme_constant_override("margin_top",0)
-	_cover_active(true)
 	_era.hide()
 	_version.hide()
 	_title.hide()
@@ -145,21 +138,21 @@ func _use_menu_sheet() -> void:
 
 
 
-func _cover_active(active: bool) -> void:
-	cover_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
-	cover_viewport.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+func _apply_menu_graphics() -> void:
+	GameSettings.apply_frame_budget(get_viewport(), true)
+
 
 func _ready() -> void:
+	var menu_loader_id := Loading.current.get_instance_id() if is_instance_valid(Loading.current) else 0
 	ServiceRecord.challenge = 0
-	preload("res://ui/mission_hangar.gd").prepare()
 	GameSettings.ensure_loaded()
-	# Hasta aquí no sale la ventana de consentimiento de los anuncios (ver Ads.menu_reached).
-	Ads.menu_reached()
+	GameSettings.apply_graphics_profile()
+	GameSettings.apply_frame_budget(get_viewport(), true)
+	await Loading.step(0.35, "interfaz")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if OS.is_debug_build() and OS.get_name() == "Android" and not GameSession.test_missions_only():
-		_toggle_ads_overlay.call_deferred()
 	add_child(CampaignArt.photo(preload("res://assets/campaign_art/front_desk.jpg")))
 	_build_menu_sheet()
+	await Loading.breathe()
 	var scroll := ScrollContainer.new()
 	menu_scroll = scroll
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -222,12 +215,12 @@ func _ready() -> void:
 	column.add_child(_content)
 	_version = _label("", 16, Color(0.5, 0.6, 0.5))
 	column.add_child(_version)
+	await Loading.step(0.65, "interfaz")
 	_retranslate()
 	_build_flag()
 	_build_rank_chip()
 	if not ServiceRecord.awards.is_empty():
 		RankPanel.show_pending_promotion.call_deferred(self)
-	_start_audio()
 	PremiumStore.changed.connect(_on_store_changed)
 	Ads.changed.connect(_on_store_changed)
 	Ads.rewarded_result.connect(_on_rewarded_result)
@@ -255,35 +248,35 @@ func _ready() -> void:
 		_page_mode()
 	# La pantalla de carga se mantiene por encima del cambio de escena. Se retira solo cuando
 	# el menú ya ha construido su portada, sus controles y la primera página.
-	if Loading.current != null:
-		_finish_menu_loading.call_deferred()
+	_finish_menu_loading.call_deferred(menu_loader_id)
 
 
-func _finish_menu_loading() -> void:
-	await Loading.close()
-	get_tree().paused = false
-
-
-## El menú entero (portada en 3D, textos y botones) se ve como una película de guerra antigua,
-## igual que el vídeo de introducción y la pantalla del título: casi en blanco y negro tirando a
-## sepia, con grano, rayas y parpadeo. Sin apenas baile de la imagen, para leer y tocar a gusto.
-func _build_film() -> void:
-	var reel := CanvasLayer.new()
-	reel.name = "Pelicula"
-	reel.layer = 40
-	cover_viewport.add_child(reel)
-	var view := ColorRect.new()
-	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var film := ShaderMaterial.new()
-	film.shader = load("res://shaders/film_view.gdshader")
-	film.set_shader_parameter("strength", FILM_STRENGTH)
-	film.set_shader_parameter("contrast", 1.08)
-	film.set_shader_parameter("brightness", 0.025)
-	film.set_shader_parameter("grain", 0.014)
-	film.set_shader_parameter("weave_amount", 0.04)
-	view.material = film
-	reel.add_child(view)
+func _finish_menu_loading(menu_loader_id: int) -> void:
+	# No cerrar una carga de misión iniciada entre la construcción del menú
+	# y esta llamada diferida (por ejemplo, una pulsación inmediata).
+	var active_id := Loading.current.get_instance_id() if is_instance_valid(Loading.current) else 0
+	if active_id != menu_loader_id:
+		return
+	if active_id != 0:
+		if Loading.current._path != Loading.MENU:
+			return
+		await Loading.close()
+		if Loading.current != null:
+			return # error de carga: mantener la pausa hasta recuperar
+		get_tree().paused = false
+	# El menú ya es utilizable. Activar servicios después de un cuadro real.
+	await get_tree().process_frame
+	if not is_inside_tree() or Loading.current != null:
+		return
+	if OS.is_debug_build() and OS.get_name() == "Android" and not GameSession.test_missions_only():
+		_toggle_ads_overlay.call_deferred()
+	_start_audio()
+	# Separar también el arranque de los SDK del de audio.
+	await get_tree().process_frame
+	if not is_inside_tree() or Loading.current != null:
+		return
+	PremiumStore.menu_reached()
+	Ads.menu_reached()
 
 
 ## Música del menú y, de fondo y sin parar, la radio: partes aliados y alemanes intercalados,
@@ -347,7 +340,6 @@ func _clear(subtitle: String) -> void:
 	_heading_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_heading_prefix.hide()
 	_heading_title.add_theme_color_override("font_color", AMBER)
-	_cover_active(false)
 	_center.add_theme_constant_override("margin_left",50)
 	_subtitle.remove_theme_font_override("font")
 	_subtitle.add_theme_color_override("font_color",AMBER)
@@ -359,7 +351,7 @@ func _clear(subtitle: String) -> void:
 		atlas.hide()
 		atlas.queue_free()
 		atlas = null
-		desk_screen.texture = cover_viewport.get_texture()
+		desk_screen.texture = MONITOR_MAP
 		desk_art.texture = preload("res://assets/dossier/service_desk.jpg")
 		menu_scroll.show()
 	_center.add_theme_constant_override("margin_top", 14)
@@ -815,6 +807,7 @@ func _page_graphics() -> void:
 		GameSettings.effects = (GameSettings.effects + 2) % 3
 		GameSettings.save()
 		GameSettings.apply_graphics_profile()
+		_apply_menu_graphics()
 		if not GameSettings.graphics_auto:
 			Fx.on(self).set_level(GameSettings.active_effects)
 		refresh_effects.call())
@@ -825,12 +818,16 @@ func _page_graphics() -> void:
 		scenery.text = Loc.t("PAISAJE: %s") % Loc.t(Scenery.NAMES[GameSettings.scenery])
 	scenery.pressed.connect(func() -> void:
 		GameSettings.scenery = (GameSettings.scenery + 2) % 3
+		GameSettings.apply_graphics_profile()
+		_apply_menu_graphics()
 		GameSettings.save()
 		refresh_scenery.call())
 	refresh_scenery.call()
 	auto_graphics.pressed.connect(func() -> void:
 		GameSettings.graphics_auto = not GameSettings.graphics_auto
 		GameSettings.apply_graphics_profile()
+		_apply_menu_graphics()
+		Fx.on(self).set_level(GameSettings.active_effects)
 		GameSettings.save()
 		effects.disabled = GameSettings.graphics_auto
 		scenery.disabled = GameSettings.graphics_auto
@@ -919,7 +916,6 @@ func _page_front() -> void:
 func _open_atlas(missions: Array[int] = []) -> Control:
 	_use_menu_sheet()
 	menu_scroll.hide()
-	_cover_active(false)
 	desk_art.texture = preload("res://assets/campaign_art/atlas_desk.webp")
 	var pages := preload("res://ui/front_atlas.gd").new()
 	atlas = pages
@@ -927,7 +923,8 @@ func _open_atlas(missions: Array[int] = []) -> Control:
 	pages.index = GameSession.front_choice if missions.is_empty() else maxi(0,missions.find(GameSession.mission_index))
 	sheet_surface.add_child(pages)
 	pages.position = Vector2(90,125)
-	desk_screen.texture = pages.relief.get_texture()
+	desk_screen.texture = pages.monitor_texture()
+	pages.monitor_changed.connect(func(texture: Texture2D) -> void: desk_screen.texture = texture)
 	return pages
 
 func _choose_front(front: int) -> void:
@@ -940,6 +937,7 @@ func _choose_front(front: int) -> void:
 
 ## Supervivencia y captura la bandera: última pantalla antes del combate, con el clima.
 func _page_start() -> void:
+	_prepare_battle_after_frame.call_deferred()
 	var front: int = GameSession.front_choice
 	_clear("%s — %s" % [Loc.t(GameSession.MODE_NAMES[GameSession.mode]), Loc.t(Fronts.NAMES[front])])
 	var tank_name: String = Fronts.tank(Fronts.PLAYER_TANK[front][GameSession.faction]).display_name
@@ -1047,8 +1045,11 @@ func _on_title_input(event: InputEvent) -> void:
 ## otro modo.
 func _diagnostics() -> String:
 	var text: String = Ads.debug_status()
+	text += "\n" + GameSettings.performance_diagnostics()
 	if Loading.last_report != "":
 		text += "\nÚltima carga: " + Loading.last_report
+	if Loading.last_failure != "":
+		text += "\nÚltimo fallo de carga: " + Loading.last_failure
 	var heard: PackedStringArray = VoiceOrders.recent()
 	if not heard.is_empty():
 		text += "\nÓrdenes por voz, lo último que oyó el micrófono:\n  " + "\n  ".join(heard)
@@ -1121,7 +1122,14 @@ func _on_store_changed() -> void:
 		_page_reward_support()
 
 
+func _prepare_battle_after_frame() -> void:
+	await get_tree().process_frame
+	if is_inside_tree() and Loading.current == null:
+		Loading.prepare_arena()
+
+
 func _page_briefing(index: int) -> void:
+	_prepare_battle_after_frame.call_deferred()
 	if GameSession.mission_locked(index):
 		_page_premium(index)
 		return

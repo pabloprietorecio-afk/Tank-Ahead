@@ -74,6 +74,7 @@ func restart_in_place() -> void:
 	var children := get_children()
 	children.reverse()
 	for child in children:
+		await Loading.breathe()
 		var id := child.get_instance_id()
 		if not _shell.has(id) and not _scenery_nodes.has(id) and child != _office:
 			child.free()
@@ -116,8 +117,9 @@ func _mount(warm: bool, clean: bool) -> void:
 	Water.clear()
 	GameSettings.ensure_loaded()
 	GameSettings.apply_graphics_profile()
-	get_viewport().scaling_3d_scale = 1.0
-	Scenery.apply_globals()
+	GameSettings.apply_frame_budget(get_viewport())
+	await Loading.step(0.23, "entorno")
+	await Scenery.apply_globals_chunked()
 	AudioSetup.ensure()
 	GameSession.resolve_front()
 	if GameSession.mode == GameSession.Mode.STORY:
@@ -149,7 +151,7 @@ func _mount(warm: bool, clean: bool) -> void:
 		_layout = _layout.duplicate()
 		_layout["desert_approaches"] = true
 	_build_environment()
-	await Loading.step(0.05, "entorno")
+	await Loading.step(0.28, "entorno")
 	var far_spec: Dictionary = Backdrop.spec_for(GameSession.front, _mode.backdrop())
 	if Backdrop.SIDES.has(far_spec.get("sea", "")) and not GameSession.debug_bare:
 		# Junto al mar, la última franja del campo es la playa: arena despejada.
@@ -167,14 +169,16 @@ func _mount(warm: bool, clean: bool) -> void:
 		_build_ground()
 		await Loading.breathe()
 		_build_walls(far_spec.get("sea", ""))
-		await Loading.step(0.14, "suelo y borde")
-		if not GameSession.debug_bare:
+		await Loading.step(0.35, "suelo y borde")
+		# En el tutorial de calidad baja no hace falta el decorado 3D del horizonte.
+		# No afecta al campo, a sus colisiones ni a las lecciones.
+		if not GameSession.debug_bare and not (_mode is TutorialMode and GameSettings.active_scenery == 0):
 			# El paisaje de fuera del campo, hasta el horizonte.
 			var backdrop := Backdrop.new()
 			add_child(backdrop)
 			backdrop.field = _field
 			await backdrop.build(GameSession.front, far_spec)
-		await Loading.step(0.32, "horizonte")
+		await Loading.step(0.45, "horizonte")
 		if story:
 			for i in range(start, get_child_count()):
 				_shell[get_child(i).get_instance_id()] = true
@@ -204,7 +208,7 @@ func _mount(warm: bool, clean: bool) -> void:
 		_land_clear.assign(_keep_clear)
 		_land_mounds.assign(Terrain.mounds())
 		_land_water.assign(Water.courses())
-	await Loading.step(0.7, "decorado")
+	await Loading.step(0.74, "decorado")
 	_spawn_player(spawn)
 	await Loading.breathe()
 	Fx.on(self).player = _player
@@ -272,23 +276,31 @@ func _mount(warm: bool, clean: bool) -> void:
 		grass.beach_from = BEACH_FROM
 		grass.front = GameSession.front
 		add_child(grass)
-		grass.build()
+		grass.add_to_group(&"adaptive_grass")
+		await grass.build()
 	await Loading.breathe()
 	_build_ui()
 	await Loading.step(0.84, "interfaz")
 	if not quiet_night and not infiltration_night:
 		start_battle_audio()
 	await Loading.step(0.88, "voz y música")
+	await Loading.step(0.90, "unidades")
 	await _mode.start(_player, self)
+	await Loading.step(0.96, "unidades")
+	Fx.on(self).sync_graphics_budget()
 	_mission_key = _key()
 	_mounted = true
 	var with_intro: bool = not warm and GameSession.mode == GameSession.Mode.STORY and not GameSession.skip_intro and not GameSession.debug_bare and not _layout.get("recon", false) and (_mode as StoryMode).kind != "base_alert"
 	if Loading.current != null:
 		# Con pantalla de carga: se retira cuando el campo ya está pintado debajo; la partida
 		# (en pausa mientras se montaba) arranca entonces, o lo hace la entrada aérea.
-		await Loading.close()
+		await Loading.close(_mode is TutorialMode)
+		if Loading.current != null:
+			return
 		if not with_intro:
 			get_tree().paused = false
+	if _mode is TutorialMode:
+		(_mode as TutorialMode).begin_after_loading()
 	if with_intro:
 		# Entrada de la misión: barrido aéreo y picado hasta el tanque.
 		var intro := IntroFlight.new()
@@ -334,7 +346,7 @@ func _build_environment() -> void:
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.fog_enabled = true
 	_env.fog_sky_affect = 0.6
-	_env.glow_enabled = true
+	_env.glow_enabled = OS.get_name() != "Android" or (GameSettings.active_effects > 0 and (not GameSettings.graphics_auto or (GameSettings.performance_tier >= PerformanceProfile.UPPER and GameSettings.performance_stage < 2)))
 	_env.glow_intensity = 0.6
 	_env.glow_bloom = 0.05
 	_env.fog_aerial_perspective = 0.35
@@ -342,6 +354,7 @@ func _build_environment() -> void:
 	_env.adjustment_contrast = 1.06
 	_env.adjustment_saturation = 1.08
 	var world_env := WorldEnvironment.new()
+	world_env.name = "WorldEnvironment"
 	world_env.environment = _env
 	add_child(world_env)
 
@@ -539,6 +552,7 @@ func _scatter(center: Vector2, count: int, spread: float, factory: Callable, bur
 		_rng.randi()
 		resume_state = _rng.state
 	for i in reduced_count:
+		await Loading.breathe()
 		var prop: Node3D = burnt.call(i == 0) if burnt.is_valid() and i < 2 else factory.call()
 		var offset := Vector2(_rng.randf_range(-spread, spread), _rng.randf_range(-spread, spread))
 		prop.position = Vector3(center.x + offset.x, 0.0, center.y + offset.y)
@@ -555,8 +569,8 @@ func _build_scenery() -> void:
 	var desert: bool = front == Fronts.Id.AFRICA
 	# Lo que da forma al campo (río, vía, pueblo, trincheras) va lo primero: lo demás se
 	# reparte por los huecos que deja.
-	_build_layout()
-	await Loading.step(0.42, "trazado")
+	await _build_layout()
+	await Loading.step(0.53, "trazado")
 	# Lomas suaves: relieve por el que los tanques sí suben. Van antes que el decorado suelto,
 	# que nunca se coloca encima de ellas. En el desierto son dunas y crestas alargadas; en la
 	# estepa y en Normandía, ondulaciones redondas del terreno.
@@ -576,7 +590,7 @@ func _build_scenery() -> void:
 			await _scenery_kursk()
 		_:
 			await _scenery_normandy()
-	await Loading.step(0.62, "paisaje del frente")
+	await Loading.step(0.67, "paisaje del frente")
 	# Ruinas con bidones, rocas y depósitos de combustible abandonados en todos los frentes.
 	for r in 4:
 		await Loading.breathe()
@@ -619,6 +633,7 @@ func _build_scenery() -> void:
 func _village(center: Vector2, houses: int, house_factory: Callable, bombed_factory: Callable = Callable()) -> void:
 	var bombed: int = _rng.randi() % houses if bombed_factory.is_valid() else -1
 	for h in houses:
+		await Loading.breathe()
 		var offset := Vector2(_rng.randf_range(-20.0, 20.0), _rng.randf_range(-20.0, 20.0))
 		var prop: Node3D = bombed_factory.call() if h == bombed else house_factory.call()
 		prop.position = Vector3(center.x + offset.x, 0.0, center.y + offset.y)
@@ -657,9 +672,9 @@ func _scenery_normandy() -> void:
 			church.position = Vector3(center.x, 0.0, center.y)
 			add_child(church)
 			_obstacle_rects.append(Rect2(center - Vector2(14.0, 14.0), Vector2(28.0, 28.0)))
-			_village(center + Vector2(0.0, 22.0), 2, func() -> Node3D: return PropFactory.house(_house_size()), func() -> Node3D: return PropFactory.bombed_house(_house_size(), 0))
+			await _village(center + Vector2(0.0, 22.0), 2, func() -> Node3D: return PropFactory.house(_house_size()), func() -> Node3D: return PropFactory.bombed_house(_house_size(), 0))
 		else:
-			_village(center, 4, func() -> Node3D: return PropFactory.house(_house_size()), func() -> Node3D: return PropFactory.bombed_house(_house_size(), 0))
+			await _village(center, 4, func() -> Node3D: return PropFactory.house(_house_size()), func() -> Node3D: return PropFactory.bombed_house(_house_size(), 0))
 		for l in 3:
 			await Loading.breathe()
 			var lamp := PropFactory.lamp_post()
@@ -699,7 +714,7 @@ func _scenery_normandy() -> void:
 		await Loading.breathe()
 		var center := _free_spot(12.0)
 		if center != Vector2.INF:
-			_scatter(center, _rng.randi_range(5, 9), 10.0, func() -> Node3D: return PropFactory.apple_tree(_rng.randf_range(4.0, 6.0)),
+			await _scatter(center, _rng.randi_range(5, 9), 10.0, func() -> Node3D: return PropFactory.apple_tree(_rng.randf_range(4.0, 6.0)),
 					(func(burning: bool) -> Node3D: return PropFactory.burnt_tree(_rng.randf_range(4.0, 6.0), 0, burning)) if o < 2 else Callable())
 	for f in 4:
 		await Loading.breathe()
@@ -753,9 +768,9 @@ func _scenery_africa() -> void:
 		var center := _free_spot(44.0)
 		if center == Vector2.INF:
 			continue
-		_village(center, 4, func() -> Node3D: return PropFactory.desert_house(Vector3(_rng.randf_range(5.0, 8.0), _rng.randf_range(3.0, 4.5), _rng.randf_range(5.0, 8.0))),
+		await _village(center, 4, func() -> Node3D: return PropFactory.desert_house(Vector3(_rng.randf_range(5.0, 8.0), _rng.randf_range(3.0, 4.5), _rng.randf_range(5.0, 8.0))),
 				func() -> Node3D: return PropFactory.bombed_house(Vector3(_rng.randf_range(5.0, 8.0), _rng.randf_range(3.0, 4.5), _rng.randf_range(5.0, 8.0)), 1))
-		_scatter(center + Vector2(32.0, 0.0), 6, 8.0, func() -> Node3D: return PropFactory.palm(_rng.randf_range(7.0, 10.0)),
+		await _scatter(center + Vector2(32.0, 0.0), 6, 8.0, func() -> Node3D: return PropFactory.palm(_rng.randf_range(7.0, 10.0)),
 				func(burning: bool) -> Node3D: return PropFactory.burnt_tree(_rng.randf_range(7.0, 10.0), 2, burning))
 	# Afloramientos: peñascos grandes apiñados, la única cobertura del llano.
 	for o in int(_layout.get("outcrops", 5)):
@@ -808,7 +823,7 @@ func _scenery_africa() -> void:
 		await Loading.breathe()
 		var pos := _free_spot(4.0)
 		if pos != Vector2.INF:
-			_scatter(pos, 3, 4.0, func() -> Node3D: return PropFactory.palm(_rng.randf_range(6.0, 9.0)))
+			await _scatter(pos, 3, 4.0, func() -> Node3D: return PropFactory.palm(_rng.randf_range(6.0, 9.0)))
 	for i in 9:
 		await Loading.breathe()
 		var pos := _free_spot(3.0)
@@ -837,7 +852,7 @@ func _scenery_kursk() -> void:
 		var center := _free_spot(34.0)
 		if center == Vector2.INF:
 			continue
-		_village(center, 5, func() -> Node3D: return PropFactory.izba(Vector3(_rng.randf_range(5.0, 7.0), _rng.randf_range(3.0, 4.0), _rng.randf_range(6.0, 8.0))),
+		await _village(center, 5, func() -> Node3D: return PropFactory.izba(Vector3(_rng.randf_range(5.0, 7.0), _rng.randf_range(3.0, 4.0), _rng.randf_range(6.0, 8.0))),
 				func() -> Node3D: return PropFactory.bombed_house(Vector3(_rng.randf_range(5.0, 7.0), _rng.randf_range(3.0, 4.0), _rng.randf_range(6.0, 8.0)), 2))
 		for f in 3:
 			await Loading.breathe()
@@ -882,7 +897,7 @@ func _scenery_kursk() -> void:
 		if center != Vector2.INF:
 			# Bosquetes de la estepa boscosa: abedules y, en algunos, pinos silvestres.
 			var pines: float = 0.0 if g % 3 == 0 else 0.45
-			_scatter(center, _rng.randi_range(5, 9), 10.0, func() -> Node3D: return PropFactory.tree(_rng.randf_range(11.0, 15.0)) if _rng.randf() < pines else PropFactory.birch(_rng.randf_range(7.0, 11.0)),
+			await _scatter(center, _rng.randi_range(5, 9), 10.0, func() -> Node3D: return PropFactory.tree(_rng.randf_range(11.0, 15.0)) if _rng.randf() < pines else PropFactory.birch(_rng.randf_range(7.0, 11.0)),
 					(func(burning: bool) -> Node3D: return PropFactory.burnt_tree(_rng.randf_range(7.0, 11.0), 1, burning)) if g < 2 else Callable())
 	for i in 16:
 		await Loading.breathe()
@@ -914,6 +929,7 @@ func _telegraph(from: Vector2, to: Vector2, aside: float = 6.5) -> void:
 	var count: int = int(from.distance_to(to) / 28.0)
 	var wire_material: StandardMaterial3D = VectorMaterials.paint(Color(0.1, 0.1, 0.1))
 	for i in count + 1:
+		await Loading.breathe()
 		var spot: Vector2 = from + dir * i * 28.0 + side
 		if absf(spot.x) > ARENA_HALF - 4.0 or absf(spot.y) > ARENA_HALF - 4.0 or not _is_clear(Rect2(spot - Vector2(0.6, 0.6), Vector2(1.2, 1.2)), false):
 			continue
@@ -941,6 +957,7 @@ func _build_scarp(base: float) -> void:
 	var passes: Array[float] = [-118.0 + _rng.randf_range(-12.0, 12.0), _rng.randf_range(-14.0, 14.0), 118.0 + _rng.randf_range(-12.0, 12.0)]
 	var x: float = -ARENA_HALF + 14.0
 	while x < ARENA_HALF - 30.0:
+		await Loading.breathe()
 		var length: float = _rng.randf_range(26.0, 40.0)
 		var centre_x: float = x + length * 0.5
 		var open: bool = false
@@ -992,7 +1009,7 @@ func _build_layout() -> void:
 		town_at = _town_site(town_kind)
 	var water: String = _layout.get("water", "")
 	if water != "":
-		var crossed: Vector2 = _build_water(water, town_at if town_kind == "river" else Vector2.INF)
+		var crossed: Vector2 = await _build_water(water, town_at if town_kind == "river" else Vector2.INF)
 		if town_kind == "river":
 			# El pueblo va donde de verdad ha cabido el río (o donde estaba, si no hay río).
 			town_at = crossed if crossed != Vector2.INF else town_at
@@ -1008,6 +1025,7 @@ func _build_layout() -> void:
 		# Two field gates give different sightlines onto the far hedge.
 		_recon_hedge(0, 92, 42, 1.35)
 		for side in [-1, 1]:
+			await Loading.breathe()
 			_recon_hedge(side * 50, 92, 28, 1.05)
 			_road(Vector2(side * 6, 135),Vector2(side * 30, 94),2.2)
 			_road(Vector2(side * 30, 94),Vector2(side * 55, 62),2.2)
@@ -1021,6 +1039,7 @@ func _build_layout() -> void:
 		_road(Vector2(0, 180), Vector2(0, -180))
 		_build_station(Vector2(RailConvoy.RAIL_X + 40, RailConvoy.END_Z - 24), false, RailConvoy.RAIL_X)
 		for point in [Vector2(-13, 118), Vector2(28, 68), Vector2(-14, 14), Vector2(28, -38), Vector2(-14, -92)]:
+			await Loading.breathe()
 			var hedge_rect := Rect2(point - Vector2(2, 9), Vector2(4, 18))
 			if _is_clear(hedge_rect):
 				var hedge := _route_cover(18.0)
@@ -1029,28 +1048,29 @@ func _build_layout() -> void:
 				add_child(hedge)
 				_obstacle_rects.append(hedge_rect)
 	if rail != "":
-		rail_line = _build_rail(rail == "ew", town_at, 64.0 if town_kind == "center" else 50.0)
+		rail_line = await _build_rail(rail == "ew", town_at, 64.0 if town_kind == "center" else 50.0)
 	if town_at != Vector2.INF:
 		# El pueblo del río queda casi todo en la orilla sur, con el puente al final de su calle.
-		_build_town(town_at + (Vector2(0.0, 34.0) if town_kind == "river" else Vector2.ZERO), town_kind, rail == "ew", rail_line)
+		await _build_town(town_at + (Vector2(0.0, 34.0) if town_kind == "river" else Vector2.ZERO), town_kind, rail == "ew", rail_line)
 	if int(_layout.get("trenches", 0)) > 0:
-		_build_trenches(int(_layout["trenches"]))
+		await _build_trenches(int(_layout["trenches"]))
 	if _layout.has("scarp"):
-		_build_scarp(float(_layout["scarp"]))
+		await _build_scarp(float(_layout["scarp"]))
 	if GameSession.front == Fronts.Id.KURSK:
 		# La línea de telégrafo sigue la vía; si no hay, una pista de tierra que cruza la estepa.
 		if rail_line != INF:
 			var along_rail: Vector2 = Vector2(ARENA_HALF, 0.0) if rail == "ew" else Vector2(0.0, ARENA_HALF)
 			var on_rail: Vector2 = Vector2(0.0, rail_line) if rail == "ew" else Vector2(rail_line, 0.0)
-			_telegraph(on_rail - along_rail, on_rail + along_rail, 7.0)
+			await _telegraph(on_rail - along_rail, on_rail + along_rail, 7.0)
 		elif town_at == Vector2.INF and water == "":
 			var z: float = _rng.randf_range(-120.0, 90.0)
 			var from := Vector2(-ARENA_HALF - 15.0, z + _rng.randf_range(-40.0, 40.0))
 			var to := Vector2(ARENA_HALF + 15.0, z + _rng.randf_range(-40.0, 40.0))
 			_road(from, to)
-			_telegraph(from, to)
+			await _telegraph(from, to)
 	var ripe: Color = Color(0.74, 0.6, 0.26) if GameSession.front == Fronts.Id.KURSK else Color(0.66, 0.6, 0.3)
 	for i in int(_layout.get("wheat", 0)):
+		await Loading.breathe()
 		var size := Vector2(snappedf(_rng.randf_range(30.0, 46.0), 4.0), snappedf(_rng.randf_range(24.0, 38.0), 4.0))
 		var pos := _free_spot(maxf(size.x, size.y) * 0.5)
 		if pos == Vector2.INF:
@@ -1107,6 +1127,7 @@ func _build_water(kind: String, through: Vector2) -> Vector2:
 	var found: bool = false
 	var pinned: Vector2 = through
 	for attempt in 18:
+		await Loading.breathe()
 		var raw := PackedVector2Array()
 		if kind == "spring":
 			var centre := _free_spot(30.0)
@@ -1162,12 +1183,14 @@ func _build_water(kind: String, through: Vector2) -> Vector2:
 			if through != Vector2.INF:
 				list.append([mid + (58.0 if _rng.randf() < 0.5 else -58.0), false])
 		for item: Array in list:
+			await Loading.breathe()
 			course.add_crossing(_course_distance(course.points, clampf(item[0], -172.0, 172.0), ew), item[1])
 	add_child(Water.build(course, front))
 	# El río va hundido: el suelo se recorta por su cauce.
 	Water.cut_ground(VectorMaterials.ground())
 	# El valle del río sigue más allá del muro: las montañas de fuera que le caen encima se quitan.
 	for entry: Array in _far_mountains:
+		await Loading.breathe()
 		var mountain: Node3D = entry[0]
 		if is_instance_valid(mountain) and Ribbon.distance_to(course.points, Vector2(mountain.position.x, mountain.position.z)) < float(entry[1]) + course.half_width + 6.0:
 			mountain.free()
@@ -1176,6 +1199,7 @@ func _build_water(kind: String, through: Vector2) -> Vector2:
 		return through
 	_obstacle_rects.append_array(Water.rects(course, 1.5))
 	for crossing in course.crossings:
+		await Loading.breathe()
 		var at: Vector2 = crossing["at"]
 		var dir: Vector2 = crossing["dir"]
 		var over := Vector2(-dir.y, dir.x)
@@ -1318,6 +1342,7 @@ func _build_rail(ew: bool, town_at: Vector2, town_gap: float = 50.0) -> float:
 	for group in 2:
 		var along: float = _rng.randf_range(-150.0, 130.0)
 		for i in _rng.randi_range(1, 3):
+			await Loading.breathe()
 			var pos: Vector2 = Vector2(along + i * 9.6, line) if ew else Vector2(line, along + i * 9.6)
 			var rect: Rect2 = Rect2(pos - (Vector2(4.8, 2.0) if ew else Vector2(2.0, 4.8)), Vector2(9.6, 4.0) if ew else Vector2(4.0, 9.6))
 			if not _is_clear(rect.grow(2.0), false) or pos.distance_to(_spawn_point) < 30.0:
@@ -1389,16 +1414,16 @@ func _build_town(origin: Vector2, kind: String, rail_ew: bool, rail_line: float)
 		add_child(well)
 		_obstacle_rects.append(Rect2(origin - Vector2(2.5, 2.5), Vector2(5.0, 5.0)))
 	for side: float in [-1.0, 1.0]:
-		_street_lots(origin, along, across, -main_half, -square - 1.0, side, street_half, style)
-		_street_lots(origin, along, across, square + 1.0, main_half, side, street_half, style)
-		_street_lots(origin, across, along, -cross_half, -square - 1.0, side, street_half, style)
-		_street_lots(origin, across, along, square + 1.0, cross_half, side, street_half, style)
+		await _street_lots(origin, along, across, -main_half, -square - 1.0, side, street_half, style)
+		await _street_lots(origin, along, across, square + 1.0, main_half, side, street_half, style)
+		await _street_lots(origin, across, along, -cross_half, -square - 1.0, side, street_half, style)
+		await _street_lots(origin, across, along, square + 1.0, cross_half, side, street_half, style)
 	if not central and not small:
 		# Dos callejas traseras, paralelas a la calle mayor, con su hilera de casas dando a ella.
 		for side: float in [-1.0, 1.0]:
 			var lane: Vector2 = origin + across * side * 39.0
-			_street_lots(lane, along, across, -52.0, -square - 1.0, -side, 4.0, style)
-			_street_lots(lane, along, across, square + 1.0, 52.0, -side, 4.0, style)
+			await _street_lots(lane, along, across, -52.0, -square - 1.0, -side, 4.0, style)
+			await _street_lots(lane, along, across, square + 1.0, 52.0, -side, 4.0, style)
 			_road(lane - along * 56.0, lane + along * 56.0, 3.4, 1 if style == 0 else 0, Color(0.43, 0.42, 0.4) if style == 0 else Fronts.ground_colors(front)[2].lightened(0.1))
 	# Calles, plaza y caminos que salen del pueblo.
 	var cobbles: bool = style == 0
@@ -1411,6 +1436,7 @@ func _build_town(origin: Vector2, kind: String, rail_ew: bool, rail_line: float)
 		_road(origin + dir * (edge + 8.0), origin + dir * _reach(origin, dir))
 	# Huertos y corrales detrás de las casas.
 	for i in 14:
+		await Loading.breathe()
 		var spot: Vector2 = origin + along * _rng.randf_range(-main_half, main_half) + across * (1.0 if _rng.randf() < 0.5 else -1.0) * (street_half + _rng.randf_range(14.0, 22.0))
 		if spot.distance_to(origin) < square + 8.0 or not _is_clear(Rect2(spot - Vector2(1.5, 1.5), Vector2(3.0, 3.0))):
 			continue
@@ -1431,6 +1457,7 @@ func _build_town(origin: Vector2, kind: String, rail_ew: bool, rail_line: float)
 			if _is_clear(Rect2(entrance - Vector2(3.0, 3.0), Vector2(6.0, 6.0))):
 				_place(PropFactory.apple_tree(11.5 + side), entrance, 1.0)
 		for i in 6:
+			await Loading.breathe()
 			var lamp := PropFactory.lamp_post()
 			var spot: Vector2 = origin + along * (square + 4.0 + (i / 2) * 22.0) * (1.0 if i % 2 == 0 else -1.0) + across * (street_half + 0.4) * (1.0 if i % 4 < 2 else -1.0)
 			if not _is_clear(Rect2(spot - Vector2(0.5, 0.5), Vector2.ONE), false):
@@ -1446,6 +1473,7 @@ func _build_town(origin: Vector2, kind: String, rail_ew: bool, rail_line: float)
 func _street_lots(origin: Vector2, along: Vector2, across: Vector2, from: float, to: float, side: float, street_half: float, style: int) -> void:
 	var at: float = from + _rng.randf_range(0.0, 2.0)
 	while at < to:
+		await Loading.breathe()
 		var width: float = _rng.randf_range(6.5, 10.0)
 		var depth: float = _rng.randf_range(6.5, 8.5)
 		if at + width > to:
@@ -1525,6 +1553,7 @@ func _build_trenches(lines: int) -> void:
 		var x: float = -178.0 + _rng.randf_range(0.0, 10.0)
 		var index: int = 0
 		while x < 168.0:
+			await Loading.breathe()
 			var length: float = snappedf(_rng.randf_range(16.0, 26.0), 2.0)
 			var centre := Vector2(x + length * 0.5, z + (3.0 if index % 2 == 0 else -3.0))
 			var rect := Rect2(centre - Vector2(length * 0.5, 2.4), Vector2(length, 4.8))

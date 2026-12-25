@@ -28,6 +28,7 @@ const MAX_STEP: float = 0.05
 var title: String = ""
 ## Hasta dónde debe llegar la barra (0..1); la barra se acerca a ese punto con suavidad.
 var goal: float = 0.0
+var phase := ""
 
 ## Sin título, «CARGANDO…» ni barra: solo el carro y el paisaje (para filmar una lámina limpia).
 var captions: bool = true
@@ -58,6 +59,12 @@ func _process(_delta: float) -> void:
 	_last = now
 	_travel += SPEED * passed
 	_shown = move_toward(_shown, goal, passed * 0.9) if _shown < goal else goal
+	queue_redraw()
+
+
+## En el primer cuadro 3D no dejar la barra por detrás del trabajo ya completado.
+func snap_progress() -> void:
+	_shown = goal
 	queue_redraw()
 
 
@@ -96,6 +103,11 @@ func _draw() -> void:
 	_tank(center, unit)
 	if captions:
 		_caption(area, ground_y, unit)
+		if not phase.is_empty():
+			var status := "%s  ·  %d%%" % [Loc.t(phase), floori(_shown * 100.0)]
+			var font_size := int(17.0 * unit)
+			var width := _font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+			draw_string(_font, Vector2(area.x * 0.5 - width * 0.5, ground_y + 182.0 * unit), status, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, INK_SOFT)
 
 
 func _hills(area: Vector2, base: float, parallax: float, wave: float, tall: float, color: Color, unit: float) -> void:

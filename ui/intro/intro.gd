@@ -44,8 +44,9 @@ const SWALLOW_MS: int = 350
 
 
 func _ready() -> void:
-	Loading.prepare_menu()
+	_prepare_menu_after_frame.call_deferred()
 	GameSettings.ensure_loaded()
+	GameSettings.apply_frame_budget(get_viewport(), true)
 	AudioSetup.ensure()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var backdrop := ColorRect.new()
@@ -90,6 +91,12 @@ func _ready() -> void:
 	else:
 		_layout()
 		_after_video.call_deferred()
+
+
+func _prepare_menu_after_frame() -> void:
+	await get_tree().process_frame
+	if is_inside_tree() and Loading.current == null:
+		Loading.prepare_menu()
 
 
 ## Desde el menú: la pantalla del título con las banderas, ya colocada, saliendo del negro.

@@ -104,11 +104,17 @@ func _process(delta: float) -> void:
 	# En la fase antiaérea de supervivencia (cámara lenta) el cielo ya tiene lo suyo.
 	if Engine.time_scale < 0.99:
 		return
-	_pass_timer -= delta
+	# Purely ambient passes: do not touch mission aircraft or the seeded weekly challenge.
+	var ambient_budget := 1.0
+	if OS.get_name() == "Android" and GameSettings.graphics_auto and ServiceRecord.challenge <= 0:
+		ambient_budget = [2.5, 1.7, 1.2, 1.0][GameSettings.performance_tier]
+		if GameSettings.performance_stage >= 2:
+			ambient_budget = maxf(ambient_budget, 3.0)
+	_pass_timer -= delta / ambient_budget
 	if _pass_timer <= 0.0:
 		_pass_timer = randf_range(PASS_INTERVAL.x, PASS_INTERVAL.y)
 		launch()
-	_distant_timer -= delta
+	_distant_timer -= delta / ambient_budget
 	if _distant_timer <= 0.0:
 		_distant_timer = randf_range(DISTANT_INTERVAL.x, DISTANT_INTERVAL.y)
 		var roll: float = randf()

@@ -126,6 +126,7 @@ static func organic(base: Color, detail: Color, pattern: int, scale: float, lump
 		mat.set_shader_parameter("lumpiness", lumpiness)
 		mat.set_shader_parameter("sway", sway)
 		_textured[key] = mat
+		PerformanceProfile.trim_cache(_textured, 384)
 	return _textured[key]
 
 
@@ -149,6 +150,7 @@ static func flat(color: Color) -> ShaderMaterial:
 		mat.shader = load("res://shaders/flat_color.gdshader")
 		mat.set_shader_parameter("color", color)
 		_flat[key] = mat
+		PerformanceProfile.trim_cache(_flat, 256)
 	return _flat[key]
 
 
@@ -179,6 +181,7 @@ static func textured(base: Color, detail: Color, pattern: int, scale: float = 1.
 		mat.set_shader_parameter("pattern", pattern)
 		mat.set_shader_parameter("scale", scale)
 		_textured[key] = mat
+		PerformanceProfile.trim_cache(_textured, 384)
 	return _textured[key]
 
 
@@ -224,6 +227,7 @@ static func _feature_edges(mesh: Mesh) -> ArrayMesh:
 	if not points.is_empty():
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
 	_edge_cache[mesh] = result
+	PerformanceProfile.trim_cache(_edge_cache, 64)
 	return result
 
 
@@ -255,6 +259,7 @@ static func outline(color: Color, width: float = 0.03, min_pixels: float = 1.5) 
 		mat.set_shader_parameter("width", width)
 		mat.set_shader_parameter("min_pixels", min_pixels)
 		_outlines[key] = mat
+		PerformanceProfile.trim_cache(_outlines, 64)
 	return _outlines[key]
 
 
@@ -302,4 +307,12 @@ static func paint(color: Color) -> StandardMaterial3D:
 		mat.roughness = 0.8
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_paint[key] = mat
+		PerformanceProfile.trim_cache(_paint, 256)
 	return _paint[key]
+
+static func trim_caches() -> void:
+	PerformanceProfile.trim_cache(_textured, 96)
+	PerformanceProfile.trim_cache(_flat, 64)
+	PerformanceProfile.trim_cache(_edge_cache, 16)
+	PerformanceProfile.trim_cache(_outlines, 16)
+	PerformanceProfile.trim_cache(_paint, 64)
