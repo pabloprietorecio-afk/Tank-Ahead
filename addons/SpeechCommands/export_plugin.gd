@@ -31,10 +31,13 @@ class SpeechExportPlugin extends EditorExportPlugin:
 	## - el micrófono, por el permiso RECORD_AUDIO (las órdenes por voz son opcionales);
 	## - la pantalla apaisada, porque la actividad está fijada en horizontal (lo avisa la consola:
 	##   afecta a teléfonos, tabletas, ordenadores, Play Games en PC y Android XR).
+	## - la pantalla vertical y Wi-Fi, inferidos por los SDK de publicidad; el juego no los requiere.
 	## Declarados como no obligatorios, esos dispositivos pueden instalar el juego.
 	func _get_android_manifest_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
 		return """    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
 """
 
 	func _get_name() -> String:
