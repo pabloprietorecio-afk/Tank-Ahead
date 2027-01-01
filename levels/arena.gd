@@ -50,7 +50,7 @@ func _ready() -> void:
 func _key() -> Array:
 	return [GameSession.mode, GameSession.front_choice, GameSession.faction, GameSession.mission_index,
 		GameSettings.active_scenery, GameSettings.active_effects, GameSettings.active_shadows,
-		GameSession.debug_layout, GameSession.debug_seed, GameSession.debug_bare, GameSession.debug_coast, GameSession.mission_plan()]
+		GameSession.debug_layout, GameSession.debug_seed, GameSession.debug_bare, GameSession.debug_coast, GameSession.mission_plan(), GameSettings.effective_difficulty()]
 
 func can_retry_in_place() -> bool:
 	GameSettings.begin_performance_boundary()
@@ -1025,16 +1025,25 @@ func _build_layout() -> void:
 		_road(Vector2(0,170),Vector2(0,65))
 		_road(Vector2(-70,65),Vector2(42,65))
 	if _layout.get("recon", false):
-		# Two field gates give different sightlines onto the far hedge.
-		_recon_hedge(0, 92, 42, 1.35)
+		var harder: bool = _mode is StoryMode and (_mode as StoryMode).recon_challenging_layout()
+		# Dos líneas de cobertura desfasadas. Los huecos permiten identificar la
+		# torreta y pasar con el carro, pero no dejan un corredor recto y ancho.
+		_recon_hedge(0, 92, 48 if harder else 42, 1.35)
 		for side in [-1, 1]:
 			await Loading.breathe()
-			_recon_hedge(side * 50, 92, 28, 1.05)
-			_road(Vector2(side * 6, 135),Vector2(side * 30, 94),2.2)
-			_road(Vector2(side * 30, 94),Vector2(side * 55, 62),2.2)
-			_recon_hedge(side * 54, 7, 37, 1.18)
+			_recon_hedge(side * (56 if harder else 50), 92, 30 if harder else 28, 1.05)
+			_road(Vector2(side * 6, 135),Vector2(side * (32 if harder else 30), 94),2.2)
+			_road(Vector2(side * (32 if harder else 30), 94),Vector2(side * (42 if harder else 55), 62),2.2)
+			_recon_hedge(side * (64 if harder else 54), 7, 30 if harder else 37, 1.18)
 			_recon_hedge(side * 24, -23, 35, 1.12)
-		_recon_hedge(0, 7, 57, 1.38)
+			if harder:
+				# Terraplén bajo: oculta el casco, deja reconocible la marca de la
+				# torreta. Se puede rodear y no cierra la huida hacia el norte.
+				var bank := PropFactory.earth_bank(16.0, 0.92, 3.2, Fronts.ground_colors(GameSession.front)[2])
+				bank.position = Terrain.on_ground(Vector3(side * 48, 0, -43))
+				add_child(bank)
+				_obstacle_rects.append(Rect2(side * 48 - 8, -45, 16, 4))
+		_recon_hedge(0, 7, 70 if harder else 57, 1.38)
 	if _layout.get("column_road", false):
 		_road(Vector2(0, 180), Vector2(0, -180))
 	if _layout.get("escort_track", false):

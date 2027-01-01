@@ -160,6 +160,12 @@ func player_spawn() -> Transform3D:
 	return Transform3D(Basis(), Vector3(0.0, 0.2, 150.0))
 
 
+## La óptica se usa antes de poder conducir: mantenemos un pasillo de visión estrecho
+## pero practicable desde el puesto de observación elegido en el mapa.
+func recon_challenging_layout() -> bool:
+	return kind == "recon" and route_plan.has("flank") and GameSettings.effective_difficulty() >= 1
+
+
 func reserved_zones() -> Array[Rect2]:
 	var zones: Array[Rect2] = [Rect2(Vector2(-25.0, 125.0), Vector2(50.0, 50.0))]
 	if mission.get("plan_map") == "desert":
@@ -178,7 +184,7 @@ func reserved_zones() -> Array[Rect2]:
 		"rescue":
 			zones.append(Rect2(-30,-113,60,57))
 		"recon":
-			zones.append(Rect2(-70, -30, 140, 171))
+			zones.append(Rect2(-100, -90, 200, 231) if recon_challenging_layout() else Rect2(-70, -30, 140, 171))
 		"infiltration":
 			zones.append(Rect2(-18, -184, 46, 364))
 			zones.append(Rect2(18,-22,82,60))
@@ -234,30 +240,35 @@ func start(player_tank: Tank, world_root: Node3D) -> void:
 				next_recon_sign = (recon_sign + randi_range(1,2)) % RECON_SIGNS.size()
 			_start_observation()
 			var flank: int = route_plan.get("flank", -1 if randf() < 0.5 else 1)
-			_commander = spawn_tank(Fronts.tank("panzer4"), ENEMY_TEAM, Vector2(flank * 32 if route_plan.has("flank") else flank * 36 - 1, -12), flank * 1.15, true)
+			var target_point := Vector2(flank * 48, -54) if recon_challenging_layout() else Vector2(flank * 32 if route_plan.has("flank") else flank * 36 - 1, -12)
+			var recon_stats: TankStats = Fronts.tank("panzer4")
+			if recon_challenging_layout():
+				# El blanco está más lejos; su retirada entre coberturas debe dar
+				# margen para atravesar el campo y combatir a las escoltas.
+				recon_stats = recon_stats.duplicate()
+				recon_stats.max_speed = [9.0, 3.0, 3.5, 4.0][GameSettings.effective_difficulty()]
+			_commander = spawn_tank(recon_stats, ENEMY_TEAM, target_point, flank * 1.15, true)
+			alive += 1
 			_commander.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
 			_recon_start = _commander.position
 			_commander.health.invulnerable = true
 			_commander.remove_from_group(&"tanks")
-			for side: float in [-1,1]:
-				var number := Sprite3D.new()
-				number.texture = preload("res://assets/recon_signs.svg")
-				number.region_enabled = true
-				number.region_rect = Rect2(120 * recon_sign,0,120,88)
-				number.pixel_size = .0064
-				number.shaded = true
-				# Follow the aft side panel of the Panzer IV turret screen.
-				var stats := _commander.stats
-				var dims := TankModel.TURRET_SIZE * stats.turret_proportions * stats.turret_scale * stats.body_scale * stats.model_unit_factor
-				var panel := Vector2(-0.16 * dims.x * side, 0.43 * dims.z)
-				number.rotation.y = side * PI / 2 + atan2(panel.x, panel.y)
-				number.position = Vector3(side * 0.54 * dims.x, 0.03 * dims.y, 0.375 * dims.z) + number.basis.z * 0.035
-				_commander.turret.add_child(number)
+			_commander.concealed_from_instruments = true
+			_add_recon_sign(_commander, recon_sign)
 			_commander.refresh_highlight()
 			for entry in [Vector2(-95,-46), Vector2(94,-35)]:
-				var guard := _spawn_enemy(free_point_near(entry,0,12))
-				guard.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
-				_recon_guards.append(guard)
+				_add_recon_guard(free_point_near(entry,0,12))
+			if GameSettings.effective_difficulty() >= 1:
+				# Dos carros con distintivos diferentes: hay que leer la marca, no
+				# simplemente señalar el primer Panzer IV que aparezca.
+				for i in 2:
+					await Loading.breathe()
+					var side := flank if i == 0 else -flank
+					var point := Vector2(side * 32, 63) if recon_challenging_layout() else Vector2(side * 50, 42)
+					_add_recon_guard(point, (recon_sign + i + 1) % RECON_SIGNS.size())
+				if GameSettings.effective_difficulty() >= 2:
+					await Loading.breathe()
+					_add_recon_guard(Vector2(-flank * 73, -64))
 		"infiltration":
 			_start_column()
 		"rail_escort":
@@ -708,6 +719,34 @@ func _tick_defence(delta: float) -> void:
 		brain.order(Vector3.ZERO, ZONE_RADIUS * 0.6, not defending)
 
 
+func _add_recon_sign(tank: Tank, sign_index: int) -> void:
+	tank.set_meta(&"recon_sign", sign_index)
+	for side: float in [-1,1]:
+		var number := Sprite3D.new()
+		number.texture = preload("res://assets/recon_signs.svg")
+		number.region_enabled = true
+		number.region_rect = Rect2(120 * sign_index,0,120,88)
+		number.pixel_size = .0064
+		number.shaded = true
+		var stats := tank.stats
+		var dims := TankModel.TURRET_SIZE * stats.turret_proportions * stats.turret_scale * stats.body_scale * stats.model_unit_factor
+		var panel := Vector2(-0.16 * dims.x * side, 0.43 * dims.z)
+		number.rotation.y = side * PI / 2 + atan2(panel.x, panel.y)
+		number.position = Vector3(side * 0.54 * dims.x, 0.03 * dims.y, 0.375 * dims.z) + number.basis.z * 0.035
+		tank.turret.add_child(number)
+
+
+func _add_recon_guard(point: Vector2, sign_index: int = -1) -> void:
+	var guard := _spawn_enemy(point, Fronts.tank("panzer4") if sign_index >= 0 else null)
+	if sign_index >= 0:
+		guard.rotation.y = signf(point.x) * 1.15
+		_add_recon_sign(guard, sign_index)
+	guard.concealed_from_instruments = true
+	guard.refresh_highlight()
+	guard.get_node("AIBrain").process_mode = Node.PROCESS_MODE_DISABLED
+	_recon_guards.append(guard)
+
+
 func _start_observation() -> void:
 	recon_tower = ReconTower.new()
 	if kind == "recon" and route_plan.has("sign"):
@@ -765,7 +804,10 @@ func mark_recon() -> void:
 	_commander.set_meta("radar_color",Color("#ffb444"))
 	for guard in _recon_guards:
 		if is_instance_valid(guard) and not guard.is_destroyed:
+			guard.concealed_from_instruments = false
+			guard.refresh_highlight()
 			guard.get_node("AIBrain").process_mode = Node.PROCESS_MODE_INHERIT
+	_commander.concealed_from_instruments = false
 	_commander.add_to_group(&"tanks")
 	_commander.add_to_group(&"radar_marks")
 	_commander.is_objective = true
