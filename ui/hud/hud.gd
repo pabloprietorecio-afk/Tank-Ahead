@@ -16,6 +16,12 @@ const RETICLE_FRAME: float = 23.0
 
 ## Opacidad de los botones de prismáticos y cámara.
 const ICON_ALPHA: float = 0.72
+# Banda propia entre las lentes y el radar (que empieza a 206 px del borde).
+const ZOOM_RIGHT_MARGIN := 220.0
+const ZOOM_CONTROL_WIDTH := 86.0
+const ZOOM_CONTROL_TOP := 184.0
+const ZOOM_CONTROL_HEIGHT := 288.0
+const ZOOM_LENS_GAP := 12.0
 
 var touch: TouchControls
 var input_source: PlayerInputSource
@@ -132,6 +138,8 @@ func _ready() -> void:
 	GameSettings.ensure_loaded()
 	_build_settings()
 	_build_pause_and_history()
+	resized.connect(_layout_zoom_controls)
+	_layout_zoom_controls()
 
 	if GameSession.mode == GameSession.Mode.STORY:
 		_build_orders_button()
@@ -358,7 +366,7 @@ func _build_settings() -> void:
 		if touch != null:
 			touch.show_fire_control = false
 			touch.exclusions.append(_headlight_button)
-	_tank_zoom = _zoom_slider(-220,-190)
+	_tank_zoom = _zoom_slider()
 	_tank_power = _power_label(_tank_zoom)
 	_tank_zoom.min_value = 1
 	_tank_zoom.max_value = 10
@@ -369,7 +377,7 @@ func _build_settings() -> void:
 			tank.camera.fov = tank.binocular_fov)
 	_tank_zoom.value = clampf(tan(deg_to_rad(Tank.NORMAL_FOV/2)) / tan(deg_to_rad(tank.binocular_fov/2)),1,10)
 	if director is StoryMode and (director.kind == "recon" or director.mission.get("observation_post",false)):
-		_scope_zoom = _zoom_slider(0,0)
+		_scope_zoom = _zoom_slider()
 		_scope_power = _power_label(_scope_zoom)
 		_scope_zoom.min_value = 2
 		_scope_zoom.max_value = 24
@@ -471,14 +479,10 @@ func _menu_button(text: String, font_size: int, minimum: Vector2) -> Button:
 
 ## Menú de opciones (pausa): a la izquierda las acciones, a la derecha sonido, ayudas y gráficos.
 ## La letra y los interruptores van al mayor tamaño que quepa en la pantalla (_fit_pause_menu).
-func _zoom_slider(horizontal_shift: int, vertical_shift: int) -> VSlider:
+func _zoom_slider() -> VSlider:
 	var slider := VSlider.new()
 	add_child(slider)
-	slider.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	slider.offset_left = -158 + horizontal_shift
-	slider.offset_right = -50 + horizontal_shift
-	slider.offset_top = -348 + vertical_shift
-	slider.offset_bottom = -60 + vertical_shift
+	slider.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color("272b23")
 	track.set_corner_radius_all(10)
@@ -496,17 +500,44 @@ func _zoom_slider(horizontal_shift: int, vertical_shift: int) -> VSlider:
 	slider.hide()
 	return slider
 
-func _power_label(slider: VSlider) -> Label:
+func _power_label(_slider: VSlider) -> Label:
 	var label := _make_label(26,Vector2.ZERO)
-	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	label.offset_left = slider.offset_left
-	label.offset_right = slider.offset_right
-	label.offset_top = slider.offset_top - 35
-	label.offset_bottom = slider.offset_top + 4
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.hide()
 	return label
+
+## El rectángulo de contacto queda entre el borde de la óptica y la columna del radar,
+## por encima incluso de la zona táctil ampliada del botón de disparo.
+static func zoom_control_rect(screen: Vector2) -> Rect2:
+	var bottom := minf(ZOOM_CONTROL_TOP + ZOOM_CONTROL_HEIGHT, screen.y - TouchControls.FIRE_MARGIN - TouchControls.FIRE_RADIUS * 1.25 - 10.0)
+	return Rect2(screen.x - ZOOM_RIGHT_MARGIN - ZOOM_CONTROL_WIDTH, ZOOM_CONTROL_TOP, ZOOM_CONTROL_WIDTH, maxf(0.0, bottom - ZOOM_CONTROL_TOP))
+
+
+## Coincide con los dos círculos de la máscara: distancia al extremo exterior = 1.55*r.
+## En formatos estrechos comprimimos solo la anchura, manteniendo altura y centro óptico.
+static func zoom_lens_radius_x(screen: Vector2) -> float:
+	var limit := zoom_control_rect(screen).position.x - ZOOM_LENS_GAP - screen.x * 0.5
+	return minf(screen.y * 0.46, maxf(1.0, limit / 1.55))
+
+
+func _layout_zoom_controls() -> void:
+	var rect := zoom_control_rect(size)
+	for pair in [[_tank_zoom, _tank_power], [_scope_zoom, _scope_power]]:
+		var slider := pair[0] as VSlider
+		var label := pair[1] as Label
+		if not is_instance_valid(slider) or not is_instance_valid(label):
+			continue
+		slider.position = rect.position
+		slider.size = rect.size
+		label.position = rect.position - Vector2(0, 38)
+		label.size = Vector2(rect.size.x, 38)
+	if is_instance_valid(_binocular_mask):
+		var mask_material := _binocular_mask.material as ShaderMaterial
+		mask_material.set_shader_parameter("screen_size", size)
+		mask_material.set_shader_parameter("radius_x", zoom_lens_radius_x(size))
+
 
 func _build_pause_and_history() -> void:
 	# Las órdenes por voz se crean ya: el menú de opciones lleva su interruptor.
