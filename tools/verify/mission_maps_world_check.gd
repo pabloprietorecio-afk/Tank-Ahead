@@ -22,6 +22,7 @@ func _drop(arena: Node) -> void:
 
 func run() -> void:
 	GameSettings.ensure_loaded()
+	GameSettings.difficulty = 1
 	Loc.apply("es")
 	GameSession.mode = GameSession.Mode.STORY
 	GameSession.faction = Fronts.Faction.ALLIES
@@ -40,8 +41,23 @@ func run() -> void:
 			var story: StoryMode = arena._mode
 			assert(story.recon_sign == front and signf(story._commander.position.x) == side)
 			assert(story.recon_tower.get_parent() == arena._player.turret and story.observing())
+			assert(story._commander.position.z < -45 and story._recon_guards.size() == 4)
+			assert(story._commander.health.invulnerable and not arena._player.weapon.authorized)
+			assert(story._commander.stats.max_speed == 3.0 and story._commander.concealed_from_instruments)
+			var decoys := 0
+			for guard in story._recon_guards:
+				assert(guard.get_node("AIBrain").process_mode == Node.PROCESS_MODE_DISABLED and guard.concealed_from_instruments)
+				if guard.has_meta(&"recon_sign"):
+					decoys += 1
+					assert(guard.get_meta(&"recon_sign") != story.recon_sign)
+			assert(decoys == 2)
+			assert(not story.can_mark_recon())
 			story.recon_tower.set_zoom(12)
 			var cam: Camera3D = story.recon_tower.optics
+			var nearby_decoy: Tank = story._recon_guards[2]
+			cam.look_at(nearby_decoy.global_position + Vector3.UP*1.6)
+			await get_tree().physics_frame
+			assert(not story.can_mark_recon())
 			cam.look_at(story._commander.global_position + Vector3.UP*1.6)
 			await get_tree().physics_frame
 			print("RECON_WORLD ",front," ",side," can mark=",story.can_mark_recon()," cam=",cam.global_position)
@@ -51,7 +67,42 @@ func run() -> void:
 			assert(story.can_mark_recon())
 			story.mark_recon()
 			assert(story.recon_marked and not story.observing())
+			assert(not story._commander.health.invulnerable and arena._player.weapon.authorized)
+			assert(story._commander.get_node("AIBrain").focus_objective)
+			assert(story._recon_exit.z < story._commander.position.z)
+			for guard in story._recon_guards:
+				assert(guard.get_node("AIBrain").process_mode == Node.PROCESS_MODE_INHERIT and not guard.concealed_from_instruments)
 			await _drop(arena)
+	# Simulate the opening of the pursuit, not only the order being assigned.
+	arena = await _setup_mission(Fronts.Id.NORMANDY,"recon",{"flank":1,"sign":1})
+	var pursuit: StoryMode = arena._mode
+	pursuit.recon_tower.set_zoom(12)
+	pursuit.recon_tower.optics.look_at(pursuit._commander.global_position + Vector3.UP*1.6)
+	await get_tree().physics_frame
+	pursuit.mark_recon()
+	assert(pursuit.recon_marked)
+	var initial_distance := pursuit._commander.position.distance_to(pursuit._recon_exit)
+	for frame in 360:
+		await get_tree().physics_frame
+	assert(pursuit._commander.position.distance_to(pursuit._recon_exit) < initial_distance - 3.0)
+	print("RECON_PURSUIT_OK")
+	await _drop(arena)
+	# Easy retains its original distance and guard count; harder modes do not
+	# become easier than normal. Verify a second seed on each difficulty.
+	GameSession.debug_seed = 2049
+	for difficulty in [0,2,3]:
+		GameSettings.difficulty = difficulty
+		arena = await _setup_mission(Fronts.Id.NORMANDY,"recon",{"flank":1,"sign":0})
+		var story: StoryMode = arena._mode
+		assert(story._recon_guards.size() == (2 if difficulty == 0 else 5))
+		assert(story._commander.position.z == (-12.0 if difficulty == 0 else -54.0))
+		story.recon_tower.set_zoom(12)
+		story.recon_tower.optics.look_at(story._commander.global_position + Vector3.UP*1.6)
+		await get_tree().physics_frame
+		assert(story.can_mark_recon())
+		print("RECON_DIFFICULTY_OK ",difficulty)
+		await _drop(arena)
+	GameSettings.difficulty = 1
 	arena = await _setup_mission(Fronts.Id.NORMANDY,"signs",{"marked":true})
 	arena._mode.night.signs_read = 2
 	arena._hud._open_orders()
