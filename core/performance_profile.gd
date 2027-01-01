@@ -58,22 +58,23 @@ static func trim_cache(cache: Dictionary, capacity: int) -> void:
 	while cache.size() > capacity:
 		cache.erase(cache.keys()[0])
 
-## State machine uses wall-clock seconds, not physics time, and waits much longer to raise quality.
+## State machine uses wall-clock seconds. A mission may only lower quality; recovery
+## is earned here but applied by GameSettings at a scene boundary.
 ## Temperature uses Android thermal status (0 none ... 6 shutdown, -1 unavailable).
 var slow_seconds := 0.0
 var stable_seconds := 0.0
 
-func update(elapsed: float, fps: float, target: int, thermal: int, memory_pressure: bool, stage: int) -> int:
+func update(elapsed: float, fps: float, target: int, thermal: int, memory_pressure: bool, stage: int, stuttering: bool = false) -> int:
 	elapsed = clampf(elapsed, 0.0, 1.0)
 	if thermal >= 3 or memory_pressure:
 		slow_seconds = 0.0
 		stable_seconds = 0.0
 		return maxi(stage, MAX_STAGE if memory_pressure else (3 if thermal >= 4 else 2))
-	if fps < float(target) * 0.85 or thermal >= 2:
+	if fps < float(target) * 0.85 or thermal >= 2 or stuttering:
 		slow_seconds += elapsed
 		stable_seconds = 0.0
 	elif fps >= float(target) * 0.96:
-		stable_seconds += elapsed
+		stable_seconds = minf(stable_seconds + elapsed, 60.0)
 		slow_seconds = maxf(slow_seconds - elapsed, 0.0)
 	else:
 		stable_seconds = 0.0
@@ -81,7 +82,12 @@ func update(elapsed: float, fps: float, target: int, thermal: int, memory_pressu
 	if slow_seconds >= 2.0 and stage < MAX_STAGE:
 		slow_seconds = 0.0
 		return stage + 1
-	if stable_seconds >= 60.0 and stage > 0:
-		stable_seconds = 0.0
-		return stage - 1
 	return stage
+
+
+func recovery_ready(stage: int) -> bool:
+	return stage > 0 and stable_seconds >= 60.0
+
+
+static func boundary_stage(stage: int, earned: bool, thermal: int, memory_pressure: bool) -> int:
+	return maxi(stage - 1, 0) if earned and thermal < 2 and not memory_pressure else stage

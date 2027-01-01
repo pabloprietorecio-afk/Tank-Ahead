@@ -49,17 +49,23 @@ func build(front: int, beach_dir: Vector2 = Vector2.ZERO, beach_from: float = 0.
 	_material.render_priority = -1
 	var quad := PlaneMesh.new()
 	quad.size = Vector2(1.0, 1.0)
-	for capacity: int in [PLAYER_MARKS, OTHER_MARKS]:
+	var capacity_player := PLAYER_MARKS
+	var capacity_other := OTHER_MARKS
+	# Old tracks are cosmetic. Reduce their history only on the most constrained
+	# AUTO budgets, and keep the player's own trail preferentially.
+	if OS.get_name() == "Android" and GameSettings.graphics_auto and (GameSettings.performance_tier == PerformanceProfile.LOW or GameSettings.performance_stage >= 3):
+		capacity_player = 700
+		capacity_other = 600
+	for capacity: int in [capacity_player, capacity_other]:
 		var ring := MultiMesh.new()
 		ring.transform_format = MultiMesh.TRANSFORM_3D
 		ring.use_custom_data = true
 		ring.mesh = quad
 		ring.instance_count = capacity
 		ring.custom_aabb = AABB(Vector3(-230.0, -2.0, -230.0), Vector3(460.0, 30.0, 460.0))
-		var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0.0, -50.0, 0.0))
-		for i in capacity:
-			ring.set_instance_transform(i, hidden)
-			ring.set_instance_custom_data(i, Color(-1000.0, 0.0, 0.0, 0.0))
+		# No render work (or thousands of initialization calls) for unused slots.
+		# stamp() populates each slot before increasing the visible prefix.
+		ring.visible_instance_count = 0
 		var holder := MultiMeshInstance3D.new()
 		holder.multimesh = ring
 		holder.material_override = _material
@@ -94,4 +100,7 @@ func stamp(frame: Transform3D, half_gauge: float, width: float, length: float, f
 		ring.set_instance_transform(_next[which], Transform3D(shape, at))
 		ring.set_instance_custom_data(_next[which], Color(_clock, strength, 0.0, 0.0))
 		_next[which] = (_next[which] + 1) % ring.instance_count
+	var visible := mini(ring.visible_instance_count + 2, ring.instance_count)
+	if visible != ring.visible_instance_count:
+		ring.visible_instance_count = visible
 	stamped += 2

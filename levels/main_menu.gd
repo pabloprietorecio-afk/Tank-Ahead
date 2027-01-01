@@ -146,6 +146,7 @@ func _ready() -> void:
 	var menu_loader_id := Loading.current.get_instance_id() if is_instance_valid(Loading.current) else 0
 	ServiceRecord.challenge = 0
 	GameSettings.ensure_loaded()
+	GameSettings.begin_performance_boundary()
 	GameSettings.apply_graphics_profile()
 	GameSettings.apply_frame_budget(get_viewport(), true)
 	await Loading.step(0.35, "interfaz")
