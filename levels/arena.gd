@@ -53,6 +53,7 @@ func _key() -> Array:
 		GameSession.debug_layout, GameSession.debug_seed, GameSession.debug_bare, GameSession.debug_coast, GameSession.mission_plan()]
 
 func can_retry_in_place() -> bool:
+	GameSettings.begin_performance_boundary()
 	GameSettings.apply_graphics_profile()
 	return _mounted and GameSession.mode == GameSession.Mode.STORY and _key() == _mission_key
 
@@ -116,7 +117,9 @@ func _mount(warm: bool, clean: bool) -> void:
 	Terrain.clear()
 	Water.clear()
 	GameSettings.ensure_loaded()
+	GameSettings.begin_performance_boundary()
 	GameSettings.apply_graphics_profile()
+	GameSettings.reset_performance_diagnostics()
 	GameSettings.apply_frame_budget(get_viewport())
 	await Loading.step(0.23, "entorno")
 	await Scenery.apply_globals_chunked()

@@ -88,6 +88,10 @@ var _adaptive_stage: int = 0
 var _budget := PerformanceProfile.new()
 var _budget_sample_at: int = 0
 var _budget_poll_left: float = 0.0
+var _budget_last_frame_at: int = 0
+var _budget_frame_count: int = 0
+var _budget_slow_frames: int = 0
+var _budget_worst_ms: float = 0.0
 
 
 ## Efectos de la escena en la que está `host` (se crean la primera vez que se piden).
@@ -526,47 +530,81 @@ func _process(delta: float) -> void:
 		_mark_tick = 0.5
 		for i in _mark_count:
 			var age: float = _clock - _mark_born[i]
-			if age > MARK_TIME - 12.0:
+			if _mark_born[i] >= 0.0 and age > MARK_TIME - 12.0:
 				var fade: float = clampf((MARK_TIME - age) / 12.0, 0.0, 1.0)
 				_marks.set_instance_custom_data(i, Color(fposmod(_mark_seed[i], 1.0), 1.0 if _mark_seed[i] >= 1.0 else 0.0, 0.0, fade))
+				if fade <= 0.0:
+					_mark_born[i] = -1.0
 	_govern(delta)
 
 
 ## AUTO is calibrated in real time, only in playable arenas, never in the menu/loading
 ## or in slow motion. Use a short sampling window, not a 60 FPS threshold for 30 FPS phones.
 func _govern(_delta: float) -> void:
-	if not governor or not get_parent().has_method("can_retry_in_place") or Engine.time_scale < 0.99 or Loading.current != null:
-		_budget_sample_at = 0
+	if not governor or not get_parent().has_method("can_retry_in_place") or Engine.time_scale < 0.99 or Loading.current != null or get_tree().paused:
+		_reset_budget_window()
 		return
-	var now := Time.get_ticks_msec()
+	var now := Time.get_ticks_usec()
 	if _budget_sample_at == 0:
 		_budget_sample_at = now
+		_budget_last_frame_at = now
 		return
-	var elapsed := float(now - _budget_sample_at) / 1000.0
+	var gap_ms := float(now - _budget_last_frame_at) / 1000.0
+	_budget_last_frame_at = now
+	var target := GameSettings.target_fps()
+	_budget_frame_count += 1
+	_budget_worst_ms = maxf(_budget_worst_ms, gap_ms)
+	if gap_ms > 2500.0 / float(target):
+		_budget_slow_frames += 1
+	var elapsed := float(now - _budget_sample_at) / 1000000.0
 	if elapsed < 0.5:
 		return
+	var fps := float(_budget_frame_count) / elapsed
+	var stuttering := _budget_slow_frames >= 2
+	GameSettings.record_performance_sample(fps, _budget_worst_ms, _budget_slow_frames, get_viewport())
 	_budget_sample_at = now
+	_budget_frame_count = 0
+	_budget_slow_frames = 0
+	_budget_worst_ms = 0.0
 	_budget_poll_left -= elapsed
 	if _budget_poll_left <= 0.0:
 		_budget_poll_left = 1.0
 		GameSettings.poll_hardware()
-	var next := _budget.update(elapsed, float(Engine.get_frames_per_second()), GameSettings.target_fps(), GameSettings.thermal_status, GameSettings.memory_pressure, _adaptive_stage)
-	if next != _adaptive_stage:
+	var next := _budget.update(elapsed, fps, target, GameSettings.thermal_status, GameSettings.memory_pressure, _adaptive_stage, stuttering)
+	if next > _adaptive_stage:
 		_apply_adaptive_stage(next)
+	GameSettings.performance_recovery_earned = _budget.recovery_ready(_adaptive_stage)
+
+
+func _notification(what: int) -> void:
+	# Do not count an app suspension or a scene pause as a gameplay hitch.
+	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_RESUMED:
+		_reset_budget_window()
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		GameSettings.flush_performance_stage()
+
+
+func _reset_budget_window() -> void:
+	_budget_sample_at = 0
+	_budget_last_frame_at = 0
+	_budget_frame_count = 0
+	_budget_slow_frames = 0
+	_budget_worst_ms = 0.0
 
 
 ## Called after the whole arena has been constructed, including retained scenery on retry.
 func sync_graphics_budget() -> void:
 	_adaptive_stage = GameSettings.performance_stage if GameSettings.graphics_auto else 0
 	if governor:
-		_apply_adaptive_stage(_adaptive_stage)
+		_apply_adaptive_stage(_adaptive_stage, true)
 	else:
 		GameSettings.apply_frame_budget(get_viewport())
 
 
-func _apply_adaptive_stage(stage: int) -> void:
+func _apply_adaptive_stage(stage: int, force: bool = false) -> void:
+	var previous := _adaptive_stage
 	_adaptive_stage = clampi(stage, 0, PerformanceProfile.MAX_STAGE)
-	GameSettings.set_performance_stage(_adaptive_stage)
+	GameSettings.set_performance_stage(_adaptive_stage, false)
 	if GameSettings.memory_pressure:
 		TankModel.trim_caches()
 		Scenery.trim_caches()
@@ -575,22 +613,23 @@ func _apply_adaptive_stage(stage: int) -> void:
 	var arena := get_parent()
 	# Keep physical objects and cheap silhouettes intact. Decorative leaf/grass meshes can
 	# be hidden, but never alter collisions, objectives or enemy visibility.
-	for item: Node in get_tree().get_nodes_in_group(&"adaptive_grass"):
-		if item is Node3D and arena.is_ancestor_of(item):
-			(item as Node3D).visible = _adaptive_stage < 2
-			item.set_process(_adaptive_stage < 2)
-	for item: Node in get_tree().get_nodes_in_group(&"adaptive_hedge_detail"):
-		if item is Node3D and arena.is_ancestor_of(item):
-			(item as Node3D).visible = _adaptive_stage < 2
-	for item: Node in get_tree().get_nodes_in_group(&"adaptive_leaf_lod_near"):
-		if item is GeometryInstance3D and arena.is_ancestor_of(item):
-			(item as GeometryInstance3D).visible = _adaptive_stage < 2
-	for item: Node in get_tree().get_nodes_in_group(&"adaptive_leaf_lod_far"):
-		if item is GeometryInstance3D and arena.is_ancestor_of(item):
-			(item as GeometryInstance3D).visibility_range_begin = 0.0 if _adaptive_stage >= 2 else float(item.get_meta(&"lod_distance", 100.0))
-	for item: Node in get_tree().get_nodes_in_group(&"adaptive_reflection"):
-		if item is ReflectionProbe and arena.is_ancestor_of(item):
-			(item as ReflectionProbe).visible = _adaptive_stage < 2
+	if force or (previous < 2) != (_adaptive_stage < 2):
+		for item: Node in get_tree().get_nodes_in_group(&"adaptive_grass"):
+			if item is Node3D and arena.is_ancestor_of(item):
+				(item as Node3D).visible = _adaptive_stage < 2
+				item.set_process(_adaptive_stage < 2)
+		for item: Node in get_tree().get_nodes_in_group(&"adaptive_hedge_detail"):
+			if item is Node3D and arena.is_ancestor_of(item):
+				(item as Node3D).visible = _adaptive_stage < 2
+		for item: Node in get_tree().get_nodes_in_group(&"adaptive_leaf_lod_near"):
+			if item is GeometryInstance3D and arena.is_ancestor_of(item):
+				(item as GeometryInstance3D).visible = _adaptive_stage < 2
+		for item: Node in get_tree().get_nodes_in_group(&"adaptive_leaf_lod_far"):
+			if item is GeometryInstance3D and arena.is_ancestor_of(item):
+				(item as GeometryInstance3D).visibility_range_begin = 0.0 if _adaptive_stage >= 2 else float(item.get_meta(&"lod_distance", 100.0))
+		for item: Node in get_tree().get_nodes_in_group(&"adaptive_reflection"):
+			if item is ReflectionProbe and arena.is_ancestor_of(item):
+				(item as ReflectionProbe).visible = _adaptive_stage < 2
 	var target_effects := PerformanceProfile.effects(GameSettings.performance_tier, _adaptive_stage)
 	if _level != target_effects:
 		set_level(target_effects)

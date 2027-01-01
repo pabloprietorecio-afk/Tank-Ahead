@@ -36,6 +36,15 @@ static var active_scenery: int = 2
 static var active_shadows: bool = true
 static var performance_tier: int = PerformanceProfile.HIGH
 static var performance_stage: int = 0
+static var performance_recovery_earned := false
+static var _performance_dirty := false
+static var _last_game_fps := 0.0
+static var _last_game_worst_ms := 0.0
+static var _last_game_slow_frames := 0
+static var _game_worst_ms := 0.0
+static var _game_slow_frames := 0
+static var _last_game_draw_calls := 0
+static var _last_game_objects := 0
 static var thermal_status: int = -1
 static var memory_pressure: bool = false
 static var device_ram_mb: int = 0
@@ -183,17 +192,58 @@ static func poll_hardware() -> void:
 		memory_pressure = bool(plugin.call("isMemoryPressure"))
 
 
-static func set_performance_stage(value: int) -> void:
+static func set_performance_stage(value: int, persist: bool = true) -> void:
 	value = clampi(value, 0, PerformanceProfile.MAX_STAGE)
-	if value == performance_stage:
+	if value != performance_stage:
+		performance_stage = value
+		performance_recovery_earned = false
+		_performance_dirty = true
+	if persist:
+		flush_performance_stage()
+
+
+## Gameplay changes stay in memory; save when a loading/scene boundary is reached.
+static func flush_performance_stage() -> void:
+	if not _performance_dirty or OS.get_name() != "Android" or not graphics_auto:
 		return
-	performance_stage = value
-	if OS.get_name() == "Android" and graphics_auto:
-		var cfg := ConfigFile.new()
-		cfg.set_value("device", "gpu", device_gpu)
-		cfg.set_value("device", "tier", performance_tier)
-		cfg.set_value("device", "stage", performance_stage)
-		cfg.save(PERFORMANCE_PATH)
+	var cfg := ConfigFile.new()
+	cfg.set_value("device", "gpu", device_gpu)
+	cfg.set_value("device", "tier", performance_tier)
+	cfg.set_value("device", "stage", performance_stage)
+	if cfg.save(PERFORMANCE_PATH) == OK:
+		_performance_dirty = false
+
+
+## A recovered budget must never reallocate rendering resources mid-mission.
+static func begin_performance_boundary() -> void:
+	if OS.get_name() != "Android":
+		return
+	if graphics_auto and performance_recovery_earned:
+		poll_hardware()
+		set_performance_stage(PerformanceProfile.boundary_stage(performance_stage, true, thermal_status, memory_pressure), false)
+	performance_recovery_earned = false
+	flush_performance_stage()
+
+
+static func reset_performance_diagnostics() -> void:
+	_last_game_fps = 0.0
+	_last_game_worst_ms = 0.0
+	_last_game_slow_frames = 0
+	_game_worst_ms = 0.0
+	_game_slow_frames = 0
+	_last_game_draw_calls = 0
+	_last_game_objects = 0
+
+
+static func record_performance_sample(fps: float, worst_ms: float, slow_frames: int, viewport: Viewport) -> void:
+	_last_game_fps = fps
+	_last_game_worst_ms = worst_ms
+	_last_game_slow_frames = slow_frames
+	_game_worst_ms = maxf(_game_worst_ms, worst_ms)
+	_game_slow_frames += slow_frames
+	if viewport != null:
+		_last_game_draw_calls = viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		_last_game_objects = viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME)
 
 
 static func apply_graphics_profile() -> void:
@@ -235,18 +285,27 @@ static func render_scale() -> float:
 static func apply_frame_budget(viewport: Viewport, menu: bool = false) -> void:
 	if OS.get_name() != "Android":
 		return
-	Engine.max_fps = target_fps(menu)
+	var cap := target_fps(menu)
+	if Engine.max_fps != cap:
+		Engine.max_fps = cap
 	if viewport == null:
 		return
 	# Compatibility does not support all 3D scaling features; keep it on its safe path.
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
-		viewport.scaling_3d_scale = render_scale()
+		var scale := render_scale()
+		if not is_equal_approx(viewport.scaling_3d_scale, scale):
+			viewport.scaling_3d_scale = scale
 	var low_cost := active_scenery == 0 or active_effects == 0
-	viewport.msaa_3d = Viewport.MSAA_DISABLED if low_cost or (graphics_auto and (performance_tier < PerformanceProfile.HIGH or performance_stage > 0)) else Viewport.MSAA_2X
+	var msaa := Viewport.MSAA_DISABLED if low_cost or (graphics_auto and (performance_tier < PerformanceProfile.HIGH or performance_stage > 0)) else Viewport.MSAA_2X
+	if viewport.msaa_3d != msaa:
+		viewport.msaa_3d = msaa
 
 
 static func performance_diagnostics() -> String:
-	return "GPU: %s | RAM: %d MiB | tier: %d | stage: %d | target: %d FPS | scale: %.2f | thermal: %d | low memory: %s" % [device_gpu, device_ram_mb, performance_tier, performance_stage, target_fps(), render_scale(), thermal_status, memory_pressure]
+	var report := "GPU: %s | RAM: %d MiB | tier: %d | stage: %d | target: %d FPS | scale: %.2f | thermal: %d | low memory: %s" % [device_gpu, device_ram_mb, performance_tier, performance_stage, target_fps(), render_scale(), thermal_status, memory_pressure]
+	if _last_game_fps > 0.0:
+		report += " | Last gameplay: %.1f FPS | sample max %.1f ms | slow frames: %d | mission max %.1f ms | mission slow frames: %d | draws: %d | objects: %d" % [_last_game_fps, _last_game_worst_ms, _last_game_slow_frames, _game_worst_ms, _game_slow_frames, _last_game_draw_calls, _last_game_objects]
+	return report
 
 
 static func save() -> void:
